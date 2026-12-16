@@ -71,3 +71,22 @@ Update `cursive/writing-systems/notices.txt` when dependencies change. Run the s
 ```sh
 node cursive/build/writing-systems.cjs http://127.0.0.1:8000/
 ```
+
+## OpenType and pen strokes
+
+The [interactive comparison](https://inkcommons.github.io/cursive/opentype/) uses [InkCommons Cursive 417d86c](https://github.com/InkCommons/inkcommons-cursive/tree/417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6). The study embeds its own font and WebAssembly module. The main French player is independent.
+
+To reproduce this snapshot, start in the site checkout with the engine at the revision above. The example uses Rust 1.98.1 and Python 3. Playwright and Chromium are needed for the browser checks.
+
+```sh
+ENGINE_DIR=../inkcommons-cursive
+(
+  cd "$ENGINE_DIR" || exit 1
+  rustup target add wasm32-unknown-unknown
+  RUSTFLAGS="--remap-path-prefix=$PWD=engine --remap-path-prefix=$HOME/.cargo=registry -Cstrip=symbols" cargo build --locked --release --no-default-features --features opentype --example gesture_study --target wasm32-unknown-unknown
+)
+python3 cursive/build/opentype.py "$ENGINE_DIR"
+node "$ENGINE_DIR/examples/opentype/check.cjs"
+```
+
+The packaging script adds navigation and assembles license notices from the locked dependency list. Review the notices when changing dependencies.
