@@ -1,0 +1,90 @@
+.wrap { max-width: 1152px }
+.topbar { height: 84px }
+.heading, .notes, .study { display: flex; justify-content: space-between; gap: 2rem }
+.heading { align-items: end; padding: 30px 0 26px }
+.heading h1 { margin: 14px 0 0; font-size: clamp(48px, 5vw, 75px) }
+.heading > p, .notes p, .study p { color: #625b52; line-height: 1.65 }
+.heading > p { max-width: 370px; font-size: 15px }
+#fallback img { display: block; width: 100%; height: auto; mix-blend-mode: multiply }
+button, select, textarea { font: inherit; color: inherit; cursor: pointer; background: transparent }
+button { border: 0 }
+select { border: 1px solid var(--rule); border-radius: 4px; padding: 7px 10px }
+input { accent-color: var(--red); cursor: pointer }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
+#hands { display: grid; grid-template-columns: repeat(5, 1fr) }
+#hands button {
+  text-align: left; font: 24px Georgia, serif; padding: 12px 20px 16px;
+  border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
+}
+#hands button:last-child { border-right: 1px solid var(--rule) }
+#hands span { display: block; color: var(--soft); font: 12px/2 system-ui, sans-serif }
+#hands button:hover { color: var(--red); background: #ede8dc }
+#hands button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink) }
+#hands button[aria-pressed=true] span { color: #dccfc0 }
+.sheet { background: #fffdf7; border: 1px solid var(--rule); padding: 16px 24px }
+.controls, .links { display: flex; align-items: center; gap: 16px; font-size: 14px }
+canvas { display: block; width: 100%; max-height: 300px; object-fit: contain; margin: 8px 0 12px }
+.controls { border-top: 1px solid var(--rule); padding-top: 16px }
+#play { min-width: 6rem; padding: 10px; background: var(--red); color: white; font-weight: 650; border-radius: 4px }
+#play:hover { background: var(--ink) }
+#time { flex: 1; min-width: 0 }
+output { font-variant-numeric: tabular-nums }
+.notes { padding: 24px 0 48px; align-items: baseline; justify-content: start }
+.notes h2 { font-size: 32px; min-width: 18% }
+.notes p { font-size: 15px }
+.study { padding: 64px 0; border-block: 1px solid var(--rule); justify-content: start }
+.study > div:first-child { min-width: 24% }
+.study h2 { font-size: clamp(36px,4vw,60px) }
+.study p { max-width: 640px; margin-top: 16px }
+.links { margin-top: 24px; flex-wrap: wrap; gap: 16px 30px }
+@media (max-width: 930px) {
+  .heading, .study { flex-direction: column; align-items: start; gap: 16px }
+  .heading > p { max-width: 100% }
+  #hands button { font-size: 20px; padding: 10px }
+}
+@media (max-width: 740px) {
+  .heading { padding: 28px 0 22px }
+  #hands { grid-template-columns: repeat(6,1fr) }
+  #hands button { grid-column: span 2; font-size: 17px; padding: 8px }
+  #hands button:nth-child(3) { border-right: 1px solid var(--rule) }
+  #hands button:nth-child(n+4) { grid-column: span 3 }
+  #hands span { font-size: 10px }
+  .sheet { padding: 12px }
+  .controls { flex-wrap: wrap; gap: 10px }
+  canvas { margin: 20px 0 }
+  .controls { justify-content: space-between; padding-top: 8px }
+  #time { order: -1; flex-basis: 100%; height: 28px }
+  .notes { flex-direction: column; gap: 8px; padding-bottom: 32px }
+  .study { padding: 32px 0 }
+}
+.heading em { white-space: nowrap }
+.entry { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 14px }
+.entry label { font-weight: 650 }
+#sample { width: 110px; color: var(--soft); font-size: 13px }
+#project, #reset { font-size: 14px; color: var(--red); font-weight: 650; margin-left: auto; padding: 8px 0 }
+#project:hover, #reset:hover { text-decoration: underline }
+#text {
+  width: 100%; color: var(--ink); background: white; resize: vertical; cursor: text;
+  border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px; font-size: 19px;
+  min-height: 48px; max-height: 180px; field-sizing: content;
+}
+#hint { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); margin: 6px 0 10px }
+#message, #popup-error { color: var(--red); font-size: 14px }
+.settings { position: relative; font-size: 14px; margin-top: 8px }
+summary { width: fit-content; cursor: pointer; font-weight: 600; padding-block: 8px }
+summary:hover { color: var(--red) }
+.guides { position: absolute; top: 7px; right: 0 }
+#ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 16px 32px; padding-block: 16px }
+#ranges label { display: grid; grid-template-columns: 1fr auto; gap: 6px }
+#ranges input { grid-column: span 2; width: 100%; margin: 0 }
+#ranges span { color: var(--soft) }
+.switches { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 10px }
+canvas.multiline { max-height: 72vh }
+@media (max-width: 500px) {
+  .entry { gap: 8px; font-size: 13px }
+  #sample { width: 96px; padding: 6px 4px }
+  #project { font-size: 12px }
+  #hint { font-size: 11px }
+  .settings { font-size: 13px }
+}
+#play:disabled { background: var(--soft); cursor: default }

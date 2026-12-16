@@ -1,0 +1,90 @@
+// Single-threaded WebAssembly bridge. The browser writes one UTF-8 line at
+// a time and copies the resulting points before requesting another line.
+use inkcommons_cursive::{layout_french_hand, FrenchHand, FrenchStyle};
+use std::cell::RefCell;
+
+const HANDS: [FrenchHand; 5] = [
+    FrenchHand::Everyday,
+    FrenchHand::Connected,
+    FrenchHand::Anglaise,
+    FrenchHand::Ronde,
+    FrenchHand::Manuscript,
+];
+
+thread_local! {
+    static TEXT: RefCell<[u8; 512]> = const { RefCell::new([0; 512]) };
+    static PRESET: RefCell<[f64; 6]> = const { RefCell::new([0.; 6]) };
+    static PATH: RefCell<Vec<[f64; 5]>> = const { RefCell::new(Vec::new()) };
+}
+
+#[no_mangle]
+pub fn input() -> *mut u8 {
+    TEXT.with_borrow_mut(|text| text.as_mut_ptr())
+}
+
+#[no_mangle]
+pub fn preset(hand: usize) -> *const f64 {
+    let pen = HANDS[hand].pen();
+    PRESET.with_borrow_mut(|values| {
+        *values = [
+            pen.slant,
+            pen.width,
+            pen.variation,
+            pen.word_spacing,
+            pen.pressure_min,
+            pen.pressure_max,
+        ];
+        values.as_ptr()
+    })
+}
+
+#[no_mangle]
+pub fn layout(
+    len: usize,
+    hand: usize,
+    slant: f64,
+    width: f64,
+    variation: f64,
+    word_spacing: f64,
+    pressure_min: f64,
+    pressure_max: f64,
+    o_exit: f64,
+    lift: u32,
+    immediate: u32,
+    seed: u32,
+) -> usize {
+    let Some(&hand) = HANDS.get(hand) else {
+        return 0;
+    };
+    let mut pen = hand.pen();
+    pen.slant = slant;
+    pen.width = width;
+    pen.variation = variation;
+    pen.word_spacing = word_spacing;
+    pen.pressure_min = pressure_min;
+    pen.pressure_max = pressure_max;
+    let style = FrenchStyle {
+        o_exit,
+        lift_before_rounds: lift != 0,
+        defer_marks: immediate == 0,
+    };
+    TEXT.with_borrow(|bytes| {
+        let text = std::str::from_utf8(bytes.get(..len)?).ok()?;
+        let points = layout_french_hand(text, seed.into(), &pen, &style, hand).ok()?;
+        PATH.with_borrow_mut(|path| {
+            path.clear();
+            path.extend(
+                points
+                    .iter()
+                    .map(|p| [p.x, p.y, p.pressure, p.time_ms, p.pen_down.into()]),
+            );
+            Some(path.len())
+        })
+    })
+    .unwrap_or(0)
+}
+
+#[no_mangle]
+pub fn points() -> *const f64 {
+    PATH.with_borrow(|path| path.as_ptr().cast())
+}
