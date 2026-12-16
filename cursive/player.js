@@ -64,6 +64,9 @@ function setPalette() {
     sheet: color("sheet"),
     stroke: color("stroke"),
     guide: color("guide"),
+    paper: color("paper-rule"),
+    paperStrong: color("paper-strong"),
+    margin: color("paper-margin"),
     rule: color("rule"),
     selection: color("selection"),
     grips: [color("right-grip"), color("red")],
@@ -771,18 +774,19 @@ function traceInk(
 }
 
 function drawPath(ctx, item, pixel, cssPixel) {
-  if ($("#guide").checked) {
-    ctx.fillStyle = palette.guide;
-    for (const baseline of item.baselines) {
-      for (let i = -3; i <= 2; i++)
-        ctx.fillRect(
-          0,
-          Math.round(baseline + i * 0.42 * item.scale),
-          2400,
-          Math.max(pixel, i === 0 ? 3 : 2),
-        );
-    }
-  }
+  // Lines are pitch / 8 apart, so consecutive bands tile the sheet.
+  for (const baseline of item.baselines)
+    drawPaper(ctx, $("#guide").value, {
+      left: 0,
+      width: 2400,
+      baseline,
+      interline: pitch / 8,
+      from: -4,
+      to: 4,
+      margin: originX / 2,
+      thin: Math.max(pixel, 2),
+      thick: Math.max(pixel, 3),
+    });
   const tip = traceInk(ctx, item.points, pixel, elapsed, 0, item.side);
 
   if (
