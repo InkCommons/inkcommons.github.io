@@ -32,6 +32,7 @@ With Playwright and its Chromium browser installed, run the browser checks again
 node cursive/build/check.cjs http://127.0.0.1:8000/
 node cursive/build/theme-typing.cjs http://127.0.0.1:8000/
 node cursive/build/size.cjs http://127.0.0.1:8000/cursive/
+node cursive/build/stability.cjs http://127.0.0.1:8000/cursive/
 ```
 
 ## Comparing gestures

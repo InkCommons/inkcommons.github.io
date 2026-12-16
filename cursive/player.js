@@ -504,8 +504,14 @@ function render(canvas, follow = false) {
     viewport = roll.parentElement;
   const ratio = Math.max(1, canvas.clientWidth) / canvas.width;
   const win = canvas.ownerDocument.defaultView;
+  const factor = compare && !stacked ? 0.5 : 1;
+  const lineHeight = pitch * factor * ratio;
+  // Always allow one complete line in the page preview. The separate
+  // writing window can be shorter than a line, even at full height.
   const maxHeight =
-    canvas === paper ? Math.max(240, win.innerHeight * 0.58) : win.innerHeight;
+    canvas === paper
+      ? Math.max(240, lineHeight, win.innerHeight * 0.58)
+      : win.innerHeight;
   const visible = Math.min(outputHeight, 3000, Math.ceil(maxHeight / ratio));
   roll.style.height = Math.ceil(outputHeight * ratio) + "px";
   viewport.style.height = Math.ceil(visible * ratio) + "px";
@@ -513,13 +519,18 @@ function render(canvas, follow = false) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!scene) return;
-  const factor = compare && !stacked ? 0.5 : 1;
   if (follow) {
-    const y = (header + activeLine * pitch) * factor * ratio;
-    const bottom = y + pitch * factor * ratio;
-    if (y < viewport.scrollTop) viewport.scrollTop = Math.floor(y);
-    else if (bottom > viewport.scrollTop + viewport.clientHeight)
-      viewport.scrollTop = Math.ceil(bottom - viewport.clientHeight);
+    const top = (header + activeLine * pitch) * factor * ratio;
+    // Clamp to a closed interval of whole CSS pixels. When no such
+    // position exists, pin the centre instead of chasing alternate edges.
+    const low = Math.ceil(top + lineHeight - viewport.clientHeight);
+    const high = Math.floor(top);
+    const target =
+      low > high
+        ? Math.round(top + (lineHeight - viewport.clientHeight) / 2)
+        : Math.max(low, Math.min(high, viewport.scrollTop));
+    if (Math.abs(viewport.scrollTop - target) >= 0.5)
+      viewport.scrollTop = target;
   }
   const pixel =
     Math.max(
