@@ -139,3 +139,13 @@
 }
 .pen-example { display:block; max-width:100%; width:390px; height:auto; margin:0 0 16px; mix-blend-mode:multiply }
 [data-theme="dark"] .pen-example { filter:invert(1); mix-blend-mode:screen }
+
+/* Keep four navigation links and the theme switch on one line. */
+@media (min-width: 641px) and (max-width: 1030px) {
+  .topbar nav:has(a[href$="fonts/"]) { gap: 12px }
+  .topbar nav:has(a[href$="fonts/"]) .nav-link { padding-inline: 9px }
+}
+@media (min-width: 641px) and (max-width: 710px) {
+  .topbar nav:has(a[href$="fonts/"]) a[href="#new"],
+  .topbar nav:has(a[href$="fonts/"]) a[href="../obsidian/"] { display: none }
+}
