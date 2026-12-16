@@ -9,9 +9,9 @@
   <link rel="icon" type="image/png" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=stable1">
-  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="fonts.css?v=capitals1">
   <script defer src="../editor.js?v=paper10"></script>
-  <script defer src="fonts.js"></script>
+  <script defer src="fonts.js?v=capitals1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -35,6 +35,15 @@
       <div class="picker">
         <div class="row"><label for="preset">Preset</label><button id="reset" disabled>Reset to preset</button></div>
         <select id="preset" disabled></select>
+        <div class="row capitals">
+          <label for="capitals">Capitals</label>
+          <select id="capitals" disabled aria-describedby="capital-hint">
+            <option value="ornate">Ornate</option>
+            <option value="plain">Plain</option>
+            <option value="word">Ornate at word starts</option>
+          </select>
+        </div>
+        <p id="capital-hint" class="help" hidden>Only the P in PARIS is ornate. Enable contextual alternates in your app.</p>
         <p id="status" role="status">Loading the font engine…</p>
       </div>
       <section class="sheet" aria-label="Live preview">
@@ -53,10 +62,9 @@
 Le soleil se lève à Paris.</div>
         </div>
         <div class="proof">
-          <div class="row"><h2>Waterfall</h2><label for="sets" class="sr">Preview stylistic sets</label>
+          <div class="row"><h2>Waterfall</h2><label for="sets" class="sr">Preview lowercase stylistic sets</label>
             <select id="sets">
-              <option value="normal">Default forms</option>
-              <option value="ss01">Ornate capitals</option>
+              <option value="normal">Default lowercase</option>
               <option value="ss02">Compact alternates</option>
               <option value="ss03">Open alternates</option>
             </select>

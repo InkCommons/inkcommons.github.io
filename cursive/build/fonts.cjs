@@ -71,6 +71,8 @@ async function check(browser) {
     await page.selectOption("#preset", preset);
     await ready();
     assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("preset"), preset);
+    const plain = /^(eduscol-2013|ecriture)-[ab]$/.test(preset);
+    assert.equal(await page.inputValue("#capitals"), plain ? "plain" : "ornate");
   }
   const original = await download();
   await page.fill("#specimen", "Écrire à Noël");
@@ -87,6 +89,58 @@ async function check(browser) {
   await page.click("#reset");
   await ready();
   assert.ok(original.equals(await download()), "Reset did not reproduce the preset");
+  // Load each downloaded file as a fresh font without preview CSS. Compare
+  // actual ink for a word start and a capital inside a word.
+  async function capitalInk(bytes) {
+    return page.evaluate(async encoded => {
+      const data = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      const face = await new FontFace("Downloaded", data).load();
+      document.fonts.add(face);
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = 160;
+      const ctx = canvas.getContext("2d");
+      const render = (family, text) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = "64px " + family;
+        ctx.fillText(text, 24, 100);
+        return canvas.toDataURL();
+      };
+      const preview = getComputedStyle(document.getElementById("specimen")).fontFamily;
+      const samples = ["É", "aÉ", "PARIS"];
+      const ink = samples.map(s => render(face.family, s));
+      const matches = samples.every((s, i) => render(preview, s) === ink[i]);
+      document.fonts.delete(face);
+      return { ink, matches };
+    }, bytes.toString("base64"));
+  }
+  await page.selectOption("#preset", "marelle");
+  await ready();
+  const modes = {};
+  for (const mode of ["ornate", "plain", "word"]) {
+    if (mode !== "ornate") {
+      await page.selectOption("#capitals", mode);
+      await ready();
+    }
+    assert.equal(await page.inputValue("#capitals"), mode);
+    const result = await capitalInk(await download());
+    assert.ok(result.matches, mode + " preview differs from download");
+    modes[mode] = result.ink;
+  }
+  assert.ok(modes.ornate[0] !== modes.plain[0]);
+  assert.ok(modes.word[0] === modes.ornate[0]);
+  assert.ok(modes.word[1] === modes.plain[1]);
+  assert.ok(modes.word[2] !== modes.ornate[2] && modes.word[2] !== modes.plain[2]);
+  assert.match(page.url(), /capitals=word/);
+  await page.reload();
+  await ready();
+  assert.equal(await page.inputValue("#capitals"), "word");
+  await page.selectOption("#preset", "eduscol-2013-a");
+  await ready();
+  assert.equal(await page.inputValue("#capitals"), "word");
+  await page.click("#reset");
+  await ready();
+  assert.equal(await page.inputValue("#capitals"), "plain");
   await page.setViewportSize({width: 360, height: 800});
   await page.evaluate(() => document.querySelectorAll("details").forEach(d => d.open = true));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

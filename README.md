@@ -115,7 +115,9 @@ The Obsidian comparison uses captures of a synthetic note in Obsidian 1.15.1 on 
 
 Open [Font generator](http://127.0.0.1:8000/cursive/fonts/) to edit a preset, preview the result on Seyès paper and download a static TrueType font. The URL fragment holds the preset and overrides, including the family and style names. Specimen text stays in the browser. The player and font generator use independent Wasm binaries.
 
-The worker uses Rust 1.98.1 and InkCommons Cursive revision `01a90023b8098f4079e32db515e41c3ccd5fa34e`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
+The Capitals menu changes both the preview and the downloaded font. Écriture A and B use plain capitals by default. Other presets use ornate capitals. A manual selection follows you across presets and shared links until you choose **Reset to preset**. In **Ornate at word starts** mode, enable contextual alternates (`calt`) in your application to get a decorated P followed by plain ARIS in PARIS.
+
+The worker uses Rust 1.98.1 and InkCommons Cursive revision `2c8b121f728985501309def9ebbb5e14bcd9bdb0`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
 
 ```sh
 rustup target add wasm32-unknown-unknown
