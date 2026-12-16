@@ -8,8 +8,8 @@
   <title>InkCommons Cursive — Five French handwriting styles</title>
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="cursive.css">
-  <script defer src="player.js"></script>
+  <link rel="stylesheet" href="cursive.css?v=dfef096">
+  <script defer src="player.js?v=dfef096"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -42,6 +42,7 @@
             <option>La plume</option>
             <option>Obsidian</option>
             <option>Ardoisix</option>
+            <option>Cette petite lettre est écrite à la main.</option>
             <option>« L’été à L’Haÿ »</option>
             <option>Le cœur a ses raisons.</option>
             <option>Œuvre et æther</option>
@@ -53,13 +54,46 @@
         <div id="hint"><span>Processed in this browser</span><span id="count"></span></div>
         <p id="message" role="status"></p>
         <p id="popup-error" role="status"></p>
+        <div class="writer-tools">
+          <div id="view" role="group" aria-label="Writing hand">
+            <button type="button" aria-pressed="true" data-view="right">Right-handed</button>
+            <button type="button" aria-pressed="false" data-view="left">Left-handed</button>
+            <button type="button" aria-pressed="false" data-view="both">Compare</button>
+          </div>
+          <button type="button" id="watch" hidden>Watch a t-bar</button>
+        </div>
+        <p id="compare-note" hidden>Two possible gestures, with matching letter shapes. Adjust either writer in Pen settings.</p>
         <div class="settings">
           <details>
             <summary>Pen settings</summary>
+            <div id="writers"></div>
+            <template id="writer-options">
+              <fieldset>
+                <legend></legend>
+                <label>Hand position
+                  <select class="position">
+                    <option value="0">Below the line</option>
+                    <option value="1">Beside the line</option>
+                    <option value="2">Above the line</option>
+                  </select>
+                </label>
+                <label>Lowercase t bar
+                  <select class="bar">
+                    <option value="0">Automatic</option>
+                    <option value="1">Left to right →</option>
+                    <option value="2">Right to left ←</option>
+                  </select>
+                </label>
+                <label>Paper rotation <span>0°</span><input type="range" class="paper-angle" min="-90" max="90" value="0"></label>
+                <label>Pen angle <span>0°</span><input type="range" class="pen-angle" min="-180" max="180" value="0"></label>
+              </fieldset>
+            </template>
+            <p class="angle-note">The page stays level. Angles change the pen direction and shading. Positive angles turn clockwise.</p>
             <div id="ranges"></div>
             <div class="switches">
               <label><input id="lift" type="checkbox"> Lift before round letters</label>
               <label><input id="marks" type="checkbox"> Add accents and dots immediately</label>
+              <label><input id="nib" type="checkbox" checked> Show pen during replay</label>
               <button id="reset" type="button">Reset pen</button>
             </div>
           </details>
@@ -86,6 +120,7 @@
         <h2>Behind the strokes<span class="red">.</span></h2>
         <p>InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
         <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line.</p>
+        <p>Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. The two replays share the right-hand timeline so you can compare each stroke at the same instant.</p>
         <p>These five hands interpret writing styles that have coexisted over time. The dates describe the examples that inspired them.</p>
         <div class="links">
           <a class="text-link" href="https://github.com/InkCommons/inkcommons-cursive#try-it-locally">Try the engine locally ↗</a>

@@ -29,3 +29,9 @@ With Playwright and its Chromium browser installed, run the browser checks again
 ```sh
 node cursive/build/check.cjs http://127.0.0.1:8000/
 ```
+
+## Comparing gestures
+
+Open [the comparison](https://inkcommons.github.io/cursive/#compare) to see the first t in *petite*. Use **Watch a t-bar in slow motion** to step through the bars, or drag the time slider. Each writer has separate pen angle, paper rotation, position and t-bar controls. The five letter styles and the main pen settings are shared.
+
+The leftward and rightward strokes are illustrative presets. Both writers follow the same playback timeline in comparison mode. Select an individual writer to use that writer's own timing.

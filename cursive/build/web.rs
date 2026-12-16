@@ -1,6 +1,6 @@
 // Single-threaded WebAssembly bridge. The browser writes one UTF-8 line at
 // a time and copies the resulting points before requesting another line.
-use inkcommons_cursive::{layout_french_hand, FrenchHand, FrenchStyle};
+use inkcommons_cursive::{layout_french_writer, FrenchHand, FrenchStyle, Writer};
 use std::cell::RefCell;
 
 const HANDS: [FrenchHand; 5] = [
@@ -14,7 +14,8 @@ const HANDS: [FrenchHand; 5] = [
 thread_local! {
     static TEXT: RefCell<[u8; 512]> = const { RefCell::new([0; 512]) };
     static PRESET: RefCell<[f64; 6]> = const { RefCell::new([0.; 6]) };
-    static PATH: RefCell<Vec<[f64; 5]>> = const { RefCell::new(Vec::new()) };
+    static WRITER: RefCell<Writer> = RefCell::new(Writer::default());
+    static PATH: RefCell<Vec<[f64; 6]>> = const { RefCell::new(Vec::new()) };
 }
 
 #[no_mangle]
@@ -36,6 +37,16 @@ pub fn preset(hand: usize) -> *const f64 {
         ];
         values.as_ptr()
     })
+}
+
+// Set the next layout's writer and return the grip angle used by the cursor.
+#[no_mangle]
+pub fn set_writer(side: u32, position: u32, crossbar: u32, paper: f64, angle: f64) -> f64 {
+    let Some(writer) = Writer::from_ids(side, position, crossbar, paper, angle) else {
+        return f64::NAN;
+    };
+    WRITER.set(writer);
+    writer.grip_angle()
 }
 
 #[no_mangle]
@@ -70,14 +81,23 @@ pub fn layout(
     };
     TEXT.with_borrow(|bytes| {
         let text = std::str::from_utf8(bytes.get(..len)?).ok()?;
-        let points = layout_french_hand(text, seed.into(), &pen, &style, hand).ok()?;
+        let points = WRITER
+            .with_borrow(|writer| {
+                layout_french_writer(text, seed.into(), &pen, &style, hand, writer)
+            })
+            .ok()?;
         PATH.with_borrow_mut(|path| {
             path.clear();
-            path.extend(
-                points
-                    .iter()
-                    .map(|p| [p.x, p.y, p.pressure, p.time_ms, p.pen_down.into()]),
-            );
+            path.extend(points.iter().map(|p| {
+                [
+                    p.x,
+                    p.y,
+                    p.pressure,
+                    p.time_ms,
+                    p.pen_down.into(),
+                    p.letter.into(),
+                ]
+            }));
             Some(path.len())
         })
     })

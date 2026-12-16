@@ -73,6 +73,101 @@ async function check(browser) {
   assert.ok(partial > 0 && partial < school);
   await page.locator("#time").fill("1000");
   assert.equal(await ink(display), school);
+  // Verify that the two pen tips travel in opposite directions at the
+  // same instant, in both the editor and the independent writing window.
+  await page.click("summary");
+  await input.fill("petite");
+  await page.click('[data-view="both"]');
+  const comparePaths = () =>
+    page.evaluate(() => {
+      const right = scene,
+        left = scene.other;
+      return [
+        right.bars.map((b) => b.reverse),
+        left.bars.map((b) => b.reverse),
+        right.points.every((p, i) => p[3] === left.points[i][3]),
+        right.grip,
+        left.grip,
+      ];
+    });
+  for (let i = 0; i < 5; i++) {
+    await page.locator("#hands button").nth(i).click();
+    assert.deepEqual(await comparePaths(), [
+      [false, false],
+      [true, true],
+      true,
+      45,
+      135,
+    ]);
+  }
+  await page.click("summary");
+  const left = page.locator("#writers fieldset").nth(1);
+  await page.check("#marks");
+  assert.deepEqual(await comparePaths(), [
+    [false, false],
+    [true, true],
+    true,
+    45,
+    135,
+  ]);
+  await left.locator(".position").selectOption("2");
+  await left.locator(".bar").selectOption("1");
+  await left.locator(".paper-angle").fill("10");
+  await left.locator(".pen-angle").fill("5");
+  assert.deepEqual(await comparePaths(), [
+    [false, false],
+    [false, false],
+    true,
+    45,
+    220,
+  ]);
+  await page.click("#reset");
+  await page.click("summary");
+  await page.click("#watch");
+  await page.waitForFunction(() => focusBar && elapsed > focusBar.start);
+  await page.waitForFunction(() => frame === null);
+  assert.ok(await page.evaluate(() => elapsed === scene.bars[0].end));
+  // Sample the colored grip pixels on both canvases at fixed timestamps.
+  const grips = (target) =>
+    target.locator("canvas").evaluate((canvas) => {
+      const { width: w, height: h } = canvas;
+      const data = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+      const sum = [0, 0],
+        count = [0, 0];
+      for (let y = Math.ceil(h * 0.19); y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const i = 4 * (y * w + x);
+          if (data[i + 3] < 180 || Math.abs(data[i] - data[i + 2]) < 50)
+            continue;
+          const side = Number(x >= w / 2);
+          sum[side] += x;
+          count[side]++;
+        }
+      return sum.map((s, i) => s / count[i]);
+    });
+  const locate = async (fraction) => {
+    await page.evaluate((f) => {
+      const { start, end } = scene.bars[0];
+      elapsed = start + (end - start) * f;
+      redraw();
+    }, fraction);
+    return Promise.all([grips(page), grips(display)]);
+  };
+  const early = await locate(0.15),
+    late = await locate(0.85);
+  for (let i = 0; i < 2; i++) {
+    assert.ok(early[i][0] < late[i][0] && early[i][1] > late[i][1]);
+  }
+  await page.click('[data-view="left"]');
+  assert.match(
+    await page.getAttribute("canvas", "aria-label"),
+    /right to left/,
+  );
+  await page.click('[data-view="right"]');
+  assert.match(
+    await page.getAttribute("canvas", "aria-label"),
+    /left to right/,
+  );
   await input.fill("☃");
   assert.ok(await page.innerText("#message"));
   assert.equal(await ink(display), 0);
@@ -89,6 +184,20 @@ async function check(browser) {
   assert.ok(await page.innerText("#popup-error"));
   await input.fill("L’Haÿ");
   assert.ok((await ink(page)) > 0);
+  await page.click('[data-view="both"]');
+  await page.click("#watch");
+  assert.equal(await input.inputValue(), "petite");
+  for (const width of [320, 390, 768, 1024]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.waitForFunction(
+      () => document.querySelector("canvas").clientWidth > 0,
+    );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
 }

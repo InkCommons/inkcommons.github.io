@@ -88,3 +88,30 @@ canvas.multiline { max-height: 72vh }
   .settings { font-size: 13px }
 }
 #play:disabled { background: var(--soft); cursor: default }
+.writer-tools { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-top: 16px; font-size: 13px }
+#view { display: flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden }
+#view button { padding: 8px 14px; font-weight: 600 }
+#view button + button { border-left: 1px solid var(--rule) }
+#view button:hover { color: var(--red) }
+#view button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
+#view button:focus-visible { outline-offset: -3px }
+#watch { color: var(--red); font-weight: 650; padding: 8px 0 }
+#watch:hover { text-decoration: underline }
+#compare-note, .angle-note { color: #625b52; font-size: 13px; line-height: 1.5; margin-top: 8px }
+#writers fieldset:not([hidden]) {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(185px,1fr)); gap: 12px 32px;
+  margin: 12px 0; padding: 12px; border: 1px solid var(--rule); min-width: 0;
+}
+#writers legend { font-weight: 650; padding: 0 6px }
+#writers label { display: grid; grid-template-columns: 1fr auto; gap: 6px }
+#writers select, #writers input { grid-column: span 2; margin: 0; width: 100% }
+#writers span { color: var(--soft); font-variant-numeric: tabular-nums }
+canvas.comparing { max-height: 68vh }
+@media (max-width: 480px) {
+  #view { width: 100% }
+  #view button { flex: auto; padding: 9px 3px; font-size: 12px }
+}
+@media (max-width: 350px) {
+  #view button { font-size: 11px }
+}
+#player, .writer-tools { scroll-margin-top: 18px }

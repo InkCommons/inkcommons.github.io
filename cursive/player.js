@@ -66,7 +66,52 @@ function selectHand(index) {
   update();
 }
 
+let view = "right",
+  focusBar = null,
+  nextBar = 0;
+const sides = ["Right-handed", "Left-handed"];
+const writers = [];
+function setupWriters() {
+  for (const name of sides) {
+    const panel =
+      $("#writer-options").content.firstElementChild.cloneNode(true);
+    panel.querySelector("legend").textContent = name;
+    const position = panel.querySelector(".position"),
+      bar = panel.querySelector(".bar"),
+      paperAngle = panel.querySelector(".paper-angle"),
+      penAngle = panel.querySelector(".pen-angle");
+    for (const input of [position, bar, paperAngle, penAngle]) {
+      input.oninput = update;
+    }
+    writers.push({ panel, position, bar, paperAngle, penAngle });
+    $("#writers").append(panel);
+  }
+  for (const button of $("#view").children) {
+    button.onclick = () => {
+      view = button.dataset.view;
+      for (const other of $("#view").children)
+        other.setAttribute("aria-pressed", other === button);
+      update();
+    };
+  }
+  $("#nib").onchange = redraw;
+  $("#watch").onclick = watchBar;
+}
+
+function watchBar() {
+  if (!scene?.bars.length) {
+    text.value = "petite";
+    update();
+  }
+  stop();
+  const bar = scene.bars[nextBar++ % scene.bars.length];
+  elapsed = bar.start;
+  toggle();
+  focusBar = bar;
+}
+
 function controls() {
+  setupWriters();
   hands.forEach(([name, era], i) => {
     const button = document.createElement("button"),
       period = document.createElement("span");
@@ -89,7 +134,17 @@ function controls() {
     label.append(name, document.createElement("span"), range);
     $("#ranges").append(label);
   });
-  $("#reset").onclick = () => selectHand(hand);
+  $("#reset").onclick = () => {
+    for (const writer of writers) {
+      writer.position.value =
+        writer.bar.value =
+        writer.paperAngle.value =
+        writer.penAngle.value =
+          "0";
+    }
+    $("#nib").checked = true;
+    selectHand(hand);
+  };
   $("#sample").onchange = (event) => {
     text.value = event.target.value;
     event.target.selectedIndex = 0;
@@ -128,7 +183,16 @@ function wrap(source) {
   return lines;
 }
 
-function layout(source) {
+function layout(source, side) {
+  const { position, bar, paperAngle, penAngle } = writers[side];
+  const grip = engine.set_writer(
+    side,
+    +position.value,
+    +bar.value,
+    +paperAngle.value,
+    +penAngle.value,
+  );
+  const bars = [];
   const points = [],
     baselines = [];
   let left = Infinity,
@@ -153,11 +217,13 @@ function layout(source) {
     if (!count) return null;
     // A subsequent layout can reuse the buffer or grow WebAssembly memory.
     const ptr = engine.points();
-    const path = new Float64Array(engine.memory.buffer, ptr, count * 5);
+    const path = new Float64Array(engine.memory.buffer, ptr, count * 6);
     const offset = end ? end + 240 : 0;
     const baseline = i * 2.7;
     baselines.push(baseline);
-    for (let j = 0; j < path.length; j += 5) {
+    const chars = Array.from(line),
+      seen = new Set();
+    for (let j = 0; j < path.length; j += 6) {
       const x = path[j],
         y = path[j + 1] + baseline;
       left = Math.min(left, x);
@@ -165,6 +231,25 @@ function layout(source) {
       top = Math.min(top, y);
       bottom = Math.max(bottom, y);
       end = offset + path[j + 3];
+      const letter = path[j + 5];
+      // The t-bar begins at a lift that revisits its letter. An immediate
+      // return to the baseline leads into the next letter instead.
+      if (
+        !path[j + 4] &&
+        chars[letter] === "t" &&
+        seen.has(letter) &&
+        path[j + 11] === letter &&
+        path[j + 10]
+      ) {
+        let k = j + 6;
+        while (k + 6 < path.length && path[k + 10]) k += 6;
+        bars.push({
+          start: end,
+          end: offset + path[k + 3],
+          reverse: path[k] < x,
+        });
+      }
+      seen.add(letter);
       points.push([x, y, 0.004 + 0.048 * path[j + 2], end, path[j + 4]]);
     }
   }
@@ -185,6 +270,9 @@ function layout(source) {
   }
   return {
     points,
+    bars,
+    side,
+    grip,
     end,
     scale,
     pixelsHigh,
@@ -193,10 +281,38 @@ function layout(source) {
 }
 
 function update() {
-  ranges.forEach((range) => (range.previousElementSibling.textContent = range.value));
+  ranges.forEach(
+    (range) => (range.previousElementSibling.textContent = range.value),
+  );
   const source = text.value.normalize("NFC").replaceAll("\t", " ");
   $("#count").textContent = text.value.length + " / 128";
-  scene = layout(source);
+  for (const [side, writer] of writers.entries()) {
+    writer.panel.hidden = view !== "both" && side !== Number(view === "left");
+    for (const angle of [writer.paperAngle, writer.penAngle])
+      angle.previousElementSibling.textContent = angle.value + "°";
+  }
+  scene = layout(source, Number(view === "left"));
+  if (scene && view === "both") {
+    const other = layout(source, 1);
+    // Each bar has the same sample count in either direction. A lifted
+    // pen travels a different distance. Lock comparison to one timeline.
+    if (!other || other.points.length !== scene.points.length)
+      throw new Error("Unmatched pen paths");
+    other.points.forEach((point, i) => (point[3] = scene.points[i][3]));
+    other.end = scene.end;
+    other.bars.forEach((bar, i) => {
+      bar.start = scene.bars[i].start;
+      bar.end = scene.bars[i].end;
+    });
+    scene.other = other;
+  }
+  nextBar = 0;
+  $("#compare-note").hidden = view !== "both";
+  $("#watch").hidden = !scene || (!scene.bars.length && view !== "both");
+  $("#watch").textContent = scene?.bars.length
+    ? "Watch a t-bar in slow motion"
+    : "Load “petite” to compare t-bars";
+
   const invalid = source.trim() && !scene;
   $("#message").textContent = invalid
     ? "This text contains a character the pen cannot draw. Use French letters, numbers and punctuation."
@@ -204,7 +320,25 @@ function update() {
   text.setAttribute("aria-invalid", String(!!invalid));
   paper.setAttribute(
     "aria-label",
-    scene ? source + " in " + hands[hand][0] : "Blank sheet",
+    scene
+      ? source +
+          " in " +
+          hands[hand][0] +
+          ", " +
+          (scene.other ? [scene, scene.other] : [scene])
+            .map((item) => {
+              const bar = item.bars[0];
+              return (
+                sides[item.side] +
+                (bar
+                  ? bar.reverse
+                    ? ", t crossed right to left"
+                    : ", t crossed left to right"
+                  : "")
+              );
+            })
+            .join(". ")
+      : "Blank sheet",
   );
   play.disabled = slider.disabled = !scene;
   elapsed = scene?.end || 0;
@@ -214,42 +348,123 @@ function update() {
 
 function render(canvas) {
   const height = scene?.pixelsHigh || 760;
-  if (canvas.height !== height) canvas.height = height;
+  const compare = !!scene?.other,
+    stacked = compare && canvas.clientWidth < 720;
+  const header = compare ? (stacked ? 214 : 150) : 0;
+  const row = height + header;
+  const outputHeight = compare ? (stacked ? row * 2 : Math.ceil(row / 2)) : row;
   canvas.classList.toggle("multiline", height > 760);
+  canvas.classList.toggle("comparing", compare);
+  if (canvas.height !== outputHeight) canvas.height = outputHeight;
   const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!scene) return;
+  const factor = compare && !stacked ? 0.5 : 1;
   const pixel =
     Math.max(
       canvas.width / Math.max(1, canvas.clientWidth),
-      height / Math.max(1, canvas.clientHeight),
-    ) / canvas.ownerDocument.defaultView.devicePixelRatio;
+      canvas.height / Math.max(1, canvas.clientHeight),
+    ) / factor;
+  for (const item of compare ? [scene, scene.other] : [scene]) {
+    ctx.save();
+    ctx.scale(factor, factor);
+    if (compare) {
+      ctx.translate(
+        stacked ? 0 : 2400 * item.side,
+        stacked ? row * item.side : 0,
+      );
+      if (item.side) {
+        ctx.fillStyle = "#d8d0c3";
+        if (stacked) ctx.fillRect(0, 0, 2400, pixel);
+        else ctx.fillRect(0, 0, pixel, row);
+      }
+      const bar = item.bars[0];
+      ctx.fillStyle = item.side ? "#a53927" : "#255d64";
+      ctx.font =
+        "600 " +
+        Math.round(Math.min(header * 0.68, Math.max(52, 13 * pixel))) +
+        "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        sides[item.side] + (bar ? (bar.reverse ? "  ·  t ←" : "  ·  t →") : ""),
+        1200,
+        header * 0.74,
+      );
+      ctx.translate(0, header);
+    }
+    ctx.beginPath();
+    ctx.rect(0, 0, 2400, height);
+    ctx.clip();
+    drawPath(
+      ctx,
+      item,
+      pixel / canvas.ownerDocument.defaultView.devicePixelRatio,
+      pixel,
+    );
+    ctx.restore();
+  }
+}
+
+function drawPath(ctx, item, pixel, cssPixel) {
   if ($("#guide").checked) {
     ctx.fillStyle = "#ded9cc";
-    for (const baseline of scene.baselines) {
+    for (const baseline of item.baselines) {
       for (let i = -3; i <= 2; i++)
         ctx.fillRect(
           0,
-          Math.round(baseline + i * 0.42 * scene.scale),
-          canvas.width,
+          Math.round(baseline + i * 0.42 * item.scale),
+          2400,
           Math.max(pixel, i === 0 ? 3 : 2),
         );
     }
   }
   ctx.strokeStyle = "#172831";
   ctx.lineCap = "round";
-  const points = scene.points;
+  const points = item.points;
+  let tip = null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    if (a[3] >= elapsed) break;
-    if (!b[4]) continue;
+    if (a[3] > elapsed) break;
+    if (!b[4]) {
+      tip = null;
+      continue;
+    }
     const t = Math.min(1, (elapsed - a[3]) / (b[3] - a[3]));
     ctx.lineWidth = Math.max(pixel, (a[2] + b[2]) / 2);
     ctx.beginPath();
     ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+    const x = a[0] + (b[0] - a[0]) * t,
+      y = a[1] + (b[1] - a[1]) * t;
+    ctx.lineTo(x, y);
+    if (b[3] >= elapsed) tip = [x, y];
     ctx.stroke();
+  }
+
+  if (tip && elapsed > 0 && elapsed < scene.end && $("#nib").checked) {
+    // A compact grip points from the nib toward the writer's hand.
+    const unit = Math.min(cssPixel, 10);
+    ctx.save();
+    ctx.translate(...tip);
+    ctx.rotate((item.grip * Math.PI) / 180);
+    ctx.scale(unit, unit);
+    ctx.fillStyle = item.side ? "#a53927" : "#255d64";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(9, -3.3);
+    ctx.lineTo(28, -3.3);
+    ctx.lineTo(28, 3.3);
+    ctx.lineTo(9, 3.3);
+    ctx.closePath();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#fffdf7";
+    ctx.stroke();
+    ctx.fill();
+    ctx.fillRect(30, -3.3, 3, 6.6);
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.4, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -265,6 +480,7 @@ function redraw() {
 }
 
 function stop() {
+  focusBar = null;
   clock.cancelAnimationFrame(frame);
   frame = null;
   play.textContent = scene && elapsed < scene.end ? "Play" : "Replay";
@@ -272,13 +488,14 @@ function stop() {
 
 function tick() {
   const now = performance.now();
-  elapsed = Math.min(
-    scene.end,
-    elapsed + (now - previous) * Number($("#speed").value),
-  );
+  const until = focusBar?.end ?? scene.end;
+  const rate = focusBar
+    ? (focusBar.end - focusBar.start) / 1400
+    : Number($("#speed").value);
+  elapsed = Math.min(until, elapsed + (now - previous) * rate);
   previous = now;
   redraw();
-  if (elapsed >= scene.end) stop();
+  if (elapsed >= until) stop();
   else frame = clock.requestAnimationFrame(tick);
 }
 
@@ -338,7 +555,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm");
+  const response = await fetch("engine.wasm?v=dfef096");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),
@@ -348,6 +565,19 @@ async function start() {
   $("#player").hidden = false;
   selectHand(hand);
   $("#fallback").hidden = true;
+  if (location.hash === "#compare") {
+    text.value = "petite";
+    $('[data-view="both"]').click();
+    // Start partway through the first t-bar, with no automatic motion.
+    const bar = scene.bars[0];
+    elapsed = bar.start + 0.28 * (bar.end - bar.start);
+    stop();
+    redraw();
+    $(window.innerWidth < 720 ? ".writer-tools" : "#player").scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
+  }
 }
 start().catch((error) => {
   console.error(error);
