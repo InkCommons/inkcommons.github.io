@@ -1,0 +1,45 @@
+.wrap { max-width: 1152px }
+.topbar { height: 84px }
+.study-intro, .about, .tools, .controls, .tools label { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.study-intro, .about { justify-content: space-between; align-items: end; padding: 32px 0 }
+.study-intro h1 { font-size: clamp(46px, 5vw, 75px); margin: 14px 0 0 }
+.study-intro > p, .about { font-size: 15px; color: var(--copy); line-height: 1.65 }
+.study-intro > p { max-width: 390px }
+.tools, .controls { font-size: 14px }
+.tools { gap: 12px 24px }
+.tools label { gap: 8px; cursor: pointer }
+.tools label:last-child { margin-left: auto }
+textarea, select, button { font: inherit; color: inherit; background: var(--input); padding: 8px 10px; border: 1px solid var(--outline); border-radius: 5px }
+textarea { width: 100%; font-size: 19px; margin: 14px 0 6px; display: block; resize: vertical }
+select, input, button { cursor: pointer; accent-color: var(--red) }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
+button { min-width: 96px; background: var(--ink); color: var(--paper); border: none; font-weight: 600 }
+button:hover { background: var(--red) }
+:disabled { opacity: .55; cursor: default }
+#message { color: var(--red); margin: 12px 0 }
+#hint { font-size: 12px; color: var(--soft); line-height: 1.5 }
+#page { width: 100%; height: clamp(250px, 40vh, 500px); overflow: auto; background: var(--sheet); border: 1px solid var(--rule); overscroll-behavior: contain }
+canvas { display: block; position: sticky; left: 0; top: 0 }
+.controls { padding: 12px 0; border-bottom: 1px solid var(--rule) }
+input[type=range] { flex: 1; min-width: 60px }
+output { font-variant-numeric: tabular-nums }
+.about { align-items: start; font-size: 14px }
+.about p { max-width: 68ch }
+.about a { text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 800px) {
+  .study-intro, .about { padding: 22px 0 }
+  .tools label:last-child { margin-left: 0 }
+  .tools label:not(:last-child) { width: 100%; justify-content: space-between }
+  .tools select { width: 72%; min-width: 0 }
+  .controls { gap: 10px }
+  .controls button { min-width: 76px }
+  output { font-size: 12px }
+}
+@media (max-width: 480px) {
+  input[type=range] { flex: none; width: 100%; order: -1 }
+  .controls { justify-content: space-between }
+}
+@media (max-width: 480px) {
+  .study-intro p.eyebrow { font-size: 9px; letter-spacing: .12em }
+  .study-intro > p { font-size: 14px; line-height: 1.45 }
+}

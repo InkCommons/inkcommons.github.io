@@ -53,3 +53,21 @@ ENGINE_DIR=../inkcommons-cursive
 python3 "$ENGINE_DIR/docs/references/build_atlas.py" cursive/atlas/index.html
 node "$ENGINE_DIR/docs/references/verify-atlas.cjs" cursive/atlas/index.html
 ```
+
+## Writing systems
+
+The [interactive study](https://inkcommons.github.io/cursive/writing-systems/) loads its own module. It runs locally in the browser. The French player keeps its existing engine. The study has 16 examples, including mixed-direction text and vertical columns. Script coverage is partial.
+
+The study uses [InkCommons Cursive f4fa4d8](https://github.com/InkCommons/inkcommons-cursive/tree/f4fa4d87695fff1c3460201e597ca9e510cda420) and Rust 1.98.1. From a clean checkout of that revision, build the WebAssembly module with the following commands.
+
+```sh
+rustup target add wasm32-unknown-unknown
+RUSTFLAGS="--remap-path-prefix=$PWD=engine --remap-path-prefix=$HOME/.cargo=registry -Cstrip=symbols" cargo build --locked --release --example writing_systems --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/examples/writing_systems.wasm ../inkcommons.github.io/cursive/writing-systems/engine.wasm
+```
+
+Update `cursive/writing-systems/notices.txt` when dependencies change. Run the study checks from this repository with the local server running.
+
+```sh
+node cursive/build/writing-systems.cjs http://127.0.0.1:8000/
+```
