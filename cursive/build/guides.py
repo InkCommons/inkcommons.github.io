@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from markdown_it import MarkdownIt
 
 ENGINE = Path(sys.argv[1]).resolve()
-REVISION = "432469043e989d55fee88573350c5f60e7bcf2e1"
+REVISION = "eb446c7119f2b57b0952072dafa33dd21b6148c5"
 SITE = Path(__file__).resolve().parents[2]
 CURSIVE = SITE / "cursive"
 md = MarkdownIt("commonmark", {"html": False}).enable("table")

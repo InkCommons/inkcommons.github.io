@@ -33,8 +33,8 @@ const hands = [
   ],
   [
     "École",
-    "Éduscol 2020",
-    "No eyelets and no lead-in before round letters. The pen lifts before o, a, c, d, g, q and x, and adds accents after the word, following Éduscol 2020 and the Marelle model.",
+    "Éduscol 2020 · approximation",
+    "This InkCommons approximation draws on Éduscol’s 2020 guidance and the Marelle letterforms. The pen lifts before o, a, c, d, g, q and x, then adds accents after the word.",
   ],
   [
     "Anglaise 1900",
@@ -48,13 +48,13 @@ const hands = [
   ],
   [
     "Écriture A",
-    "DGESCO 2013",
-    "Joins at mid x-height, no lead-in before a, c, d and g, no eyelets, a broken e, and an s without exit at the end of a word.",
+    "DGESCO 2013 · approximation",
+    "An InkCommons approximation of DGESCO’s 2013 model A. Watch the short hook on o meet the next letter at half height. The final s closes on the left without an exit stroke.",
   ],
   [
     "Écriture B",
-    "DGESCO 2013",
-    "No loops and no lead-ins. g, j and y end with a hook, r, s and z are close to print, and j is never joined.",
+    "DGESCO 2013 · approximation",
+    "An InkCommons approximation of DGESCO’s 2013 model B. The letters g, j and y end in hooks. Look for print-like r, s and z and a detached j.",
   ],
 ];
 // The first six values follow the order of the Rust bridge's preset().
@@ -979,7 +979,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm?v=4324690");
+  const response = await fetch("engine.wasm?v=eb446c7");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),
@@ -990,6 +990,14 @@ async function start() {
   $("#player").hidden = false;
   selectHand(hand);
   $("#fallback").hidden = true;
+  if (location.hash === "#ecriture-a") {
+    text.value = "InkCommons";
+    selectHand(8);
+    $("#hands button[aria-pressed=true]").scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
+  }
   if (location.hash === "#seyes") {
     text.value = "Émilie écrit vite";
     selectHand(5);

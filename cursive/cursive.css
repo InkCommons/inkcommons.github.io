@@ -13,6 +13,7 @@ input { accent-color: var(--red); cursor: pointer }
 :focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
 #hands { display: grid; grid-template-columns: repeat(5, 1fr) }
 #hands button {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   text-align: left; font: 24px Georgia, serif; padding: 12px 20px 16px;
   border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
 }
