@@ -523,6 +523,7 @@ function update(event) {
   editor.layout(scene?.rows ?? paragraphs(source), {
     invalid: !!invalid,
     left: view === "left",
+    grip: scene?.grip,
     slant: ranges[0].valueAsNumber,
     space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
   });

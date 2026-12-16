@@ -192,6 +192,10 @@ function createCursiveInput(text, trace) {
     pen.style.left = x - 7 + (typing ? 0 : 4) + "px";
     pen.style.top = y - 50 + "px";
     pen.classList.toggle("is-left", options.left);
+    // The engine measures the barrel from the positive x axis. The SVG points up at rest.
+    pen.style.transform = Number.isFinite(options.grip)
+      ? "rotate(" + (90 + options.grip) + "deg)"
+      : "";
   }
   function nearest(row, x) {
     return row.stops.reduce((a, b) =>
