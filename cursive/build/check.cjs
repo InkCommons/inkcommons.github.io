@@ -143,7 +143,8 @@ async function check(browser) {
   }
   await page.click("summary");
   const left = page.locator("#writers fieldset").nth(1);
-  await page.check("#marks");
+  for (const field of await page.locator(".mark-timing select").all())
+    await field.selectOption("1");
   assert.deepEqual(await comparePaths(), [
     [false, false],
     [true, true],

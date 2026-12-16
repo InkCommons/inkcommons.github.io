@@ -51,7 +51,7 @@ async function check(browser) {
   await page.selectOption("#speed", ".25");
   await input.fill("");
   await input.press("Z");
-  await page.waitForFunction(() => typing?.progress > 0.1);
+  await page.waitForFunction(() => typing?.plans.get(0)?.progress > 0.1);
   const pixels = () =>
     page.evaluate(() => {
       return [
@@ -78,7 +78,7 @@ async function check(browser) {
   await input.fill("La plume");
   await input.press("End");
   await input.press("A");
-  await page.waitForFunction(() => typing?.progress > 0.1);
+  await page.waitForFunction(() => typing?.plans.get(0)?.progress > 0.1);
   const partial = await pixels();
   await theme("dark").check();
   assert.equal(await popupColor(), dark);
@@ -90,7 +90,7 @@ async function check(browser) {
   await input.press("Control+End");
   await input.press("Home");
   await page.keyboard.type("abc");
-  assert.ok(await page.evaluate(() => typing.queue.length >= 2));
+  assert.ok(await page.evaluate(() => typing.plans.get(0).queue.length >= 2));
   await page.waitForFunction(() => !typing);
   assert.equal(await input.inputValue(), "Le\nabctexte");
   await page.uncheck("#animate-input");

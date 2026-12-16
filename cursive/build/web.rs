@@ -1,6 +1,6 @@
 // Single-threaded WebAssembly bridge. The browser writes one UTF-8 line at
 // a time and copies the resulting points before requesting another line.
-use inkcommons_cursive::{layout_french_writer, FrenchHand, FrenchStyle, Writer};
+use inkcommons_cursive::{layout_french_with_marks, FrenchHand, FrenchStyle, MarkSchedule, Writer};
 use std::cell::RefCell;
 
 const HANDS: [FrenchHand; 5] = [
@@ -15,6 +15,8 @@ thread_local! {
     static TEXT: RefCell<[u8; 512]> = const { RefCell::new([0; 512]) };
     static PRESET: RefCell<[f64; 6]> = const { RefCell::new([0.; 6]) };
     static WRITER: RefCell<Writer> = RefCell::new(Writer::default());
+    static SCHEDULE: RefCell<MarkSchedule> = RefCell::new(MarkSchedule::default());
+    static TIMINGS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static PATH: RefCell<Vec<[f64; 6]>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -47,6 +49,21 @@ pub fn set_writer(side: u32, position: u32, crossbar: u32, paper: f64, angle: f6
     };
     WRITER.set(writer);
     writer.grip_angle()
+}
+
+// Keep the six-number point layout compatible with previous clients.
+#[no_mangle]
+pub fn set_marks(bits: u32) -> bool {
+    let Some(schedule) = MarkSchedule::from_bits(bits) else {
+        return false;
+    };
+    SCHEDULE.set(schedule);
+    true
+}
+
+#[no_mangle]
+pub fn mark_timings() -> *const u8 {
+    TIMINGS.with_borrow(|timings| timings.as_ptr())
 }
 
 // Carry the engine's boundary rules across separately measured words and soft wraps.
@@ -92,11 +109,29 @@ pub fn layout(
     };
     TEXT.with_borrow(|bytes| {
         let text = std::str::from_utf8(bytes.get(..len)?).ok()?;
-        let points = WRITER
+        let gesture = WRITER
             .with_borrow(|writer| {
-                layout_french_writer(text, seed.into(), &pen, &style, hand, writer)
+                SCHEDULE.with_borrow(|schedule| {
+                    layout_french_with_marks(
+                        text,
+                        seed.into(),
+                        &pen,
+                        &style,
+                        hand,
+                        writer,
+                        *schedule,
+                    )
+                })
             })
             .ok()?;
+        let points = gesture.points;
+        TIMINGS.with_borrow_mut(|timings| {
+            timings.clear();
+            timings.resize(points.len(), 0);
+            for span in gesture.marks {
+                timings[span.range].fill(span.timing as u8);
+            }
+        });
         PATH.with_borrow_mut(|path| {
             path.clear();
             path.extend(points.iter().map(|p| {

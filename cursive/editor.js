@@ -95,7 +95,7 @@ function createCursiveInput(text, trace) {
           : text.selectionEnd;
       // The native caret is already at the end of a paste. Follow the
       // current letter without changing the selection or undo history.
-      const index = typing?.paste ? typing.queue[0] : null;
+      const index = typing?.paste ? currentLetter() : null;
       const line =
         index == null ? null : rows.findLast((r) => r.offset <= index);
       const { row, stop } = line
