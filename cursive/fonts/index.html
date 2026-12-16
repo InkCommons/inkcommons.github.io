@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Design a cursive TrueType font from ten synthetic French hands. Adjust the pen, letterforms and joins, then download your font.">
+  <title>Font generator — InkCommons Cursive</title>
+  <link rel="icon" type="image/png" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=stable1">
+  <link rel="stylesheet" href="fonts.css">
+  <script defer src="../editor.js?v=paper10"></script>
+  <script defer src="fonts.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home"><img src="../../assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
+    <nav aria-label="Main navigation"><a href="../../#projects">Projects</a><a href="../opentype/">OpenType</a><a class="nav-link" href="../">Cursive <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main" class="wrap">
+    <div class="heading">
+      <div>
+        <a class="eyebrow" href="../"><span></span> INKCOMMONS CURSIVE</a>
+        <h1>Font <em>generator.</em></h1>
+      </div>
+      <div class="actions">
+        <button id="share" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 1 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>Copy link</button>
+        <button id="download" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download .ttf</button>
+      </div>
+    </div>
+    <noscript>Enable JavaScript and WebAssembly to generate a font.</noscript>
+    <div class="workbench">
+      <div class="picker">
+        <div class="row"><label for="preset">Preset</label><button id="reset" disabled>Reset to preset</button></div>
+        <select id="preset" disabled></select>
+        <p id="status" role="status">Loading the font engine…</p>
+      </div>
+      <section class="sheet" aria-label="Live preview">
+        <div class="toolbar">
+          <button id="edit-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>Edit specimen</button>
+          <div class="view">
+            <label><input id="seyes" type="checkbox" checked> Seyès lines</label>
+            <label for="size" class="sr">Preview size in pixels</label>
+            <input id="size" type="range" min="24" max="96" step="1" value="60">
+            <output for="size" id="pixels">60 px</output>
+          </div>
+        </div>
+        <div class="paper">
+          <canvas id="ruling-paper" aria-hidden="true"></canvas>
+          <div id="specimen" class="sample" role="textbox" aria-multiline="true" aria-labelledby="edit-label" lang="fr" contenteditable="plaintext-only" spellcheck="false">Émilie écrit à la plume.
+Le soleil se lève à Paris.</div>
+        </div>
+        <div class="proof">
+          <div class="row"><h2>Waterfall</h2><label for="sets" class="sr">Preview stylistic sets</label>
+            <select id="sets">
+              <option value="normal">Default forms</option>
+              <option value="ss01">Ornate capitals</option>
+              <option value="ss02">Compact alternates</option>
+              <option value="ss03">Open alternates</option>
+            </select>
+          </div>
+          <div id="waterfall" lang="fr"></div>
+        </div>
+        <div class="proof">
+          <div class="row"><h2>Glyph set</h2><span>Latin &amp; French</span></div>
+          <div id="glyphs" class="sample"></div>
+        </div>
+      </section>
+      <form id="settings" aria-label="Font settings"></form>
+    </div>
+    <footer>
+      <p>These synthetic hands approximate the <a href="../">cursive engine</a>. Enable contextual alternates in your app to connect letters. Extra letter spacing can open the joins.</p>
+      <p>Fonts are built in your browser and include the <a href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License 1.1</a>. Shared links include font settings and names. Your specimen stays on this page.</p>
+      <a href="notices.txt">Software licenses</a>
+    </footer>
+  </main>
+</body>
+</html>

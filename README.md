@@ -110,3 +110,17 @@ node cursive/build/opentype-theme.cjs http://127.0.0.1:8000/
 The homepage links to `cursive/#seyes`, which loads the École preset and a short sample. Use **Paper** to choose plain paper, lines, Seyès or small squares. The player remembers the selection in this browser when storage is available. The example link temporarily overrides that preference. The same choice applies to the cursive input, preview and projection.
 
 The Obsidian comparison uses captures of a synthetic note in Obsidian 1.15.1 on Linux. They show regular text, full cursive, headings and tables left in type, and that mixed setting with experimental Seyès ruling. Check the stable plugin version before changing the availability labels. The downloadable circuit is the unmodified editable SVG from the full example vault.
+
+## Font generator
+
+Open [Font generator](http://127.0.0.1:8000/cursive/fonts/) to edit a preset, preview the result on Seyès paper and download a static TrueType font. The URL fragment holds the preset and overrides, including the family and style names. Specimen text stays in the browser. The player and font generator use independent Wasm binaries.
+
+The worker uses Rust 1.98.1 and InkCommons Cursive revision `01a90023b8098f4079e32db515e41c3ccd5fa34e`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
+
+```sh
+rustup target add wasm32-unknown-unknown
+ENGINE_DIR=/absolute/path/to/inkcommons-cursive-fonts sh cursive/build/rebuild-fonts.sh
+node cursive/build/fonts.cjs http://127.0.0.1:8000/
+```
+
+Set `ALL_FONTS=1` to test every preset or `FONT_IMAGES=/tmp` to capture desktop light, desktop dark and mobile screenshots.

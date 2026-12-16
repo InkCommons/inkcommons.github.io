@@ -1,0 +1,103 @@
+.wrap { max-width: 1152px }
+.topbar { height: 84px }
+.heading, .row, .actions, .toolbar, .view, button, .toolbar label { display: flex; align-items: center }
+.heading, .row, .toolbar { justify-content: space-between }
+.heading { padding: 34px 0 28px; align-items: end; gap: 20px; flex-wrap: wrap }
+h1 { margin: 12px 0 0; font-size: clamp(46px, 5vw, 75px) }
+h2 { font-size: 30px; letter-spacing: -.04em }
+button, select, input { font: inherit; color: inherit; cursor: pointer; accent-color: var(--red) }
+input[type=text], input[type=number] { cursor: text }
+select, input[type=text], input[type=number], button {
+  background: var(--sheet); border: 1px solid var(--outline); border-radius: 5px; padding: 9px;
+}
+button { background: transparent; gap: 9px; font-size: 14px; padding: 13px 18px; font-weight: 650 }
+svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.actions { gap: 12px }
+#download { color: var(--paper); background: var(--ink); border-color: var(--ink) }
+#download:enabled:hover { background: var(--red); border-color: var(--red) }
+button:enabled:hover { color: var(--red) }
+:disabled { opacity: .58; cursor: default }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.workbench {
+  display: grid; grid-template-columns: minmax(265px, 26%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr; column-gap: 36px; align-items: start; font-size: 14px;
+}
+.picker { padding: 12px 0 16px; border-top: 1px solid var(--ink); font-weight: 650 }
+#preset { font: 24px Georgia, serif; padding: 10px 12px; width: 100%; margin-top: 9px }
+#reset { color: var(--red); font-size: 12px; border: 0; padding: 6px 0 }
+#reset:hover { text-decoration: underline }
+#status, .help { margin-top: 10px; font-size: 12px; font-weight: 450; color: var(--soft); line-height: 1.6 }
+#status.error { color: var(--red) }
+#settings { min-width: 0; border-bottom: 1px solid var(--rule) }
+details { border-top: 1px solid var(--rule) }
+details[open] { padding-bottom: 18px }
+summary { display: flex; align-items: center; justify-content: space-between; list-style: none; padding: 16px 0; cursor: pointer; font-weight: 650 }
+summary::-webkit-details-marker { display:none }
+summary::after { content: "+"; color: var(--red); font: 22px/1 Georgia, serif }
+details[open] summary::after { content: "−" }
+summary:hover { color: var(--red) }
+.control { display: grid; gap: 5px; font-size: 13px; grid-template-columns: 1fr auto; align-items: center }
+.control + .control { margin-top: 13px }
+.control input:not([type=checkbox]), .control select { width: 100%; margin: 0; grid-column: 1 / -1; min-width: 0 }
+.control input[type=range] { height: 20px }
+.control input[type=checkbox], #seyes { width: 16px; height: 16px; margin: 0 }
+.control[hidden] { display: none }
+.control label { cursor: pointer }
+output { font-variant-numeric: tabular-nums; color: var(--soft); font-size: 12px }
+.sheet { grid-column: 2; grid-row: 1 / span 2; background: var(--sheet); border: 1px solid var(--rule); min-width: 0 }
+.toolbar { padding: 16px 24px; font-size: 13px; flex-wrap: wrap; gap: 16px }
+.toolbar label { gap: 8px; cursor: pointer }
+#edit-label { font-weight: 650 }
+#edit-label svg { color: var(--red) }
+.view { gap: 12px }
+#size { width: 98px; margin: 0 0 0 10px }
+#pixels { width: 36px }
+.paper { position: relative; --margin: 36px; --pad: 32px; border-block: 1px solid var(--rule) }
+#ruling-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#edit-label { font-size: inherit; border: 0; padding: 0 }
+.sample { font-family: var(--face, Georgia); font-feature-settings: var(--features,normal); font-weight: 400 }
+#specimen {
+  position: relative; font-size: var(--size, 60px); line-height: var(--leading, 1.9); white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: var(--pad) 28px var(--pad) calc(var(--margin) + 20px); min-height: 220px; cursor: text;
+}
+#specimen:focus { outline-offset: -2px }
+.proof { padding: 24px }
+.proof + .proof { border-top: 1px solid var(--rule) }
+.proof .row { margin-bottom: 14px; color: var(--soft); font-size: 12px }
+.proof h2 { color: var(--ink) }
+#sets { background: var(--sheet); font-size: 13px; color: var(--copy); padding: 7px }
+#waterfall > div { display: grid; grid-template-columns: 54px 1fr; align-items: baseline; color: var(--soft); font-size: 12px }
+#waterfall .sample { color: var(--ink); line-height: 2; white-space: nowrap; overflow: hidden; mask-image: linear-gradient(90deg,#000 95%, transparent) }
+#glyphs { display: grid; grid-template-columns: repeat(auto-fit,minmax(54px,1fr)); border: solid var(--rule); border-width: 1px 0 0 1px }
+#glyphs span { font-size: 31px; line-height: 2; text-align: center; border: solid var(--rule); border-width: 0 1px 1px 0 }
+#glyphs span:hover { color: var(--red); background: var(--hover) }
+footer { margin: 34px 0 60px; padding: 24px 0; border-top: 1px solid var(--rule); display: flex; gap: 36px; font-size: 13px; color: var(--copy); line-height: 1.7 }
+footer p { max-width: 42% }
+footer a { text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 950px) {
+  .workbench { column-gap: 20px }
+  .toolbar,.proof { padding: 16px }
+}
+@media (max-width: 780px) {
+  .workbench { display: contents }
+  .heading { padding: 22px 0 }
+  .actions { width: 100% }
+  .actions button { justify-content: center; flex: 1; padding: 12px 5px; font-size: 13px }
+  .sheet { display: contents }
+  main { display: flex; flex-direction: column }
+  .toolbar, .paper, .proof { background: var(--sheet); border: 1px solid var(--rule) }
+  .toolbar { border-bottom: 0; font-size: 12px; gap: 10px; padding: 13px }
+  #size { width: 62px; margin: 0 }
+  .view { gap: 7px }
+  .paper { --margin: 17px; --pad: 20px }
+  #specimen { padding-inline: 30px 12px; min-height: 170px }
+  #settings { margin: 16px 0 }
+  .proof { order: 2 }
+  .proof + .proof { border-top: 0 }
+  #waterfall > div { grid-template-columns: 43px 1fr }
+  #glyphs { grid-template-columns: repeat(auto-fit,minmax(43px,1fr)) }
+  #glyphs span { font-size: 24px }
+  footer { order: 3; gap: 14px; flex-wrap: wrap }
+  footer p { max-width: 100% }
+}

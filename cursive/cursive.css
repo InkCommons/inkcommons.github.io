@@ -222,7 +222,7 @@ select option { background: var(--sheet); color: var(--ink) }
 /* Keep the three studies within reach on narrow screens too. */
 .explore {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-block: 1px solid var(--rule);
   margin-bottom: 26px;
 }
