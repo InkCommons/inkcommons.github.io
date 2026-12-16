@@ -31,6 +31,31 @@ const hands = [
     "Early 17th century",
     "Tall, slender loops and flourishes inspired by a French-language pen exercise.",
   ],
+  [
+    "École",
+    "Éduscol 2020",
+    "No eyelets and no lead-in before round letters. The pen lifts before o, a, c, d, g, q and x, and adds accents after the word, following Éduscol 2020 and the Marelle model.",
+  ],
+  [
+    "Anglaise 1900",
+    "c. 1880–1950",
+    "Slanted school anglaise with a steel nib: shaded downstrokes, lead-ins from the baseline and small eyelets. An interpretation of period plates.",
+  ],
+  [
+    "Traditionnelle",
+    "1965–1990",
+    "Upright ballpoint cursive for Seyès ruling: lead-ins from the baseline, eyelets on r and v, upper loops three interlines high.",
+  ],
+  [
+    "Écriture A",
+    "DGESCO 2013",
+    "Joins at mid x-height, no lead-in before a, c, d and g, no eyelets, a broken e, and an s without exit at the end of a word.",
+  ],
+  [
+    "Écriture B",
+    "DGESCO 2013",
+    "No loops and no lead-ins. g, j and y end with a hook, r, s and z are close to print, and j is never joined.",
+  ],
 ];
 // The first six values follow the order of the Rust bridge's preset().
 const settings = [

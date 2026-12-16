@@ -86,13 +86,16 @@ async function check(browser) {
     "é".repeat(128),
   ]) {
     await input.fill(phrase);
-    for (let i = 0; i < 5; i++) {
+    assert.equal(await page.locator("#hands button").count(), 10);
+    for (let i = 0; i < 10; i++) {
       await page.locator("#hands button").nth(i).click();
       assert.equal(await page.innerText("#message"), "");
       assert.ok((await ink(display)) > 0);
       assert.ok((await ink(page)) > 0);
     }
   }
+  // Return to the hand the rest of the check was written for.
+  await page.locator("#hands button").nth(4).click();
   await input.fill("e\u0301cole");
   const school = await ink(display);
   await input.fill("école");
