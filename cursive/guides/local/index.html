@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Build the engine, generate a handwriting sample and adjust the pen. Try mixed scripts or change how a writer crosses a t.">
+  <title>Cursive with Rust and Python · InkCommons Cursive</title>
+  <link rel="icon" href="../../../assets/inkcommons-avatar.png">
+  <script src="../../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../../styles.css?v=stable1">
+  <link rel="stylesheet" href="../../../guide.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../../"><img src="../../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../">Cursive</a><a href="../../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../../">← INKCOMMONS CURSIVE</a>
+    <h1>Cursive with Rust and Python<span class="red">.</span></h1>
+    <p class="lead">Build the engine, generate a handwriting sample and adjust the pen. Try mixed scripts or change how a writer crosses a t.</p>
+    <a class="button primary" href="../../">Try the French player →</a>
+    <div class="reading">
+      <aside aria-label="In this guide"><a href="#try-it-locally">Try it locally</a><a href="#opentype-gesture-study">OpenType gesture study</a><a href="#experimental-writing-systems">Experimental writing systems</a><a href="#choose-a-hand">Choose a hand</a><a href="#generate-a-gesture">Generate a gesture</a><a href="#french-text">French text</a><a href="#parameters">Parameters</a><a href="#right-and-left-handed-gestures">Right- and left-handed gestures</a><a href="#ornate-capitals">Ornate capitals</a></aside>
+      <article>
+<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
+<h2 id="try-it-locally">Try it locally</h2>
+<p>Build with Rust 1.82 or newer. Python 3.10+ needs NumPy for the wrapper and Pillow 9.2+ for previews.</p>
+<pre><code class="language-sh">cargo build --release
+cargo test
+export PYTHONPATH=&quot;$PWD/python&quot;
+python3 -m unittest discover -s tests
+python3 examples/preview.py InkCommons --output /tmp/inkcommons
+python3 examples/preview.py 'Il était une fois' --slant 0.04 --variation 0.5 \
+  --lift-before-rounds --immediate-marks --output /tmp/school
+</code></pre>
+<p>The script saves a PNG and an animated GIF. Use <code>--still</code> to skip the animation. The renderer samples elapsed time and interpolates the tip between points. GIF delays are rounded to 10 ms and the last frame holds for one second. Long previews use a lower frame rate.</p>
+<h2 id="opentype-gesture-study">OpenType gesture study</h2>
+<p>The optional <code>opentype</code> feature uses HarfRust for glyph placement and the InkCommons pen for motion. Try the <a href="../opentype/">offline comparison</a> to type French text, compare lowercase forms, choose ornate capitals, toggle the <code>li</code> ligature and change when the pen adds marks. In Mixed mode, changing the seed gives a new combination of letterforms. Restore the seed to replay the same gestures. This experiment requires Rust 1.85+ and a specially prepared font. The normal writing engine and Python interface are unchanged.</p>
+<h2 id="experimental-writing-systems">Experimental writing systems</h2>
+<p><a href="../../writing-systems/">Try 16 interactive examples</a> or build the offline study below.</p>
+<p>The default <code>multiscript</code> feature adds <code>layout_page</code> in Rust and a <code>flow</code> parameter to Python's <code>layout_text</code>. To keep the small French-only build, use <code>cargo build --release --no-default-features</code>. The French entry points keep their single-line contract.</p>
+<pre><code class="language-python">from inkcommons_cursive import layout_text
+
+mixed = layout_text(&quot;مرحبا InkCommons 2026&quot;, seed=7)
+columns = layout_text(&quot;日本\n山川&quot;, flow=&quot;vertical-rl&quot;, line_pitch=1.8)
+</code></pre>
+<ul>
+<li><code>auto</code> chooses a horizontal base direction per line. <code>ltr</code> and <code>rtl</code> set it explicitly. Bidirectional levels position runs and preserve the direction of numbers. Points stay in writing order, including returns to add marks. Right-aligned lines can have negative x coordinates.</li>
+<li><code>vertical-rl</code> and <code>vertical-lr</code> lay out upright cells top to bottom. A newline advances left or right by <code>line_pitch</code> (0.5 to 12 units). Both modes use the same repertoire of cells. Traditional Mongolian requires its own shaping model.</li>
+<li>The limit is 128 Unicode scalars per page before normalization. The <code>letter</code> field indexes the first source scalar of a cluster. Clusters must compose to a single supported scalar. Unsupported content rejects the whole page. The C entry point <code>inkcommons_layout_page_v1</code> accepts a <code>PageOptionsV1</code> and returns <code>-4 - codepoint</code> for unsupported characters.</li>
+<li>The Latin paths include additional accents and selected Vietnamese combinations. Greek, Russian and Hebrew use separate letterforms. Arabic has contextual connections, a lam-alef pair and delayed marks, with selected Persian and Urdu letters. Vocalization is outside this initial subset.</li>
+<li>The vertical repertoire is small for Han and hiragana. Modern Hangul syllables are composed from component strokes. Tests check that each block produces ink. They do not establish native handwriting quality or correct stroke order for each form.</li>
+</ul>
+<p>The study tests one phrase per language for the 20 languages in the reference catalog. Twelve examples currently produce paths. Eight exercise explicit rejection (Georgian, Amharic, Sanskrit, Bengali, Tamil, Pali in Burmese script, Syriac and traditional Mongolian). The examples are synthetic. None of the photographs in the atlas is traced or distributed with the engine.</p>
+<h3>Offline browser study</h3>
+<pre><code class="language-sh">rustup target add wasm32-unknown-unknown
+cargo build --release --example writing_systems --target wasm32-unknown-unknown
+python3 examples/writing_systems.py /tmp/writing-systems.html
+</code></pre>
+<p>Open the generated file locally to edit samples and replay the paths. The page embeds the compiled engine and makes no network requests.</p>
+<h2 id="choose-a-hand">Choose a hand</h2>
+<p>Use <code>--hand everyday</code>, <code>connected</code> (default), <code>anglaise</code>, <code>ronde</code> or <code>manuscript</code>. These <a href="../hands/">interpretations of different writing traditions</a> vary the letter paths, pen settings and directional ink weight. Use the same seed to compare them.</p>
+<pre><code class="language-sh">python3 examples/preview.py InkCommons --hand anglaise --output /tmp/anglaise
+python3 examples/specimens.py --output /tmp/five-hands
+</code></pre>
+<p>The second command produces an offline HTML player and a PNG comparison sheet. Use <code>--fonts</code> for the DejaVu font directory on other systems.</p>
+<pre><code class="language-python">from inkcommons_cursive import hand_pen, layout_text
+
+pen = hand_pen('ronde')
+pen.speed = 1.15
+points = layout_text('La plume', seed=7, options=pen, hand='ronde')
+</code></pre>
+<p>Omit <code>options</code> to use the selected hand's recommended settings. A supplied options object replaces the full pen preset. In Rust, use <code>layout_french_hand(text, seed, &amp;hand.pen(), &amp;FrenchStyle::default(), hand)</code> with a <code>FrenchHand</code> variant.</p>
+<h2 id="generate-a-gesture">Generate a gesture</h2>
+<pre><code class="language-python">from inkcommons_cursive import CursiveOptions, FrenchStyle, layout_text
+from inkcommons_cursive.render import masks
+
+pen = CursiveOptions(slant=0.18, variation=1, speed=1)
+style = FrenchStyle(o_exit=0.84, lift_before_rounds=False, defer_marks=True)
+points = layout_text('InkCommons', seed=7, options=pen, style=style)
+end = points[-1].time_ms
+frames = masks(points, (end * i / 120 for i in range(121)))
+</code></pre>
+<p><code>masks</code> yields grayscale Pillow images with white ink on black, suitable for compositing. The original Rust entry points are <code>layout_text</code>, <code>layout_text_with_options</code> and <code>layout_french</code>. Existing C layout functions retain their ABI and use the connected hand. Rebuild before using the updated Python wrapper, which calls <code>inkcommons_hand_pen</code> and <code>inkcommons_layout_french_v2</code>. Set <code>INKCOMMONS_CURSIVE_LIBRARY</code> to load a different compatible build.</p>
+<p>Use the returned order for playback. The y axis points down. A point with <code>pen_down == 0</code> starts a new path at its own position. Never connect it to the preceding position. <code>letter</code> is the zero-based character index in the input, including spaces. It can decrease when the pen returns to dot an earlier letter. Follow <code>time_ms</code> and keep the original sequence.</p>
+<h2 id="french-text">French text</h2>
+<p>Each call accepts a single line of up to 128 Unicode scalar values. All five hands support the following characters.</p>
+<ul>
+<li>The full Latin alphabet in both cases, including <code>à â ä ç é è ê ë î ï ô ö ù û ü ÿ</code> and their capitals.</li>
+<li>The joined letters <code>œ Œ æ Æ</code>, each drawn as a single letter.</li>
+<li>Ordinary, non-breaking, narrow non-breaking and thin spaces.</li>
+<li>Printable ASCII, including digits and punctuation, plus French quotation marks, apostrophes, dashes, ellipses and symbols such as <code>€ ° ×</code>.</li>
+</ul>
+<p>Precomposed and decomposed French accents follow the same path. A decomposed letter uses the index of its base character. Unsupported characters, empty input and lines over the limit raise errors. Use the page API for multiline text.</p>
+<h2 id="parameters">Parameters</h2>
+<p>The table lists defaults for the connected hand. All numeric values must be finite. Ranges include both endpoints.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Pen option</th>
+<th scope="col">Default</th>
+<th scope="col">Range</th>
+<th scope="col">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Pen option"><code>width</code></td>
+<td data-label="Default">1</td>
+<td data-label="Range">0.5–2</td>
+<td data-label="Effect">Horizontal scale</td>
+</tr>
+<tr>
+<td data-label="Pen option"><code>slant</code></td>
+<td data-label="Default">0.18</td>
+<td data-label="Range">−0.5–0.5</td>
+<td data-label="Effect">Rightward shear for positive values. Set to 0 for an upright base model</td>
+</tr>
+<tr>
+<td data-label="Pen option"><code>variation</code></td>
+<td data-label="Default">1</td>
+<td data-label="Range">0–2</td>
+<td data-label="Effect">Seeded variation of proportions, bridges, slant, baseline and curvature</td>
+</tr>
+<tr>
+<td data-label="Pen option"><code>speed</code></td>
+<td data-label="Default">1</td>
+<td data-label="Range">0.1–5</td>
+<td data-label="Effect">Playback speed including lifts</td>
+</tr>
+<tr>
+<td data-label="Pen option"><code>word_spacing</code></td>
+<td data-label="Default">0.48</td>
+<td data-label="Range">0.1–2</td>
+<td data-label="Effect">Space advance before horizontal scaling</td>
+</tr>
+<tr>
+<td data-label="Pen option"><code>pressure_min</code>, <code>pressure_max</code></td>
+<td data-label="Default">0.18, 0.92</td>
+<td data-label="Range">0–1</td>
+<td data-label="Effect">Bounds on simulated pressure, minimum ≤ maximum</td>
+</tr>
+</tbody>
+</table></div>
+<p>The default slant was previously 0. Use the same seed and model revision for repeatable output. Variation 0 removes the seed dependence. Use matching CLI flags such as <code>--word-spacing</code> and <code>--pressure-min</code>.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">French style</th>
+<th scope="col">Default</th>
+<th scope="col">CLI control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="French style"><code>o_exit</code></td>
+<td data-label="Default">0.84 body heights</td>
+<td data-label="CLI control"><code>--o-exit</code> from 0.40 to 1.00</td>
+</tr>
+<tr>
+<td data-label="French style"><code>lift_before_rounds</code></td>
+<td data-label="Default">false</td>
+<td data-label="CLI control"><code>--lift-before-rounds</code> starts a new stroke before a, c, d, g, o and q, including accented forms</td>
+</tr>
+<tr>
+<td data-label="French style"><code>defer_marks</code></td>
+<td data-label="Default">true</td>
+<td data-label="CLI control"><code>--immediate-marks</code> adds each dot, crossbar, accent or cedilla immediately and resumes at the previous exit</td>
+</tr>
+</tbody>
+</table></div>
+<p>See the <a href="../hands/#french-school-cursive-study">French school study</a>, <a href="../hands/">historical models</a> and <a href="../atlas/">atlas guide</a>. The separate <code>trace_mask</code> / <code>trace_skeleton</code> functions compute an illustrative traversal of a raster skeleton. Text generation does not use this traversal.</p>
+<h2 id="right-and-left-handed-gestures">Right- and left-handed gestures</h2>
+<p>Choose a writer independently of the five historical styles. The default keeps the original stroke order. The left-handed example crosses a lowercase <strong>t</strong> from right to left. Either writer can use either direction. Capital letters, accents, slant and the left-to-right progression of the word stay unchanged.</p>
+<pre><code class="language-python">from inkcommons_cursive import layout_text, Writer
+
+writer = Writer(handedness=&quot;left&quot;, position=&quot;below&quot;, crossbar=&quot;rtl&quot;,
+                paper_rotation=15, pen_angle=5)
+points = layout_text(&quot;Cette petite lettre&quot;, hand=&quot;anglaise&quot;, writer=writer)
+</code></pre>
+<pre><code class="language-sh">python3 examples/preview.py 'Cette petite lettre' --handedness left --position below \
+  --paper-rotation 15 --pen-angle 5 --crossbar rtl --output /tmp/left
+</code></pre>
+<p>Rust callers can pass a <code>Writer</code> to <code>layout_french_writer</code>. Rebuild the library for Python's optional <code>writer</code> argument, which uses the v3 ABI. Calls without this argument still use v2.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Values</th>
+<th scope="col">How it affects the simulation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Setting"><code>handedness</code></td>
+<td data-label="Values"><code>right</code>, <code>left</code></td>
+<td data-label="How it affects the simulation">Side of the animated grip and automatic t-bar direction</td>
+</tr>
+<tr>
+<td data-label="Setting"><code>position</code></td>
+<td data-label="Values"><code>below</code>, <code>beside</code>, <code>above</code></td>
+<td data-label="How it affects the simulation">Grip relative to the line and directional ink weight</td>
+</tr>
+<tr>
+<td data-label="Setting"><code>crossbar</code></td>
+<td data-label="Values"><code>auto</code>, <code>ltr</code>, <code>rtl</code></td>
+<td data-label="How it affects the simulation">The automatic examples use rightward and leftward t bars respectively</td>
+</tr>
+<tr>
+<td data-label="Setting"><code>paper_rotation</code></td>
+<td data-label="Values">−90° to 90°</td>
+<td data-label="How it affects the simulation">Clockwise paper rotation on the desk</td>
+</tr>
+<tr>
+<td data-label="Setting"><code>pen_angle</code></td>
+<td data-label="Values">−180° to 180°</td>
+<td data-label="How it affects the simulation">Additional clockwise pen rotation relative to the posture</td>
+</tr>
+</tbody>
+</table></div>
+<p>The view follows the paper. Rotating both pen and paper equally leaves the stroke unchanged. Moving the grip from below the line to beside or above it rotates the pressure model by 45° or 90° in opposite directions for the two hands. These angles are illustrative design choices. Reversing the bar changes the pen travel between strokes, so a replay can have a slightly different duration. The model makes no assumption that one hand writes faster or presses harder.</p>
+<p>The examples illustrate the range of stroke directions discussed in <a href="https://pubmed.ncbi.nlm.nih.gov/39049773/">Šunjić et al. (2024)</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/15513226/">the study of writing posture</a>. They cannot identify a writer's dominant hand.</p>
+<h2 id="ornate-capitals">Ornate capitals</h2>
+<p>Set <code>FrenchStyle.ornate_capitals</code> to <code>OrnateCapitals::Sentence</code> (default), <code>Word</code>, <code>Always</code> or <code>Never</code>. The <a href="../hands/#ornate-capitals">French school study</a> describes the forms and the punctuation heuristic. For fragmented input, carry <code>CapitalContext</code> across soft wraps and word runs with <code>context.after(character)</code> and pass it in <code>FrenchStyle.capital_context</code>.</p>
+<p>In Python, use <code>layout_text(&quot;ChatGPT répond à Alice. André écrit.&quot;, style=FrenchStyle(ornate_capitals=&quot;sentence&quot;))</code>. Valid values are <code>sentence</code>, <code>word</code>, <code>always</code> and <code>never</code>. Only the initial C and the A of André are ornate in this example. The spelling and source indices stay intact.</p>
+
+      </article>
+    </div>
+    <footer><a href="../../">← Cursive</a><a href="../../writing-systems/">Writing systems</a><a href="../../opentype/">OpenType</a><a href="../../atlas/">Atlas</a><a href="../../LICENSE">License</a></footer>
+  </main>
+</body>
+</html>

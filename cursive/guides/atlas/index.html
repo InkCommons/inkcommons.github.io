@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Start with the direction of a line. Then look for the next one. Japanese and Mongolian columns show how these two choices can vary independently.">
+  <title>Reading the atlas · InkCommons Cursive</title>
+  <link rel="icon" href="../../../assets/inkcommons-avatar.png">
+  <script src="../../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../../styles.css?v=stable1">
+  <link rel="stylesheet" href="../../../guide.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../../"><img src="../../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../">Cursive</a><a href="../../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../../">← INKCOMMONS CURSIVE</a>
+    <h1>Reading the atlas<span class="red">.</span></h1>
+    <p class="lead">Start with the direction of a line. Then look for the next one. Japanese and Mongolian columns show how these two choices can vary independently.</p>
+    <a class="button primary" href="../../atlas/">Explore the atlas →</a>
+    <div class="reading">
+      <aside aria-label="In this guide"><a href="#open-the-collection">Open the collection</a><a href="#four-starting-points">Four starting points</a><a href="#what-the-catalogue-records">What the catalogue records</a><a href="#selection-and-gaps">Selection and gaps</a></aside>
+      <article>
+<p>The first collection has 26 images tagged with 20 primary languages. It includes notebooks, manuscripts, letters, a museum display and historical calligraphy. A sample shows one hand or one page. It cannot represent a population. The <a href="../../writing-systems/">writing systems</a> remain experimental.</p>
+<h2 id="open-the-collection">Open the collection</h2>
+<p><a href="../../atlas/">Browse the atlas</a> or use <strong>Download offline</strong> to save it as a single HTML file.</p>
+<p>Run these commands from the <a href="../local/">engine source folder</a> with Python 3. No download is needed.</p>
+<pre><code class="language-sh">python3 docs/references/build_atlas.py
+</code></pre>
+<p>Open <code>docs/references/atlas.html</code> in a browser. The single file contains the images, credits and viewer. Use the direction filters, open a page for details, or choose <strong>Compare</strong> and change either document. Each pane zooms independently. Only the source and licence links need a connection.</p>
+<p>To check the browser interactions with Playwright and Chromium installed, run <code>node docs/references/verify-atlas.cjs docs/references/atlas.html</code>.</p>
+<h2 id="four-starting-points">Four starting points</h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Line direction</th>
+<th scope="col">Next line</th>
+<th scope="col">Example</th>
+<th scope="col">What to inspect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Line direction">Left to right</td>
+<td data-label="Next line">Below</td>
+<td data-label="Example"><a href="../../atlas/#russian-notebook">Notebook in Russian</a> · <a href="https://commons.wikimedia.org/wiki/File:Russian_cursive.jpg">Bageense, CC BY-SA 4.0</a></td>
+<td data-label="What to inspect">Joined arches and spaces between words</td>
+</tr>
+<tr>
+<td data-label="Line direction">Right to left</td>
+<td data-label="Next line">Below</td>
+<td data-label="Example"><a href="../../atlas/#arabic-document">Arabic document</a> · <a href="https://commons.wikimedia.org/wiki/File:Arabic_handwriting.jpg">مع السلامة, CC0</a></td>
+<td data-label="What to inspect">The handwritten body, joins and detached dots</td>
+</tr>
+<tr>
+<td data-label="Line direction">Top to bottom</td>
+<td data-label="Next line">Left</td>
+<td data-label="Example"><a href="../../atlas/#kanji-practice">Kanji practice</a> · <a href="https://commons.wikimedia.org/wiki/File:KanjiPractice.jpg">Kanko*, CC BY 2.0</a></td>
+<td data-label="What to inspect">Pencil strokes in the grid, separate from the corrections</td>
+</tr>
+<tr>
+<td data-label="Line direction">Top to bottom</td>
+<td data-label="Next line">Right</td>
+<td data-label="Example"><a href="../../atlas/#mongolian-letter">Mongolian letter</a> · <a href="https://commons.wikimedia.org/wiki/File:LetterArghunToNicholasIV1290VaticanArchives.jpg">Scribe of Arghun, public domain</a></td>
+<td data-label="What to inspect">Word boundaries along the vertical stem, outside the seals</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-the-catalogue-records">What the catalogue records</h2>
+<p><a href="catalog.json">The catalogue</a> gives a study question, source page, image link, author or collection, reuse statement and SHA-256 for each local file. <code>language</code> records the primary language and <code>script</code> is an ISO 15924 identifier. The Japanese entry uses the composite identifier Jpan. A bilingual notebook can contain multiple scripts or languages. <code>inline</code> describes progression within the main line and <code>block</code> the movement to the next line. Neither describes the motion of the nib.</p>
+<p>The 25 new images are unmodified files or thumbnails supplied by Wikimedia Commons. The French exercise is a reduced image from <a href="https://www.metmuseum.org/art/collection/search/735585">the Metropolitan Museum of Art</a>, accession 2014.96(10), under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. The images retain the terms recorded by their sources, separately from the MIT code. Keep the credits and licence links with any copies. A public domain label reports the source's assessment. Check the original entry before redistribution.</p>
+<h2 id="selection-and-gaps">Selection and gaps</h2>
+<p>We visually checked the candidate images against their descriptions. We excluded computer type samples, alphabet charts of uncertain origin and results whose body text used another script. We kept reproductions explicitly labelled as such. The framed Tamil display, the 1887 letter facsimile and the formal Pali manuscript serve different purposes from a school notebook. The printed Picquet model discussed in the French study is outside this collection.</p>
+<p>The two Mongolian letters come from the same chancery. They establish a useful layout comparison but offer little writer diversity. The Korean sample is historical. The Devanagari sample is Sanskrit. Modern Korean notes and Hindi classroom samples still need separate research. Contemporary Arabic, African and Indigenous American handwriting also need more coverage. Prioritize several independent writers, review by readers of each script, and paired recordings of the same words before designing a new hand. No sample supplies recorded pen lifts, pressure or timestamps.</p>
+
+      </article>
+    </div>
+    <footer><a href="../../">← Cursive</a><a href="../../writing-systems/">Writing systems</a><a href="../../opentype/">OpenType</a><a href="../../atlas/">Atlas</a><a href="../../LICENSE">License</a></footer>
+  </main>
+</body>
+</html>

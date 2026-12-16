@@ -42,16 +42,18 @@ Open [the comparison](https://inkcommons.github.io/cursive/#compare) to see the 
 
 The leftward and rightward strokes are illustrative presets. Both writers follow the same playback timeline in comparison mode. Select an individual writer to use that writer's own timing.
 
-## Handwriting atlas
+## Cursive guides and handwriting atlas
 
-[The atlas](https://inkcommons.github.io/cursive/atlas/) is a single HTML document with embedded images and individual credits. The site serves the same file for viewing and offline download. The catalogue, viewer and image terms live in [InkCommons Cursive](https://github.com/InkCommons/inkcommons-cursive/tree/409e424f2f4a7e39f99f378ffabbd6dee914442c/docs/references).
+The four reading guides are checked-in HTML pages. The [atlas](https://inkcommons.github.io/cursive/atlas/) includes its images and credits in the offline download. Its collection guide opens online.
 
-To reproduce the deployed snapshot, use an InkCommons Cursive checkout at that revision with Playwright available to Node.
+Run the following commands with Python 3 and a local checkout of InkCommons Cursive containing commit `417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6`. The generator reads that commit directly, converts the selected documents to HTML, maps links to the site, and runs the engine’s atlas packager. Review the links and image credits when changing the revision.
 
 ```sh
 ENGINE_DIR=../inkcommons-cursive
-python3 "$ENGINE_DIR/docs/references/build_atlas.py" cursive/atlas/index.html
+python3 -m pip install markdown-it-py==4.0.0
+python3 cursive/build/guides.py "$ENGINE_DIR"
 node "$ENGINE_DIR/docs/references/verify-atlas.cjs" cursive/atlas/index.html
+node cursive/build/navigation.cjs http://127.0.0.1:8000/
 ```
 
 ## Writing systems

@@ -54,7 +54,7 @@ run(sys.executable, "examples/opentype/package.py")
 html = (ENGINE / "target/gesture/inkcommons-harfrust.html").read_text(encoding="utf-8")
 links = (
     '<a href="../">Back to Cursive</a>'
-    f'<a href="https://github.com/InkCommons/inkcommons-cursive/blob/{REVISION}/docs/opentype.md">Study notes</a>'
+    '<a href="../guides/opentype/">Study notes</a>'
     '<a href="notices.txt">Licenses</a>'
 )
 # Embed the site theme so the single-file comparison also works offline.

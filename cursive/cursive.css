@@ -175,3 +175,35 @@ summary:hover { color: var(--red) }
 }
 [data-theme="dark"] .inkcommons-pen { filter: drop-shadow(0 1px 2px #000) }
 select option { background: var(--sheet); color: var(--ink) }
+
+/* Keep the three studies within reach on narrow screens too. */
+.explore {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--rule);
+  margin-bottom: 26px;
+}
+.explore a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 14px 18px;
+  gap: 3px 12px;
+}
+.explore a + a { border-left: 1px solid var(--rule) }
+.explore strong { font: 22px Georgia, serif; letter-spacing: -.03em }
+.explore span { font-size: 13px; color: var(--copy); grid-column: 1 }
+.explore a::after {
+  content: "→";
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: var(--red);
+  font-size: 22px;
+}
+.explore a:is(:hover, :focus-visible) { background: var(--hover) }
+@media (max-width: 760px) {
+  .explore { grid-template-columns: 1fr; margin-bottom: 18px }
+  .explore a { padding: 9px 4px }
+  .explore a + a { border-left: 0; border-top: 1px solid var(--rule) }
+  .explore strong { font-size: 19px }
+}

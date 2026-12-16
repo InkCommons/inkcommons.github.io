@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="A font can combine two letters into one glyph. The pen still has to return to dot the i. Follow the same word through both stages.">
+  <title>From glyphs to gestures · InkCommons Cursive</title>
+  <link rel="icon" href="../../../assets/inkcommons-avatar.png">
+  <script src="../../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../../styles.css?v=stable1">
+  <link rel="stylesheet" href="../../../guide.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../../"><img src="../../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../">Cursive</a><a href="../../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../../">← INKCOMMONS CURSIVE</a>
+    <h1>From glyphs to gestures<span class="red">.</span></h1>
+    <p class="lead">A font can combine two letters into one glyph. The pen still has to return to dot the i. Follow the same word through both stages.</p>
+    <a class="button primary" href="../../opentype/">Open the comparison →</a>
+    <div class="reading">
+      <aside aria-label="In this guide"><a href="#run-locally">Run locally</a><a href="#comparing-letterforms">Comparing letterforms</a><a href="#rust-api">Rust API</a><a href="#scope-of-icgs-versions-1-and-2">Scope of ICgs versions 1 and 2</a><a href="#reproduce-the-fixture-and-comparison">Reproduce the fixture and comparison</a></aside>
+      <article>
+<p>Can a ligature preserve individual pen movements? Try <strong>lit</strong> and change one control at a time.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Ligature</th>
+<th scope="col">Marks</th>
+<th scope="col">Glyphs</th>
+<th scope="col">Pen strokes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Ligature">On</td>
+<td data-label="Marks">After the word</td>
+<td data-label="Glyphs">li, t</td>
+<td data-label="Pen strokes">body, dot, bar</td>
+</tr>
+<tr>
+<td data-label="Ligature">Off</td>
+<td data-label="Marks">After the word</td>
+<td data-label="Glyphs">l, i, t</td>
+<td data-label="Pen strokes">body, dot, bar</td>
+</tr>
+<tr>
+<td data-label="Ligature">On</td>
+<td data-label="Marks">After each letter</td>
+<td data-label="Glyphs">li, t</td>
+<td data-label="Pen strokes">body through i, dot, body of t, bar</td>
+</tr>
+</tbody>
+</table></div>
+<p>HarfRust selects and positions glyphs. The locked build uses HarfRust 0.16.2 and read-fonts 0.47.0. No system HarfBuzz library is required by the Rust code.</p>
+<p>The font contains ordinary outlines. GSUB selects the li ligature, high entries after o, b, v and w, and initial forms for round letters. The ss01 stylistic set supplies ornate capitals. InkCommons selects it for existing uppercase letters at sentence starts by default. Choose word starts, always or never to compare. GPOS adjusts spacing after t before a space or a capital. Its experimental <code>ICgs</code> table associates pen paths with components inside each glyph. InkCommons places those paths at the shaped origins and joins coincident endpoints. It schedules secondary strokes and computes pressure and time with the existing pen model. The same geometry can therefore produce distinct writing sequences. These are simulated samples. Preserve recorded input separately, for example in <a href="https://www.w3.org/TR/InkML/">InkML</a>.</p>
+<h2 id="run-locally">Run locally</h2>
+<p>Start in the <a href="../local/">engine source folder</a>. Use Rust 1.85 or newer. The test font is included. Only the packaging step requires Python 3.</p>
+<pre><code class="language-sh">cargo test --locked --features opentype --test opentype
+rustup target add wasm32-unknown-unknown
+cargo build --locked --release --no-default-features --features opentype \
+  --target wasm32-unknown-unknown --example gesture_study
+python3 examples/opentype/package.py
+</code></pre>
+<p>Open <code>target/gesture/inkcommons-harfrust.html</code> in a browser with WebAssembly enabled. All assets are embedded. Type a single line or choose a sample. The upper panel draws the outlines at HarfRust's cluster origins and labels each cluster with its glyph ID. The lower panel follows the timestamped samples. Both panels keep their scale while typing and scroll together. The browser uses private cmap aliases starting at U+E001 to display selected glyphs with contextual substitutions disabled. These aliases are specific to the study and are rejected as source text.</p>
+<p>Try <strong>InkCommons</strong> to see how the initial I connects to n. Compare <strong>ChatGPT répond.</strong> under the sentence and always settings. Try <strong>À Noël, Léa écrit.</strong> for accents and <strong>2 lauréats, 2 500 €</strong> for multiple-stroke symbols. Use the slider to inspect pen lifts. The bridge loads only the fixture. The build targets WebAssembly without enabling execution of font-supplied code.</p>
+<h2 id="comparing-letterforms">Comparing letterforms</h2>
+<p>Try <strong>mille millimètres</strong>. Watch the two loops in <strong>ll</strong>, the spacing of the arches in <strong>m</strong>, and the height of the dots. The style controls update the entire sample immediately. Press <strong>Replay</strong> to watch the movement.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Lowercase drawing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Setting">Regular</td>
+<td data-label="Lowercase drawing">The original connected hand. This is the Rust default.</td>
+</tr>
+<tr>
+<td data-label="Setting">Compact</td>
+<td data-label="Lowercase drawing">Narrower arches derived from the manuscript hand, with extra slant.</td>
+</tr>
+<tr>
+<td data-label="Setting">Open</td>
+<td data-label="Lowercase drawing">Wider shoulders derived from the everyday hand and a small loop at the exit of o.</td>
+</tr>
+<tr>
+<td data-label="Setting">Mixed</td>
+<td data-label="Lowercase drawing">A repeatable choice among the three forms for each lowercase letter. This is the study page default.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The font supplies 104 lowercase alternates in each of two OpenType stylistic sets, <code>ss02</code> for Compact and <code>ss03</code> for Open. The substitutions run after the high joins, initial rounds and ligature lookup. Both sets retain looped ascenders. Each glyph has matching contours and motion data generated from the same pen paths. Capitals, punctuation, digits and spaces have independent rules.</p>
+<p>Mixed mode uses the seed and the position after composing French accents. Adjacent repeated lowercase letters take different forms. The two letters in <strong>li</strong> share a style so the loop of <strong>l</strong> stays put when <strong>i</strong> completes the ligature. Appending letters preserves the previous choices. Inserting earlier in the text may change subsequent choices. Select <strong>New mix</strong> for another sample or enter a previous seed to reproduce it with the same font and settings. The seed controls a finite selection of forms. Pressure and timing are computed from the resulting paths.</p>
+<h2 id="rust-api">Rust API</h2>
+<pre><code class="language-rust">use inkcommons_cursive::opentype::{GestureFont, LetterForms, Settings};
+
+let font = GestureFont::new(include_bytes!(&quot;tests/fixtures/ink-study.ttf&quot;)).unwrap();
+let settings = Settings {
+    letter_forms: LetterForms::Mixed { seed: 1 },
+    ..Settings::default()
+};
+let run = font.layout(&quot;lit&quot;, settings).unwrap();
+assert_eq!(run.glyphs.len(), 2);
+assert_eq!(run.points.iter().filter(|p| p.pen_down == 0).count(), 3);
+</code></pre>
+<p>Reuse the parsed font between runs. Cluster and letter indices count Unicode scalars. Positions in <code>glyphs</code> use font units. Pen coordinates use em units with positive y down. Changing speed, crossbar direction or mark timing leaves the glyph plan unchanged.</p>
+<h2 id="scope-of-icgs-versions-1-and-2">Scope of ICgs versions 1 and 2</h2>
+<p>This is a local <a href="https://learn.microsoft.com/en-us/typography/opentype/spec/otff#font-tables">custom OpenType table</a>. The tag and layout are experimental. A conventional font alone cannot tell us when its designer would lift a pen. Even <a href="https://learn.microsoft.com/en-us/typography/opentype/spec/svg">animated SVG glyphs</a> need an explicit mapping to recover letter-level movement from an animation.</p>
+<p>All fields are big-endian and packed without internal padding.</p>
+<ul>
+<li>The header contains the version (u16, 1 or 2) and record count (u16, 1–512).</li>
+<li>Each record contains a unique nonzero glyph ID (u16), component count (u16, 1–8), then the components in source order.</li>
+<li>Each component contains a source scalar (u32), body point count (u16, 2–1024), mark count (u16, 0–4), body polyline, then one pair of endpoints per mark. Space has zero points and zero marks.</li>
+<li>Version 2 appends an extra stroke count (u16, 0–7) to each component. Each extra stroke starts with a point count (u16, at least 2) followed by its polyline. These strokes belong to the body and are drawn immediately. The body and its extra strokes share a 1,024-point limit. Spaces have no extra strokes. Version 1 omits this field.</li>
+<li>Each point stores signed x and y (i16 each) relative to the glyph origin, positive y up, bounded to two em on each axis.</li>
+</ul>
+<p>Use trusted, single-face fonts up to 4 MiB. Subsetting or renumbering glyphs requires regenerating the table. The reader rejects missing tables, invalid records, unsupported text and mismatches between shaped clusters and source components. It never silently skips an unsupported character. The caller can keep using ordinary text on error.</p>
+<p>Only horizontal, left-to-right runs of up to 128 scalars with contiguous clusters are in scope. The version 2 fixture has 155 input characters, including the French alphabet, œ and æ, digits, common punctuation, the euro sign and four spaces. French decomposed accents supported by the native planner are composed before shaping while retaining the original base index. Most letters use the native hand's medial paths with fixed geometry, two standardized exit heights and no separate terminal flourish. The prototype does not aim for exact parity with the native French planner. Reordering, arbitrary combining marks, variable fonts, right-to-left and vertical writing need separate designs. This feature is independent of the existing multiscript engine.</p>
+<h2 id="reproduce-the-fixture-and-comparison">Reproduce the fixture and comparison</h2>
+<p>The font is generated from this repository's French curves. The following Linux example uses Python 3.12+ with a virtual environment. For other platforms adjust the library path. The Python wrapper generates the reference geometry from the existing engine. The comparison also needs Node.js.</p>
+<pre><code class="language-sh">python3 -m venv target/gesture/venv
+. target/gesture/venv/bin/activate
+python -m pip install fonttools==4.69.1 shapely==2.2.0 numpy==2.5.5 uharfbuzz==0.57.0
+cargo build --locked
+PYTHONPATH=python INKCOMMONS_CURSIVE_LIBRARY=&quot;$PWD/target/debug/libinkcommons_cursive.so&quot; \
+  python examples/opentype/build_font.py
+# Rebuild the Wasm example above after changing the fixture.
+python examples/opentype/compare.py
+</code></pre>
+<p>The check compares glyph IDs, scalar cluster indices and horizontal advances from HarfBuzz via uharfbuzz and the compiled HarfRust example. It covers 11,482 shaping cases on this font. Each fixed style runs the original short corpus, all 155 input characters followed by l, every pair of the 44 lowercase letters, and 13 samples with two ligature settings and four capital settings. A separate mixed run checks explicit feature ranges for <strong>InkCommons</strong> with seed 1. Stroke order, speed, pressure, malformed tables and unsupported input have separate Rust tests.</p>
+<p>With Playwright and its Chromium executable available, run <code>node examples/opentype/check.cjs</code> after packaging. This opens the local HTML file, tests typing, playback, settings, unsupported text and narrow screens, checks for network requests and saves screenshots under <code>target/gesture/</code>.</p>
+
+      </article>
+    </div>
+    <footer><a href="../../">← Cursive</a><a href="../../writing-systems/">Writing systems</a><a href="../../opentype/">OpenType</a><a href="../../atlas/">Atlas</a><a href="../../LICENSE">License</a></footer>
+  </main>
+</body>
+</html>

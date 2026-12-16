@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Learn how InkCommons Core handles freehand strokes, editable drawings and storage in a browser application.">
+  <title>InkCommons Core</title>
+  <link rel="icon" href="../assets/inkcommons-avatar.png">
+  <script src="../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=stable1">
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../cursive/">Cursive</a><a href="../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../#projects">← PROJECTS</a>
+    <h1>InkCommons Core<span class="red">.</span></h1>
+    <p class="lead">Capture a pen stroke, draw a diagram and reopen it for editing. Core provides experimental browser components for applications that manage their own notes and files.</p>
+    <a class="button primary" href="../obsidian/#demo">See the drawing editor →</a>
+    <div class="reading">
+      <aside aria-label="In this guide"><a href="#ink">Freehand ink</a><a href="#editor">Drawing editor</a><a href="#build">Build locally</a></aside>
+      <article>
+        <h2 id="ink">Freehand ink</h2>
+        <p>Use <code>@inkcommons/core</code> to read and write freehand strokes in InkML. The full format can store coordinates, pressure, tilt, timing within each stroke and offsets between strokes. Compact mode drops timing and tilt.</p>
+        <p>The reader can normalize coordinates and pressure. Keep the original file when importing unfamiliar InkML. The freehand codec cannot preserve every InkML construct or the shapes and text of a composite drawing.</p>
+        <h2 id="editor">Drawing editor</h2>
+        <p>Use <code>@inkcommons/core/editor</code> for the browser editor, editable SVG drawings and explicit timing removal. Load <code>@inkcommons/core/editor/styles.css</code> and <code>@inkcommons/core/editor/timeline.css</code> in the editor surface.</p>
+        <p>The host handles note integration, permissions, file storage and the editor lifetime. To manage preferences and remembered signatures in the host, use <code>@inkcommons/core/editor/host</code> and supply an <code>EditorStorage</code> implementation. The editor accepts an abort signal for cancellation.</p>
+        <h2 id="build">Build locally</h2>
+        <p>With Git and Node.js installed, run these commands to build the JavaScript bundles and TypeScript declarations.</p>
+        <pre><code>git clone https://github.com/InkCommons/inkcommons-core.git
+cd inkcommons-core
+npm ci
+npm run build</code></pre>
+        <p>With Playwright Chromium installed, run <code>npm run test:browser</code> to check host storage. Core uses the MIT license. The source includes the dependency notices in <code>THIRD-PARTY-LICENSES</code>.</p>
+      </article>
+    </div>
+    <footer><a href="../#projects">← All projects</a><a href="https://github.com/InkCommons/inkcommons-core">Source code on GitHub ↗</a></footer>
+  </main>
+</body>
+</html>

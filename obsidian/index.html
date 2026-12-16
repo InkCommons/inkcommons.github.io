@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
   <script src="../theme.js?v=1"></script>
   <link rel="stylesheet" href="../styles.css?v=notebook2">
+  <link rel="stylesheet" href="install.css">
   <script defer src="../assets/obsidian/player.js"></script>
 </head>
 <body>
@@ -69,7 +70,22 @@
         <p class="compatibility">To edit the circuit, open <strong>03 LED indicator</strong> in Reading view and click the pencil. Under <strong>More tools</strong>, select the flowchart and click <strong>Mermaid</strong>.</p>
       </div>
     </section>
-    <section class="closing wrap"><div><p class="eyebrow">GET STARTED</p><h2>A place for<br><em>every line.</em></h2><p class="obsidian-install">The stable plugin requires Obsidian 1.6.6 or later. Try the <a href="https://github.com/InkCommons/inkcommons-example-vault">example vault</a>. For manual installation and BRAT instructions, see the <a href="https://github.com/InkCommons/inkcommons-obsidian#install">GitHub README</a>.</p></div><a class="button primary" href="https://community.obsidian.md/plugins/inkcommons">Open the community listing <span aria-hidden="true">↗</span></a></section>
+    <section class="closing wrap"><div><p class="eyebrow">GET STARTED</p><h2>A place for<br><em>every line.</em></h2><p class="obsidian-install">The stable plugin requires Obsidian 1.6.6 or later. Follow the <a href="#install">demo vault walkthrough</a> or use the installation options below.</p>
+      <details class="install-option" id="manual">
+        <summary>Manual installation</summary>
+        <p>Download <code>main.js</code>, <code>manifest.json</code> and <code>styles.css</code> from the <a href="https://github.com/InkCommons/inkcommons-obsidian/releases/latest">latest release</a>. In your vault, create the folder <code>.obsidian/plugins/inkcommons/</code> and place all three files there.</p>
+        <p>Enable <strong>InkCommons</strong> under <strong>Settings → Community plugins</strong>. Restart Obsidian if the plugin does not appear.</p>
+      </details>
+      <details class="install-option" id="brat">
+        <summary>Install and update with BRAT</summary>
+        <ol>
+          <li>In <strong>Settings → Community plugins</strong>, install and enable BRAT 1.1.0 or later.</li>
+          <li>Open the command palette and run <strong>BRAT: Add a beta plugin for testing</strong>.</li>
+          <li>Enter <code>InkCommons/inkcommons-obsidian</code>. Choose <strong>Latest version</strong> to follow new releases.</li>
+          <li>Enable InkCommons under Community plugins. Use BRAT to check for updates.</li>
+        </ol>
+      </details>
+    </div><a class="button primary" href="https://community.obsidian.md/plugins/inkcommons">Open the community listing <span aria-hidden="true">↗</span></a></section>
   </main>
   <footer class="wrap footer"><a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="38" height="38"><span>InkCommons<span class="brand-dot">.</span></span></a><p>Open tools for the way ideas take shape.</p><a href="https://github.com/InkCommons">GITHUB ↗</a></footer>
 </body>

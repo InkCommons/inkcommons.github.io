@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the five styles in the player.">
+  <title>Five French hands · InkCommons Cursive</title>
+  <link rel="icon" href="../../../assets/inkcommons-avatar.png">
+  <script src="../../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../../styles.css?v=stable1">
+  <link rel="stylesheet" href="../../../guide.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../../"><img src="../../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../">Cursive</a><a href="../../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../../">← INKCOMMONS CURSIVE</a>
+    <h1>Five French hands<span class="red">.</span></h1>
+    <p class="lead">Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the five styles in the player.</p>
+    <a class="button primary" href="../../">Compare the five hands →</a>
+    <div class="reading">
+      <aside aria-label="In this guide"><a href="#make-a-comparison-sheet">Make a comparison sheet</a><a href="#french-school-cursive-study">French school cursive study</a><a href="#ornate-capitals">Ornate capitals</a><a href="#handwritten-example">Handwritten example</a></aside>
+      <article>
+<p>The selector names each hand after a writing style. A writing model, a historical document and an individual person's hand are different kinds of evidence. More than one model was in use at a time. In particular, Hachette's primary school manual includes both ronde and anglaise.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Hand</th>
+<th scope="col">Point of reference</th>
+<th scope="col">Choices made for this study</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Hand"><code>everyday</code></td>
+<td data-label="Point of reference">Contemporary writing, including the <a href="#handwritten-example">CREMMA handwritten crop</a></td>
+<td data-label="Choices made for this study">Shorter loops, more variation between letters, simplified capitals, faster motion and narrower pressure range.</td>
+</tr>
+<tr>
+<td data-label="Hand"><code>connected</code></td>
+<td data-label="Point of reference"><a href="#french-school-cursive-study">French school resources and the previous model</a></td>
+<td data-label="Choices made for this study">The existing default, with a looped k and continuous In, Co and om.</td>
+</tr>
+<tr>
+<td data-label="Hand"><code>anglaise</code></td>
+<td data-label="Point of reference"><a href="https://archive.org/details/A1090046">Hachette, Modèles des cinq genres d’escritures</a>, catalogued around 1864, printed plates 22 and 24 (scan pages 18 and 20)</td>
+<td data-label="Choices made for this study">Looped capital entries, slanted stems, narrow returns, an eyelet on o and a light upstroke. The present k retains a small loop.</td>
+</tr>
+<tr>
+<td data-label="Hand"><code>ronde</code></td>
+<td data-label="Point of reference"><a href="https://fr.wikisource.org/wiki/Page:Encyclopedie_Planches_volume2.djvu/199">Encyclopédie, writing plates, VII</a>, 18th century. See also Hachette scan pages 12 and 16.</td>
+<td data-label="Choices made for this study">A circular o with a top closure, two shaded sides, and straight stems linked by rising strokes. The m and n may resemble repeated u shapes to a modern reader.</td>
+</tr>
+<tr>
+<td data-label="Hand"><code>manuscript</code></td>
+<td data-label="Point of reference"><a href="https://www.metmuseum.org/art/collection/search/735585">French-language calligraphic exercise, early 17th century</a>, anonymous, possibly French or Flemish</td>
+<td data-label="Choices made for this study">A compact body, extended ascenders, and flourishes on selected capitals and word-final s. These forms are invented for the study.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only selected forms have dedicated variants. All five share the same contemporary character inventory, stroke composer and many letter paths. The engine does not reproduce historical spelling, abbreviations or a complete period alphabet. The joins adapt the letters for continuous playback. Ink weight is a synthetic scalar derived from stroke direction and distance, including the broad-edge effect. The sources do not supply timing or pressure measurements.</p>
+<h2 id="make-a-comparison-sheet">Make a comparison sheet</h2>
+<p>Build the release library, set <code>PYTHONPATH</code> as in the <a href="../local/#try-it-locally">local guide</a>, and run the following command.</p>
+<pre><code class="language-sh">python3 examples/specimens.py --output /tmp/inkcommons-hands
+</code></pre>
+<p>Open <code>five-hands.html</code> locally. Its samples are embedded and require no server. Select a hand and a text, then replay, pause, scrub, change speed or show the writing lines. The canvas uses variable-width segments and the PNG sheet uses a supersampled Pillow mask. Both use the same Rust trajectories. The first supplied text appears on the sheet.</p>
+<p>To generate your own samples, pass the texts as separate arguments. The PNG labels use DejaVu Sans, Sans Bold and Serif. Set <code>--fonts</code> to the directory containing those files if needed.</p>
+<pre><code class="language-sh">python3 examples/specimens.py 'InkCommons' 'écriture cursive' 'La plume' --output /tmp/study
+</code></pre>
+<h2 id="french-school-cursive-study">French school cursive study</h2>
+<p>The current profile is a synthetic interpretation. The connected default favors a flowing title. The optional school settings implement specific teaching recommendations. Neither is an official alphabet or a recording of a writer.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Feature</th>
+<th scope="col">Engine behavior</th>
+<th scope="col">Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Feature">Rounded letters</td>
+<td data-label="Engine behavior">The isolated stroke starts near the upper right and turns left. Connected mode approaches the same start along the upper contour.</td>
+<td data-label="Reference"><a href="https://eduscol.education.gouv.fr/sites/default/files/document/ressc1ecritureforme-lettres456435pdf-74256.pdf#page=6">Éduscol, Letter shapes</a>, p. 6</td>
+</tr>
+<tr>
+<td data-label="Feature">Loops</td>
+<td data-label="Engine behavior">The tall loops of b, f, h, k and l have a nearly straight descending stem before shear. Body height is 0.42 writing units. Tall loops reach about 2.7 body heights, t and d about 1.94.</td>
+<td data-label="Reference">Same document, pp. 7 and 10</td>
+</tr>
+<tr>
+<td data-label="Feature">Bridges</td>
+<td data-label="Engine behavior">The m and n turn back along the downstroke before opening the next arch. Each bridge can vary in width and height.</td>
+<td data-label="Reference">Same document, p. 8</td>
+</tr>
+<tr>
+<td data-label="Feature">Joining</td>
+<td data-label="Engine behavior">A letter starts at the preceding exit and takes its direction from the incoming tangent. The o exit is high by default and can be lowered. High exits also inform the approach after b, v and w.</td>
+<td data-label="Reference">Same document, pp. 11–12. Join height is a style choice.</td>
+</tr>
+<tr>
+<td data-label="Feature">Capital I</td>
+<td data-label="Engine behavior">An introductory loop and long downstroke lead to a low turn. The return through the foot connects directly to n.</td>
+<td data-label="Reference"><a href="https://ien-montelimar.web.ac-grenoble.fr/sites/default/files/Media/document/gestes_d_ecriture_-j_ecris_les_lettres_majuscules_cursives.pdf#page=3">Montélimar teaching material, p. 3</a>. The connected foot is an adaptation.</td>
+</tr>
+<tr>
+<td data-label="Feature">Lifts and marks</td>
+<td data-label="Engine behavior">Enable both <code>lift_before_rounds</code> and immediate marks (<code>defer_marks=False</code>) to practice the school sequence. Both modes break after q. The x uses two strokes.</td>
+<td data-label="Reference"><a href="https://eduscol.education.gouv.fr/sites/default/files/document/3-ra16c2fra3miseenoeuvreensecriturecursive635610pdf-74991.pdf#page=4">Éduscol, Teaching cursive writing</a>, p. 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>The animation slows for sharp changes in direction and at the ends of strokes. Its pressure model filters the direction of motion over a short distance, giving more weight to descending strokes and tapering the ends. These are rendering choices. The <a href="#handwritten-example">handwritten Combretum crop</a> offers one example of a connected Co and a high om. A scan alone cannot establish pen timing or pressure.</p>
+<p>For review, compare <code>InkCommons</code>, <code>Combretum</code>, <code>écriture cursive</code>, <code>Il était une fois</code>, <code>Obsidian</code> and <code>Ardoisix</code>. Inspect the gesture as well as the final shape. Tests check the geometry of selected joins, the first bridge reversal, the tall k, mark order, the two joining policies and reproducibility. Unusual combinations of letters or extreme style parameters can still produce awkward seams and collisions.</p>
+<h2 id="ornate-capitals">Ornate capitals</h2>
+<p>The Ministry's <a href="https://eduscol.education.gouv.fr/sites/default/files/document/documentaccompagnementpolicesdecaracterescursivesv2295059pdf-76290.pdf#page=10">Modèles d’écriture scolaire, page 10</a> distinguishes the decorated entry of A from its exit into the next letter. The two sets of <em>capitales ornées</em> on pages 23 and 32 inform our rounded entry, pointed apex and separate crossbar. A final A ends on the right leg. Simple capitals use separate hand-drawn paths.</p>
+<p>The choice of when to decorate a capital is an InkCommons preference. The default decorates the first capital at a sentence boundary. It consumes lowercase initials and digits too, so the capitals inside ChatGPT stay simple. Quotation marks and spaces preserve a pending sentence start. Full stops, question marks, exclamation marks, ellipses and new paragraphs restart it. Abbreviations can produce false starts. Word mode additionally treats apostrophes and hyphens as boundaries.</p>
+<h2 id="handwritten-example">Handwritten example</h2>
+<p><img src="combretum.png" alt="Combretum written by hand, with a high join from o to m" /></p>
+<p>Look at the join from <strong>C</strong> to <strong>o</strong>, then follow the line leaving the top of <strong>o</strong>. This cropped word comes from a page copied by a volunteer. The image preserves the shape of the join. The pen speed and pressure remain unknown.</p>
+<p>Alix Chagué, Thibault Clérice, Elsa Van Kote, Jennifer Carrow and the CREMMA WIKIPEDIA contributors. <a href="https://raw.githubusercontent.com/HTR-United/cremma-wikipedia/93dcb48ad724b1d021aa02c35fc19dfc139bdc8d/data/batch-01/batch1_03.out.png">Original page</a>, cropped under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+
+      </article>
+    </div>
+    <footer><a href="../../">← Cursive</a><a href="../../writing-systems/">Writing systems</a><a href="../../opentype/">OpenType</a><a href="../../atlas/">Atlas</a><a href="../../LICENSE">License</a></footer>
+  </main>
+</body>
+</html>
