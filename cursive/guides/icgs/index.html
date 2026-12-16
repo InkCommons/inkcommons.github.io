@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="A font stores the shape of each letter. ICgs adds how it is written: stroke order, pen lifts and the marks a writer adds afterwards.">
+  <title>ICgs: a gesture table for OpenType fonts · InkCommons Cursive</title>
+  <link rel="icon" href="../../../assets/inkcommons-avatar.png">
+  <script src="../../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../../guide.css?v=wide1">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../../"><img src="../../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../">Cursive</a><a href="../../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../../">← INKCOMMONS CURSIVE</a>
+    <h1>ICgs: a gesture table for OpenType fonts<span class="red">.</span></h1>
+    <p class="lead">A font stores the shape of each letter. ICgs adds how it is written: stroke order, pen lifts and the marks a writer adds afterwards.</p>
+    <a class="button primary" href="../../fonts/">Generate a font with gestures →</a>
+    <div class="reading">
+      <aside aria-label="In this guide"><a href="#why-a-separate-table">Why a separate table</a><a href="#what-the-table-does-not-contain">What the table does not contain</a><a href="#conventions">Conventions</a><a href="#table-layout">Table layout</a><a href="#meaning">Meaning</a><a href="#reader-requirements">Reader requirements</a><a href="#versions">Versions</a><a href="#font-tools">Font tools</a><a href="#security">Security</a><a href="#scope">Scope</a><a href="#example">Example</a><a href="#implementations">Implementations</a></aside>
+      <article>
+<p><strong>Version 2 · Status: experimental</strong></p>
+<p><code>ICgs</code> (InkCommons gestures) is a private table that a TrueType or OpenType font can carry next to its outlines. It records how each glyph is written: the order and direction of the strokes, where the pen lifts, and which strokes are secondary marks such as accents, i dots and t bars. A renderer can shape text with the font's normal layout tables and then replay the writing gesture of the shaped glyphs.</p>
+<p>Software that does not know the table ignores it. The font then works like any other font.</p>
+<p>This document specifies the binary format, its meaning and the checks that a reader performs. The reference writer is in <code>src/font/</code> in the engine and the reference reader in <code>src/opentype.rs</code>. The tag is not registered with Microsoft or Apple. It may change until the format is declared stable.</p>
+<h2 id="why-a-separate-table">Why a separate table</h2>
+<p>A conventional font stores closed contours. Contours do not say where a stroke starts, in which direction it runs, when the pen leaves the paper or when a writer adds the accent of a word. Animated <a href="https://learn.microsoft.com/en-us/typography/opentype/spec/svg">SVG glyphs</a> can show a drawing, but a program cannot recover letter-level movements from an arbitrary animation. <a href="https://www.w3.org/TR/InkML/">InkML</a> records real handwriting, but it describes one written sample rather than the letters of a font.</p>
+<p><code>ICgs</code> attaches stroke skeletons to glyph IDs. Shaping, ligatures, contextual alternates and kerning stay in <code>GSUB</code> and <code>GPOS</code>. Gesture replay reuses their result.</p>
+<h2 id="what-the-table-does-not-contain">What the table does not contain</h2>
+<ul>
+<li><strong>Time and pressure.</strong> The renderer computes speed, timing and pressure with its own pen model. The same font can be replayed fast or slow, light or heavy.</li>
+<li><strong>Exact outlines.</strong> Strokes are pen centre lines. They follow the glyph but need not coincide with its contours.</li>
+<li><strong>Scheduling of marks.</strong> The table says which strokes are marks. The renderer decides whether to write a mark right after its letter, at the next pen lift or after the whole word.</li>
+</ul>
+<h2 id="conventions">Conventions</h2>
+<p>The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described in <a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a>.</p>
+<p>All values are big-endian. Structures are packed without padding or alignment. The table has no offsets: a reader parses it sequentially from the first byte to the last.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Size</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Size">2 bytes</td>
+<td data-label="Meaning">Unsigned integer</td>
+</tr>
+<tr>
+<td data-label="Type"><code>uint32</code></td>
+<td data-label="Size">4 bytes</td>
+<td data-label="Meaning">Unsigned integer</td>
+</tr>
+<tr>
+<td data-label="Type"><code>int16</code></td>
+<td data-label="Size">2 bytes</td>
+<td data-label="Meaning">Signed two's complement integer</td>
+</tr>
+<tr>
+<td data-label="Type"><code>Point</code></td>
+<td data-label="Size">4 bytes</td>
+<td data-label="Meaning"><code>int16 x</code>, then <code>int16 y</code>, in font units</td>
+</tr>
+</tbody>
+</table></div>
+<p>Coordinates are relative to the glyph origin, in the font's units per em. Positive y points up, as in glyph outlines.</p>
+<h2 id="table-layout">Table layout</h2>
+<h3>Header</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Name</th>
+<th scope="col">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>version</code></td>
+<td data-label="Description">1 or 2. This document describes version 2 and notes the differences of version 1.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>recordCount</code></td>
+<td data-label="Description">Number of gesture records, from 1 to 512.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>GestureRecord</code></td>
+<td data-label="Name"><code>records[recordCount]</code></td>
+<td data-label="Description">Records follow each other directly.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>GestureRecord</h3>
+<p>One record describes one glyph.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Name</th>
+<th scope="col">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>glyphID</code></td>
+<td data-label="Description">Glyph described by this record. Nonzero, lower than <code>numGlyphs</code> in <code>maxp</code>, and unique in the table.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>componentCount</code></td>
+<td data-label="Description">Number of source characters written by this glyph, from 1 to 8. A ligature such as <code>li</code> has two components.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>Component</code></td>
+<td data-label="Name"><code>components[componentCount]</code></td>
+<td data-label="Description">In source text order.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writers SHOULD store records in ascending glyph ID order. Readers MUST NOT depend on that order.</p>
+<h3>Component</h3>
+<p>A component is the gesture of one source character inside the glyph.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Name</th>
+<th scope="col">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Type"><code>uint32</code></td>
+<td data-label="Name"><code>sourceScalar</code></td>
+<td data-label="Description">Unicode scalar value written by this component, for example <code>0x0069</code> for i.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>bodyPointCount</code></td>
+<td data-label="Description">Points in the main stroke. 0 for a blank character, otherwise from 2 to 1,024.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>markCount</code></td>
+<td data-label="Description">Mark segments, from 0 to 4. 0 for a blank character.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>Point</code></td>
+<td data-label="Name"><code>body[bodyPointCount]</code></td>
+<td data-label="Description">Main stroke, in writing order.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>MarkSegment</code></td>
+<td data-label="Name"><code>marks[markCount]</code></td>
+<td data-label="Description">Secondary strokes.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>extraStrokeCount</code></td>
+<td data-label="Description"><strong>Version 2 only.</strong> Additional body strokes, from 0 to 7. 0 for a blank character.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>ExtraStroke</code></td>
+<td data-label="Name"><code>extraStrokes[extraStrokeCount]</code></td>
+<td data-label="Description"><strong>Version 2 only.</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The blank characters are U+0020 SPACE, U+00A0 NO-BREAK SPACE, U+2009 THIN SPACE and U+202F NARROW NO-BREAK SPACE. Their components contain no points, which keeps them aligned with the text.</p>
+<h3>MarkSegment</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Name</th>
+<th scope="col">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Type"><code>Point</code></td>
+<td data-label="Name"><code>start</code></td>
+<td data-label="Description">Where the pen touches the paper.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>Point</code></td>
+<td data-label="Name"><code>end</code></td>
+<td data-label="Description">Where the segment ends.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>ExtraStroke (version 2)</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Type</th>
+<th scope="col">Name</th>
+<th scope="col">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Type"><code>uint16</code></td>
+<td data-label="Name"><code>pointCount</code></td>
+<td data-label="Description">At least 2.</td>
+</tr>
+<tr>
+<td data-label="Type"><code>Point</code></td>
+<td data-label="Name"><code>points[pointCount]</code></td>
+<td data-label="Description">Stroke, in writing order.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>bodyPointCount</code> plus the <code>pointCount</code> of all extra strokes of a component MUST NOT exceed 1,024.</p>
+<h2 id="meaning">Meaning</h2>
+<h3>Body strokes</h3>
+<p>The body is what the writer traces without stopping to add marks: the main stroke, then the extra strokes in order. An extra stroke always starts with a pen lift. Capitals such as A, letters such as x and many symbols need extra strokes. Version 1 has only one body stroke per component.</p>
+<h3>Joins between glyphs</h3>
+<p>When the first point of a component, after positioning, equals the last body point written before it, the renderer continues the line without lifting the pen. Any other start begins with a pen lift. Cursive fonts produce joins by giving the exit of a glyph and the entry of the next one the same coordinates, usually through contextual alternates in <code>GSUB</code>. Coordinates are compared after positioning, in font units, without tolerance.</p>
+<p>A renderer MAY lift the pen even when the points coincide. The InkCommons reader always starts a new stroke before a character that is not a lowercase letter, such as a capital, a digit or punctuation, and after writing pending marks.</p>
+<h3>Marks</h3>
+<p>Marks are the strokes a writer may postpone: the dot of i and j, accents, the bar of t, the cedilla. Each mark segment is drawn as a straight line from <code>start</code> to <code>end</code>. A dot is a very short segment. When a segment starts where the previous segment of the same component ended, the renderer continues without lifting the pen. A circumflex is therefore two chained segments.</p>
+<p>The renderer chooses when to write marks. The InkCommons reader can write them immediately after their letter, or keep them until the end of the word. It can also reverse the direction of the t bar for a left-handed writer.</p>
+<h3>Components and text</h3>
+<p>Each glyph is matched with the source characters it covers after shaping. The scalars of its components MUST equal those characters, in order. A reader MUST reject the text when they differ instead of replaying a wrong letter. This also detects tables that no longer match a modified font.</p>
+<p>Precomposed letters such as é are one component. A reader MAY compose a base letter and a combining accent before shaping, as long as it keeps the index of the base character.</p>
+<h3>Position</h3>
+<p>For a glyph placed at pen position <code>(penX, 0)</code> with offset <code>(xOffset, yOffset)</code> from <code>GPOS</code>, a stored point <code>(x, y)</code> is written at <code>(penX + xOffset + x, yOffset + y)</code>, in font units. The pen position then advances by the glyph's <code>xAdvance</code>. Renderers usually divide by the units per em and flip y for screen coordinates.</p>
+<h2 id="reader-requirements">Reader requirements</h2>
+<p>A reader MUST reject the table, without partial replay, when any of these conditions holds:</p>
+<ul>
+<li><code>version</code> is not a supported version;</li>
+<li><code>recordCount</code> is 0 or greater than 512;</li>
+<li>a <code>glyphID</code> is 0, not lower than <code>numGlyphs</code>, or repeated;</li>
+<li><code>componentCount</code> is 0 or greater than 8;</li>
+<li><code>sourceScalar</code> is not a Unicode scalar value;</li>
+<li>a blank component has points, marks or extra strokes;</li>
+<li>a non-blank component has fewer than 2 body points;</li>
+<li>a count exceeds its limit, an extra stroke has fewer than 2 points, or the points of a component exceed 1,024;</li>
+<li>a coordinate has an absolute value greater than twice the units per em;</li>
+<li>the data ends early, or bytes remain after the last record.</li>
+</ul>
+<p>The InkCommons reader also rejects fonts larger than 4 MiB and fonts whose units per em are outside 16 to 16,384. It accepts runs of up to 128 characters.</p>
+<p>When text contains a glyph without a record, or a shaped cluster does not match the components, the reader MUST report an error and identify the character. It MUST NOT skip the character silently. The application can then show ordinary text.</p>
+<h2 id="versions">Versions</h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Version</th>
+<th scope="col">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Version">1</td>
+<td data-label="Change">One body stroke per component, plus marks.</td>
+</tr>
+<tr>
+<td data-label="Version">2</td>
+<td data-label="Change">Adds <code>extraStrokeCount</code> and extra strokes after the marks of each component.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A new version number is required for any change in layout or meaning. Readers MUST reject versions they do not know.</p>
+<h2 id="font-tools">Font tools</h2>
+<p>Because the table refers to glyph IDs, any change to glyph order invalidates it.</p>
+<ul>
+<li><strong>Subsetting</strong> removes or renumbers glyphs. Tools may also drop unknown tables. Regenerate <code>ICgs</code> after subsetting.</li>
+<li><strong>Merging</strong> fonts or <strong>reordering</strong> glyphs has the same effect.</li>
+<li><strong>Variable fonts</strong> are not supported. The table describes the default instance only.</li>
+<li><strong>Hinting</strong> and outline changes do not affect the table, but large outline edits can separate strokes from the visible glyph.</li>
+</ul>
+<p>The table checksum in the font directory follows the usual OpenType rules.</p>
+<h2 id="security">Security</h2>
+<p>Fonts can come from anywhere. A reader MUST check every count before reading the data it announces. The limits above bound memory use and processing time. The format contains no code, URLs or external references. The InkCommons reader runs in WebAssembly in the browser without executing anything from the font.</p>
+<h2 id="scope">Scope</h2>
+<p>Version 2 targets horizontal left-to-right text with contiguous clusters, as in Latin and French. Right-to-left text, reordering scripts such as Devanagari, vertical writing and arbitrary combining marks need extensions of the processing model. Their gestures can still be recorded per component.</p>
+<h2 id="example">Example</h2>
+<p>The full stop of the InkCommons test font, glyph 114, with 2,048 units per em. Its record is 38 bytes long:</p>
+<pre><code class="language-text">00 72                   glyphID 114
+00 01                   componentCount 1
+00 00 00 2e             sourceScalar U+002E FULL STOP
+00 06                   bodyPointCount 6
+00 00                   markCount 0
+00 81 00 5f             (129, 95)
+00 81 00 58             (129, 88)
+00 81 00 49             (129, 73)
+00 81 00 38             (129, 56)
+00 81 00 29             (129, 41)
+00 81 00 22             (129, 34)
+00 00                   extraStrokeCount 0
+</code></pre>
+<p>Other records of the same font show the remaining structures:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Glyph</th>
+<th scope="col">Components</th>
+<th scope="col">Body points</th>
+<th scope="col">Marks</th>
+<th scope="col">Extra strokes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Glyph"><code>i</code></td>
+<td data-label="Components">i</td>
+<td data-label="Body points">47</td>
+<td data-label="Marks">1: the dot, from (370, 1325) to (361, 1282)</td>
+<td data-label="Extra strokes">0</td>
+</tr>
+<tr>
+<td data-label="Glyph"><code>î</code></td>
+<td data-label="Components">î</td>
+<td data-label="Body points">47</td>
+<td data-label="Marks">2 chained segments: (60, 1144) to (370, 1462) to (680, 1144)</td>
+<td data-label="Extra strokes">0</td>
+</tr>
+<tr>
+<td data-label="Glyph"><code>l_i</code> ligature</td>
+<td data-label="Components">l, i</td>
+<td data-label="Body points">194 and 63</td>
+<td data-label="Marks">0 and 1</td>
+<td data-label="Extra strokes">0</td>
+</tr>
+<tr>
+<td data-label="Glyph"><code>x</code></td>
+<td data-label="Components">x</td>
+<td data-label="Body points">102</td>
+<td data-label="Marks">0</td>
+<td data-label="Extra strokes">1 stroke of 54 points</td>
+</tr>
+<tr>
+<td data-label="Glyph"><code>B</code></td>
+<td data-label="Components">B</td>
+<td data-label="Body points">134</td>
+<td data-label="Marks">0</td>
+<td data-label="Extra strokes">2 strokes of 106 and 112 points</td>
+</tr>
+<tr>
+<td data-label="Glyph">space</td>
+<td data-label="Components">U+0020</td>
+<td data-label="Body points">0</td>
+<td data-label="Marks">0</td>
+<td data-label="Extra strokes">0</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="implementations">Implementations</h2>
+<ul>
+<li><strong>Writer:</strong> the Rust font generator described in <a href="../../fonts/">fonts.md</a> writes version 2 when its <code>gestures</code> option is set. The test font <code>tests/fixtures/ink-study.ttf</code> is produced by <code>examples/opentype/build_font.py</code>.</li>
+<li><strong>Reader:</strong> <code>inkcommons_cursive::opentype::GestureFont</code>, with the <code>opentype</code> feature. It shapes with <a href="https://github.com/harfbuzz/harfrust">HarfRust</a> and computes pressure and timing with the InkCommons pen model. See <a href="../opentype/">opentype.md</a>.</li>
+</ul>
+
+      </article>
+    </div>
+    <footer><a href="../../">← Cursive</a><a href="../../writing-systems/">Writing systems</a><a href="../../opentype/">OpenType</a><a href="../../atlas/">Atlas</a><a href="../../LICENSE">License</a></footer>
+  </main>
+</body>
+</html>

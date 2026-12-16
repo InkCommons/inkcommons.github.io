@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from markdown_it import MarkdownIt
 
 ENGINE = Path(sys.argv[1]).resolve()
-REVISION = "eb446c7119f2b57b0952072dafa33dd21b6148c5"
+REVISION = "14a4aaf0716b868e8aee2d333d69dcf18f66dc66"
 SITE = Path(__file__).resolve().parents[2]
 CURSIVE = SITE / "cursive"
 md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -110,6 +110,8 @@ local = (
     local.replace("All five hands support", "All ten hands support")
     .replace("the five historical styles", "the ten styles")
     .replace("docs/opentype.md", "../opentype/")
+    .replace("docs/icgs.md", "../icgs/")
+    .replace("(docs/fonts.md)", "(../../fonts/)")
     .replace("docs/french-hands.md", "../hands/")
     .replace("docs/french-school-study.md#", "../hands/#")
     .replace("docs/french-school-study.md", "../hands/#french-school-cursive-study")
@@ -176,6 +178,7 @@ study = re.sub(
     "HarfRust selects and positions glyphs. The locked build",
     study,
 )
+study = study.replace("(icgs.md)", "(../icgs/)")
 study = study.replace(
     "Use Rust 1.85", "Start in the [engine source folder](../local/). Use Rust 1.85"
 )
@@ -186,6 +189,22 @@ page(
     "opentype/",
     "Open the comparison",
     study,
+)
+
+icgs = source("docs/icgs.md")
+icgs = (
+    icgs.replace("[`src/font/`](../src/font/)", "`src/font/` in the engine")
+    .replace("[`src/opentype.rs`](../src/opentype.rs)", "`src/opentype.rs`")
+    .replace("(fonts.md)", "(../../fonts/)")
+    .replace("(opentype.md)", "(../opentype/)")
+)
+page(
+    "icgs",
+    "ICgs: a gesture table for OpenType fonts",
+    "A font stores the shape of each letter. ICgs adds how it is written: stroke order, pen lifts and the marks a writer adds afterwards.",
+    "fonts/",
+    "Generate a font with gestures",
+    icgs,
 )
 
 atlas = source("docs/references/README.md")

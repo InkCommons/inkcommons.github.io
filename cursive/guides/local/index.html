@@ -23,9 +23,9 @@
     <p class="lead">Build the engine, generate a handwriting sample and adjust the pen. Try mixed scripts or change how a writer crosses a t.</p>
     <a class="button primary" href="../../">Try the French player →</a>
     <div class="reading">
-      <aside aria-label="In this guide"><a href="#try-it-locally">Try it locally</a><a href="#opentype-gesture-study">OpenType gesture study</a><a href="#experimental-writing-systems">Experimental writing systems</a><a href="#choose-a-hand">Choose a hand</a><a href="#generate-a-gesture">Generate a gesture</a><a href="#french-text">French text</a><a href="#parameters">Parameters</a><a href="#right-and-left-handed-gestures">Right- and left-handed gestures</a><a href="#ornate-capitals">Ornate capitals</a></aside>
+      <aside aria-label="In this guide"><a href="#try-it-locally">Try it locally</a><a href="#handwriting-fonts">Handwriting fonts</a><a href="#opentype-gesture-study">OpenType gesture study</a><a href="#experimental-writing-systems">Experimental writing systems</a><a href="#choose-a-hand">Choose a hand</a><a href="#generate-a-gesture">Generate a gesture</a><a href="#french-text">French text</a><a href="#parameters">Parameters</a><a href="#right-and-left-handed-gestures">Right- and left-handed gestures</a><a href="#ornate-capitals">Ornate capitals</a></aside>
       <article>
-<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/eb446c7119f2b57b0952072dafa33dd21b6148c5.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
+<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/14a4aaf0716b868e8aee2d333d69dcf18f66dc66.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
 <h2 id="try-it-locally">Try it locally</h2>
 <p>Build with Rust 1.82 or newer. Python 3.10+ needs NumPy for the wrapper and Pillow 9.2+ for previews.</p>
 <pre><code class="language-sh">cargo build --release
@@ -36,8 +36,10 @@ python3 examples/preview.py InkCommons --output /tmp/inkcommons
 python3 examples/preview.py 'Il était une fois' --hand ecole --output /tmp/school
 </code></pre>
 <p>The script saves a PNG and an animated GIF. Use <code>--still</code> to skip the animation. The renderer samples elapsed time and interpolates the tip between points. GIF delays are rounded to 10 ms and the last frame holds for one second. Long previews use a lower frame rate.</p>
+<h2 id="handwriting-fonts">Handwriting fonts</h2>
+<p><a href="../../fonts/">Build an installable TrueType font</a> from any French hand with the optional <code>font</code> feature. The Rust writer supports native and WebAssembly clients.</p>
 <h2 id="opentype-gesture-study">OpenType gesture study</h2>
-<p>The optional <code>opentype</code> feature uses HarfRust for glyph placement and the InkCommons pen for motion. Try the <a href="../opentype/">offline comparison</a> to type French text, compare lowercase forms, choose ornate capitals, toggle the <code>li</code> ligature and change when the pen adds marks. In Mixed mode, changing the seed gives a new combination of letterforms. Restore the seed to replay the same gestures. This experiment requires Rust 1.85+ and a specially prepared font. The normal writing engine and Python interface are unchanged.</p>
+<p>The optional <code>opentype</code> feature uses HarfRust for glyph placement and the InkCommons pen for motion. Try the <a href="../opentype/">offline comparison</a> to type French text, compare lowercase forms, choose ornate capitals, toggle the <code>li</code> ligature and change when the pen adds marks. In Mixed mode, changing the seed gives a new combination of letterforms. Restore the seed to replay the same gestures. This experiment requires Rust 1.85+ and a font with an <a href="../icgs/">ICgs gesture table</a>. The normal writing engine and Python interface are unchanged.</p>
 <h2 id="experimental-writing-systems">Experimental writing systems</h2>
 <p><a href="../../writing-systems/">Try 16 interactive examples</a> or build the offline study below.</p>
 <p>The default <code>multiscript</code> feature adds <code>layout_page</code> in Rust and a <code>flow</code> parameter to Python's <code>layout_text</code>. To keep the small French-only build, use <code>cargo build --release --no-default-features</code>. The French entry points keep their single-line contract.</p>
