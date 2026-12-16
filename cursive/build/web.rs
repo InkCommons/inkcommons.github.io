@@ -3,12 +3,17 @@
 use inkcommons_cursive::{layout_french_with_marks, FrenchHand, FrenchStyle, MarkSchedule, Writer};
 use std::cell::RefCell;
 
-const HANDS: [FrenchHand; 5] = [
+const HANDS: [FrenchHand; 10] = [
     FrenchHand::Everyday,
     FrenchHand::Connected,
     FrenchHand::Anglaise,
     FrenchHand::Ronde,
     FrenchHand::Manuscript,
+    FrenchHand::Ecole,
+    FrenchHand::Anglaise1900,
+    FrenchHand::Traditionnelle,
+    FrenchHand::Eduscol2013A,
+    FrenchHand::Eduscol2013B,
 ];
 
 thread_local! {

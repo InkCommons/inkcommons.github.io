@@ -16,7 +16,7 @@ input { accent-color: var(--red); cursor: pointer }
   text-align: left; font: 24px Georgia, serif; padding: 12px 20px 16px;
   border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
 }
-#hands button:last-child { border-right: 1px solid var(--rule) }
+#hands button:nth-child(5n), #hands button:last-child { border-right: 1px solid var(--rule) }
 #hands span { display: block; color: var(--soft); font: 12px/2 system-ui, sans-serif }
 #hands button:hover { color: var(--red); background: var(--hover) }
 #hands button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink) }
@@ -45,10 +45,9 @@ output { font-variant-numeric: tabular-nums }
 }
 @media (max-width: 740px) {
   .heading { padding: 28px 0 22px }
-  #hands { grid-template-columns: repeat(6,1fr) }
-  #hands button { grid-column: span 2; font-size: 17px; padding: 8px }
-  #hands button:nth-child(3) { border-right: 1px solid var(--rule) }
-  #hands button:nth-child(n+4) { grid-column: span 3 }
+  #hands { grid-template-columns: repeat(2,1fr) }
+  #hands button { font-size: 17px; padding: 8px }
+  #hands button:nth-child(2n) { border-right: 1px solid var(--rule) }
   #hands span { font-size: 10px }
   .sheet { padding: 12px }
   .controls { flex-wrap: wrap; gap: 10px }
