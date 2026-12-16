@@ -191,9 +191,11 @@ function controls() {
     const position = slider.valueAsNumber;
     finishTyping();
     elapsed = (position * scene.end) / 1000;
+    if (position === 1000) activeLine = scene.rows.length - 1;
     stop();
     redraw();
   };
+  $("#preview-window").addEventListener("scroll", () => render(paper));
   window.addEventListener("resize", redraw);
   document.addEventListener("visibilitychange", reschedule);
   window.addEventListener("pagehide", () => {
@@ -202,19 +204,20 @@ function controls() {
   });
 }
 
-function wrap(source) {
-  const lines = [];
-  for (let line of source.split("\n")) {
-    // Break only at ordinary spaces. Keep French narrow spaces with punctuation.
-    while (line.length > 30) {
-      const cut = line.lastIndexOf(" ", 30);
-      if (cut < 1) break;
-      lines.push(line.slice(0, cut));
-      line = line.slice(cut + 1);
-    }
-    lines.push(line);
-  }
-  return lines;
+// One coordinate system throughout a typing session. Reserve space above
+// and below the baseline even before a letter with an accent or loop appears.
+const scale = 225,
+  pitch = 760,
+  originX = 205,
+  originY = 495;
+
+function paragraphs(source) {
+  let offset = 0;
+  return source.split("\n").map((line) => {
+    const row = { line, offset, ink: [] };
+    offset += line.length + 1;
+    return row;
+  });
 }
 
 function layout(source, side) {
@@ -230,18 +233,9 @@ function layout(source, side) {
     rows = [];
   const points = [],
     baselines = [];
-  let left = Infinity,
-    top = Infinity,
-    right = -Infinity,
-    bottom = -Infinity,
-    end = 0;
+  let end = 0;
   const options = ranges.map((range) => range.valueAsNumber);
-  let offsetInText = 0;
-  for (const [i, line] of wrap(source).entries()) {
-    const row = { line, ink: [], offset: offsetInText };
-    offsetInText += line.length + 1;
-    rows.push(row);
-    if (!line.trim()) continue;
+  function shape(line, i) {
     const bytes = new TextEncoder().encode(line);
     const address = engine.input();
     new Uint8Array(engine.memory.buffer, address, 512).set(bytes);
@@ -257,18 +251,51 @@ function layout(source, side) {
     // A subsequent layout can reuse the buffer or grow WebAssembly memory.
     const ptr = engine.points();
     const path = new Float64Array(engine.memory.buffer, ptr, count * 6);
+    return path;
+  }
+  const lines = paragraphs(source);
+  for (let i = 0; i < lines.length; i++) {
+    const row = lines[i];
+    rows.push(row);
+    if (!row.line.trim()) continue;
+    let path = shape(row.line, i);
+    if (!path) return null;
+    // Fit by actual pen extent. A very long word can break without losing
+    // a character. Recheck the terminal flourish after each split.
+    let remainder = "";
+    while (row.line.length > 1) {
+      let fit = row.line.length;
+      for (let j = 0; j < path.length; j += 6) {
+        if (originX + path[j] * scale > 2340) fit = Math.min(fit, path[j + 5]);
+      }
+      if (fit === row.line.length) break;
+      const space = row.line.lastIndexOf(" ", fit);
+      const cut = space > 0 ? space : Math.max(1, fit);
+      remainder = row.line.slice(cut) + remainder;
+      row.line = row.line.slice(0, cut);
+      if (!row.line.trim()) break;
+      path = shape(row.line, i);
+      if (!path) return null;
+    }
+    const { line } = row;
+    if (remainder) {
+      const skip = Number(remainder.startsWith(" "));
+      lines.splice(i + 1, 0, {
+        line: remainder.slice(skip),
+        offset: row.offset + line.length + skip,
+        ink: [],
+      });
+    }
+    if (!line.trim()) continue;
+    row.start = end ? end + 240 : 0;
     const offset = end ? end + 240 : 0;
-    const baseline = i * 2.7;
+    const baseline = (i * pitch) / scale;
     baselines.push(baseline);
     const chars = Array.from(line),
       seen = new Set();
     for (let j = 0; j < path.length; j += 6) {
       const x = path[j],
         y = path[j + 1] + baseline;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
       end = offset + path[j + 3];
       const letter = path[j + 5];
       // Retain the original line coordinates for editing. The replay below
@@ -311,15 +338,9 @@ function layout(source, side) {
     }
   }
   if (!points.length) return null;
-  const width = right - left + 0.3,
-    height = bottom - top + 0.28;
-  const pixelsHigh = Math.min(
-    3000,
-    Math.max(760, Math.round((2400 * height) / width)),
-  );
-  const scale = Math.min(2240 / width, pixelsHigh / height, 470);
-  const dx = 1200 - ((left + right) * scale) / 2,
-    dy = pixelsHigh / 2 - ((top + bottom) * scale) / 2;
+  const pixelsHigh = rows.length * pitch;
+  const dx = originX,
+    dy = originY;
   for (const p of points) {
     p[0] = dx + p[0] * scale;
     p[1] = dy + p[1] * scale;
@@ -452,32 +473,54 @@ function update(event) {
       frame = clock.requestAnimationFrame(tick);
     }
   }
-  editor.layout(
-    scene?.rows ?? wrap(source).map((line) => ({ line, ink: [] })),
-    {
-      invalid: !!invalid,
-      left: view === "left",
-      slant: ranges[0].valueAsNumber,
-      space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
-    },
-  );
+  const caret = text.value.slice(0, text.selectionEnd).normalize("NFC").length;
+  activeLine =
+    event?.target === text && scene
+      ? Math.max(
+          0,
+          scene.rows.findLastIndex((r) => r.offset <= caret),
+        )
+      : 0;
+  editor.layout(scene?.rows ?? paragraphs(source), {
+    invalid: !!invalid,
+    left: view === "left",
+    slant: ranges[0].valueAsNumber,
+    space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
+  });
   redraw();
 }
 
-function render(canvas) {
+let activeLine = 0;
+function render(canvas, follow = false) {
   const height = scene?.pixelsHigh || 760;
   const compare = !!scene?.other,
     stacked = compare && canvas.clientWidth < 720;
   const header = compare ? (stacked ? 214 : 150) : 0;
   const row = height + header;
   const outputHeight = compare ? (stacked ? row * 2 : Math.ceil(row / 2)) : row;
-  canvas.classList.toggle("multiline", height > 760);
-  canvas.classList.toggle("comparing", compare);
-  if (canvas.height !== outputHeight) canvas.height = outputHeight;
+  // Only allocate the visible part of a long sheet. The virtual paper
+  // grows vertically, without changing the horizontal scale or pitch.
+  const roll = canvas.parentElement,
+    viewport = roll.parentElement;
+  const ratio = Math.max(1, canvas.clientWidth) / canvas.width;
+  const win = canvas.ownerDocument.defaultView;
+  const maxHeight =
+    canvas === paper ? Math.max(240, win.innerHeight * 0.58) : win.innerHeight;
+  const visible = Math.min(outputHeight, 3000, Math.ceil(maxHeight / ratio));
+  roll.style.height = Math.ceil(outputHeight * ratio) + "px";
+  viewport.style.height = Math.ceil(visible * ratio) + "px";
+  if (canvas.height !== visible) canvas.height = visible;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!scene) return;
   const factor = compare && !stacked ? 0.5 : 1;
+  if (follow) {
+    const y = (header + activeLine * pitch) * factor * ratio;
+    const bottom = y + pitch * factor * ratio;
+    if (y < viewport.scrollTop) viewport.scrollTop = Math.floor(y);
+    else if (bottom > viewport.scrollTop + viewport.clientHeight)
+      viewport.scrollTop = Math.ceil(bottom - viewport.clientHeight);
+  }
   const pixel =
     Math.max(
       canvas.width / Math.max(1, canvas.clientWidth),
@@ -485,6 +528,7 @@ function render(canvas) {
     ) / factor;
   for (const item of compare ? [scene, scene.other] : [scene]) {
     ctx.save();
+    ctx.translate(0, -viewport.scrollTop / ratio);
     ctx.scale(factor, factor);
     if (compare) {
       ctx.translate(
@@ -603,8 +647,13 @@ function drawPath(ctx, item, pixel, cssPixel) {
 }
 
 function redraw() {
-  render(paper);
-  if (projection && !projection.win.closed) render(projection.canvas);
+  if (scene && !typing && elapsed < scene.end)
+    activeLine = Math.max(
+      0,
+      scene.rows.findLastIndex((r) => r.start <= elapsed),
+    );
+  render(paper, true);
+  if (projection && !projection.win.closed) render(projection.canvas, true);
   slider.value = scene ? Math.round((1000 * elapsed) / scene.end) : 0;
   $(".controls output").value =
     (elapsed / 1000).toFixed(1) +
@@ -694,9 +743,18 @@ function openProjection() {
   doc.body.style.backgroundColor = palette.sheet;
   const canvas = doc.createElement("canvas");
   canvas.width = paper.width;
+  doc.body.style.display = "grid";
+  doc.body.style.minHeight = "100vh";
+  doc.body.style.alignItems = "center";
+  const viewport = doc.createElement("div"),
+    roll = doc.createElement("div");
+  viewport.style.cssText = "overflow:auto;scrollbar-gutter:stable;width:100vw";
   canvas.style.cssText =
-    "display:block;width:100vw;height:100vh;object-fit:contain";
-  doc.body.append(canvas);
+    "position:sticky;top:0;display:block;width:100%;height:auto";
+  roll.append(canvas);
+  viewport.append(roll);
+  doc.body.append(viewport);
+  viewport.addEventListener("scroll", () => render(canvas));
   projection = { win, canvas };
   $("#project").textContent = "Focus writing window ↗";
   win.addEventListener("resize", () => render(canvas));
@@ -707,7 +765,7 @@ function openProjection() {
     reschedule();
   });
   reschedule();
-  render(canvas);
+  render(canvas, true);
 }
 
 async function start() {

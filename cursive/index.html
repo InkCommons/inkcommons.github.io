@@ -8,10 +8,10 @@
   <title>InkCommons Cursive — Five French handwriting styles</title>
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
   <script src="../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../styles.css?v=theme2">
-  <link rel="stylesheet" href="cursive.css?v=theme2">
-  <script defer src="editor.js?v=theme2"></script>
-  <script defer src="player.js?v=theme2"></script>
+  <link rel="stylesheet" href="../styles.css?v=stable1">
+  <link rel="stylesheet" href="cursive.css?v=stable1">
+  <script defer src="editor.js?v=stable1"></script>
+  <script defer src="player.js?v=stable1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -111,7 +111,9 @@
           </details>
           <label class="guides"><input id="guide" type="checkbox"> Writing lines</label>
         </div>
-        <canvas id="preview" width="2400" height="760" role="img"></canvas>
+        <div id="preview-window" tabindex="0" role="region" aria-label="Handwriting preview">
+          <div><canvas id="preview" width="2400" height="760" role="img"></canvas></div>
+        </div>
         <div class="controls">
           <button type="button" id="play">Replay</button>
           <input id="time" type="range" min="0" max="1000" value="1000" aria-label="Pen position">

@@ -27,8 +27,8 @@ function createCursiveInput(text, trace) {
     const offsets = [0];
     for (const part of text.value.matchAll(/\P{Mark}\p{Mark}*/gu))
       offsets.push(part.index + part[0].length);
-    let at = 0;
     rows = lines.map(({ line, ink, offset }, index) => {
+      let at = offset;
       const letters = Array.from(line, () => ({
         min: Infinity,
         max: -Infinity,
@@ -52,7 +52,6 @@ function createCursiveInput(text, trace) {
         edge = Math.max(edge + 0.12, right);
         stops.push({ x: margin + edge * scale, offset: offsets[++at] });
       }
-      at++; // A soft wrap consumes a space, a hard wrap a newline.
       return { stops, ink, index, offset, y: baseline + pitch * index };
     });
     sync();
