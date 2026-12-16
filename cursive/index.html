@@ -9,9 +9,9 @@
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
   <script src="../theme.js?v=1"></script>
   <link rel="stylesheet" href="../styles.css?v=stable1">
-  <link rel="stylesheet" href="cursive.css?v=stable1">
-  <script defer src="editor.js?v=stable1"></script>
-  <script defer src="player.js?v=stable2"></script>
+  <link rel="stylesheet" href="cursive.css?v=paste1">
+  <script defer src="editor.js?v=paste1"></script>
+  <script defer src="player.js?v=paste1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -52,6 +52,7 @@
           </select>
           <label class="mode"><input id="cursive-input" type="checkbox"> Cursive input</label>
           <label class="mode" id="animate-option"><input id="animate-input" type="checkbox" checked> Animate typing</label>
+          <label class="mode" id="paste-option"><input id="animate-paste" type="checkbox" checked> Animate paste</label>
           <label class="mode" hidden id="pen-option"><input id="pen-input" type="checkbox"> Pen cursor</label>
           <button type="button" id="project">Open writing window ↗</button>
           <div id="field">
@@ -133,7 +134,7 @@
       <div>
         <h2>Behind the strokes<span class="red">.</span></h2>
         <p>InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
-        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. New letters animate on the sheet and in the writing window as you type. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
+        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. New letters animate on the sheet and in the writing window as you type. Animate paste draws just the inserted text. Turn it off for an instant result. Both automatic animations respect reduced motion. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
         <p>Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. The two replays share the right-hand timeline so you can compare each stroke at the same instant.</p>
         <p>These five hands interpret writing styles that have coexisted over time. The dates describe the examples that inspired them.</p>
         <div class="links">

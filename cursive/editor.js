@@ -93,7 +93,14 @@ function createCursiveInput(text, trace) {
         text.selectionDirection === "backward"
           ? text.selectionStart
           : text.selectionEnd;
-      const { row, stop } = position(offset);
+      // The native caret is already at the end of a paste. Follow the
+      // current letter without changing the selection or undo history.
+      const index = typing?.paste ? typing.queue[0] : null;
+      const line =
+        index == null ? null : rows.findLast((r) => r.offset <= index);
+      const { row, stop } = line
+        ? { row: line, stop: line.stops[index - line.offset] }
+        : position(offset);
       const x = stop.x,
         y = row.index * pitch;
       field.scrollLeft = Math.max(
@@ -268,5 +275,5 @@ function createCursiveInput(text, trace) {
   });
   field.addEventListener("scroll", paint);
   new ResizeObserver(reveal).observe(field);
-  return { layout, paint };
+  return { layout, paint, reveal };
 }

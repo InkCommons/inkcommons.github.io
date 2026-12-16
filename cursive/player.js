@@ -55,6 +55,7 @@ let elapsed = 0,
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let typing = null;
+let pastePrefix;
 let palette;
 function setPalette() {
   const root = getComputedStyle(document.documentElement);
@@ -176,9 +177,23 @@ function controls() {
     event.target.selectedIndex = 0;
     update();
   };
+  // Keep the browser in charge of clipboard access, maxlength and undo.
+  // InputEvent.data can be null or contain more than was actually inserted.
+  const capturePaste = () => {
+    pastePrefix = text.value.slice(0, text.selectionStart).normalize("NFC");
+  };
+  text.addEventListener("paste", capturePaste);
+  text.addEventListener("beforeinput", (event) => {
+    if (event.inputType?.startsWith("insertFromPaste")) capturePaste();
+  });
   text.oninput = update;
   text.addEventListener("compositionend", update);
-  $("#animate-input").onchange = finishTyping;
+  $("#animate-input").onchange = () => {
+    if (!typing?.paste) finishTyping();
+  };
+  $("#animate-paste").onchange = () => {
+    if (typing?.paste) finishTyping();
+  };
   reducedMotion.addEventListener("change", finishTyping);
   $("#marks").onchange = $("#lift").onchange = update;
   $("#guide").onchange = () => {
@@ -381,9 +396,17 @@ function letterTimes(points) {
 
 function finishTyping() {
   if (!typing) return;
+  if (typing.paste) activeLine = lineAt(typing.end);
   stop();
-  editor.paint();
+  editor.reveal();
   redraw();
+}
+
+function lineAt(index) {
+  return Math.max(
+    0,
+    scene.rows.findLastIndex((r) => r.offset <= index),
+  );
 }
 
 function update(event) {
@@ -450,37 +473,53 @@ function update(event) {
   elapsed = scene?.end || 0;
   const pending = typing;
   stop();
-  if (
-    scene &&
-    (event?.inputType === "insertText" || event?.type === "compositionend") &&
-    !event.isComposing &&
-    event.data?.normalize("NFC").length === 1 &&
-    $("#animate-input").checked &&
-    !reducedMotion.matches
-  ) {
-    const end = text.value.slice(0, text.selectionEnd).normalize("NFC").length;
+  const paste = !!event?.inputType?.startsWith("insertFromPaste");
+  const prefix = pastePrefix;
+  pastePrefix = undefined;
+  const animate = paste
+    ? $("#animate-paste").checked
+    : (event?.inputType === "insertText" || event?.type === "compositionend") &&
+      !event.isComposing &&
+      event.data?.normalize("NFC").length === 1 &&
+      $("#animate-input").checked;
+  const caret = text.value.slice(0, text.selectionEnd).normalize("NFC").length;
+  if (scene && animate && !reducedMotion.matches) {
+    const end = caret;
+    let start = end - 1;
+    if (paste) {
+      // A pasted combining accent can change the preceding letter.
+      const length =
+        prefix?.length ??
+        Math.max(
+          0,
+          end -
+            (event.data?.replace(/\r\n?/g, "\n").normalize("NFC").length ?? 0),
+        );
+      start =
+        prefix && !source.startsWith(prefix.replaceAll("\t", " "))
+          ? length - 1
+          : length;
+    }
     const durations = letterTimes(scene.points);
     if (scene.other) letterTimes(scene.other.points);
     for (const row of scene.rows) letterTimes(row.ink);
     // Keep an unfinished stroke when several keystrokes land in one frame.
-    const continuing = pending?.end === end - 1;
+    const continuing = !paste && !pending?.paste && pending?.end === start;
     const queue = continuing ? pending.queue : [];
-    if (durations.has(end - 1)) queue.push(end - 1);
+    for (let i = start; i < end; i++) if (durations.has(i)) queue.push(i);
     if (queue.length) {
-      typing = { end, queue, progress: continuing ? pending.progress : 0 };
+      typing = {
+        end,
+        queue,
+        paste,
+        progress: continuing ? pending.progress : 0,
+      };
       if (!continuing) previous = performance.now();
       clock = document.hidden && projection ? projection.win : window;
       frame = clock.requestAnimationFrame(tick);
     }
   }
-  const caret = text.value.slice(0, text.selectionEnd).normalize("NFC").length;
-  activeLine =
-    event?.target === text && scene
-      ? Math.max(
-          0,
-          scene.rows.findLastIndex((r) => r.offset <= caret),
-        )
-      : 0;
+  activeLine = event?.target === text && scene ? lineAt(caret) : 0;
   editor.layout(scene?.rows ?? paragraphs(source), {
     invalid: !!invalid,
     left: view === "left",
@@ -658,7 +697,8 @@ function drawPath(ctx, item, pixel, cssPixel) {
 }
 
 function redraw() {
-  if (scene && !typing && elapsed < scene.end)
+  if (typing?.paste) activeLine = lineAt(typing.queue[0]);
+  else if (scene && !typing && elapsed < scene.end)
     activeLine = Math.max(
       0,
       scene.rows.findLastIndex((r) => r.start <= elapsed),
@@ -686,7 +726,8 @@ function tick() {
   if (typing) {
     const backlog = typing.queue.length;
     const speed =
-      Number($("#speed").value) * Math.min(5, 1 + (backlog - 1) * 0.55);
+      Number($("#speed").value) *
+      (typing.paste ? 1 : Math.min(5, 1 + (backlog - 1) * 0.55));
     typing.progress += ((now - previous) * speed) / 260;
     previous = now;
     while (typing.progress >= 1 && typing.queue.length) {
@@ -697,7 +738,8 @@ function tick() {
       finishTyping();
       return;
     }
-    editor.paint();
+    if (typing.paste) editor.reveal();
+    else editor.paint();
     redraw();
     frame = clock.requestAnimationFrame(tick);
     return;
