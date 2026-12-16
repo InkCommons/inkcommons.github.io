@@ -7,10 +7,11 @@
   <meta name="description" content="Explore five French cursive styles with InkCommons. Replay each pen stroke, change the speed and compare the letterforms.">
   <title>InkCommons Cursive — Five French handwriting styles</title>
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
-  <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="cursive.css?v=edit1">
-  <script defer src="editor.js?v=edit1"></script>
-  <script defer src="player.js?v=edit1"></script>
+  <script src="../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=theme2">
+  <link rel="stylesheet" href="cursive.css?v=theme2">
+  <script defer src="editor.js?v=theme2"></script>
+  <script defer src="player.js?v=theme2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -50,7 +51,7 @@
             <option>À Noël, ça coûte 12,50 € !</option>
           </select>
           <label class="mode"><input id="cursive-input" type="checkbox"> Cursive input</label>
-          <label class="mode" hidden id="animate-option"><input id="animate-input" type="checkbox" checked> Animate</label>
+          <label class="mode" id="animate-option"><input id="animate-input" type="checkbox" checked> Animate typing</label>
           <label class="mode" hidden id="pen-option"><input id="pen-input" type="checkbox"> Pen cursor</label>
           <button type="button" id="project">Open writing window ↗</button>
           <div id="field">
@@ -130,7 +131,7 @@
       <div>
         <h2>Behind the strokes<span class="red">.</span></h2>
         <p>InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
-        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. Enable Cursive input to write directly in the field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
+        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. New letters animate on the sheet and in the writing window as you type. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
         <p>Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. The two replays share the right-hand timeline so you can compare each stroke at the same instant.</p>
         <p>These five hands interpret writing styles that have coexisted over time. The dates describe the examples that inspired them.</p>
         <div class="links">

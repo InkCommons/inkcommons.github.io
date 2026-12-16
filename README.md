@@ -6,7 +6,9 @@ Serve the directory over HTTP so that the cursive page can load WebAssembly.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. **Open writing window** shows the same pen strokes on a separate screen. Keep the original page open to edit the text and control playback. Text and settings stay in memory.
+Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. **Open writing window** shows the same pen strokes on a separate screen. Keep the original page open to edit the text and control playback. **Animate typing** draws new letters as you type, even in the standard text field. Switch on **Cursive input** to see the same animation in the field itself. System reduced motion turns off automatic animation.
+
+The header switch offers **System**, **Dark** and **Light**. System follows device appearance. The browser remembers the theme across pages when storage is available. Text and pen settings stay in memory.
 
 ## Rebuilding the cursive page
 
@@ -28,6 +30,7 @@ With Playwright and its Chromium browser installed, run the browser checks again
 
 ```sh
 node cursive/build/check.cjs http://127.0.0.1:8000/
+node cursive/build/theme-typing.cjs http://127.0.0.1:8000/
 ```
 
 ## Comparing gestures

@@ -10,10 +10,8 @@ function createCursiveInput(text, trace) {
   const caret = content.querySelector("#caret"),
     pen = content.querySelector(".inkcommons-pen");
   const mode = document.querySelector("#cursive-input"),
-    animate = document.querySelector("#animate-input"),
     nib = document.querySelector("#pen-input");
-  const contrast = matchMedia("(forced-colors: active)"),
-    reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const contrast = matchMedia("(forced-colors: active)");
   const pitch = 92,
     scale = 32,
     baseline = 60,
@@ -22,10 +20,7 @@ function createCursiveInput(text, trace) {
     options = {},
     composing = false,
     enabled = false,
-    typed = false,
-    drag = null,
-    motion = null,
-    frame = 0;
+    drag = null;
 
   function layout(lines, settings) {
     options = settings;
@@ -33,7 +28,7 @@ function createCursiveInput(text, trace) {
     for (const part of text.value.matchAll(/\P{Mark}\p{Mark}*/gu))
       offsets.push(part.index + part[0].length);
     let at = 0;
-    rows = lines.map(({ line, ink }, index) => {
+    rows = lines.map(({ line, ink, offset }, index) => {
       const letters = Array.from(line, () => ({
         min: Infinity,
         max: -Infinity,
@@ -58,33 +53,11 @@ function createCursiveInput(text, trace) {
         stops.push({ x: margin + edge * scale, offset: offsets[++at] });
       }
       at++; // A soft wrap consumes a space, a hard wrap a newline.
-      return { stops, ink, index, y: baseline + pitch * index };
+      return { stops, ink, index, offset, y: baseline + pitch * index };
     });
     sync();
-    if (typed && enabled && animate.checked && !reduced.matches) {
-      const { row, column } = position(text.selectionEnd);
-      const letter = column - 1;
-      const path = row.ink.filter((p) => p[5] === letter);
-      if (path.length > 1) {
-        motion = {
-          row,
-          letter,
-          start: performance.now(),
-          from: path[0][3],
-          to: path.at(-1)[3],
-        };
-        frame = requestAnimationFrame(tick);
-      }
-    }
-    typed = false;
-    paint();
   }
 
-  function tick() {
-    if (!motion) return;
-    paint();
-    if (motion) frame = requestAnimationFrame(tick);
-  }
   function position(offset) {
     for (const row of rows) {
       const column = row.stops.findIndex((s) => s.offset >= offset);
@@ -94,8 +67,6 @@ function createCursiveInput(text, trace) {
     return { row, column: row.stops.length - 1, stop: row.stops.at(-1) };
   }
   function sync() {
-    cancelAnimationFrame(frame);
-    motion = null;
     enabled =
       mode.checked &&
       !options.invalid &&
@@ -104,7 +75,7 @@ function createCursiveInput(text, trace) {
       !!ctx &&
       !!rows.length;
     field.classList.toggle("ink", enabled);
-    animate.parentElement.hidden = nib.parentElement.hidden = !mode.checked;
+    nib.parentElement.hidden = !mode.checked;
     pen.hidden = caret.hidden = true;
     canvas.hidden = !enabled;
     content.style.width = enabled
@@ -164,13 +135,6 @@ function createCursiveInput(text, trace) {
     const cursor = position(end);
     let x = cursor.stop.x,
       y = cursor.row.y;
-    if (
-      motion &&
-      (performance.now() - motion.start) *
-        Number(document.querySelector("#speed").value) >=
-        260
-    )
-      motion = null;
     for (const row of rows) {
       if (row.y < sy - pitch || row.y > sy + h + pitch) continue;
       if (focus && start !== end) {
@@ -178,7 +142,7 @@ function createCursiveInput(text, trace) {
           (s) => s.offset >= start && s.offset <= end,
         );
         if (selected.length) {
-          ctx.fillStyle = "#dce8f6";
+          ctx.fillStyle = palette.selection;
           ctx.fillRect(
             selected[0].x,
             row.y - 48,
@@ -188,24 +152,21 @@ function createCursiveInput(text, trace) {
         }
       }
       if (document.querySelector("#guide").checked) {
-        ctx.fillStyle = "#e1ddd5";
+        ctx.fillStyle = palette.guide;
         for (let i = -3; i <= 2; i++)
           ctx.fillRect(sx, Math.round(row.y + i * scale * 0.42), w, 1);
       }
       ctx.save();
       ctx.translate(margin, row.y);
       ctx.scale(scale, scale);
-      const move = motion?.row === row ? motion : null;
-      const progress = move
-        ? ((performance.now() - move.start) *
-            Number(document.querySelector("#speed").value)) /
-          260
-        : 1;
-      const time = move
-        ? move.from + (move.to - move.from) * progress
-        : Infinity;
-      const tip = trace(ctx, row.ink, 0.85 / ratio / scale, time, move?.letter);
-      if (tip && move) {
+      const tip = trace(
+        ctx,
+        row.ink,
+        0.85 / ratio / scale,
+        Infinity,
+        row.offset,
+      );
+      if (tip && typing) {
         x = margin + tip[0] * scale;
         y = row.y + tip[1] * scale;
       }
@@ -222,7 +183,7 @@ function createCursiveInput(text, trace) {
       "px;height:53px;transform-origin:0 42px;transform:skewX(" +
       Math.atan(-options.slant) +
       "rad)";
-    pen.style.left = x - 7 + (motion ? 0 : 4) + "px";
+    pen.style.left = x - 7 + (typing ? 0 : 4) + "px";
     pen.style.top = y - 50 + "px";
     pen.classList.toggle("is-left", options.left);
   }
@@ -244,7 +205,7 @@ function createCursiveInput(text, trace) {
       Math.max(a, b),
       a > b ? "backward" : "forward",
     );
-    motion = null;
+    finishTyping();
     reveal();
   }
   const anchor = () =>
@@ -291,9 +252,6 @@ function createCursiveInput(text, trace) {
             );
     select(event.shiftKey ? anchor() : target, target);
   });
-  text.addEventListener("input", (e) => {
-    typed = e.inputType === "insertText" && !!e.data && e.data.length === 1;
-  });
   text.addEventListener("compositionstart", () => {
     composing = true;
     sync();
@@ -302,7 +260,7 @@ function createCursiveInput(text, trace) {
     composing = false;
     sync();
   });
-  for (const control of [mode, animate, nib, contrast, reduced])
+  for (const control of [mode, nib, contrast])
     control.addEventListener("change", sync);
   for (const event of ["focus", "blur", "select"])
     text.addEventListener(event, reveal);

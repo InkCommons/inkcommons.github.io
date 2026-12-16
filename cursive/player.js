@@ -53,6 +53,30 @@ let elapsed = 0,
   previous,
   clock = window;
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let typing = null;
+let palette;
+function setPalette() {
+  const root = getComputedStyle(document.documentElement);
+  const color = (name) => root.getPropertyValue("--" + name).trim();
+  palette = {
+    sheet: color("sheet"),
+    stroke: color("stroke"),
+    guide: color("guide"),
+    rule: color("rule"),
+    selection: color("selection"),
+    grips: [color("right-grip"), color("red")],
+  };
+  if (projection && !projection.win.closed)
+    projection.win.document.body.style.backgroundColor = palette.sheet;
+  if (editor) {
+    editor.paint();
+    redraw();
+  }
+}
+setPalette();
+window.addEventListener("inkcommons-theme", setPalette);
+
 function selectHand(index) {
   hand = index;
   Array.from($("#hands").children).forEach((btn, i) =>
@@ -104,6 +128,7 @@ function watchBar() {
     text.value = "petite";
     update();
   }
+  finishTyping();
   stop();
   const bar = scene.bars[nextBar++ % scene.bars.length];
   elapsed = bar.start;
@@ -152,6 +177,9 @@ function controls() {
     update();
   };
   text.oninput = update;
+  text.addEventListener("compositionend", update);
+  $("#animate-input").onchange = finishTyping;
+  reducedMotion.addEventListener("change", finishTyping);
   $("#marks").onchange = $("#lift").onchange = update;
   $("#guide").onchange = () => {
     editor.paint();
@@ -160,7 +188,9 @@ function controls() {
   $("#project").onclick = openProjection;
   play.onclick = toggle;
   slider.oninput = () => {
-    elapsed = (slider.valueAsNumber * scene.end) / 1000;
+    const position = slider.valueAsNumber;
+    finishTyping();
+    elapsed = (position * scene.end) / 1000;
     stop();
     redraw();
   };
@@ -206,8 +236,10 @@ function layout(source, side) {
     bottom = -Infinity,
     end = 0;
   const options = ranges.map((range) => range.valueAsNumber);
+  let offsetInText = 0;
   for (const [i, line] of wrap(source).entries()) {
-    const row = { line, ink: [] };
+    const row = { line, ink: [], offset: offsetInText };
+    offsetInText += line.length + 1;
     rows.push(row);
     if (!line.trim()) continue;
     const bytes = new TextEncoder().encode(line);
@@ -268,7 +300,14 @@ function layout(source, side) {
         });
       }
       seen.add(letter);
-      points.push([x, y, 0.004 + 0.048 * path[j + 2], end, path[j + 4]]);
+      points.push([
+        x,
+        y,
+        0.004 + 0.048 * path[j + 2],
+        end,
+        path[j + 4],
+        row.offset + letter,
+      ]);
     }
   }
   if (!points.length) return null;
@@ -299,7 +338,34 @@ function layout(source, side) {
   };
 }
 
-function update() {
+// Normalize the time spent drawing each letter independently. Delayed dots
+// and accents should not wait for the rest of the word during a local edit.
+function letterTimes(points) {
+  const durations = new Map();
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    if (!p[4]) continue;
+    const start = durations.get(p[5]) ?? 0;
+    p[6] = start;
+    p[7] = start + Math.max(0.01, p[3] - points[i - 1][3]);
+    durations.set(p[5], p[7]);
+  }
+  for (const p of points)
+    if (p[4]) {
+      p[6] /= durations.get(p[5]);
+      p[7] /= durations.get(p[5]);
+    }
+  return durations;
+}
+
+function finishTyping() {
+  if (!typing) return;
+  stop();
+  editor.paint();
+  redraw();
+}
+
+function update(event) {
   ranges.forEach(
     (range) => (range.previousElementSibling.textContent = range.value),
   );
@@ -359,6 +425,33 @@ function update() {
             .join(". ")
       : "Blank sheet",
   );
+  play.disabled = slider.disabled = !scene;
+  elapsed = scene?.end || 0;
+  const pending = typing;
+  stop();
+  if (
+    scene &&
+    (event?.inputType === "insertText" || event?.type === "compositionend") &&
+    !event.isComposing &&
+    event.data?.normalize("NFC").length === 1 &&
+    $("#animate-input").checked &&
+    !reducedMotion.matches
+  ) {
+    const end = text.value.slice(0, text.selectionEnd).normalize("NFC").length;
+    const durations = letterTimes(scene.points);
+    if (scene.other) letterTimes(scene.other.points);
+    for (const row of scene.rows) letterTimes(row.ink);
+    // Keep an unfinished stroke when several keystrokes land in one frame.
+    const continuing = pending?.end === end - 1;
+    const queue = continuing ? pending.queue : [];
+    if (durations.has(end - 1)) queue.push(end - 1);
+    if (queue.length) {
+      typing = { end, queue, progress: continuing ? pending.progress : 0 };
+      if (!continuing) previous = performance.now();
+      clock = document.hidden && projection ? projection.win : window;
+      frame = clock.requestAnimationFrame(tick);
+    }
+  }
   editor.layout(
     scene?.rows ?? wrap(source).map((line) => ({ line, ink: [] })),
     {
@@ -368,9 +461,6 @@ function update() {
       space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
     },
   );
-  play.disabled = slider.disabled = !scene;
-  elapsed = scene?.end || 0;
-  stop();
   redraw();
 }
 
@@ -402,12 +492,12 @@ function render(canvas) {
         stacked ? row * item.side : 0,
       );
       if (item.side) {
-        ctx.fillStyle = "#d8d0c3";
+        ctx.fillStyle = palette.rule;
         if (stacked) ctx.fillRect(0, 0, 2400, pixel);
         else ctx.fillRect(0, 0, pixel, row);
       }
       const bar = item.bars[0];
-      ctx.fillStyle = item.side ? "#a53927" : "#255d64";
+      ctx.fillStyle = palette.grips[item.side];
       ctx.font =
         "600 " +
         Math.round(Math.min(header * 0.68, Math.max(52, 13 * pixel))) +
@@ -433,28 +523,33 @@ function render(canvas) {
   }
 }
 
-function traceInk(ctx, points, pixel, until = Infinity, letter) {
-  ctx.strokeStyle = "#172831";
+function traceInk(ctx, points, pixel, until = Infinity, offset = 0) {
+  ctx.strokeStyle = palette.stroke;
   ctx.lineCap = "round";
 
   let tip = null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    const limit = letter === undefined || b[5] === letter ? until : Infinity;
-    if (a[3] > limit) continue;
     if (!b[4]) {
-      if (letter === undefined) tip = null;
+      if (!typing && a[3] <= until) tip = null;
       continue;
     }
-    const t = Math.min(1, (limit - a[3]) / (b[3] - a[3]));
+    const letter = offset + b[5];
+    const drawing = typing && letter === typing.queue[0];
+    if (typing && letter > typing.queue[0] && letter < typing.end) continue;
+    const start = drawing ? b[6] : a[3],
+      end = drawing ? b[7] : b[3];
+    const limit = drawing ? typing.progress : until;
+    if (start > limit) continue;
+    const t = Math.min(1, (limit - start) / (end - start));
     ctx.lineWidth = Math.max(pixel, (a[2] + b[2]) / 2);
     ctx.beginPath();
     ctx.moveTo(a[0], a[1]);
     const x = a[0] + (b[0] - a[0]) * t,
       y = a[1] + (b[1] - a[1]) * t;
     ctx.lineTo(x, y);
-    if (b[3] >= limit || b[5] === letter) tip = [x, y];
+    if (drawing || (!typing && end >= limit)) tip = [x, y];
     ctx.stroke();
   }
 
@@ -463,7 +558,7 @@ function traceInk(ctx, points, pixel, until = Infinity, letter) {
 
 function drawPath(ctx, item, pixel, cssPixel) {
   if ($("#guide").checked) {
-    ctx.fillStyle = "#ded9cc";
+    ctx.fillStyle = palette.guide;
     for (const baseline of item.baselines) {
       for (let i = -3; i <= 2; i++)
         ctx.fillRect(
@@ -476,14 +571,18 @@ function drawPath(ctx, item, pixel, cssPixel) {
   }
   const tip = traceInk(ctx, item.points, pixel, elapsed);
 
-  if (tip && elapsed > 0 && elapsed < scene.end && $("#nib").checked) {
+  if (
+    tip &&
+    (typing || (elapsed > 0 && elapsed < scene.end)) &&
+    $("#nib").checked
+  ) {
     // A compact grip points from the nib toward the writer's hand.
     const unit = Math.min(cssPixel, 10);
     ctx.save();
     ctx.translate(...tip);
     ctx.rotate((item.grip * Math.PI) / 180);
     ctx.scale(unit, unit);
-    ctx.fillStyle = item.side ? "#a53927" : "#255d64";
+    ctx.fillStyle = palette.grips[item.side];
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(9, -3.3);
@@ -492,7 +591,7 @@ function drawPath(ctx, item, pixel, cssPixel) {
     ctx.lineTo(9, 3.3);
     ctx.closePath();
     ctx.lineWidth = 1.6;
-    ctx.strokeStyle = "#fffdf7";
+    ctx.strokeStyle = palette.sheet;
     ctx.stroke();
     ctx.fill();
     ctx.fillRect(30, -3.3, 3, 6.6);
@@ -515,6 +614,7 @@ function redraw() {
 }
 
 function stop() {
+  typing = null;
   focusBar = null;
   clock.cancelAnimationFrame(frame);
   frame = null;
@@ -523,6 +623,25 @@ function stop() {
 
 function tick() {
   const now = performance.now();
+  if (typing) {
+    const backlog = typing.queue.length;
+    const speed =
+      Number($("#speed").value) * Math.min(5, 1 + (backlog - 1) * 0.55);
+    typing.progress += ((now - previous) * speed) / 260;
+    previous = now;
+    while (typing.progress >= 1 && typing.queue.length) {
+      typing.progress -= 1;
+      typing.queue.shift();
+    }
+    if (!typing.queue.length) {
+      finishTyping();
+      return;
+    }
+    editor.paint();
+    redraw();
+    frame = clock.requestAnimationFrame(tick);
+    return;
+  }
   const until = focusBar?.end ?? scene.end;
   const rate = focusBar
     ? (focusBar.end - focusBar.start) / 1400
@@ -545,6 +664,7 @@ function reschedule() {
 }
 
 function toggle() {
+  finishTyping();
   if (frame !== null) {
     stop();
     return;
@@ -570,7 +690,8 @@ function openProjection() {
   const doc = win.document;
   doc.title = "InkCommons Cursive";
   doc.documentElement.lang = "en";
-  doc.body.style.cssText = "margin:0;background:#fffdf7";
+  doc.body.style.margin = "0";
+  doc.body.style.backgroundColor = palette.sheet;
   const canvas = doc.createElement("canvas");
   canvas.width = paper.width;
   canvas.style.cssText =
