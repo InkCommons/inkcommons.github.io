@@ -91,7 +91,7 @@ function selectHand(index) {
   const address = engine.preset(hand);
   const preset = [...new Float64Array(engine.memory.buffer, address, 6), 0.84];
   ranges.forEach((range, i) => (range.value = preset[i]));
-  $("#lift").checked = $("#marks").checked = false;
+  $("#lift").checked = false;
   update();
 }
 
@@ -112,7 +112,24 @@ function setupWriters() {
     for (const input of [position, bar, paperAngle, penAngle]) {
       input.oninput = update;
     }
-    writers.push({ panel, position, bar, paperAngle, penAngle });
+    const marks = [
+      "Accents and cedillas",
+      "Dots on i and j",
+      "Lowercase t bars",
+    ].map((name) => {
+      const label = document.createElement("label");
+      label.append(name);
+      const select = document.createElement("select");
+      select.add(new Option("After the letter", "1"));
+      select.add(new Option("At the next lift", "2"));
+      select.add(new Option("At the end of the word", "3"));
+      select.value = "2";
+      select.onchange = update;
+      label.append(select);
+      panel.querySelector(".mark-timing").append(label);
+      return select;
+    });
+    writers.push({ panel, position, bar, paperAngle, penAngle, marks });
     $("#writers").append(panel);
   }
   for (const button of $("#view").children) {
@@ -166,6 +183,7 @@ function controls() {
   });
   $("#reset").onclick = () => {
     for (const writer of writers) {
+      for (const select of writer.marks) select.value = "2";
       writer.position.value =
         writer.bar.value =
         writer.paperAngle.value =
@@ -200,7 +218,7 @@ function controls() {
   };
   reducedMotion.addEventListener("change", finishTyping);
   $("#capitals").onchange = update;
-  $("#marks").onchange = $("#lift").onchange = update;
+  $("#lift").onchange = update;
   $("#guide").onchange = () => {
     editor.paint();
     redraw();
@@ -242,6 +260,11 @@ function paragraphs(source) {
 
 function layout(source, side) {
   const { position, bar, paperAngle, penAngle } = writers[side];
+  const schedule = writers[side].marks.reduce(
+    (mask, select, i) => mask | (Number(select.value) << (2 * i)),
+    0,
+  );
+  if (!engine.set_marks(schedule)) throw new Error("Invalid mark schedule");
   const grip = engine.set_writer(
     side,
     +position.value,
@@ -265,7 +288,7 @@ function layout(source, side) {
       hand,
       ...options,
       +$("#lift").checked,
-      +$("#marks").checked,
+      0,
       7 + i,
       +$("#capitals").value,
       context,
@@ -315,6 +338,11 @@ function layout(source, side) {
       });
     }
     if (!line.trim()) continue;
+    const timings = new Uint8Array(
+      engine.memory.buffer,
+      engine.mark_timings(),
+      path.length / 6,
+    );
     row.start = end ? end + 240 : 0;
     const offset = end ? end + 240 : 0;
     const baseline = (i * pitch) / scale;
@@ -326,6 +354,7 @@ function layout(source, side) {
         y = path[j + 1] + baseline;
       end = offset + path[j + 3];
       const letter = path[j + 5];
+      const timing = timings[j / 6];
       // Retain the original line coordinates for editing. The replay below
       // is independently fitted to the sheet and follows the playback clock.
       if ((view === "left") === Boolean(side))
@@ -336,6 +365,7 @@ function layout(source, side) {
           path[j + 3],
           path[j + 4],
           letter,
+          timing,
         ]);
       // The t-bar begins at a lift that revisits its letter. An immediate
       // return to the baseline leads into the next letter instead.
@@ -362,6 +392,7 @@ function layout(source, side) {
         end,
         path[j + 4],
         row.offset + letter,
+        timing,
       ]);
     }
   }
@@ -379,6 +410,7 @@ function layout(source, side) {
     rows,
     bars,
     side,
+    schedule,
     grip,
     end,
     scale,
@@ -387,24 +419,85 @@ function layout(source, side) {
   };
 }
 
-// Normalize the time spent drawing each letter independently. Delayed dots
-// and accents should not wait for the rest of the word during a local edit.
-function letterTimes(points) {
-  const durations = new Map();
-  for (let i = 1; i < points.length; i++) {
-    const p = points[i];
-    if (!p[4]) continue;
-    const start = durations.get(p[5]) ?? 0;
-    p[6] = start;
-    p[7] = start + Math.max(0.01, p[3] - points[i - 1][3]);
-    durations.set(p[5], p[7]);
+// A point stores x, y, width, time, pen state, letter and mark timing.
+// Negative keys identify supplementary strokes, independently of the body.
+// Use the actual Rust stroke order even when a new letter postpones a mark.
+// An ornate À can have a crossbar and an accent at different times.
+// Keep the two timing bits in the key so they animate separately.
+function strokeKey(letter, timing) {
+  return timing ? ~((letter << 2) | timing) : letter;
+}
+
+function currentLetter() {
+  for (const plan of typing.plans.values()) {
+    const key = plan.queue[0];
+    if (key !== undefined) return key < 0 ? ~key >> 2 : key;
   }
-  for (const p of points)
-    if (p[4]) {
-      p[6] /= durations.get(p[5]);
-      p[7] /= durations.get(p[5]);
+  return typing.end;
+}
+
+function planTyping(item, previous, start, end, source) {
+  const keys = previous?.remaining;
+  const durations = new Map();
+  let lastBody = -1;
+  for (let i = 1; i < item.points.length; i++) {
+    const p = item.points[i];
+    if (!p[4]) continue;
+    const key = strokeKey(p[5], p[6]);
+    if (!p[6]) lastBody = i;
+    if (!keys?.has(key) && (p[5] < start || p[5] >= end)) continue;
+    const elapsed = durations.get(key) ?? 0;
+    p[7] = elapsed;
+    p[8] = elapsed + Math.max(0.01, p[3] - item.points[i - 1][3]);
+    durations.set(key, p[8]);
+  }
+  const queue = [...durations.keys()];
+  const waiting = new Set();
+  for (let i = 0; i < item.points.length; i++) {
+    const p = item.points[i];
+    if (!p[4]) continue;
+    const key = strokeKey(p[5], p[6]);
+    if (!durations.has(key)) continue;
+    p[7] /= durations.get(key);
+    p[8] /= durations.get(key);
+    // A delimiter or an actual break in the path releases pending strokes.
+    if (
+      p[6] > 1 &&
+      i > lastBody &&
+      end === source.length &&
+      /\p{L}$/u.test(source)
+    )
+      waiting.add(key);
+  }
+  // The input field uses the same points in line coordinates.
+  let index = 0;
+  for (const row of item.rows)
+    for (const p of row.ink) {
+      p[7] = item.points[index][7];
+      p[8] = item.points[index][8];
+      index++;
     }
-  return durations;
+  return {
+    queue,
+    waiting,
+    remaining: new Set(queue),
+    progress:
+      previous?.queue[0] === queue[0] && previous ? previous.progress : 0,
+  };
+}
+
+function advanceTyping(plan, delta, now) {
+  if (!plan.queue.length) return;
+  if (plan.waiting.has(plan.queue[0]) && now < typing.release) return;
+  const speed =
+    Number($("#speed").value) *
+    (typing.paste ? 1 : Math.min(5, 1 + (plan.queue.length - 1) * 0.55));
+  const duration = plan.queue[0] < 0 ? 145 : 260;
+  plan.progress += (delta * speed) / duration;
+  if (plan.progress >= 1) {
+    plan.remaining.delete(plan.queue.shift());
+    plan.progress = 0;
+  }
 }
 
 function finishTyping() {
@@ -436,20 +529,28 @@ function update(event) {
   scene = layout(source, Number(view === "left"));
   if (scene && view === "both") {
     const other = layout(source, 1);
-    // Each bar has the same sample count in either direction. A lifted
-    // pen travels a different distance. Lock comparison to one timeline.
-    if (!other || other.points.length !== scene.points.length)
-      throw new Error("Unmatched pen paths");
-    other.points.forEach((point, i) => (point[3] = scene.points[i][3]));
-    other.end = scene.end;
-    other.bars.forEach((bar, i) => {
-      bar.start = scene.bars[i].start;
-      bar.end = scene.bars[i].end;
-    });
+    // Synchronize equal gestures, but never align unrelated strokes by index.
+    if (!other) throw new Error("Unmatched pen paths");
+    if (scene.schedule === other.schedule) {
+      if (other.points.length !== scene.points.length)
+        throw new Error("Unmatched pen paths");
+      other.points.forEach((point, i) => (point[3] = scene.points[i][3]));
+      other.end = scene.end;
+      other.bars.forEach((bar, i) => {
+        bar.start = scene.bars[i].start;
+        bar.end = scene.bars[i].end;
+      });
+    } else {
+      scene.end = Math.max(scene.end, other.end);
+    }
     scene.other = other;
   }
   nextBar = 0;
   $("#compare-note").hidden = view !== "both";
+  $("#compare-note").textContent =
+    scene?.other && scene.schedule !== scene.other.schedule
+      ? "Independent mark timing. Slow motion follows the right-handed t bar."
+      : "Two possible gestures, with matching letter shapes. Adjust either writer in Pen settings.";
   $("#watch").hidden = !scene || (!scene.bars.length && view !== "both");
   $("#watch").textContent = scene?.bars.length
     ? "Watch a t-bar in slow motion"
@@ -513,19 +614,18 @@ function update(event) {
           ? length - 1
           : length;
     }
-    const durations = letterTimes(scene.points);
-    if (scene.other) letterTimes(scene.other.points);
-    for (const row of scene.rows) letterTimes(row.ink);
-    // Keep an unfinished stroke when several keystrokes land in one frame.
     const continuing = !paste && !pending?.paste && pending?.end === start;
-    const queue = continuing ? pending.queue : [];
-    for (let i = start; i < end; i++) if (durations.has(i)) queue.push(i);
-    if (queue.length) {
+    const plans = new Map();
+    for (const item of scene.other ? [scene, scene.other] : [scene]) {
+      const old = continuing ? pending.plans.get(item.side) : null;
+      plans.set(item.side, planTyping(item, old, start, end, source));
+    }
+    if ([...plans.values()].some((plan) => plan.queue.length)) {
       typing = {
         end,
-        queue,
+        plans,
         paste,
-        progress: continuing ? pending.progress : 0,
+        release: paste ? 0 : performance.now() + 620,
       };
       if (!continuing) previous = performance.now();
       clock = document.hidden && projection ? projection.win : window;
@@ -631,10 +731,18 @@ function render(canvas, follow = false) {
   }
 }
 
-function traceInk(ctx, points, pixel, until = Infinity, offset = 0) {
+function traceInk(
+  ctx,
+  points,
+  pixel,
+  until = Infinity,
+  offset = 0,
+  side = scene?.side,
+) {
   ctx.strokeStyle = palette.stroke;
   ctx.lineCap = "round";
 
+  const plan = typing?.plans.get(side);
   let tip = null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
@@ -643,12 +751,13 @@ function traceInk(ctx, points, pixel, until = Infinity, offset = 0) {
       if (!typing && a[3] <= until) tip = null;
       continue;
     }
-    const letter = offset + b[5];
-    const drawing = typing && letter === typing.queue[0];
-    if (typing && letter > typing.queue[0] && letter < typing.end) continue;
-    const start = drawing ? b[6] : a[3],
-      end = drawing ? b[7] : b[3];
-    const limit = drawing ? typing.progress : until;
+    const letter = offset + b[5],
+      key = strokeKey(letter, b[6]);
+    const drawing = plan && key === plan.queue[0];
+    if (!drawing && plan?.remaining.has(key)) continue;
+    const start = drawing ? b[7] : a[3],
+      end = drawing ? b[8] : b[3];
+    const limit = drawing ? plan.progress : until;
     if (start > limit) continue;
     const t = Math.min(1, (limit - start) / (end - start));
     ctx.lineWidth = Math.max(pixel, (a[2] + b[2]) / 2);
@@ -678,7 +787,7 @@ function drawPath(ctx, item, pixel, cssPixel) {
       thin: Math.max(pixel, 2),
       thick: Math.max(pixel, 3),
     });
-  const tip = traceInk(ctx, item.points, pixel, elapsed);
+  const tip = traceInk(ctx, item.points, pixel, elapsed, 0, item.side);
 
   if (
     tip &&
@@ -712,7 +821,7 @@ function drawPath(ctx, item, pixel, cssPixel) {
 }
 
 function redraw() {
-  if (typing?.paste) activeLine = lineAt(typing.queue[0]);
+  if (typing?.paste) activeLine = lineAt(currentLetter());
   else if (scene && !typing && elapsed < scene.end)
     activeLine = Math.max(
       0,
@@ -739,17 +848,10 @@ function stop() {
 function tick() {
   const now = performance.now();
   if (typing) {
-    const backlog = typing.queue.length;
-    const speed =
-      Number($("#speed").value) *
-      (typing.paste ? 1 : Math.min(5, 1 + (backlog - 1) * 0.55));
-    typing.progress += ((now - previous) * speed) / 260;
+    for (const plan of typing.plans.values())
+      advanceTyping(plan, now - previous, now);
     previous = now;
-    while (typing.progress >= 1 && typing.queue.length) {
-      typing.progress -= 1;
-      typing.queue.shift();
-    }
-    if (!typing.queue.length) {
+    if (![...typing.plans.values()].some((plan) => plan.queue.length)) {
       finishTyping();
       return;
     }
@@ -837,7 +939,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm?v=d166878");
+  const response = await fetch("engine.wasm?v=098c12c");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),

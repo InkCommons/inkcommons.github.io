@@ -32,6 +32,8 @@ With Playwright and its Chromium browser installed, run the browser checks again
 node cursive/build/check.cjs http://127.0.0.1:8000/
 node cursive/build/paste.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/theme-typing.cjs http://127.0.0.1:8000/
+node cursive/build/capitals.cjs http://127.0.0.1:8000/cursive/
+node cursive/build/marks.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/size.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/stability.cjs http://127.0.0.1:8000/cursive/
 ```
@@ -40,7 +42,9 @@ node cursive/build/stability.cjs http://127.0.0.1:8000/cursive/
 
 Open [the comparison](https://inkcommons.github.io/cursive/#compare) to see the first t in *petite*. Use **Watch a t-bar in slow motion** to step through the bars, or drag the time slider. Each writer has separate pen angle, paper rotation, position and t-bar controls. The five letter styles and the main pen settings are shared.
 
-The leftward and rightward strokes are illustrative presets. Both writers follow the same playback timeline in comparison mode. Select an individual writer to use that writer's own timing.
+Under **Pen settings**, each writer independently schedules accents and cedillas, dots on i and j, and lowercase t bars. Choose **After the letter**, **At the next lift** or **At the end of the word**. A natural lift can occur inside a word. During live typing, a 620 ms pause also lets the writer finish pending marks. Try “Émilie écrit vite” with different settings, then replay it to follow the exact order of the strokes.
+
+The leftward and rightward strokes are illustrative presets. Writers with the same mark settings share one timeline. Different settings preserve the individual stroke orders. Select an individual writer to use that writer's own timing.
 
 ## Cursive guides and handwriting atlas
 

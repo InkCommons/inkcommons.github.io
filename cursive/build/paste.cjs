@@ -28,7 +28,12 @@ const { chromium } = require("playwright");
       );
       await input.press("Control+v");
     }
-    const queue = () => page.evaluate(() => typing?.queue ?? null);
+    const queue = () =>
+      page.evaluate(() =>
+        typing
+          ? [...typing.plans.values()][0].queue.filter((key) => key >= 0)
+          : null,
+      );
     await input.fill("Un mot ici");
     await paste("e\u0301te\u0301\nbleu", 3, 6);
     assert.equal(await input.inputValue(), "Un e\u0301te\u0301\nbleu ici");
