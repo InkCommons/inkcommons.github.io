@@ -253,7 +253,11 @@ function controls() {
   if (presets.includes(choice)) guide.querySelector('[value="' + choice + '"]').checked = true;
   guide.onchange = () => {
     try { localStorage.setItem("inkcommons-paper", paperKind()); } catch { /* Storage is optional. */ }
-    editor.paint();
+    if (scene) {
+      placeRows(scene);
+      if (scene.other) placeRows(scene.other);
+    }
+    editor.sync();
     redraw();
   };
   $("#project").onclick = openProjection;
@@ -278,7 +282,8 @@ function controls() {
 // One coordinate system throughout a typing session. Reserve space above
 // and below the baseline even before a letter with an accent or loop appears.
 const scale = 225,
-  pitch = 760,
+  lineBox = 760,
+  interline = lineBox / 8,
   originX = 205,
   originY = 495;
 
@@ -334,6 +339,7 @@ function layout(source, side) {
   const lines = paragraphs(source);
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i];
+    row.firstPoint = points.length;
     rows.push(row);
     // Reconstruct the context from the original text, including skipped
     // whitespace. A visual wrap alone never starts a new sentence.
@@ -349,7 +355,7 @@ function layout(source, side) {
     while (row.line.length > 1) {
       let fit = row.line.length;
       for (let j = 0; j < path.length; j += 6) {
-        if (originX + path[j] * scale > 2340) fit = Math.min(fit, path[j + 5]);
+        if (originX + path[j] * scale > paper.width - 60) fit = Math.min(fit, path[j + 5]);
       }
       if (fit === row.line.length) break;
       const space = row.line.lastIndexOf(" ", fit);
@@ -377,12 +383,11 @@ function layout(source, side) {
     );
     row.start = end ? end + 240 : 0;
     const offset = end ? end + 240 : 0;
-    const baseline = (i * pitch) / scale;
     const chars = Array.from(line),
       seen = new Set();
     for (let j = 0; j < path.length; j += 6) {
       const x = path[j],
-        y = path[j + 1] + baseline;
+        y = path[j + 1];
       end = offset + path[j + 3];
       const letter = path[j + 5];
       const timing = timings[j / 6];
@@ -428,26 +433,29 @@ function layout(source, side) {
     }
   }
   if (!points.length) return null;
-  const pixelsHigh = rows.length * pitch;
-  const dx = originX,
-    dy = originY;
   for (const p of points) {
-    p[0] = dx + p[0] * scale;
-    p[1] = dy + p[1] * scale;
+    p[0] = originX + p[0] * scale;
+    p[1] *= scale;
     p[2] *= scale;
   }
-  return {
-    points,
-    rows,
-    bars,
-    side,
-    schedule,
-    grip,
-    end,
-    scale,
-    pixelsHigh,
-    baselines: rows.map((_, i) => dy + i * pitch),
-  };
+  const item = { points, rows, bars, side, schedule, grip, end, scale, baselines: [] };
+  placeRows(item);
+  return item;
+}
+
+// Move complete rows so changing paper preserves playback and typing progress.
+// Only the first and last rows need the full outer margins for tall strokes.
+function placeRows(item) {
+  const { rows, points, baselines } = item;
+  item.pitch = gridPitch(paperKind(), interline) ?? lineBox;
+  item.pixelsHigh = lineBox + (rows.length - 1) * item.pitch;
+  for (const [i, row] of rows.entries()) {
+    const baseline = originY + i * item.pitch;
+    const shift = baseline - (baselines[i] ?? 0);
+    baselines[i] = baseline;
+    const end = rows[i + 1]?.firstPoint ?? points.length;
+    for (let j = row.firstPoint; j < end; j++) points[j][1] += shift;
+  }
 }
 
 // A point stores x, y, width, time, pen state, letter and mark timing.
@@ -676,7 +684,7 @@ function update(event) {
 
 let activeLine = 0;
 function render(canvas, follow = false) {
-  const height = scene?.pixelsHigh || 760;
+  const height = scene?.pixelsHigh || lineBox;
   const compare = !!scene?.other,
     stacked = compare && canvas.clientWidth < 720;
   const header = compare ? (stacked ? 214 : 150) : 0;
@@ -689,7 +697,7 @@ function render(canvas, follow = false) {
   const ratio = Math.max(1, canvas.clientWidth) / canvas.width;
   const win = canvas.ownerDocument.defaultView;
   const factor = compare && !stacked ? 0.5 : 1;
-  const lineHeight = pitch * factor * ratio;
+  const lineHeight = lineBox * factor * ratio;
   // Always allow one complete line in the page preview. The separate
   // writing window can be shorter than a line, even at full height.
   const maxHeight =
@@ -703,11 +711,11 @@ function render(canvas, follow = false) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!scene) {
-    drawRuling(ctx, [originY], Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
+    drawRuling(ctx, [originY], lineBox, Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
     return;
   }
   if (follow) {
-    const top = (header + activeLine * pitch) * factor * ratio;
+    const top = (header + activeLine * scene.pitch) * factor * ratio;
     // Clamp to a closed interval of whole CSS pixels. When no such
     // position exists, pin the centre instead of chasing alternate edges.
     const low = Math.ceil(top + lineHeight - viewport.clientHeight);
@@ -730,12 +738,12 @@ function render(canvas, follow = false) {
     ctx.scale(factor, factor);
     if (compare) {
       ctx.translate(
-        stacked ? 0 : 2400 * item.side,
+        stacked ? 0 : paper.width * item.side,
         stacked ? row * item.side : 0,
       );
       if (item.side) {
         ctx.fillStyle = palette.rule;
-        if (stacked) ctx.fillRect(0, 0, 2400, pixel);
+        if (stacked) ctx.fillRect(0, 0, paper.width, pixel);
         else ctx.fillRect(0, 0, pixel, row);
       }
       const bar = item.bars[0];
@@ -747,13 +755,13 @@ function render(canvas, follow = false) {
       ctx.textAlign = "center";
       ctx.fillText(
         sides[item.side] + (bar ? (bar.reverse ? "  ·  t ←" : "  ·  t →") : ""),
-        1200,
+        paper.width / 2,
         header * 0.74,
       );
       ctx.translate(0, header);
     }
     ctx.beginPath();
-    ctx.rect(0, 0, 2400, height);
+    ctx.rect(0, 0, paper.width, height);
     ctx.clip();
     drawPath(
       ctx,
@@ -807,26 +815,33 @@ function traceInk(
   return tip;
 }
 
-function drawRuling(ctx, baselines, pixel) {
+function drawRuling(ctx, baselines, height, pixel) {
   const pattern = paperKind();
   if (!pattern) return;
-  // Lines are pitch / 8 apart, so consecutive bands tile the sheet.
-  for (const baseline of baselines)
-    drawPaper(ctx, pattern, {
-      left: 0,
-      width: 2400,
-      baseline,
-      interline: pitch / 8,
-      from: -4,
-      to: 4,
-      margin: originX / 2,
-      thin: Math.max(pixel, 2),
-      thick: Math.max(pixel, 3),
-    });
+  const settings = {
+    left: 0,
+    width: paper.width,
+    interline,
+    margin: originX / 2,
+    thin: Math.max(pixel, 2),
+    thick: Math.max(pixel, 3),
+  };
+  if (pattern === "lines") {
+    for (const baseline of baselines)
+      drawPaper(ctx, pattern, { ...settings, baseline });
+    return;
+  }
+  // Draw one continuous grid so adjacent writing lines never double a rule.
+  drawPaper(ctx, pattern, {
+    ...settings,
+    baseline: originY,
+    from: -originY / interline,
+    to: (height - originY) / interline,
+  });
 }
 
 function drawPath(ctx, item, pixel, cssPixel) {
-  drawRuling(ctx, item.baselines, pixel);
+  drawRuling(ctx, item.baselines, item.pixelsHigh, pixel);
   const tip = traceInk(ctx, item.points, pixel, elapsed, 0, item.side);
 
   if (
@@ -988,6 +1003,9 @@ async function start() {
   editor = createCursiveInput(text, traceInk);
   controls();
   $("#player").hidden = false;
+  // Give wide screens more writing space at the original letter size.
+  // Keep the same line breaks in both windows throughout the session.
+  paper.width = Math.max(paper.width, Math.round(paper.clientWidth * 2.2));
   selectHand(hand);
   $("#fallback").hidden = true;
   if (location.hash === "#ecriture-a") {
