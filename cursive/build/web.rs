@@ -49,6 +49,13 @@ pub fn set_writer(side: u32, position: u32, crossbar: u32, paper: f64, angle: f6
     writer.grip_angle()
 }
 
+// Carry the engine's boundary rules across separately measured words and soft wraps.
+#[no_mangle]
+pub fn capital_after(context: u32, scalar: u32) -> u32 {
+    let at = inkcommons_cursive::CapitalContext::from_id(context).unwrap_or_default();
+    at.after(char::from_u32(scalar).unwrap_or_default()) as u32
+}
+
 #[no_mangle]
 pub fn layout(
     len: usize,
@@ -63,6 +70,8 @@ pub fn layout(
     lift: u32,
     immediate: u32,
     seed: u32,
+    capitals: u32,
+    context: u32,
 ) -> usize {
     let Some(&hand) = HANDS.get(hand) else {
         return 0;
@@ -75,6 +84,8 @@ pub fn layout(
     pen.pressure_min = pressure_min;
     pen.pressure_max = pressure_max;
     let style = FrenchStyle {
+        ornate_capitals: inkcommons_cursive::OrnateCapitals::from_id(capitals).unwrap_or_default(),
+        capital_context: inkcommons_cursive::CapitalContext::from_id(context).unwrap_or_default(),
         o_exit,
         lift_before_rounds: lift != 0,
         defer_marks: immediate == 0,

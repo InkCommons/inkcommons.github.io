@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../styles.css?v=stable1">
   <link rel="stylesheet" href="cursive.css?v=nib2">
   <script defer src="editor.js?v=nib2"></script>
-  <script defer src="player.js?v=nib2"></script>
+  <script defer src="player.js?v=capitals1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,6 +40,8 @@
           <select id="sample" aria-label="Load an example">
             <option value="" selected disabled>Examples</option>
             <option>InkCommons</option>
+            <option>ChatGPT answers Alice. André writes.</option>
+            <option>2 grants of 2500 € at 5 %</option>
             <option>Il était une fois</option>
             <option>La plume</option>
             <option>Obsidian</option>
@@ -104,6 +106,14 @@
             <p class="angle-note">The page stays level. Angles change the pen direction and shading. Positive angles turn clockwise.</p>
             <div id="ranges"></div>
             <div class="switches">
+              <label>Ornate capitals
+                <select id="capitals">
+                  <option value="0">Sentence starts</option>
+                  <option value="1">Word starts</option>
+                  <option value="2">Always</option>
+                  <option value="3">Never</option>
+                </select>
+              </label>
               <label><input id="lift" type="checkbox"> Lift before round letters</label>
               <label><input id="marks" type="checkbox"> Add accents and dots immediately</label>
               <label><input id="nib" type="checkbox" checked> Show pen during replay</label>

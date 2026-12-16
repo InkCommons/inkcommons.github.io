@@ -169,6 +169,7 @@ function controls() {
         writer.penAngle.value =
           "0";
     }
+    $("#capitals").value = "0";
     $("#nib").checked = true;
     selectHand(hand);
   };
@@ -195,6 +196,7 @@ function controls() {
     if (typing?.paste) finishTyping();
   };
   reducedMotion.addEventListener("change", finishTyping);
+  $("#capitals").onchange = update;
   $("#marks").onchange = $("#lift").onchange = update;
   $("#guide").onchange = () => {
     editor.paint();
@@ -250,6 +252,7 @@ function layout(source, side) {
     baselines = [];
   let end = 0;
   const options = ranges.map((range) => range.valueAsNumber);
+  let context = 0;
   function shape(line, i) {
     const bytes = new TextEncoder().encode(line);
     const address = engine.input();
@@ -261,6 +264,8 @@ function layout(source, side) {
       +$("#lift").checked,
       +$("#marks").checked,
       7 + i,
+      +$("#capitals").value,
+      context,
     );
     if (!count) return null;
     // A subsequent layout can reuse the buffer or grow WebAssembly memory.
@@ -272,6 +277,11 @@ function layout(source, side) {
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i];
     rows.push(row);
+    // Reconstruct the context from the original text, including skipped
+    // whitespace. A visual wrap alone never starts a new sentence.
+    context = 0;
+    for (const ch of source.slice(0, row.offset))
+      context = engine.capital_after(context, ch.codePointAt(0));
     if (!row.line.trim()) continue;
     let path = shape(row.line, i);
     if (!path) return null;
@@ -823,7 +833,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm?v=dfef096");
+  const response = await fetch("engine.wasm?v=d166878");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),
