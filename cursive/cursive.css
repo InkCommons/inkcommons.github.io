@@ -73,8 +73,39 @@ output { font-variant-numeric: tabular-nums }
 .settings { position: relative; font-size: 14px; margin-top: 8px }
 summary { width: fit-content; cursor: pointer; font-weight: 600; padding-block: 8px }
 summary:hover { color: var(--red) }
-.guides { position: absolute; top: 7px; right: 0 }
-.guides select { margin-left: 6px }
+#guide {
+  margin: 0 0 16px; padding: 0 0 14px; border: 0;
+  border-bottom: 1px solid var(--rule); min-width: 0; font-size: 14px;
+}
+#guide legend { float: left; padding: 10px 24px 0 0; font-weight: 650 }
+#guide div { display: flex; flex-wrap: wrap; gap: 6px }
+#guide label { position: relative; cursor: pointer }
+#guide input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0 }
+#guide span {
+  display: flex; align-items: center; gap: 9px; border: 1px solid var(--rule);
+  border-radius: 5px; padding: 7px 12px; min-height: 40px;
+}
+#guide span::before {
+  content: ""; width: 23px; height: 24px; flex-shrink: 0;
+  border: 1px solid var(--outline); border-radius: 2px; background-color: var(--sheet);
+  --rows: linear-gradient(var(--paper-strong) 1px, transparent 1px);
+  --cols: linear-gradient(90deg, var(--paper-strong) 1px, transparent 1px);
+}
+#guide [value="lines"] + span::before { background-image: var(--rows); background-size: 100% 6px }
+#guide [value="squares"] + span::before { background-image: var(--rows), var(--cols); background-size: 6px 6px }
+#guide [value="seyes"] + span::before {
+  background-image: linear-gradient(90deg, transparent 4px, var(--paper-margin) 4px 5px, transparent 5px),
+    var(--rows), var(--cols), linear-gradient(var(--paper-rule) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 12px, 12px 100%, 100% 3px;
+}
+#guide input:hover + span { background: var(--hover) }
+#guide input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+#guide input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px }
+@media (max-width: 670px) {
+  #guide legend { float: none; padding: 0 0 6px }
+  #guide div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #guide span { padding: 6px; font-size: 13px; gap: 5px }
+}
 #ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 16px 32px; padding-block: 16px }
 #ranges label { display: grid; grid-template-columns: 1fr auto; gap: 6px }
 #ranges input { grid-column: span 2; width: 100%; margin: 0 }
@@ -163,7 +194,7 @@ summary:hover { color: var(--red) }
 }
 :root {
   --stroke: #172831;
-  --guide: #ded9cc;
+  --guide: #c2cde3;
   --paper-rule: #c9d3ea;
   --paper-strong: #8c9bd0;
   --paper-margin: #e08a8a;
@@ -172,9 +203,9 @@ summary:hover { color: var(--red) }
 }
 :root[data-theme="dark"] {
   --stroke: #fff3da;
-  --guide: #45494e;
-  --paper-rule: #353c4a;
-  --paper-strong: #4f5d80;
+  --guide: #53617b;
+  --paper-rule: #414c60;
+  --paper-strong: #6379a0;
   --paper-margin: #7d4646;
   --selection: #304e62;
   --right-grip: #77d7d1;
@@ -221,4 +252,8 @@ select option { background: var(--sheet); color: var(--ink) }
   border-top: 1px solid var(--rule);
   gap: 12px 20px;
   padding-top: 12px;
+}
+#guide { scroll-margin-top: 16px }
+@media (forced-colors: active) {
+  #guide input:checked + span { outline: 2px solid Highlight }
 }

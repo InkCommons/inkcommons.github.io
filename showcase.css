@@ -1,0 +1,46 @@
+.showcase { padding-block: clamp(44px, 6vw, 92px); border-bottom: 1px solid var(--rule) }
+.showcase h2 { font-size: clamp(40px, 4.5vw, 70px); margin-block: 20px 28px }
+.showcase h3 { font: 400 clamp(26px, 2.4vw, 38px)/1.1 Georgia, serif; letter-spacing: -.035em; margin: 14px 0 }
+.showcase p:not(.eyebrow) { color: var(--copy); font-size: 16px; line-height: 1.65; max-width: 58ch }
+.showcase .button + p, .showcase p + p, .showcase .button, .showcase .text-link { margin-top: 18px }
+.showcase .text-link { display: inline-block; color: var(--red) }
+.showcase figure { margin: 0 }
+.showcase figcaption, .showcase p.availability { font-size: 14px; color: var(--soft); line-height: 1.6 }
+.showcase figcaption { margin-top: 12px }
+.showcase figcaption a { text-decoration: underline; text-underline-offset: 3px }
+.showcase img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; background: white }
+.paper-story, .teasers, .compare, .diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 82px);
+}
+.paper-story { padding-block: 20px 40px }
+.teasers { grid-template-columns: 1fr 1fr; align-items: start; border-top: 1px solid var(--rule); padding-top: 36px }
+.teasers a:hover h3, .teasers a:focus-visible h3 { color: var(--red) }
+.compare { grid-template-columns: 1fr minmax(0, 540px) }
+.note-views {
+  display: flex; margin: 0; border: 0; padding: 0; min-width: 0;
+  flex-wrap: wrap; position: relative; column-gap: 4px;
+}
+.note-views legend, .note-views input {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.note-views label {
+  flex: 1; text-align: center; padding: 11px 1px; font-size: 14px; cursor: pointer;
+  font-weight: 600; color: var(--copy); border-bottom: 2px solid var(--rule);
+}
+.note-views input:checked + label, .note-views label:hover { color: var(--red); border-color: currentColor }
+.note-views input:focus-visible + label { outline: 2px solid var(--red); outline-offset: 1px }
+.note-views figure { display: none; order: 1; width: 100%; margin-top: 16px }
+.note-views input:checked + label + figure { display: block }
+.note-views img { max-height: 60vh; object-fit: contain }
+@media (max-width: 910px) {
+  .paper-story, .compare, .diagram { grid-template-columns: minmax(0, 1fr) }
+  .note-views { width: min(100%, 520px); margin-inline: auto }
+  .note-views img { max-height: none }
+}
+@media (max-width: 650px) {
+  .teasers { grid-template-columns: 1fr }
+  .note-views label { font-size: 12px }
+}

@@ -25,7 +25,7 @@
     <div class="reading">
       <aside aria-label="In this guide"><a href="#try-it-locally">Try it locally</a><a href="#opentype-gesture-study">OpenType gesture study</a><a href="#experimental-writing-systems">Experimental writing systems</a><a href="#choose-a-hand">Choose a hand</a><a href="#generate-a-gesture">Generate a gesture</a><a href="#french-text">French text</a><a href="#parameters">Parameters</a><a href="#right-and-left-handed-gestures">Right- and left-handed gestures</a><a href="#ornate-capitals">Ornate capitals</a></aside>
       <article>
-<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
+<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/432469043e989d55fee88573350c5f60e7bcf2e1.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
 <h2 id="try-it-locally">Try it locally</h2>
 <p>Build with Rust 1.82 or newer. Python 3.10+ needs NumPy for the wrapper and Pillow 9.2+ for previews.</p>
 <pre><code class="language-sh">cargo build --release
@@ -33,8 +33,7 @@ cargo test
 export PYTHONPATH=&quot;$PWD/python&quot;
 python3 -m unittest discover -s tests
 python3 examples/preview.py InkCommons --output /tmp/inkcommons
-python3 examples/preview.py 'Il était une fois' --slant 0.04 --variation 0.5 \
-  --lift-before-rounds --immediate-marks --output /tmp/school
+python3 examples/preview.py 'Il était une fois' --hand ecole --output /tmp/school
 </code></pre>
 <p>The script saves a PNG and an animated GIF. Use <code>--still</code> to skip the animation. The renderer samples elapsed time and interpolates the tip between points. GIF delays are rounded to 10 ms and the last frame holds for one second. Long previews use a lower frame rate.</p>
 <h2 id="opentype-gesture-study">OpenType gesture study</h2>
@@ -45,16 +44,25 @@ python3 examples/preview.py 'Il était une fois' --slant 0.04 --variation 0.5 \
 <pre><code class="language-python">from inkcommons_cursive import layout_text
 
 mixed = layout_text(&quot;مرحبا InkCommons 2026&quot;, seed=7)
-columns = layout_text(&quot;日本\n山川&quot;, flow=&quot;vertical-rl&quot;, line_pitch=1.8)
+vocalized = layout_text(&quot;مَرْحَبًا، كَيْفَ حَالُكَ؟ ١٢٣&quot;, seed=7)
+columns = layout_text(&quot;12月3日\n「こんにちは。」\n日本InkCommons&quot;,
+                      flow=&quot;vertical-rl&quot;, line_pitch=1.8, max_column_cells=8)
 </code></pre>
 <ul>
 <li><code>auto</code> chooses a horizontal base direction per line. <code>ltr</code> and <code>rtl</code> set it explicitly. Bidirectional levels position runs and preserve the direction of numbers. Points stay in writing order, including returns to add marks. Right-aligned lines can have negative x coordinates.</li>
-<li><code>vertical-rl</code> and <code>vertical-lr</code> lay out upright cells top to bottom. A newline advances left or right by <code>line_pitch</code> (0.5 to 12 units). Both modes use the same repertoire of cells. Traditional Mongolian requires its own shaping model.</li>
-<li>The limit is 128 Unicode scalars per page before normalization. The <code>letter</code> field indexes the first source scalar of a cluster. Clusters must compose to a single supported scalar. Unsupported content rejects the whole page. The C entry point <code>inkcommons_layout_page_v1</code> accepts a <code>PageOptionsV1</code> and returns <code>-4 - codepoint</code> for unsupported characters.</li>
-<li>The Latin paths include additional accents and selected Vietnamese combinations. Greek, Russian and Hebrew use separate letterforms. Arabic has contextual connections, a lam-alef pair and delayed marks, with selected Persian and Urdu letters. Vocalization is outside this initial subset.</li>
-<li>The vertical repertoire is small for Han and hiragana. Modern Hangul syllables are composed from component strokes. Tests check that each block produces ink. They do not establish native handwriting quality or correct stroke order for each form.</li>
+<li><code>vertical-rl</code> and <code>vertical-lr</code> advance top to bottom. A newline moves the next column left or right by <code>line_pitch</code> (0.5 to 12 units). For supported characters the engine uses <a href="https://www.unicode.org/reports/tr50/">Unicode vertical orientation</a> via <code>unicode-vo</code>. It keeps Han, kana and Hangul upright and turns horizontal words 90° clockwise after shaping, preserving joins and delayed marks. One or two consecutive ASCII digits share one horizontal cell (<em>tate-chu-yoko</em>). Longer numbers turn sideways.</li>
+<li>Vertical columns wrap only when you set <code>max_column_cells</code> to a positive integer in Python or <code>Some(n)</code> in Rust's <code>PageOptions</code>. The limit measures upright cell heights. Sideways words use their measured length and stay intact, even if a single word exceeds the limit. Wrapping does not implement Japanese line-breaking restrictions on punctuation.</li>
+<li>The limit is 128 Unicode scalars per page before normalization. The <code>letter</code> field indexes the first source scalar of a cluster. Apart from the Arabic marks and join controls and the Brahmic syllables below, clusters must compose to a single supported scalar. In Brahmic text each scalar keeps its own index. Unsupported content rejects the whole page. Both C page functions return <code>-4 - codepoint</code> for unsupported characters. <code>inkcommons_layout_page_v1</code> keeps its original <code>PageOptionsV1</code> layout. <code>inkcommons_layout_page_v2</code> accepts <code>PageOptionsV2</code>, which contains the v1 options followed by a <code>uint32_t max_column_cells</code> (zero disables wrapping).</li>
+<li>The Latin paths include additional accents and selected Vietnamese combinations. Greek, Russian and Hebrew use separate letterforms.</li>
+<li>Horizontal Arabic covers U+0621–U+064A, including tatweel, plus the Persian and Urdu letters <code>پ چ ژ گ ک ی ٹ ڈ ڑ ں ے ھ ہ</code>. Contextual forms follow <a href="https://www.unicode.org/Public/17.0.0/ucd/ArabicShaping.txt">Unicode joining types</a>. ZWJ requests a joining form and ZWNJ breaks the connection. Lam combines with <code>ا أ إ آ</code>. Arabic punctuation <code>، ؛ ؟</code> keeps its own orientation. Both <code>٠١٢٣٤٥٦٧٨٩</code> and <code>۰۱۲۳۴۵۶۷۸۹</code> run left to right.</li>
+<li>Each connected group starts with its right-to-left skeleton, followed by dots and other letter details, then harakat (U+064B–U+0652) and superscript alef (U+0670). Marks keep the base letter's index. Shadda sits closest to the letter under an upper vowel. Kasra stays below the body. This synthetic hand has no general mark collision avoidance, additional Quranic annotations, Arabic presentation forms or dedicated Nastaliq style. Syriac remains unsupported.</li>
+<li>The basic hiragana and katakana sets include small and voiced forms. In columns, small kana and <code>、。</code> sit toward the upper right, <code>「」『』（）ー</code> turn clockwise and <code>…</code> stacks three dots. Modern Hangul syllables use component strokes. Han coverage remains small. Halfwidth kana, general fullwidth Latin text, most other Japanese punctuation and traditional Mongolian shaping are outside this subset. The strokes are synthetic and have not been validated as teaching models.</li>
+<li>Devanagari (Hindi, Marathi, Nepali, Sanskrit), Bengali and Tamil are shaped as orthographic syllables: consonants joined by a virama, then a dependent vowel sign and marks. The pen writes the bodies of a word left to right, then the headline across the word, then the signs and marks above it. In Devanagari and Bengali, short i is placed before its cluster but written after it, with a curl reaching over the whole conjunct. Bengali e, ai, o and au start with the sign before the consonant.</li>
+<li>Devanagari half forms drop a rightmost stem and keep the central stem of <code>क</code> and <code>फ</code>. The u and uu signs attach to the side of ra in <code>रु</code> and <code>रू</code>. Initial ra becomes a reph written last, and final ra becomes a stroke on the stem (rakar). <code>क्ष</code> and <code>ज्ञ</code> have their own forms. Other conjuncts, including stacked ones such as <code>ट्ट</code> and <code>द्ध</code>, show an explicit virama. Bengali uses reph, ra-phala, ya-phala and <code>ক্ষ</code>, and an explicit hasanta elsewhere. Tamil always shows the pulli. ZWNJ after a virama forces an explicit virama.</li>
+<li>Tamil u and uu have consonant-specific forms for the 18 basic consonants, including <code>கு</code>, <code>கூ</code>, <code>மு</code> and <code>ரு</code>. The Grantha letters <code>ஜ ஷ ஸ ஹ</code> use a shared right-hand hook for each vowel length.</li>
+<li>These synthetic Brahmic letterforms and stroke orders have not been verified by native writers. Gurmukhi, Gujarati, Odia, Telugu, Kannada, Malayalam and Sinhala are rejected. In vertical flow, Brahmic words turn sideways like other horizontal words.</li>
 </ul>
-<p>The study tests one phrase per language for the 20 languages in the reference catalog. Twelve examples currently produce paths. Eight exercise explicit rejection (Georgian, Amharic, Sanskrit, Bengali, Tamil, Pali in Burmese script, Syriac and traditional Mongolian). The examples are synthetic. None of the photographs in the atlas is traced or distributed with the engine.</p>
+<p>The study tests one phrase per language for the 20 languages in the reference catalog. Fifteen examples currently produce paths. Five exercise explicit rejection (Georgian, Amharic, Pali in Burmese script, Syriac and traditional Mongolian). The examples are synthetic. None of the photographs in the atlas is traced or distributed with the engine.</p>
 <h3>Offline browser study</h3>
 <pre><code class="language-sh">rustup target add wasm32-unknown-unknown
 cargo build --release --example writing_systems --target wasm32-unknown-unknown
@@ -62,11 +70,13 @@ python3 examples/writing_systems.py /tmp/writing-systems.html
 </code></pre>
 <p>Open the generated file locally to edit samples and replay the paths. The page embeds the compiled engine and makes no network requests.</p>
 <h2 id="choose-a-hand">Choose a hand</h2>
-<p>Use <code>--hand everyday</code>, <code>connected</code> (default), <code>anglaise</code>, <code>ronde</code> or <code>manuscript</code>. These <a href="../hands/">interpretations of different writing traditions</a> vary the letter paths, pen settings and directional ink weight. Use the same seed to compare them.</p>
+<p>Use <code>--hand</code> with <code>connected</code> (default), <code>everyday</code>, <code>anglaise</code>, <code>ronde</code>, <code>manuscript</code> or a <a href="../hands/#school-models">school model</a> such as <code>anglaise-1900</code>, <code>traditionnelle</code>, <code>eduscol-2013-a</code>, <code>eduscol-2013-b</code> or <code>ecole</code>. Rust callers can <a href="../hands/#choose-and-customize">customize individual traits</a> with <code>SchoolFeatures</code>. These <a href="../hands/">interpretations of different writing traditions</a> vary the letter paths, pen settings and directional ink weight. Use the same seed to compare them.</p>
+<p>Select <a href="../hands/#ecole"><code>ecole</code></a> with <code>hand=&quot;ecole&quot;</code> in Python, <code>FrenchHand::Ecole</code> in Rust or hand ID 5 in the C functions that take a hand. This synthetic school hand lifts before round letters and x, uses open exits and waits until the end of each word for marks. The lift rule applies even with a custom pen or <code>lift_before_rounds=False</code>.</p>
 <pre><code class="language-sh">python3 examples/preview.py InkCommons --hand anglaise --output /tmp/anglaise
-python3 examples/specimens.py --output /tmp/five-hands
+python3 examples/specimens.py --output /tmp/inkcommons-hands
+python3 examples/specimens.py --school --output /tmp
 </code></pre>
-<p>The second command produces an offline HTML player and a PNG comparison sheet. Use <code>--fonts</code> for the DejaVu font directory on other systems.</p>
+<p>Each specimen command produces an offline HTML player and a PNG comparison sheet. The school sheet uses the same scale for all five models. Use <code>--fonts</code> for the DejaVu font directory on other systems.</p>
 <pre><code class="language-python">from inkcommons_cursive import hand_pen, layout_text
 
 pen = hand_pen('ronde')
@@ -87,7 +97,7 @@ frames = masks(points, (end * i / 120 for i in range(121)))
 <p><code>masks</code> yields grayscale Pillow images with white ink on black, suitable for compositing. The original Rust entry points are <code>layout_text</code>, <code>layout_text_with_options</code> and <code>layout_french</code>. Existing C layout functions retain their ABI and use the connected hand. Rebuild before using the updated Python wrapper, which calls <code>inkcommons_hand_pen</code> and <code>inkcommons_layout_french_v2</code>. Set <code>INKCOMMONS_CURSIVE_LIBRARY</code> to load a different compatible build.</p>
 <p>Use the returned order for playback. The y axis points down. A point with <code>pen_down == 0</code> starts a new path at its own position. Never connect it to the preceding position. <code>letter</code> is the zero-based character index in the input, including spaces. It can decrease when the pen returns to dot an earlier letter. Follow <code>time_ms</code> and keep the original sequence.</p>
 <h2 id="french-text">French text</h2>
-<p>Each call accepts a single line of up to 128 Unicode scalar values. All five hands support the following characters.</p>
+<p>Each call accepts a single line of up to 128 Unicode scalar values. All ten hands support the following characters.</p>
 <ul>
 <li>The full Latin alphabet in both cases, including <code>à â ä ç é è ê ë î ï ô ö ù û ü ÿ</code> and their capitals.</li>
 <li>The joined letters <code>œ Œ æ Æ</code>, each drawn as a single letter.</li>
@@ -170,11 +180,31 @@ frames = masks(points, (end * i / 120 for i in range(121)))
 <td data-label="Default">true</td>
 <td data-label="CLI control"><code>--immediate-marks</code> adds each dot, crossbar, accent or cedilla immediately and resumes at the previous exit</td>
 </tr>
+<tr>
+<td data-label="French style"><code>accents</code></td>
+<td data-label="Default">inherit</td>
+<td data-label="CLI control"><code>--accents</code> controls accents, diaereses and cedillas</td>
+</tr>
+<tr>
+<td data-label="French style"><code>dots</code></td>
+<td data-label="Default">inherit</td>
+<td data-label="CLI control"><code>--dots</code> controls the dots on lowercase i and j</td>
+</tr>
+<tr>
+<td data-label="French style"><code>t_bars</code></td>
+<td data-label="Default">inherit</td>
+<td data-label="CLI control"><code>--t-bars</code> controls lowercase t bars independently of direction</td>
+</tr>
 </tbody>
 </table></div>
+<p>Each category accepts <code>letter</code> (finish the letter immediately), <code>lift</code> (at the next natural break in the joined stroke) or <code>word</code> (at the end of the alphabetic sequence). Omitted values inherit <code>defer_marks</code>. When true, it selects <code>word</code> for <code>ecole</code> and <code>lift</code> for the other hands. When false, it selects <code>letter</code> for every hand. At a shared boundary the pen finishes the current letter first, then the joined stroke, then the word. Within each group it returns to the letters in writing order.</p>
+<pre><code class="language-python">style = FrenchStyle(accents=&quot;letter&quot;, dots=&quot;word&quot;, t_bars=&quot;lift&quot;)
+points = layout_text(&quot;Équité et joli&quot;, style=style)
+</code></pre>
+<p>Rust callers can pass a <code>MarkSchedule</code> to <code>layout_french_with_marks</code> or set <code>PageOptions.marks</code> for Latin runs in <code>layout_page</code>. Both return a <code>Gesture</code> with ordered points and a range for each scheduled Latin stroke. The default schedule inherits <code>defer_marks</code>. In C, <code>inkcommons_layout_page_v1</code> uses the existing French style flags. Bits 2–3, 4–5 and 6–7 control accents, dots and t bars respectively (0 inherit, 1 letter, 2 lift, 3 word). Bits 8–9 still select ornate capitals.</p>
 <p>See the <a href="../hands/#french-school-cursive-study">French school study</a>, <a href="../hands/">historical models</a> and <a href="../atlas/">atlas guide</a>. The separate <code>trace_mask</code> / <code>trace_skeleton</code> functions compute an illustrative traversal of a raster skeleton. Text generation does not use this traversal.</p>
 <h2 id="right-and-left-handed-gestures">Right- and left-handed gestures</h2>
-<p>Choose a writer independently of the five historical styles. The default keeps the original stroke order. The left-handed example crosses a lowercase <strong>t</strong> from right to left. Either writer can use either direction. Capital letters, accents, slant and the left-to-right progression of the word stay unchanged.</p>
+<p>Choose a writer independently of the ten styles. The default keeps the original stroke order. The left-handed example crosses a lowercase <strong>t</strong> from right to left. Either writer can use either direction. Capital letters, accents, slant and the left-to-right progression of the word stay unchanged.</p>
 <pre><code class="language-python">from inkcommons_cursive import layout_text, Writer
 
 writer = Writer(handedness=&quot;left&quot;, position=&quot;below&quot;, crossbar=&quot;rtl&quot;,

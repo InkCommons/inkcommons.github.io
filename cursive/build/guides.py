@@ -1,4 +1,4 @@
-"""Build the reading pages from the same public snapshot as the OpenType demo."""
+"""Build the reading pages from a pinned public snapshot of the engine."""
 
 from html import escape
 from pathlib import Path
@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from markdown_it import MarkdownIt
 
 ENGINE = Path(sys.argv[1]).resolve()
-REVISION = "417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6"
+REVISION = "432469043e989d55fee88573350c5f60e7bcf2e1"
 SITE = Path(__file__).resolve().parents[2]
 CURSIVE = SITE / "cursive"
 md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -107,7 +107,9 @@ local += readme[readme.index("### Ornate capitals") :].replace(
     "### Ornate capitals", "## Ornate capitals"
 )
 local = (
-    local.replace("docs/opentype.md", "../opentype/")
+    local.replace("All five hands support", "All ten hands support")
+    .replace("the five historical styles", "the ten styles")
+    .replace("docs/opentype.md", "../opentype/")
     .replace("docs/french-hands.md", "../hands/")
     .replace("docs/french-school-study.md#", "../hands/#")
     .replace("docs/french-school-study.md", "../hands/#french-school-cursive-study")
@@ -134,14 +136,17 @@ hands = source("docs/french-hands.md")
 hands = hands.replace(
     "The selector uses names, not years.",
     "The selector names each hand after a writing style.",
-).replace("french-school-study.md", "#french-school-cursive-study")
+).replace("french-school-study.md#", "#").replace("french-school-study.md", "#french-school-cursive-study")
 hands = hands.replace(
     "as in the main README", "as in the [local guide](../local/#try-it-locally)"
 )
+hands = hands.replace("### Choose and customize", "## Choose and customize")
 hands = hands.replace("## Review", "## Make a comparison sheet")
 hands += "\n\n## French school cursive study\n\n" + source(
     "docs/french-school-study.md"
 )
+hands = hands.replace("french-hands.md#review", "#make-a-comparison-sheet")
+hands = hands.replace("french-hands.md#school-models", "#school-models")
 hands = hands.replace("../tests/fixtures/handwriting/", "#handwritten-example")
 hands += """
 
@@ -155,10 +160,10 @@ Alix Chagué, Thibault Clérice, Elsa Van Kote, Jennifer Carrow and the CREMMA W
 """
 page(
     "hands",
-    "Five French hands",
-    "Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the five styles in the player.",
+    "Ten French hands",
+    "Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the ten styles in the player.",
     "",
-    "Compare the five hands",
+    "Compare the ten hands",
     hands,
 )
 (CURSIVE / "guides/hands/combretum.png").write_bytes(

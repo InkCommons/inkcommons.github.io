@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the five styles in the player.">
-  <title>Five French hands · InkCommons Cursive</title>
+  <meta name="description" content="Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the ten styles in the player.">
+  <title>Ten French hands · InkCommons Cursive</title>
   <link rel="icon" href="../../../assets/inkcommons-avatar.png">
   <script src="../../../theme.js?v=1"></script>
   <link rel="stylesheet" href="../../../styles.css?v=stable1">
@@ -19,13 +19,13 @@
   </header>
   <main class="wrap" id="main">
     <a class="eyebrow" href="../../">← INKCOMMONS CURSIVE</a>
-    <h1>Five French hands<span class="red">.</span></h1>
-    <p class="lead">Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the five styles in the player.</p>
-    <a class="button primary" href="../../">Compare the five hands →</a>
+    <h1>Ten French hands<span class="red">.</span></h1>
+    <p class="lead">Trace the loop of a k or the exit of an o from a school exercise to a historical writing manual. See which choices shape the ten styles in the player.</p>
+    <a class="button primary" href="../../">Compare the ten hands →</a>
     <div class="reading">
-      <aside aria-label="In this guide"><a href="#make-a-comparison-sheet">Make a comparison sheet</a><a href="#french-school-cursive-study">French school cursive study</a><a href="#ornate-capitals">Ornate capitals</a><a href="#handwritten-example">Handwritten example</a></aside>
+      <aside aria-label="In this guide"><a href="#school-models">School models</a><a href="#choose-and-customize">Choose and customize</a><a href="#make-a-comparison-sheet">Make a comparison sheet</a><a href="#french-school-cursive-study">French school cursive study</a><a href="#ecole">ecole</a><a href="#connected-hand">Connected hand</a><a href="#ornate-capitals">Ornate capitals</a><a href="#handwritten-example">Handwritten example</a></aside>
       <article>
-<p>The selector names each hand after a writing style. A writing model, a historical document and an individual person's hand are different kinds of evidence. More than one model was in use at a time. In particular, Hachette's primary school manual includes both ronde and anglaise.</p>
+<p>The selector uses stable names. A writing model, a historical document and an individual person's hand are different kinds of evidence. More than one model was in use at a time. In particular, Hachette's primary school manual includes both ronde and anglaise.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
@@ -46,6 +46,11 @@
 <td data-label="Choices made for this study">The existing default, with a looped k and continuous In, Co and om.</td>
 </tr>
 <tr>
+<td data-label="Hand"><code>ecole</code></td>
+<td data-label="Point of reference"><a href="#ecole">Current French school guidance and Marelle</a></td>
+<td data-label="Choices made for this study">Open hooks on b, v and w, a stepped r and a top exit from o. The pen lifts before rounds and x and adds marks after the word.</td>
+</tr>
+<tr>
 <td data-label="Hand"><code>anglaise</code></td>
 <td data-label="Point of reference"><a href="https://archive.org/details/A1090046">Hachette, Modèles des cinq genres d’escritures</a>, catalogued around 1864, printed plates 22 and 24 (scan pages 18 and 20)</td>
 <td data-label="Choices made for this study">Looped capital entries, slanted stems, narrow returns, an eyelet on o and a light upstroke. The present k retains a small loop.</td>
@@ -62,17 +67,90 @@
 </tr>
 </tbody>
 </table></div>
-<p>Only selected forms have dedicated variants. All five share the same contemporary character inventory, stroke composer and many letter paths. The engine does not reproduce historical spelling, abbreviations or a complete period alphabet. The joins adapt the letters for continuous playback. Ink weight is a synthetic scalar derived from stroke direction and distance, including the broad-edge effect. The sources do not supply timing or pressure measurements.</p>
-<h2 id="make-a-comparison-sheet">Make a comparison sheet</h2>
-<p>Build the release library, set <code>PYTHONPATH</code> as in the <a href="../local/#try-it-locally">local guide</a>, and run the following command.</p>
-<pre><code class="language-sh">python3 examples/specimens.py --output /tmp/inkcommons-hands
+<p>Only selected forms have dedicated variants. All ten hands share the same contemporary character inventory, stroke composer and many letter paths. The engine does not reproduce historical spelling, abbreviations or a complete period alphabet. The joins adapt the letters for continuous playback. Ink weight is a synthetic scalar derived from stroke direction and distance, including the broad-edge effect. The sources do not supply timing or pressure measurements.</p>
+<h2 id="school-models">School models</h2>
+<p>The periods overlap. <strong>[S]</strong> marks an explicit statement in a source, paraphrased here. <strong>[O]</strong> marks a feature visible in a specimen or stroke diagram. <strong>[I]</strong> marks an inference or an InkCommons choice. A plate can show a crossing without establishing when the pen lifted.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Name and ID</th>
+<th scope="col">Period and status</th>
+<th scope="col">Features and evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Name and ID"><code>anglaise-1900</code> · 6</td>
+<td data-label="Period and status">c. 1880–1950 · interpretation of <em>anglaise scolaire penchée</em></td>
+<td data-label="Features and evidence"><strong>[O]</strong> Slant, thick and thin strokes, baseline entries, looped l and closed s in historical examples. <strong>[S]</strong> The <a href="https://eduscol.education.fr/document/15805/download#page=16">DGESCO guide</a> reproduces Godchaux (1889), describes detached historical capitals (pp. 9–10) and explains nib pressure (p. 33). <strong>[I]</strong> A 0.45 shear, pointed pen, eyelets on b r v w s, Seyès proportions and continuous approaches to rounds.</td>
+</tr>
+<tr>
+<td data-label="Name and ID"><code>traditionnelle</code> · 7</td>
+<td data-label="Period and status">1965–1990 · synthesis of upright school models</td>
+<td data-label="Features and evidence"><strong>[O]</strong> <a href="https://eduscol.education.fr/document/15805/download#page=16">1965 and Istra 1973 examples, p. 16</a> inform the upright monoline, baseline u n m, eyelets on r and v, looped h f g and straight d t p q. <strong>[S]</strong> <a href="https://eduscol.education.gouv.fr/sites/default/files/document/ressc1ecritureforme-lettres456435pdf-74256.pdf#page=10">Éduscol on letter shapes, pp. 10–14</a> describes the proportions and discusses earlier eyelets. Upper loops reach three interlines, lower strokes two below the baseline and t two above it. <strong>[I]</strong> Set d level with t, extend eyelets to b w s, retain the final s exit and lift before rounds and x.</td>
+</tr>
+<tr>
+<td data-label="Name and ID"><code>eduscol-2013-a</code> · 8</td>
+<td data-label="Period and status">2013 · interpretation of <a href="https://eduscol.education.fr/document/15805/download#page=17">DGESCO Écriture A, pp. 17–22</a></td>
+<td data-label="Features and evidence"><strong>[S]</strong> Mid-height entries and visual joins, upper starts on a c d g, no eyelets, a corner on e and the tall loops of b h f l, no exit on final s. <strong>[O]</strong> Closed s, straight d t p q and descending loops on g j y z f. <strong>[I]</strong> Lift before rounds and x, placing the preceding exit against the next bowl on a c d g. The corner interrupts the direction of the stroke while the pen stays down.</td>
+</tr>
+<tr>
+<td data-label="Name and ID"><code>eduscol-2013-b</code> · 9</td>
+<td data-label="Period and status">2013 · interpretation of <a href="https://eduscol.education.fr/document/15805/download#page=26">DGESCO Écriture B, pp. 26–31</a></td>
+<td data-label="Features and evidence"><strong>[S]</strong> No lowercase lead-ins or looped stems. Joins depend on context and can be absent, as in je, go and jy (p. 27). <strong>[O]</strong> Left hooks on g j y, straight f and script-like r s z, with z confined to the body. <strong>[I]</strong> Always break after f g j y. Other joins use incoming height and direction. Keep the o exit.</td>
+</tr>
+<tr>
+<td data-label="Name and ID"><code>ecole</code> · 5</td>
+<td data-label="Period and status">2018–2026 · existing Dumont, Éduscol and Marelle synthesis</td>
+<td data-label="Features and evidence"><strong>[S]</strong> <a href="https://eduscol.education.fr/document/14380/download">Éduscol 2018</a> and <a href="https://eduscol.education.fr/document/13807/download#page=3">2020, p. 3</a> inform lifts before o a c d g x q, the continuous looped e, open exits and marks after the word. <strong>[O]</strong> <a href="https://marelle.forge.apps.education.fr/">Marelle</a> informs the near-upright shapes and loop families. <strong>[I]</strong> Keep the original freehand proportions, slight shear, narrow pressure range, joined qu and existing capital policy. See the <a href="#ecole">gesture study</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No complete dated lowercase plate for 1900–1960 was located. The separate <code>anglaise</code> hand draws on <a href="https://archive.org/details/A1090046">Hachette's calligraphy plates, c. 1864</a>. The 2015 guidance describes older classroom habits while recommending mid-height starts and discouraging eyelets. This distinction matters when comparing <code>traditionnelle</code> with the later models.</p>
+<p>The <a href="https://eduscol.education.fr/document/15805/download#page=11">2013 ruling, pp. 11–13</a> gives 10 mm above an 8 mm body and 10 mm below it. In body units both 2013 presets place tall loops or stems and d at 2.25, the lower limit at −1.25, and t and the i and j dots at 1.625. Both use the existing print capitals. The models share the engine's digits, accents and punctuation. The optional decorated alphabets and the full set of contextual font substitutions are outside this study. The four new presets add marks at the next lift by default <strong>[I]</strong>.</p>
+<h2 id="choose-and-customize">Choose and customize</h2>
+<p>Rust exposes <code>FrenchHand::Anglaise1900</code>, <code>Traditionnelle</code>, <code>Eduscol2013A</code>, <code>Eduscol2013B</code> and <code>Ecole</code>. Use <code>FrenchHand::from_name</code> or <code>from_id</code> for lookups. The C function <code>inkcommons_hand_id(const uint8_t *name, size_t len)</code> returns a signed 32-bit ID or −1. Pass the ID to <code>inkcommons_hand_pen</code> and the hand-aware layout functions. The WebAssembly study lists the same names and accepts the ID in <code>generate_hand(size, direction, id)</code>.</p>
+<p>In Rust, <code>SchoolFeatures::default()</code> reproduces École. Start from any school preset to mix features. This example keeps the traditional ruling while removing eyelets and scheduling marks after the word.</p>
+<pre><code class="language-rust">use inkcommons_cursive::{layout_school, FrenchHand};
+
+let mut model = FrenchHand::Traditionnelle.school_features().unwrap();
+model.eyelets = false;
+model.marks_after_word = true;
+let points = layout_school(&quot;Équipe&quot;, 7, &amp;model).unwrap();
 </code></pre>
-<p>Open <code>five-hands.html</code> locally. Its samples are embedded and require no server. Select a hand and a text, then replay, pause, scrub, change speed or show the writing lines. The canvas uses variable-width segments and the PNG sheet uses a supersampled Pillow mask. Both use the same Rust trajectories. The first supplied text appears on the sheet.</p>
+<p>Use <code>layout_school_with_options</code> for an explicit pen and <code>FrenchStyle</code>. The two strings <code>no_lead_in_before</code> and <code>no_join_after</code> contain base letters, so a applies to à. <code>lead_in</code> controls a fresh start and <code>mid_height_joins</code> controls the exit. A lift before a round restarts the following bowl. Set <code>variation</code> and <code>slant</code> to zero on the pen to inspect the ruling.</p>
+<p>Python accepts preset names and pen overrides. For the documented 10° version of A, use horizontal shear.</p>
+<pre><code class="language-python">from math import radians, tan
+from inkcommons_cursive import hand_pen, layout_text
+
+hand = 'eduscol-2013-a'
+pen = hand_pen(hand)
+pen.slant = tan(radians(10))
+points = layout_text('bruit et souffle', seed=7, hand=hand, options=pen)
+</code></pre>
+<h2 id="make-a-comparison-sheet">Make a comparison sheet</h2>
+<p>Build the release library, set <code>PYTHONPATH</code> as in the <a href="../local/#try-it-locally">local guide</a>, and generate the full collection or the school comparison.</p>
+<pre><code class="language-sh">python3 examples/specimens.py --output /tmp/inkcommons-hands
+python3 examples/specimens.py --school --output /tmp
+</code></pre>
+<p>The full collection writes <code>french-hands.html</code> and <code>french-hands.png</code>. The school command writes <code>/tmp/school-variants-comparison.png</code> and a matching HTML player. Its PNG uses a common scale and baseline for <strong>bonbon arbre rose savoir wagon jeu zèbre</strong>. Compare the eyelets in arbre, the break after j in jeu and the z in zèbre.</p>
+<p>Open either HTML file locally. Its samples are embedded and require no server. Select a hand and a text, then replay, pause, scrub, change speed or show the writing lines. The canvas uses variable-width segments and the PNG sheet uses a supersampled Pillow mask. Both use the same Rust trajectories. The first supplied text appears on the sheet.</p>
 <p>To generate your own samples, pass the texts as separate arguments. The PNG labels use DejaVu Sans, Sans Bold and Serif. Set <code>--fonts</code> to the directory containing those files if needed.</p>
 <pre><code class="language-sh">python3 examples/specimens.py 'InkCommons' 'écriture cursive' 'La plume' --output /tmp/study
 </code></pre>
 <h2 id="french-school-cursive-study">French school cursive study</h2>
-<p>The current profile is a synthetic interpretation. The connected default favors a flowing title. The optional school settings implement specific teaching recommendations. Neither is an official alphabet or a recording of a writer.</p>
+<p>The default stays <code>connected</code>. It favors a flowing title. Choose <code>ecole</code> to study the pen lifts, joins and mark order described below. The <a href="#school-models">school model comparison</a> covers the earlier slanted and upright models and both DGESCO 2013 presets.</p>
+<h2 id="ecole">ecole</h2>
+<p><code>ecole</code> is a synthetic interpretation of French school cursive. It has no status as an official alphabet. The strokes are original InkCommons Bézier paths. We used the ministry-backed <a href="https://marelle.forge.apps.education.fr/">Marelle typeface</a> (spring 2026) only as a visual reference for letter shapes and joins. No font outlines were traced or copied.</p>
+<p>The DGESCO guide <a href="https://eduscol.education.fr/document/15805/download#page=14"><em>Modèles d’écriture scolaire</em> (2013), model A, pp. 14–23</a> describes simplified details, upper starts for rounds and visual joins halfway up the lowercase body (pp. 17–18). <a href="https://eduscol.education.fr/document/15805/download#page=24">Model B, pp. 24–32</a> describes contextual ligatures on pp. 27–28. In <code>ecole</code>, the entry adapts to the preceding exit. Compare the low approach in <code>re</code> with the high approach in <code>be</code>.</p>
+<p>For gesture and timing we follow <a href="https://eduscol.education.fr/document/13807/download#page=3">Éduscol, <em>Le geste d’écriture – Principes et points de vigilance</em> (July 2020), p. 3</a>.</p>
+<ul>
+<li><strong>Lifts.</strong> Before a, c, d, g, o and q the preceding stroke reaches toward the next bowl. The pen restarts near the upper right and moves left without a lead-in. The engine treats œ and æ as rounds too. The two arcs of x start with a lift each. The q retraces its stem to continue into u.</li>
+<li><strong>Marks.</strong> In <code>équipe</code> the pen finishes the final e before adding the accent and the dot. The default <code>word</code> timing also applies to t bars and cedillas. Explicit mark schedules and immediate marks remain available.</li>
+<li><strong>Shape.</strong> The b, v and w rise into an open hook. The o closes at the top and exits to the right. The r has a short shoulder. None of these turns forms an eyelet. The s keeps its rising baseline entry, the e takes the incoming direction without a break, and b, h, k, l and f retain their tall loops.</li>
+</ul>
+<p>Compare <code>bonbon</code>, <code>arbre</code>, <code>rose</code>, <code>savoir</code>, <code>wagon</code>, <code>vrai</code>, <code>brebis</code>, <code>ow</code> and <code>ov</code> in the <a href="#make-a-comparison-sheet">specimen player</a>. The pen preset is nearly upright with little variation and a narrow pressure range. These are design choices for legibility.</p>
+<h2 id="connected-hand">Connected hand</h2>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
@@ -109,7 +187,7 @@
 </tr>
 <tr>
 <td data-label="Feature">Lifts and marks</td>
-<td data-label="Engine behavior">Enable both <code>lift_before_rounds</code> and immediate marks (<code>defer_marks=False</code>) to practice the school sequence. Both modes break after q. The x uses two strokes.</td>
+<td data-label="Engine behavior">The default joins rounds and defers marks until the next lift. Set <code>lift_before_rounds=True</code> to interrupt before rounds. Either way, the pen lifts after q. The x uses two strokes.</td>
 <td data-label="Reference"><a href="https://eduscol.education.gouv.fr/sites/default/files/document/3-ra16c2fra3miseenoeuvreensecriturecursive635610pdf-74991.pdf#page=4">Éduscol, Teaching cursive writing</a>, p. 4</td>
 </tr>
 </tbody>

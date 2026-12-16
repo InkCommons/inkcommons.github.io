@@ -45,8 +45,10 @@ async function check(browser) {
   assert.ok(await pen.isVisible());
   const penX = async () => pen.evaluate((el) => el.style.left);
   const x = await penX();
-  await page.waitForTimeout(170);
-  assert.notEqual(await penX(), x);
+  await page.waitForFunction(
+    start => document.querySelector(".inkcommons-pen").style.left !== start,
+    x, { timeout: 2000 },
+  );
   assert.equal(await input.inputValue(), "La plumeZ");
   await input.press("Control+z");
   assert.equal(await input.inputValue(), "La plume");
@@ -106,10 +108,10 @@ async function check(browser) {
   await page.click("#reset");
   assert.equal(await ink(display), school);
   for (const paper of ["lines", "seyes", "squares"]) {
-    await page.selectOption("#guide", paper);
+    await page.check('#guide input[value="' + paper + '"]');
     assert.ok((await ink(display)) > school, paper);
   }
-  await page.selectOption("#guide", "");
+  await page.check('#guide input[value=""]');
   await page.locator("#time").fill("0");
   assert.equal(await ink(display), 0);
   await page.click("#play");

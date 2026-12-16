@@ -10,18 +10,46 @@
   <script src="theme.js?v=1"></script>
   <link rel="stylesheet" href="styles.css?v=notebook2">
   <script defer src="assets/obsidian/player.js"></script>
+  <link rel="stylesheet" href="showcase.css?v=1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar wrap">
     <a class="brand" href="#top" aria-label="InkCommons home"><img src="assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
-    <nav aria-label="Main navigation"><a href="#about">The idea</a><a href="#projects">Projects</a><a class="nav-link" href="https://github.com/InkCommons">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Main navigation"><a href="#new">What’s new</a><a href="#projects">Projects</a><a class="nav-link" href="https://github.com/InkCommons">GitHub <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main id="main">
     <section class="hero wrap" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy"><p class="eyebrow"><span></span> OPEN TOOLS · HUMAN LINES</p><h1 id="hero-title">Give your ideas<br><em>a hand.</em></h1><p class="lede">A home for handwriting, drawing, and the ideas that unfold between them.</p><div class="hero-actions"><a class="button primary" href="obsidian/">Explore the Obsidian plugin <span aria-hidden="true">↗</span></a><a class="text-link" href="cursive/">Try InkCommons Cursive <span aria-hidden="true">↗</span></a></div><p class="preview-note"><a href="#demo">Watch the Obsidian demo · 1 min 20 s</a> &nbsp; / &nbsp; <a href="obsidian/#install">Get InkCommons 0.6.0</a></p></div>
+      <div class="hero-copy"><p class="eyebrow"><span></span> OPEN TOOLS · HUMAN LINES</p><h1 id="hero-title">Give your ideas<br><em>a hand.</em></h1><p class="lede">Write in cursive as you type. Sketch a circuit, add a flowchart and replay the strokes in your notes.</p><div class="hero-actions"><a class="button primary" href="obsidian/">Explore the Obsidian plugin <span aria-hidden="true">↗</span></a><a class="text-link" href="cursive/">Try InkCommons Cursive <span aria-hidden="true">↗</span></a></div><p class="preview-note"><a href="#new">What’s new</a> &nbsp; / &nbsp; <a href="#demo">Watch the Obsidian demo · 1 min 20 s</a> &nbsp; / &nbsp; <a href="obsidian/#install">Get InkCommons 0.6.0</a></p></div>
       <div class="hero-art" role="img" aria-label="An expressive sweep of black ink on warm paper"><img src="assets/ink-wash.png" alt=""></div>
       <div class="hero-caption" aria-hidden="true"><span>01 / THE FIRST STROKE</span><span>INK, MADE OPEN</span></div>
+    </section>
+    <section class="showcase wrap" id="new" aria-labelledby="new-title">
+      <p class="eyebrow"><span></span> WHAT’S NEW</p>
+      <h2 id="new-title">From the school desk <em>to the workbench.</em></h2>
+      <div class="paper-story">
+        <a href="cursive/#seyes"><img src="cursive/seyes.png" width="1073" height="340" alt="Try the École hand with Émilie écrit vite written on French Seyès paper"></a>
+        <div>
+          <p class="eyebrow">CURSIVE · TRY IN YOUR BROWSER</p>
+          <h3>Ten hands, four kinds of paper</h3>
+          <p>Try the same sentence in École and Anglaise 1900. Switch between plain paper, lines, Seyès and small squares. Slow down the replay to see when the pen adds each accent.</p>
+          <a class="text-link" href="cursive/#seyes">Write on Seyès paper →</a>
+        </div>
+      </div>
+      <div class="teasers">
+        <a href="obsidian/#examples">
+          <span class="eyebrow">OBSIDIAN · EDITABLE EXAMPLES</span>
+          <h3>Annotate a circuit board</h3>
+          <p>Open the LED drawing, change a Mermaid label and mark a test point on the embedded image.</p>
+          <span class="text-link">Explore the drawings →</span>
+        </a>
+        <a href="obsidian/#live-preview">
+          <span class="eyebrow">OBSIDIAN · DEVELOPMENT PREVIEW</span>
+          <h3>Choose what looks handwritten</h3>
+          <p>Keep a table in type and a reminder in ink. Compare the same note with different Live Preview settings.</p>
+          <span class="text-link">Compare the views →</span>
+        </a>
+      </div>
     </section>
     <section class="film wrap" id="demo" aria-labelledby="film-title">
       <div class="film-copy">
@@ -46,7 +74,7 @@
     </section>
     <section class="intro section wrap" id="about"><div class="section-label"><span class="number">01</span><span>THE IDEA</span></div><div><h2>Thoughts don't always<br>arrive in straight lines<span class="red">.</span></h2><p>Some ideas start as a sentence. Others begin with a line, a sketch, or a shape drawn in the margin. InkCommons makes room for all of them.</p></div><p class="side-note">HANDWRITING<br>DRAWING<br>OPEN FORMATS</p></section>
     <section class="principles wrap" aria-label="What matters to InkCommons"><article><span>01</span><h3>Keep the gesture</h3><p>Capture the strokes behind an idea, with timing and pen data when they are available.</p></article><article><span>02</span><h3>Keep it yours</h3><p>Work with files in your own vault, using InkML for ink and editable SVG for composite drawings.</p></article><article><span>03</span><h3>Build together</h3><p>Shared foundations for tools that fit the way people write, draw, and think.</p></article></section>
-    <section class="projects section wrap" id="projects"><div class="section-label"><span class="number">02</span><span>THE PROJECTS</span></div><div class="projects-content"><h2>One idea.<br><em>Many places.</em></h2><div class="project-list"><a class="project" href="obsidian/"><div><span class="project-kicker">01 / OBSIDIAN PLUGIN</span><h3>InkCommons for Obsidian</h3><p>Bring handwritten sketches into the notes you already keep.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/"><div><span class="project-kicker">02 / INTERACTIVE DEMO</span><h3>InkCommons Cursive</h3><p>Type your own text in five French cursive styles. Adjust the pen, replay the strokes or show the writing on a second screen.</p></div><img class="cursive-sample" src="cursive/anglaise.png" alt="" width="1120" height="300" loading="lazy"><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/atlas/"><div><span class="project-kicker">03 / WRITING SYSTEMS</span><h3>Handwriting atlas</h3><p>Compare 26 handwriting samples across 20 languages, from a Russian notebook to a vertical Mongolian letter.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/writing-systems/"><div><span class="project-kicker">04 / INTERACTIVE STUDY</span><h3>Writing systems</h3><p>Watch the pen move across scripts. Mix Arabic with English or follow Japanese writing down a column.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/opentype/"><div><span class="project-kicker">05 / INTERACTIVE STUDY</span><h3>OpenType and pen strokes</h3><p>Compare a font’s outlines with the movement of a pen. See when the writer returns to dot an i or cross a t.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="core/"><div><span class="project-kicker">06 / SHARED FOUNDATION</span><h3>InkCommons Core</h3><p>Experimental components for ink, drawing, and applications that use them.</p></div><span class="arrow" aria-hidden="true">↗</span></a></div><p class="footnote">InkCommons is in early development. Formats and integrations continue to evolve.</p></div></section>
+    <section class="projects section wrap" id="projects"><div class="section-label"><span class="number">02</span><span>THE PROJECTS</span></div><div class="projects-content"><h2>One idea.<br><em>Many places.</em></h2><div class="project-list"><a class="project" href="obsidian/"><div><span class="project-kicker">01 / OBSIDIAN PLUGIN</span><h3>InkCommons for Obsidian</h3><p>Bring handwritten sketches into the notes you already keep.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/"><div><span class="project-kicker">02 / INTERACTIVE DEMO</span><h3>InkCommons Cursive</h3><p>Type your own text in ten French cursive styles, including five school models. Adjust the pen, replay the strokes or show the writing on a second screen.</p></div><img class="cursive-sample" src="cursive/anglaise.png" alt="" width="1120" height="300" loading="lazy"><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/atlas/"><div><span class="project-kicker">03 / WRITING SYSTEMS</span><h3>Handwriting atlas</h3><p>Compare 26 handwriting samples across 20 languages, from a Russian notebook to a vertical Mongolian letter.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/writing-systems/"><div><span class="project-kicker">04 / INTERACTIVE STUDY</span><h3>Writing systems</h3><p>Watch the pen move across scripts. Mix Arabic with English or follow Japanese writing down a column.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="cursive/opentype/"><div><span class="project-kicker">05 / INTERACTIVE STUDY</span><h3>OpenType and pen strokes</h3><p>Compare a font’s outlines with the movement of a pen. See when the writer returns to dot an i or cross a t.</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="project" href="core/"><div><span class="project-kicker">06 / SHARED FOUNDATION</span><h3>InkCommons Core and Plugin</h3><p>See how the shared editor handles strokes, images and Mermaid diagrams, and how an app connects its notes.</p></div><span class="arrow" aria-hidden="true">↗</span></a></div><p class="footnote">InkCommons is in early development. Formats and integrations continue to evolve.</p></div></section>
     <section class="closing wrap"><div><p class="eyebrow">A LITTLE SPACE FOR WHAT'S NEXT</p><h2>Start with<br><em>a stroke.</em></h2></div><a class="button primary" href="https://github.com/InkCommons">Explore on GitHub <span aria-hidden="true">↗</span></a></section>
   </main>
   <footer class="wrap footer"><a class="brand" href="#top"><img src="assets/inkcommons-avatar.png" alt="" width="38" height="38"><span>InkCommons<span class="brand-dot">.</span></span></a><p>Open tools for the way ideas take shape.</p><a href="https://github.com/InkCommons">GITHUB ↗</a></footer>

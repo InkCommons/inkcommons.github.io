@@ -50,7 +50,7 @@ The leftward and rightward strokes are illustrative presets. Writers with the sa
 
 The four reading guides are checked-in HTML pages. The [atlas](https://inkcommons.github.io/cursive/atlas/) includes its images and credits in the offline download. Its collection guide opens online.
 
-Run the following commands with Python 3 and a local checkout of InkCommons Cursive containing commit `417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6`. The generator reads that commit directly, converts the selected documents to HTML, maps links to the site, and runs the engine’s atlas packager. Review the links and image credits when changing the revision.
+Run the following commands with Python 3 and a local checkout of InkCommons Cursive containing commit `432469043e989d55fee88573350c5f60e7bcf2e1`. The generator reads that commit directly, converts the selected documents to HTML, maps links to the site, and runs the engine’s atlas packager. Review the links and image credits when changing the revision.
 
 ```sh
 ENGINE_DIR=../inkcommons-cursive
@@ -102,3 +102,9 @@ With the site running locally, check theme switching, playback, contrast, and th
 ```sh
 node cursive/build/opentype-theme.cjs http://127.0.0.1:8000/
 ```
+
+## Featured examples
+
+The homepage links to `cursive/#seyes`, which loads the École preset and a short sample. Use **Paper** to choose plain paper, lines, Seyès or small squares. The player remembers the selection in this browser when storage is available. The example link temporarily overrides that preference. The same choice applies to the cursive input, preview and projection.
+
+The Obsidian comparison uses captures of a synthetic note in Obsidian 1.15.1 on Linux. They show regular text, full cursive, headings and tables left in type, and that mixed setting with experimental Seyès ruling. Check the stable plugin version before changing the availability labels. The downloadable circuit is the unmodified editable SVG from the full example vault.

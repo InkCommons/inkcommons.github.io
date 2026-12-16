@@ -1,5 +1,9 @@
 "use strict";
 
+function paperKind() {
+  return document.querySelector('#guide input:checked').value;
+}
+
 // Ruled paper behind one written line. The interline is the x-height.
 // Seyès ("grands carreaux"): a strong rule every four interlines, with the
 // baseline on a strong rule, vertical rules on the same 4-interline grid and
@@ -26,7 +30,7 @@ function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, marg
   }
   ctx.fillStyle = kind === "seyes" ? palette.paperStrong : palette.paper;
   const cell = major * interline;
-  for (let x = margin + cell; x < left + width; x += cell)
+  for (let x = margin + Math.max(1, Math.ceil((left - margin) / cell)) * cell; x < left + width; x += cell)
     ctx.fillRect(Math.round(x), top, thin, bottom - top);
   ctx.fillStyle = palette.margin;
   ctx.fillRect(Math.round(margin), top, thick, bottom - top);
@@ -189,7 +193,7 @@ function createCursiveInput(text, trace) {
           );
         }
       }
-      drawPaper(ctx, document.querySelector("#guide").value, {
+      drawPaper(ctx, paperKind(), {
         left: sx,
         width: w,
         baseline: row.y,

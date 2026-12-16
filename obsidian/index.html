@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="../styles.css?v=notebook2">
   <link rel="stylesheet" href="install.css">
   <script defer src="../assets/obsidian/player.js"></script>
+  <link rel="stylesheet" href="../showcase.css?v=1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar wrap">
     <a class="brand" href="../" aria-label="InkCommons home"><img src="../assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
-    <nav aria-label="Main navigation"><a href="../#about">The idea</a><a href="../#projects">Projects</a><a class="nav-link" href="https://github.com/InkCommons">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Main navigation"><a href="#live-preview">What’s new</a><a href="../#projects">Projects</a><a class="nav-link" href="https://github.com/InkCommons">GitHub <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main id="main">
     <section class="obsidian-hero wrap">
@@ -25,7 +26,7 @@
         <h1>Give your notes<br><em>a hand.</em></h1>
         <p class="lede">Write, sketch and draw alongside your thoughts. Your handwriting stays in your vault, ready to revisit and replay.</p>
         <div class="hero-actions"><a class="button primary" href="https://community.obsidian.md/plugins/inkcommons">View on Obsidian Community <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/InkCommons/inkcommons-obsidian">View on GitHub <span aria-hidden="true">↗</span></a></div>
-        <p class="preview-note"><a href="#demo">Watch the Obsidian demo · 1 min 20 s</a> &nbsp; / &nbsp; <a href="#install">Get InkCommons 0.6.0</a></p>
+        <p class="preview-note"><a href="#live-preview">Compare cursive settings</a> &nbsp; / &nbsp; <a href="#demo">Watch the demo</a> &nbsp; / &nbsp; <a href="#install">Get InkCommons 0.6.0</a></p>
       </div>
       <div class="obsidian-art" aria-hidden="true"><img src="../assets/ink-wash.png" alt=""></div>
     </section>
@@ -50,8 +51,57 @@
         <figcaption>Recorded in a development build with simulated pen input. <a href="https://anywidgetinstruments.github.io/anywidget-instruments-industrial/">AnyWidget Instruments Industrial</a> runs a separate simulation. The note contains an annotated snapshot.</figcaption>
       </figure>
     </section>
-    <section class="intro section wrap"><div class="section-label"><span class="number">01</span><span>MAKE YOUR MARK</span></div><div><h2>More room for<br>your ideas<span class="red">.</span></h2><p>Start a sketch from the ribbon or command palette. Use a pen, mouse or touch to draw, add shapes and text, and highlight what matters.</p></div></section>
-    <section class="principles wrap" aria-label="InkCommons features"><article><span>01</span><h3>Draw freely</h3><p>Work on an expandable canvas with a configurable grid, colors and a highlighter.</p></article><article><span>02</span><h3>Replay a thought</h3><p>Play back strokes and explore their timing when the recording contains it.</p></article><article><span>03</span><h3>Keep your files</h3><p>Store sketches in your vault as InkML, or as editable SVG when they include shapes and text.</p></article></section>
+    <section class="showcase compare wrap" id="live-preview" aria-labelledby="compare-title">
+      <div>
+        <p class="eyebrow"><span></span> DEVELOPMENT PREVIEW</p>
+        <h2 id="compare-title">One note.<br><em>Different hands.</em></h2>
+        <p>Keep the timetable easy to scan and write the reminder in cursive. Switch between real Obsidian screenshots of the same Markdown note.</p>
+        <p>In the development build, you can choose cursive separately for paragraphs, lists, tasks, quotes, headings, tables, callouts and footnotes. A table cell switches back to regular text while you edit it.</p>
+        <p class="availability"><strong>Available in 0.6.0</strong> · Turn on cursive typing in Live Preview. Links keep their usual font by default. Per-content switches are unreleased. The ruled paper view is a local prototype.</p>
+        <a class="text-link" href="#install">Set up cursive typing →</a>
+      </div>
+      <fieldset class="note-views">
+        <legend>Compare Live Preview settings</legend>
+        <input type="radio" name="display" id="display-regular">
+        <label for="display-regular">Regular</label>
+        <figure>
+          <img width="575" height="650" loading="lazy" src="../assets/obsidian/regular.png" alt="A walk in Paris, with a timetable and a reminder in the default font">
+          <figcaption>Cursive typing is off.</figcaption>
+        </figure>
+        <input type="radio" name="display" id="display-cursive">
+        <label for="display-cursive">Cursive</label>
+        <figure>
+          <img width="575" height="650" loading="lazy" src="../assets/obsidian/cursive.png" alt="The same title, paragraph, timetable and reminder in cursive, with a regular Map link">
+          <figcaption>Cursive is on for all eight content types.</figcaption>
+        </figure>
+        <input type="radio" name="display" id="display-mixed" checked>
+        <label for="display-mixed">Mixed</label>
+        <figure>
+          <img width="575" height="650" loading="lazy" src="../assets/obsidian/mixed.png" alt="Cursive body text and reminder with a typeset heading and table">
+          <figcaption>Cursive is off for headings and tables.</figcaption>
+        </figure>
+        <input type="radio" name="display" id="display-seyes">
+        <label for="display-seyes">Seyès</label>
+        <figure>
+          <img width="575" height="650" loading="lazy" src="../assets/obsidian/seyes.png" alt="Blue Seyès ruling behind the handwritten paragraph and a red margin">
+          <figcaption>Local prototype · Mixed view with Seyès paper.</figcaption>
+        </figure>
+      </fieldset>
+    </section>
+    <section class="showcase diagram wrap" id="examples" aria-labelledby="examples-title">
+      <figure>
+        <img src="../assets/obsidian/led-indicator.svg" alt="A five-volt LED circuit with an annotated board, highlighted test point and editable flowchart" width="640" height="400" loading="lazy">
+        <figcaption><a href="../assets/obsidian/led-indicator.svg" download>Download the editable SVG ↓</a> · Includes the PNG, ink and Mermaid source.</figcaption>
+      </figure>
+      <div>
+        <p class="eyebrow"><span></span> FULL EXAMPLE VAULT · 0.6.0</p>
+        <h2 id="examples-title">Draw on the <em>diagram.</em></h2>
+        <p>Open <strong>LED indicator</strong> in Reading view and click the pencil. Highlight a component on the board, save a copy and reopen it to edit the strokes.</p>
+        <p>In <strong>Mermaid schematic</strong>, expand <strong>More tools</strong>, choose <strong>Select</strong>, click the flowchart and open <strong>Mermaid</strong>. Change a label and render it again.</p>
+        <a class="button primary" href="https://github.com/InkCommons/inkcommons-example-vault/archive/refs/heads/main.zip">Download the full vault <span aria-hidden="true">↓</span></a>
+        <p class="availability">The full vault includes both examples and the video scripts. The smaller demo ZIP above contains the four notes from the film.</p>
+      </div>
+    </section>
     <section id="install" class="beta-guide wrap" aria-labelledby="install-title">
       <div>
         <p class="eyebrow" id="beta"><span></span> INKCOMMONS · 0.6.0</p>

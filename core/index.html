@@ -23,7 +23,7 @@
     <p class="lead">Capture a pen stroke, draw a diagram and reopen it for editing. Core provides experimental browser components for applications that manage their own notes and files.</p>
     <a class="button primary" href="../obsidian/#demo">See the drawing editor →</a>
     <div class="reading">
-      <aside aria-label="In this guide"><a href="#ink">Freehand ink</a><a href="#editor">Drawing editor</a><a href="#build">Build locally</a></aside>
+      <aside aria-label="In this guide"><a href="#ink">Freehand ink</a><a href="#editor">Drawing editor</a><a href="#plugin">Host integration</a><a href="#build">Build locally</a></aside>
       <article>
         <h2 id="ink">Freehand ink</h2>
         <p>Use <code>@inkcommons/core</code> to read and write freehand strokes in InkML. The full format can store coordinates, pressure, tilt, timing within each stroke and offsets between strokes. Compact mode drops timing and tilt.</p>
@@ -31,6 +31,11 @@
         <h2 id="editor">Drawing editor</h2>
         <p>Use <code>@inkcommons/core/editor</code> for the browser editor, editable SVG drawings and explicit timing removal. Load <code>@inkcommons/core/editor/styles.css</code> and <code>@inkcommons/core/editor/timeline.css</code> in the editor surface.</p>
         <p>The host handles note integration, permissions, file storage and the editor lifetime. To manage preferences and remembered signatures in the host, use <code>@inkcommons/core/editor/host</code> and supply an <code>EditorStorage</code> implementation. The editor accepts an abort signal for cancellation.</p>
+        <p><a href="../obsidian/#examples">Try an editable circuit drawing</a> with connected symbols, a local bitmap, ink and a flowchart. Core keeps these objects in paint order in a composite SVG. A Mermaid object retains its source, position, dimensions and last valid preview. The host supplies an isolated renderer for source changes.</p>
+        <h2 id="plugin">Connect a note editor</h2>
+        <p>InkCommons Plugin coordinates drawing commands, previews and replay. The application supplies the note selection, file permissions and revision checks. Use an opaque selection token so the host can insert a link at the exact location after the user finishes drawing.</p>
+        <p>If a drawing has been saved and the note has changed, show the user the unlinked file path. If an operation has an unknown outcome, check the vault before retrying.</p>
+        <p>The optional typing layer draws cursive over selected content in an editable document. The original text stays available for selection, search and undo. <a href="../obsidian/#live-preview">Compare Live Preview settings</a> or <a href="https://github.com/InkCommons/inkcommons-plugin">view the shared plugin source</a>.</p>
         <h2 id="build">Build locally</h2>
         <p>With Git and Node.js installed, run these commands to build the JavaScript bundles and TypeScript declarations.</p>
         <pre><code>git clone https://github.com/InkCommons/inkcommons-core.git

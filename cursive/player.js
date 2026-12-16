@@ -244,7 +244,15 @@ function controls() {
   reducedMotion.addEventListener("change", finishTyping);
   $("#capitals").onchange = update;
   $("#lift").onchange = update;
-  $("#guide").onchange = () => {
+  const guide = $("#guide");
+  const presets = ["seyes", "squares", "lines"];
+  let choice = location.hash.slice(1);
+  if (!presets.includes(choice)) {
+    try { choice = localStorage.getItem("inkcommons-paper"); } catch { /* Optional preference. */ }
+  }
+  if (presets.includes(choice)) guide.querySelector('[value="' + choice + '"]').checked = true;
+  guide.onchange = () => {
+    try { localStorage.setItem("inkcommons-paper", paperKind()); } catch { /* Storage is optional. */ }
     editor.paint();
     redraw();
   };
@@ -299,8 +307,7 @@ function layout(source, side) {
   );
   const bars = [],
     rows = [];
-  const points = [],
-    baselines = [];
+  const points = [];
   let end = 0;
   const options = ranges.map((range) => range.valueAsNumber);
   let context = 0;
@@ -371,7 +378,6 @@ function layout(source, side) {
     row.start = end ? end + 240 : 0;
     const offset = end ? end + 240 : 0;
     const baseline = (i * pitch) / scale;
-    baselines.push(baseline);
     const chars = Array.from(line),
       seen = new Set();
     for (let j = 0; j < path.length; j += 6) {
@@ -440,7 +446,7 @@ function layout(source, side) {
     end,
     scale,
     pixelsHigh,
-    baselines: baselines.map((y) => dy + y * scale),
+    baselines: rows.map((_, i) => dy + i * pitch),
   };
 }
 
@@ -696,7 +702,10 @@ function render(canvas, follow = false) {
   if (canvas.height !== visible) canvas.height = visible;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (!scene) return;
+  if (!scene) {
+    drawRuling(ctx, [originY], Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
+    return;
+  }
   if (follow) {
     const top = (header + activeLine * pitch) * factor * ratio;
     // Clamp to a closed interval of whole CSS pixels. When no such
@@ -798,10 +807,12 @@ function traceInk(
   return tip;
 }
 
-function drawPath(ctx, item, pixel, cssPixel) {
+function drawRuling(ctx, baselines, pixel) {
+  const pattern = paperKind();
+  if (!pattern) return;
   // Lines are pitch / 8 apart, so consecutive bands tile the sheet.
-  for (const baseline of item.baselines)
-    drawPaper(ctx, $("#guide").value, {
+  for (const baseline of baselines)
+    drawPaper(ctx, pattern, {
       left: 0,
       width: 2400,
       baseline,
@@ -812,6 +823,10 @@ function drawPath(ctx, item, pixel, cssPixel) {
       thin: Math.max(pixel, 2),
       thick: Math.max(pixel, 3),
     });
+}
+
+function drawPath(ctx, item, pixel, cssPixel) {
+  drawRuling(ctx, item.baselines, pixel);
   const tip = traceInk(ctx, item.points, pixel, elapsed, 0, item.side);
 
   if (
@@ -964,7 +979,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm?v=098c12c");
+  const response = await fetch("engine.wasm?v=4324690");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),
@@ -975,6 +990,11 @@ async function start() {
   $("#player").hidden = false;
   selectHand(hand);
   $("#fallback").hidden = true;
+  if (location.hash === "#seyes") {
+    text.value = "Émilie écrit vite";
+    selectHand(5);
+    $("#guide").scrollIntoView({ block: "start", behavior: "instant" });
+  }
   if (location.hash === "#compare") {
     text.value = "petite";
     $('[data-view="both"]').click();
