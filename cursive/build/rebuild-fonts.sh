@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-engine=${ENGINE_DIR:-../../../inkcommons-cursive-fonts}
-revision=3ac2e358d36c251469f623300af40e454b60a51f
+engine=${ENGINE_DIR:-../../../inkcommons-cursive}
+revision=01a90023b8098f4079e32db515e41c3ccd5fa34e
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" src examples LICENSE Cargo.toml Cargo.lock > "$tmp/engine.tar"
