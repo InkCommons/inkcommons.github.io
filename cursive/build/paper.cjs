@@ -35,6 +35,39 @@ async function check(browser) {
       assert.equal((await coverage(view, selector)) > 0, Boolean(paper), paper + " " + selector);
     }
   }
+  // Use the reported phrase with both automatic wrapping and explicit breaks.
+  await page.locator("#hands button").nth(8).click();
+  for (const sample of ["la maison est jolie mais", "la maison est\njolie mais"]) {
+    await page.fill("#text", sample);
+    await page.locator("#time").fill("400");
+    const start = await page.evaluate(() => elapsed);
+    for (const kind of ["", "seyes", "lines", "squares"]) {
+      await page.check('#guide input[value="' + kind + '"]');
+      const metrics = await page.evaluate(() => {
+        const [a, b] = scene.baselines;
+        return {
+          pitch: (b - a) / sheet.interline,
+          elapsed,
+          rows: scene.rows.length,
+          sheet: [paper, projection.canvas].map(c => c.parentNode.style.height),
+          ink: scene.rows.every((row, i) => row.ink.every((point, j) =>
+            Math.abs(scene.points[row.firstPoint + j][1] -
+              scene.baselines[i] - point[1] * scene.scale) < 1e-6)),
+        };
+      });
+      assert.equal(metrics.rows, 2);
+      assert.equal(metrics.pitch, kind === "seyes" || kind === "squares" ? 4 : 8);
+      assert.equal(metrics.elapsed, start);
+      assert.ok(metrics.ink);
+      assert.ok(metrics.sheet.every(h => parseFloat(h) > 0));
+    }
+  }
+  await page.locator("#time").fill("1000");
+  // A click on the second row in the compact input selects that line.
+  await page.locator("#text").click({ position: { x: 45, y: 108 } });
+  assert.equal(await page.evaluate(() => text.selectionStart), "la maison est\n".length);
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await page.evaluate(() => text.selectionStart), 0);
   await display.close();
   await page.goto(url.href);
   await page.reload();

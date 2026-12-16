@@ -222,7 +222,7 @@ async function check(browser) {
   assert.equal(await ink(display), 0);
   await display.close();
   await page.waitForFunction(() =>
-    document.querySelector("#project").textContent.startsWith("Open"),
+    document.querySelector("#here").getAttribute("aria-pressed") === "true",
   );
   await input.fill("école");
   const next = await launch();
@@ -249,6 +249,20 @@ async function check(browser) {
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
+
+  // Load the shared example in a fresh document and check each school label.
+  await page.goto("about:blank");
+  await page.goto(new URL("cursive/#ecriture-a", process.argv[2] || "http://127.0.0.1:8000/").href);
+  await page.locator("#hands button[aria-pressed=true]").waitFor();
+  assert.equal(await input.inputValue(), "InkCommons");
+  assert.match(await page.innerText("#hands button[aria-pressed=true]"), /Écriture A/);
+  for (const [i, source] of [[5, "Éduscol 2020"], [8, "DGESCO 2013"], [9, "DGESCO 2013"]]) {
+    const button = page.locator("#hands button").nth(i);
+    assert.ok((await button.textContent()).includes(source + " · approximation"));
+    await button.click();
+    assert.match(await page.innerText("#description"), /InkCommons approximation/);
+  }
+  assert.deepEqual(errors, []);
 }
 
 (async () => {

@@ -1,4 +1,3 @@
-.wrap { max-width: 1152px }
 .topbar { height: 84px }
 .study-intro, .about, .tools, .controls, .tools label { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
 .study-intro, .about { justify-content: space-between; align-items: end; padding: 32px 0 }

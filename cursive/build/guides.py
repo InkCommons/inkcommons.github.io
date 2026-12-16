@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from markdown_it import MarkdownIt
 
 ENGINE = Path(sys.argv[1]).resolve()
-REVISION = "432469043e989d55fee88573350c5f60e7bcf2e1"
+REVISION = "eb446c7119f2b57b0952072dafa33dd21b6148c5"
 SITE = Path(__file__).resolve().parents[2]
 CURSIVE = SITE / "cursive"
 md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -67,8 +67,8 @@ def page(slug, title, lead, demo, action, content):
   <title>{escape(title)} · InkCommons Cursive</title>
   <link rel="icon" href="../../../assets/inkcommons-avatar.png">
   <script src="../../../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../../../styles.css?v=stable1">
-  <link rel="stylesheet" href="../../../guide.css">
+  <link rel="stylesheet" href="../../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../../guide.css?v=wide1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -235,6 +235,7 @@ viewer = viewer.replace(
     "https://github.com/InkCommons/inkcommons-cursive/tree/main/docs/references",
     "https://inkcommons.github.io/cursive/guides/atlas/",
 )
+viewer = viewer.replace("max-width: 1440px", "max-width: 1800px")
 viewer = viewer.replace(">Research files</a", ">Collection guide</a")
 viewer = viewer.replace(
     '    $("#download").hidden = location.protocol === "file:";',

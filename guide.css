@@ -1,4 +1,4 @@
-.wrap { max-width: 1080px }
+article > :is(p, ul, ol) { max-width: 78ch }
 .topbar { height: 84px }
 main { padding-top: clamp(32px, 5vw, 64px) }
 main a { color: var(--red) }

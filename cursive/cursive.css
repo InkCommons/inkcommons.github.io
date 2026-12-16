@@ -1,4 +1,3 @@
-.wrap { max-width: 1152px }
 .topbar { height: 84px }
 .heading, .notes, .study { display: flex; justify-content: space-between; gap: 2rem }
 .heading { align-items: end; padding: 30px 0 26px }
@@ -13,6 +12,7 @@ input { accent-color: var(--red); cursor: pointer }
 :focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
 #hands { display: grid; grid-template-columns: repeat(5, 1fr) }
 #hands button {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   text-align: left; font: 24px Georgia, serif; padding: 12px 20px 16px;
   border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
 }
@@ -61,8 +61,8 @@ output { font-variant-numeric: tabular-nums }
 .entry { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 14px }
 .entry label { font-weight: 650 }
 #sample { width: 110px; color: var(--soft); font-size: 13px }
-#project, #reset { font-size: 14px; color: var(--red); font-weight: 650; margin-left: auto; padding: 8px 0 }
-#project:hover, #reset:hover { text-decoration: underline }
+#reset { font-size: 14px; color: var(--red); font-weight: 650; margin-left: auto; padding: 8px 0 }
+#reset:hover { text-decoration: underline }
 #text {
   width: 100%; color: var(--ink); background: var(--input); resize: vertical; cursor: text;
   border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px; font-size: 19px;
@@ -73,10 +73,15 @@ output { font-variant-numeric: tabular-nums }
 .settings { position: relative; font-size: 14px; margin-top: 8px }
 summary { width: fit-content; cursor: pointer; font-weight: 600; padding-block: 8px }
 summary:hover { color: var(--red) }
-#guide {
-  margin: 0 0 16px; padding: 0 0 14px; border: 0;
-  border-bottom: 1px solid var(--rule); min-width: 0; font-size: 14px;
+.paper-tools, .preview-tools {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; font-size: 14px;
 }
+.paper-tools { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--rule) }
+.paper-tools > label, .preview-tools > span { font-weight: 650 }
+.paper-tools select { max-width: 100%; min-height: 40px }
+.preview-tools { margin: 8px 0; font-size: 13px }
+#guide { margin: 0 auto 0 0; padding: 0; border: 0; min-width: 0 }
+#preview-window[hidden] { display: none }
 #guide legend { float: left; padding: 10px 24px 0 0; font-weight: 650 }
 #guide div { display: flex; flex-wrap: wrap; gap: 6px }
 #guide label { position: relative; cursor: pointer }
@@ -102,6 +107,9 @@ summary:hover { color: var(--red) }
 #guide input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink) }
 #guide input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px }
 @media (max-width: 670px) {
+  #guide { width: 100% }
+  #placement button { padding: 8px; font-size: 12px }
+  .paper-tools > label { flex-basis: 100% }
   #guide legend { float: none; padding: 0 0 6px }
   #guide div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
   #guide span { padding: 6px; font-size: 13px; gap: 5px }
@@ -114,18 +122,17 @@ summary:hover { color: var(--red) }
 @media (max-width: 500px) {
   .entry { gap: 8px; font-size: 13px }
   #sample { width: 96px; padding: 6px 4px }
-  #project { font-size: 12px }
   #hint { font-size: 11px }
   .settings { font-size: 13px }
 }
 #play:disabled { background: var(--soft); cursor: default }
 .writer-tools { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-top: 16px; font-size: 13px }
-#view { display: flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden }
-#view button { padding: 8px 14px; font-weight: 600 }
-#view button + button { border-left: 1px solid var(--rule) }
-#view button:hover { color: var(--red) }
-#view button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
-#view button:focus-visible { outline-offset: -3px }
+:is(#view, #placement) { display: flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden }
+:is(#view, #placement) button { padding: 8px 14px; font-weight: 600 }
+:is(#view, #placement) button + button { border-left: 1px solid var(--rule) }
+:is(#view, #placement) button:hover { color: var(--red) }
+:is(#view, #placement) button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
+:is(#view, #placement) button:focus-visible { outline-offset: -3px }
 #watch { color: var(--red); font-weight: 650; padding: 8px 0 }
 #watch:hover { text-decoration: underline }
 #compare-note, .angle-note { color: var(--copy); font-size: 13px; line-height: 1.5; margin-top: 8px }
@@ -138,11 +145,11 @@ summary:hover { color: var(--red) }
 #writers select, #writers input { grid-column: span 2; margin: 0; width: 100% }
 #writers span { color: var(--soft); font-variant-numeric: tabular-nums }
 @media (max-width: 480px) {
-  #view { width: 100% }
-  #view button { flex: auto; padding: 9px 3px; font-size: 12px }
+  :is(#view, #placement) { width: 100% }
+  :is(#view, #placement) button { flex: auto; padding: 9px 3px; font-size: 12px }
 }
 @media (max-width: 350px) {
-  #view button { font-size: 11px }
+  :is(#view, #placement) button { font-size: 11px }
 }
 #player, .writer-tools { scroll-margin-top: 18px }
 .entry .mode { display: inline-flex; gap: 5px; align-items: center; font-weight: 400; cursor: pointer }
@@ -165,7 +172,6 @@ summary:hover { color: var(--red) }
   @keyframes ink-blink { 0%, 62% { opacity: 1 } 63%, 100% { opacity: 0 } }
 }
 @media (max-width: 620px) {
-  #project { order: 1 }
   .entry .mode { margin-left: auto }
   #field { order: 2 }
 }

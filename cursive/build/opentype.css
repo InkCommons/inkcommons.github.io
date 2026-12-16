@@ -12,6 +12,7 @@
   --highlight: #55342d;
   --highlight-ink: #ffd5c8;
 }
+body { max-width: 1800px; padding-inline: clamp(18px, 3vw, 60px) }
 header.topbar { height: auto; border-color: var(--rule) }
 .topbar nav { gap: 20px; flex-wrap: wrap }
 .topbar small { color: var(--copy); font-weight: normal }

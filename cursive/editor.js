@@ -4,12 +4,17 @@ function paperKind() {
   return document.querySelector('#guide input:checked').value;
 }
 
-// Ruled paper behind one written line. The interline is the x-height.
+// A written line occupies one large Seyès square or two small squares.
+function gridPitch(kind, interline) {
+  return kind === "seyes" || kind === "squares" ? 4 * interline : null;
+}
+
+// Ruled paper behind the writing. The interline is the x-height.
 // Seyès ("grands carreaux"): a strong rule every four interlines, with the
 // baseline on a strong rule, vertical rules on the same 4-interline grid and
 // a red margin. "Petits carreaux": a square grid of two interlines.
 // "lines": the guide lines used before, three above and two below.
-function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, margin, thin, thick }) {
+function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, margin, thin, thick, ruledMargin = false }) {
   if (!kind) return;
   const rule = (y, size, color) => {
     ctx.fillStyle = color;
@@ -30,8 +35,9 @@ function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, marg
   }
   ctx.fillStyle = kind === "seyes" ? palette.paperStrong : palette.paper;
   const cell = major * interline;
-  for (let x = margin + Math.max(1, Math.ceil((left - margin) / cell)) * cell; x < left + width; x += cell)
-    ctx.fillRect(Math.round(x), top, thin, bottom - top);
+  const first = ruledMargin ? Math.ceil((left - margin) / cell) : 1;
+  for (let x = margin + first * cell; x < left + width; x += cell)
+    if (x !== margin) ctx.fillRect(Math.round(x), top, thin, bottom - top);
   ctx.fillStyle = palette.margin;
   ctx.fillRect(Math.round(margin), top, thick, bottom - top);
 }
@@ -48,11 +54,13 @@ function createCursiveInput(text, trace) {
   const mode = document.querySelector("#cursive-input"),
     nib = document.querySelector("#pen-input");
   const contrast = matchMedia("(forced-colors: active)");
-  const pitch = 92,
+  const lineBox = 92,
     scale = 32,
+    interline = scale * 0.42,
     baseline = 60,
     margin = 40;
-  let rows = [],
+  let pitch = lineBox,
+    rows = [],
     options = {},
     composing = false,
     enabled = false,
@@ -88,7 +96,7 @@ function createCursiveInput(text, trace) {
         edge = Math.max(edge + 0.12, right);
         stops.push({ x: margin + edge * scale, offset: offsets[++at] });
       }
-      return { stops, ink, index, offset, y: baseline + pitch * index };
+      return { stops, ink, index, offset };
     });
     sync();
   }
@@ -102,6 +110,8 @@ function createCursiveInput(text, trace) {
     return { row, column: row.stops.length - 1, stop: row.stops.at(-1) };
   }
   function sync() {
+    pitch = gridPitch(paperKind(), interline) ?? lineBox;
+    for (const row of rows) row.y = baseline + pitch * row.index;
     enabled =
       mode.checked &&
       !options.invalid &&
@@ -117,7 +127,7 @@ function createCursiveInput(text, trace) {
       ? Math.ceil(Math.max(...rows.map((r) => r.stops.at(-1).x)) + margin) +
         "px"
       : "";
-    content.style.height = enabled ? pitch * rows.length + "px" : "";
+    content.style.height = enabled ? lineBox + pitch * (rows.length - 1) + "px" : "";
     const wrap = enabled ? "off" : "soft";
     if (text.wrap !== wrap) text.wrap = wrap;
     if (enabled) reveal();
@@ -148,7 +158,7 @@ function createCursiveInput(text, trace) {
       );
       field.scrollTop = Math.min(
         y,
-        Math.max(field.scrollTop, y + pitch - field.clientHeight),
+        Math.max(field.scrollTop, y + lineBox - field.clientHeight),
       );
     }
     paint();
@@ -177,8 +187,18 @@ function createCursiveInput(text, trace) {
     const cursor = position(end);
     let x = cursor.stop.x,
       y = cursor.row.y;
+    const kind = paperKind();
+    const paper = { left: sx, width: w, interline, margin: margin / 2, thin: 1, thick: 1 };
+    if (gridPitch(kind, interline)) {
+      drawPaper(ctx, kind, {
+        ...paper, baseline,
+        from: (sy - baseline) / interline,
+        to: (sy + h - baseline) / interline,
+      });
+    }
+    const selectionTop = Math.min(48, pitch * 2 / 3);
     for (const row of rows) {
-      if (row.y < sy - pitch || row.y > sy + h + pitch) continue;
+      if (row.y < sy - lineBox || row.y > sy + h + lineBox) continue;
       if (focus && start !== end) {
         const selected = row.stops.filter(
           (s) => s.offset >= start && s.offset <= end,
@@ -187,23 +207,13 @@ function createCursiveInput(text, trace) {
           ctx.fillStyle = palette.selection;
           ctx.fillRect(
             selected[0].x,
-            row.y - 48,
+            row.y - selectionTop,
             selected.at(-1).x - selected[0].x,
-            72,
+            Math.min(72, pitch),
           );
         }
       }
-      drawPaper(ctx, paperKind(), {
-        left: sx,
-        width: w,
-        baseline: row.y,
-        interline: scale * 0.42,
-        from: -3,
-        to: 2,
-        margin: margin / 2,
-        thin: 1,
-        thick: 1,
-      });
+      if (kind === "lines") drawPaper(ctx, kind, { ...paper, baseline: row.y });
       ctx.save();
       ctx.translate(margin, row.y);
       ctx.scale(scale, scale);
@@ -247,8 +257,8 @@ function createCursiveInput(text, trace) {
   function hit(event) {
     const box = content.getBoundingClientRect();
     const y = event.clientY - box.top;
-    const row =
-      rows[Math.max(0, Math.min(rows.length - 1, Math.floor(y / pitch)))];
+    const index = Math.floor((y - baseline + 2 * pitch / 3) / pitch);
+    const row = rows[Math.max(0, Math.min(rows.length - 1, index))];
     return nearest(row, event.clientX - box.left + (y - row.y) * options.slant);
   }
   function select(a, b) {
@@ -321,5 +331,5 @@ function createCursiveInput(text, trace) {
   });
   field.addEventListener("scroll", paint);
   new ResizeObserver(reveal).observe(field);
-  return { layout, paint, reveal };
+  return { layout, paint, reveal, sync };
 }

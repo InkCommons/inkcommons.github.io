@@ -8,8 +8,8 @@
   <title>Cursive with Rust and Python · InkCommons Cursive</title>
   <link rel="icon" href="../../../assets/inkcommons-avatar.png">
   <script src="../../../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../../../styles.css?v=stable1">
-  <link rel="stylesheet" href="../../../guide.css">
+  <link rel="stylesheet" href="../../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../../guide.css?v=wide1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -25,7 +25,7 @@
     <div class="reading">
       <aside aria-label="In this guide"><a href="#try-it-locally">Try it locally</a><a href="#opentype-gesture-study">OpenType gesture study</a><a href="#experimental-writing-systems">Experimental writing systems</a><a href="#choose-a-hand">Choose a hand</a><a href="#generate-a-gesture">Generate a gesture</a><a href="#french-text">French text</a><a href="#parameters">Parameters</a><a href="#right-and-left-handed-gestures">Right- and left-handed gestures</a><a href="#ornate-capitals">Ornate capitals</a></aside>
       <article>
-<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/432469043e989d55fee88573350c5f60e7bcf2e1.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
+<p>Download the <a href="https://github.com/InkCommons/inkcommons-cursive/archive/eb446c7119f2b57b0952072dafa33dd21b6148c5.zip">engine source archive</a>, unpack it and open a terminal in the extracted folder. The commands below use a Unix shell.</p>
 <h2 id="try-it-locally">Try it locally</h2>
 <p>Build with Rust 1.82 or newer. Python 3.10+ needs NumPy for the wrapper and Pillow 9.2+ for previews.</p>
 <pre><code class="language-sh">cargo build --release
@@ -71,6 +71,7 @@ python3 examples/writing_systems.py /tmp/writing-systems.html
 <p>Open the generated file locally to edit samples and replay the paths. The page embeds the compiled engine and makes no network requests.</p>
 <h2 id="choose-a-hand">Choose a hand</h2>
 <p>Use <code>--hand</code> with <code>connected</code> (default), <code>everyday</code>, <code>anglaise</code>, <code>ronde</code>, <code>manuscript</code> or a <a href="../hands/#school-models">school model</a> such as <code>anglaise-1900</code>, <code>traditionnelle</code>, <code>eduscol-2013-a</code>, <code>eduscol-2013-b</code> or <code>ecole</code>. Rust callers can <a href="../hands/#choose-and-customize">customize individual traits</a> with <code>SchoolFeatures</code>. These <a href="../hands/">interpretations of different writing traditions</a> vary the letter paths, pen settings and directional ink weight. Use the same seed to compare them.</p>
+<p>Écriture A and B approximate the 2013 DGESCO models. École approximates selected gestures described by Éduscol in 2020. All three use original InkCommons paths. The source names indicate the references used, without implying official approval.</p>
 <p>Select <a href="../hands/#ecole"><code>ecole</code></a> with <code>hand=&quot;ecole&quot;</code> in Python, <code>FrenchHand::Ecole</code> in Rust or hand ID 5 in the C functions that take a hand. This synthetic school hand lifts before round letters and x, uses open exits and waits until the end of each word for marks. The lift rule applies even with a custom pen or <code>lift_before_rounds=False</code>.</p>
 <pre><code class="language-sh">python3 examples/preview.py InkCommons --hand anglaise --output /tmp/anglaise
 python3 examples/specimens.py --output /tmp/inkcommons-hands
