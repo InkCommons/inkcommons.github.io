@@ -4,9 +4,12 @@ const $ = id => document.getElementById(id);
 const form = $("settings");
 const preset = $("preset");
 const paper = document.querySelector(".paper");
-const worker = new Worker("worker.js");
+const worker = new Worker("worker.js?v=capitals1");
 const presets = new Map();
-const controls = new Map();
+const capitals = $("capitals");
+const controls = new Map([["capitals", capitals]]);
+// Follow the hand until the user picks a mode. Reset restores that hand’s default.
+let capitalOverride = null;
 const hands = {
   connected: "Connected", everyday: "Everyday", anglaise: "Anglaise",
   ronde: "Ronde", manuscript: "Manuscript", ecole: "École",
@@ -46,7 +49,7 @@ const groups = [
     ["z_form", "Shape of z", {looped: "Looped", script: "Script"}],
     ["lift_before_rounds", "Lift before rounds and x"],
     ["no_join_after", "Lift after", {"": "None", fgjy: "f g j y", j: "j", q: "q", fgjqy: "f g j q y"}],
-    ["join_capitals", "Join capitals"], ["print_capitals", "Print capitals"],
+    ["join_capitals", "Join capitals"],
     ["pressure_model", "Pressure model", {monoline: "Monoline", light: "Light", pointed: "Pointed"}],
     ["marks_after_word", "Mark after the word"],
     ["ruling", "Set school proportions"],
@@ -63,7 +66,7 @@ const groups = [
   ]],
   ["Joins and features", [
     ["join_height", "High join (x-heights)", [.4, 1, .01]],
-    ["ligatures", "li ligature"], ["ornate", "Include ornate capitals (ss01)"],
+    ["ligatures", "li ligature"],
     ["alternates", "Include alternates (ss02, ss03)"],
     ["kerning", "Kerning"], ["gestures", "Embed InkCommons gestures"],
   ], "Choose a stylistic set beside Waterfall to try it. Alternates vary e, m, n, o and l. Gesture coordinates must fit within two em."],
@@ -109,7 +112,7 @@ for (const [title, fields, hint] of groups) {
 for (const size of [20, 32, 46, 60]) {
   const row = element("div", $("waterfall"));
   element("span", row, size + " px");
-  const sample = element("span", row, size > 32 ? "Bonjour, belle journée !" : "Bonjour, belle journée ! Voici le printemps.");
+  const sample = element("span", row, size > 32 ? "Bonjour, belle journée !" : "Bonjour, belle journée ! Paris · PARIS");
   sample.className = "sample";
   sample.style.fontSize = size + "px";
 }
@@ -167,7 +170,7 @@ function state() {
   const defaults = presets.get(preset.value);
   for (const [id, input] of controls) {
     const value = input.type === "checkbox" ? String(input.checked) : input.value;
-    if (value !== defaults.get(id)) params.set(id, value);
+    if (value !== defaults.get(id) || (id === "capitals" && capitalOverride)) params.set(id, value);
   }
   return params.toString();
 }
@@ -182,10 +185,9 @@ function refresh() {
   for (const input of controls.values()) {
     if (input.type === "range") input.previousElementSibling.value = input.value;
   }
-  $("ornate").disabled = school && $("print_capitals").checked;
+  $("capital-hint").hidden = capitals.value !== "word";
   for (const option of $("sets").options) {
-    option.disabled = option.value === "ss01" ? $("ornate").disabled || !$("ornate").checked
-      : option.value !== "normal" && !$("alternates").checked;
+    option.disabled = option.value !== "normal" && !$("alternates").checked;
     if (option.disabled && option.selected) $("sets").value = "normal";
   }
   preview();
@@ -201,6 +203,7 @@ function restore(params = new URLSearchParams()) {
       if (input.selectedIndex === -1) input.value = defaults.get(id);
     }
   }
+  if (capitalOverride) capitals.value = capitalOverride;
   $("sets").value = "normal";
   schedule(0);
 }
@@ -208,7 +211,15 @@ function restore(params = new URLSearchParams()) {
 function fromLink() {
   const params = new URLSearchParams(location.hash.slice(1));
   preset.value = presets.has(params.get("preset")) ? params.get("preset") : "ecole";
-  restore(params.get("v") === "1" ? params : undefined);
+  // Older links used separate inclusion and school print switches.
+  capitalOverride = null;
+  if (params.get("v") !== "1") return restore();
+  if (Array.from(capitals.options).some(option => option.value === params.get("capitals"))) {
+    capitalOverride = params.get("capitals");
+  } else if (params.get("ornate") === "false" || params.get("print_capitals") === "true") {
+    capitalOverride = "plain";
+  }
+  restore(params);
 }
 
 let timer, pending, busy = false, revision = 0, current, fontBytes;
@@ -247,7 +258,7 @@ worker.onmessage = async ({ data }) => {
       const n = presets.size;
       options[n <= 5 ? 0 : n <= 10 ? 1 : n <= 14 ? 2 : 3].append(new Option(names[name], name));
     }
-    $("reset").disabled = preset.disabled = false;
+    $("reset").disabled = preset.disabled = capitals.disabled = false;
     fromLink();
     window.addEventListener("hashchange", fromLink);
     return;
@@ -273,7 +284,15 @@ worker.onmessage = async ({ data }) => {
   }
 };
 worker.onerror = () => status("The font engine stopped. Reload this page to try again.", true);
-preset.onchange = $("reset").onclick = () => restore();
+preset.onchange = () => restore();
+capitals.onchange = () => {
+  capitalOverride = capitals.value;
+  schedule(0);
+};
+$("reset").onclick = () => {
+  capitalOverride = null;
+  restore();
+};
 form.onsubmit = event => event.preventDefault();
 form.oninput = ({target}) => {
   if (!presets.size) return;

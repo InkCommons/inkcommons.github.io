@@ -25,6 +25,8 @@ button:enabled:hover { color: var(--red) }
 }
 .picker { padding: 12px 0 16px; border-top: 1px solid var(--ink); font-weight: 650 }
 #preset { font: 24px Georgia, serif; padding: 10px 12px; width: 100%; margin-top: 9px }
+.capitals { gap: 12px; margin-top: 14px }
+#capitals { min-width: 0; flex: 1; font-weight: 450; padding-inline: 8px }
 #reset { color: var(--red); font-size: 12px; border: 0; padding: 6px 0 }
 #reset:hover { text-decoration: underline }
 #status, .help { margin-top: 10px; font-size: 12px; font-weight: 450; color: var(--soft); line-height: 1.6 }
