@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.7.0
+      - name: Install Playwright outside the published tree
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run the offline page checks
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1
+          failed=0
+          for script in cursive/build/*.cjs; do
+            name=$(basename "$script" .cjs)
+            case "$name" in
+              check|navigation|opentype-theme|theme-typing|writing-systems) url=http://127.0.0.1:8000/ ;;
+              *) url=http://127.0.0.1:8000/cursive/ ;;
+            esac
+            echo "::group::$name"
+            # A cold browser start can exceed a check's locator timeout once.
+            if ! node "$script" "$url" && ! node "$script" "$url"; then
+              echo "::error::$name failed twice"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
