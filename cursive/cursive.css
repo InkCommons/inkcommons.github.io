@@ -75,6 +75,7 @@ output { font-variant-numeric: tabular-nums }
 summary { width: fit-content; cursor: pointer; font-weight: 600; padding-block: 8px }
 summary:hover { color: var(--red) }
 .guides { position: absolute; top: 7px; right: 0 }
+.guides select { margin-left: 6px }
 #ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 16px 32px; padding-block: 16px }
 #ranges label { display: grid; grid-template-columns: 1fr auto; gap: 6px }
 #ranges input { grid-column: span 2; width: 100%; margin: 0 }
@@ -164,12 +165,18 @@ summary:hover { color: var(--red) }
 :root {
   --stroke: #172831;
   --guide: #ded9cc;
+  --paper-rule: #c9d3ea;
+  --paper-strong: #8c9bd0;
+  --paper-margin: #e08a8a;
   --selection: #dce8f6;
   --right-grip: #255d64;
 }
 :root[data-theme="dark"] {
   --stroke: #fff3da;
   --guide: #45494e;
+  --paper-rule: #353c4a;
+  --paper-strong: #4f5d80;
+  --paper-margin: #7d4646;
   --selection: #304e62;
   --right-grip: #77d7d1;
 }

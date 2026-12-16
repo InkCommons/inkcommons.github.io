@@ -134,7 +134,12 @@
               <button id="reset" type="button">Reset pen</button>
             </div>
           </details>
-          <label class="guides"><input id="guide" type="checkbox"> Writing lines</label>
+          <label class="guides">Paper <select id="guide">
+            <option value="">Plain</option>
+            <option value="lines">Writing lines</option>
+            <option value="seyes">Seyès (grands carreaux)</option>
+            <option value="squares">Petits carreaux</option>
+          </select></label>
         </div>
         <div id="preview-window" tabindex="0" role="region" aria-label="Handwriting preview">
           <div><canvas id="preview" width="2400" height="760" role="img"></canvas></div>

@@ -1,5 +1,37 @@
 "use strict";
 
+// Ruled paper behind one written line. The interline is the x-height.
+// Seyès ("grands carreaux"): a strong rule every four interlines, with the
+// baseline on a strong rule, vertical rules on the same 4-interline grid and
+// a red margin. "Petits carreaux": a square grid of two interlines.
+// "lines": the guide lines used before, three above and two below.
+function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, margin, thin, thick }) {
+  if (!kind) return;
+  const rule = (y, size, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(left, Math.round(y), width, size);
+  };
+  if (kind === "lines") {
+    for (let i = -3; i <= 2; i++)
+      rule(baseline + i * interline, i === 0 ? thick : thin, palette.guide);
+    return;
+  }
+  const step = kind === "seyes" ? 1 : 2,
+    major = kind === "seyes" ? 4 : 2;
+  const top = baseline + from * interline,
+    bottom = baseline + to * interline;
+  for (let i = Math.ceil(from / step) * step; i <= to; i += step) {
+    const strong = kind === "seyes" && i % major === 0;
+    rule(baseline + i * interline, strong ? thick : thin, strong ? palette.paperStrong : palette.paper);
+  }
+  ctx.fillStyle = kind === "seyes" ? palette.paperStrong : palette.paper;
+  const cell = major * interline;
+  for (let x = margin + cell; x < left + width; x += cell)
+    ctx.fillRect(Math.round(x), top, thin, bottom - top);
+  ctx.fillStyle = palette.margin;
+  ctx.fillRect(Math.round(margin), top, thick, bottom - top);
+}
+
 // Keep the native textarea as the text, IME, clipboard and undo owner.
 // Project the engine's per-letter coordinates onto its UTF-16 selection.
 function createCursiveInput(text, trace) {
@@ -157,11 +189,17 @@ function createCursiveInput(text, trace) {
           );
         }
       }
-      if (document.querySelector("#guide").checked) {
-        ctx.fillStyle = palette.guide;
-        for (let i = -3; i <= 2; i++)
-          ctx.fillRect(sx, Math.round(row.y + i * scale * 0.42), w, 1);
-      }
+      drawPaper(ctx, document.querySelector("#guide").value, {
+        left: sx,
+        width: w,
+        baseline: row.y,
+        interline: scale * 0.42,
+        from: -3,
+        to: 2,
+        margin: margin / 2,
+        thin: 1,
+        thick: 1,
+      });
       ctx.save();
       ctx.translate(margin, row.y);
       ctx.scale(scale, scale);
