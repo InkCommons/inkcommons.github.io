@@ -87,6 +87,7 @@ function setPalette() {
   const color = (name) => root.getPropertyValue("--" + name).trim();
   palette = {
     sheet: color("sheet"),
+    desk: color("paper"),
     stroke: color("stroke"),
     guide: color("guide"),
     paper: color("paper-rule"),
@@ -96,8 +97,6 @@ function setPalette() {
     selection: color("selection"),
     grips: [color("right-grip"), color("red")],
   };
-  if (projection && !projection.win.closed)
-    projection.win.document.body.style.backgroundColor = palette.sheet;
   if (editor) {
     editor.paint();
     redraw();
@@ -260,7 +259,13 @@ function controls() {
     editor.sync();
     redraw();
   };
-  $("#project").onclick = openProjection;
+  for (const button of $("#placement").children)
+    button.onclick = () => setPlacement(button.id);
+  $("#format").onchange = () => {
+    setFormat($("#format").value);
+    update();
+  };
+  $("#zoom").onchange = redraw;
   play.onclick = toggle;
   slider.oninput = () => {
     const position = slider.valueAsNumber;
@@ -281,11 +286,33 @@ function controls() {
 
 // One coordinate system throughout a typing session. Reserve space above
 // and below the baseline even before a letter with an accent or loop appears.
-const scale = 225,
-  lineBox = 760,
-  interline = lineBox / 8,
-  originX = 205,
-  originY = 495;
+const continuous = {
+  scale: 225, lineBox: 760, interline: 95, originX: 205, originY: 495,
+  margin: 102.5, right: 60,
+};
+// Portrait paper uses ten drawing units per millimetre. Keep a little
+// clearance after the red margin and before the right edge.
+const formats = {
+  a4: { width: 2100, height: 2970, margin: 400 },
+  notebook: { width: 1700, height: 2200, margin: 320 },
+};
+const pageGap = 48;
+let sheet = continuous;
+
+function setFormat(name) {
+  const size = formats[name];
+  sheet = size ? {
+    ...size, originX: size.margin + 30, originY: 200, right: 80,
+    interline: 20, scale: 20 / 0.42, lineBox: 160,
+  } : continuous;
+  $("#zoom").hidden = !size;
+  paper.width = sheet.width;
+  if (projection) projection.canvas.width = paper.width;
+}
+
+function rulingStep() {
+  return sheet.height && paperKind() === "squares" ? 25 : sheet.interline;
+}
 
 function paragraphs(source) {
   let offset = 0;
@@ -297,6 +324,7 @@ function paragraphs(source) {
 }
 
 function layout(source, side) {
+  const { scale, originX } = sheet;
   const { position, bar, paperAngle, penAngle } = writers[side];
   const schedule = writers[side].marks.reduce(
     (mask, select, i) => mask | (Number(select.value) << (2 * i)),
@@ -355,7 +383,7 @@ function layout(source, side) {
     while (row.line.length > 1) {
       let fit = row.line.length;
       for (let j = 0; j < path.length; j += 6) {
-        if (originX + path[j] * scale > paper.width - 60) fit = Math.min(fit, path[j + 5]);
+        if (originX + path[j] * scale > paper.width - sheet.right) fit = Math.min(fit, path[j + 5]);
       }
       if (fit === row.line.length) break;
       const space = row.line.lastIndexOf(" ", fit);
@@ -447,10 +475,16 @@ function layout(source, side) {
 // Only the first and last rows need the full outer margins for tall strokes.
 function placeRows(item) {
   const { rows, points, baselines } = item;
-  item.pitch = gridPitch(paperKind(), interline) ?? lineBox;
-  item.pixelsHigh = lineBox + (rows.length - 1) * item.pitch;
+  const { originY, lineBox, height } = sheet;
+  item.pitch = gridPitch(paperKind(), rulingStep()) ?? (height ? 80 : lineBox);
+  const capacity = height ? 1 + Math.floor((height - originY - 100) / item.pitch) : rows.length;
+  const pages = Math.ceil(rows.length / capacity);
+  item.pixelsHigh = height
+    ? pages * height + (pages - 1) * pageGap
+    : lineBox + (rows.length - 1) * item.pitch;
   for (const [i, row] of rows.entries()) {
-    const baseline = originY + i * item.pitch;
+    const pageTop = height ? Math.floor(i / capacity) * (height + pageGap) : 0;
+    const baseline = pageTop + originY + (i % capacity) * item.pitch;
     const shift = baseline - (baselines[i] ?? 0);
     baselines[i] = baseline;
     const end = rows[i + 1]?.firstPoint ?? points.length;
@@ -684,43 +718,59 @@ function update(event) {
 
 let activeLine = 0;
 function render(canvas, follow = false) {
-  const height = scene?.pixelsHigh || lineBox;
+  if (canvas === paper && $("#preview-window").hidden) return;
+  const { originY, lineBox } = sheet;
+  const height = scene?.pixelsHigh || sheet.height || lineBox;
+  const roll = canvas.parentElement,
+    viewport = roll.parentElement;
   const compare = !!scene?.other,
-    stacked = compare && canvas.clientWidth < 720;
+    stacked = compare && viewport.clientWidth < 720;
   const header = compare ? (stacked ? 214 : 150) : 0;
   const row = height + header;
   const outputHeight = compare ? (stacked ? row * 2 : Math.ceil(row / 2)) : row;
   // Only allocate the visible part of a long sheet. The virtual paper
   // grows vertically, without changing the horizontal scale or pitch.
-  const roll = canvas.parentElement,
-    viewport = roll.parentElement;
-  const ratio = Math.max(1, canvas.clientWidth) / canvas.width;
   const win = canvas.ownerDocument.defaultView;
+  const fit = sheet.height && $("#zoom").value === "page";
+  const pageHeight = win.innerHeight * (canvas === paper ? 0.78 : 0.96);
   const factor = compare && !stacked ? 0.5 : 1;
+  roll.style.maxWidth = fit
+    ? Math.floor(pageHeight * paper.width / ((sheet.height + header) * factor)) + "px"
+    : "";
+  roll.style.marginInline = "auto";
+  viewport.style.backgroundColor = sheet.height ? palette.desk : "";
+  if (canvas !== paper) win.document.body.style.backgroundColor = sheet.height ? palette.desk : palette.sheet;
+  const ratio = Math.max(1, canvas.clientWidth) / canvas.width;
   const lineHeight = lineBox * factor * ratio;
   // Always allow one complete line in the page preview. The separate
   // writing window can be shorter than a line, even at full height.
   const maxHeight =
-    canvas === paper
+    fit ? pageHeight : canvas === paper
       ? Math.max(240, lineHeight, win.innerHeight * 0.58)
       : win.innerHeight;
-  const visible = Math.min(outputHeight, 3000, Math.ceil(maxHeight / ratio));
+  const visible = fit
+    ? Math.ceil((sheet.height + header) * factor)
+    : Math.min(outputHeight, 3000, Math.ceil(maxHeight / ratio));
   roll.style.height = Math.ceil(outputHeight * ratio) + "px";
   viewport.style.height = Math.ceil(visible * ratio) + "px";
   if (canvas.height !== visible) canvas.height = visible;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!scene) {
-    drawRuling(ctx, [originY], lineBox, Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
+    drawRuling(ctx, [originY], height, Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
     return;
   }
   if (follow) {
-    const top = (header + activeLine * scene.pitch) * factor * ratio;
+    const line = scene.baselines[activeLine] ?? originY;
+    const lineTop = fit
+      ? Math.floor(line / (sheet.height + pageGap)) * (sheet.height + pageGap)
+      : Math.max(0, line - (sheet.height ? 100 : originY));
+    const top = (fit ? lineTop : header + lineTop) * factor * ratio;
     // Clamp to a closed interval of whole CSS pixels. When no such
     // position exists, pin the centre instead of chasing alternate edges.
     const low = Math.ceil(top + lineHeight - viewport.clientHeight);
     const high = Math.floor(top);
-    const target =
+    const target = fit ? Math.round(top) :
       low > high
         ? Math.round(top + (lineHeight - viewport.clientHeight) / 2)
         : Math.max(low, Math.min(high, viewport.scrollTop));
@@ -817,15 +867,38 @@ function traceInk(
 
 function drawRuling(ctx, baselines, height, pixel) {
   const pattern = paperKind();
-  if (!pattern) return;
+  const { originY } = sheet;
+  const interline = rulingStep();
   const settings = {
     left: 0,
     width: paper.width,
     interline,
-    margin: originX / 2,
-    thin: Math.max(pixel, 2),
-    thick: Math.max(pixel, 3),
+    margin: sheet.margin,
+    ruledMargin: !!sheet.height,
+    thin: sheet.height ? Math.max(pixel * 0.35, 0.8) : Math.max(pixel, 2),
+    thick: sheet.height ? Math.max(pixel * 0.65, 1.4) : Math.max(pixel, 3),
   };
+  if (sheet.height) {
+    for (let top = 0; top < height; top += sheet.height + pageGap) {
+      ctx.fillStyle = palette.sheet;
+      ctx.fillRect(0, top, sheet.width, sheet.height);
+      if (pattern === "lines") {
+        ctx.fillStyle = palette.guide;
+        for (let y = originY; y <= sheet.height - 100; y += 80)
+          ctx.fillRect(0, top + y, sheet.width, settings.thin);
+      } else {
+        drawPaper(ctx, pattern, {
+          ...settings, baseline: top + originY, from: -originY / interline,
+          to: (sheet.height - originY) / interline,
+        });
+      }
+      ctx.strokeStyle = palette.rule;
+      ctx.lineWidth = pixel;
+      ctx.strokeRect(0, top, sheet.width, sheet.height);
+    }
+    return;
+  }
+  if (!pattern) return;
   if (pattern === "lines") {
     for (const baseline of baselines)
       drawPaper(ctx, pattern, { ...settings, baseline });
@@ -950,6 +1023,22 @@ function toggle() {
   frame = clock.requestAnimationFrame(tick);
 }
 
+function setPlacement(id) {
+  if (id === "here") {
+    projection?.win.close();
+    projection = null;
+    $("#popup-error").textContent = "";
+  } else {
+    openProjection();
+    if (!projection) return;
+  }
+  $("#preview-window").hidden = id === "separate";
+  for (const button of $("#placement").children)
+    button.setAttribute("aria-pressed", button.id === id);
+  reschedule();
+  redraw();
+}
+
 function openProjection() {
   if (projection && !projection.win.closed) {
     projection.win.focus();
@@ -981,16 +1070,12 @@ function openProjection() {
   doc.body.append(viewport);
   viewport.addEventListener("scroll", () => render(canvas));
   projection = { win, canvas };
-  $("#project").textContent = "Focus writing window ↗";
   win.addEventListener("resize", () => render(canvas));
   win.addEventListener("pagehide", () => {
     if (projection?.win !== win) return;
     projection = null;
-    $("#project").textContent = "Open writing window ↗";
-    reschedule();
+    setPlacement("here");
   });
-  reschedule();
-  render(canvas, true);
 }
 
 async function start() {
@@ -1005,9 +1090,18 @@ async function start() {
   $("#player").hidden = false;
   // Give wide screens more writing space at the original letter size.
   // Keep the same line breaks in both windows throughout the session.
-  paper.width = Math.max(paper.width, Math.round(paper.clientWidth * 2.2));
+  continuous.width = Math.max(paper.width, Math.round(paper.clientWidth * 2.2));
+  const size = location.hash.slice(1);
+  if (Object.hasOwn(formats, size)) {
+    $("#format").value = size;
+    $("#seyes").checked = true;
+    text.value = "La maison est jolie.\nDans le jardin, un chat dort au soleil.\nUne abeille se pose sur une fleur.";
+    hand = 8;
+  }
+  setFormat($("#format").value);
   selectHand(hand);
   $("#fallback").hidden = true;
+  if (sheet.height) $(".paper-tools").scrollIntoView({ block: "start", behavior: "instant" });
   if (location.hash === "#ecriture-a") {
     text.value = "InkCommons";
     selectHand(8);

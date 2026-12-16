@@ -14,7 +14,7 @@ function gridPitch(kind, interline) {
 // baseline on a strong rule, vertical rules on the same 4-interline grid and
 // a red margin. "Petits carreaux": a square grid of two interlines.
 // "lines": the guide lines used before, three above and two below.
-function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, margin, thin, thick }) {
+function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, margin, thin, thick, ruledMargin = false }) {
   if (!kind) return;
   const rule = (y, size, color) => {
     ctx.fillStyle = color;
@@ -35,8 +35,9 @@ function drawPaper(ctx, kind, { left, width, baseline, interline, from, to, marg
   }
   ctx.fillStyle = kind === "seyes" ? palette.paperStrong : palette.paper;
   const cell = major * interline;
-  for (let x = margin + Math.max(1, Math.ceil((left - margin) / cell)) * cell; x < left + width; x += cell)
-    ctx.fillRect(Math.round(x), top, thin, bottom - top);
+  const first = ruledMargin ? Math.ceil((left - margin) / cell) : 1;
+  for (let x = margin + first * cell; x < left + width; x += cell)
+    if (x !== margin) ctx.fillRect(Math.round(x), top, thin, bottom - top);
   ctx.fillStyle = palette.margin;
   ctx.fillRect(Math.round(margin), top, thick, bottom - top);
 }

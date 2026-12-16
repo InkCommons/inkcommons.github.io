@@ -6,7 +6,9 @@ Serve the directory over HTTP so that the cursive page can load WebAssembly.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. **Open writing window** shows the same pen strokes on a separate screen. Keep the original page open to edit the text and control playback. **Animate typing** draws new letters as you type, even in the standard text field. **Animate paste** independently controls whether pasted text appears stroke by stroke or immediately. Switch on **Cursive input** to see the same animation in the field itself. System reduced motion turns off automatic animation.
+Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. Under **Preview**, choose **Here**, **Separate window** or **Both**. Closing the second window returns the preview to the editor. If a browser blocks pop-ups, the inline preview stays available.
+
+**Page size** offers a continuous view, [A4 portrait](http://127.0.0.1:8000/cursive/#a4) and a [17 × 22 cm notebook](http://127.0.0.1:8000/cursive/#notebook). The two links open a Seyès example. **Fit page** shows the sheet and its margins. **Fit width** enlarges the same writing without rewrapping it. Page sizes are proportional on screen. The fixed formats use an 8 mm Seyès grid with 2 mm subdivisions or 5 mm squares. Writing advances one major Seyès rule or two small squares per line. Keep the original page open to edit the text and control playback. **Animate typing** draws new letters as you type, even in the standard text field. **Animate paste** independently controls whether pasted text appears stroke by stroke or immediately. Switch on **Cursive input** to see the same animation in the field itself. System reduced motion turns off automatic animation.
 
 The header switch offers **System**, **Dark** and **Light**. System follows device appearance. The browser remembers the theme across pages when storage is available. Text and pen settings stay in memory.
 

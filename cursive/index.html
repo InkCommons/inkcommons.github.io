@@ -9,9 +9,9 @@
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
   <script src="../theme.js?v=1"></script>
   <link rel="stylesheet" href="../styles.css?v=wide1">
-  <link rel="stylesheet" href="cursive.css?v=grid12">
-  <script defer src="editor.js?v=grid12"></script>
-  <script defer src="player.js?v=grid12"></script>
+  <link rel="stylesheet" href="cursive.css?v=page13">
+  <script defer src="editor.js?v=page13"></script>
+  <script defer src="player.js?v=page13"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -49,15 +49,27 @@
     <section id="player" aria-label="Cursive player" hidden>
       <div id="hands" role="group" aria-label="Writing style"></div>
       <div class="sheet">
-        <fieldset id="guide">
-          <legend>Paper</legend>
-          <div>
-            <label><input type="radio" name="paper" value="" checked><span>Plain</span></label>
-            <label><input type="radio" name="paper" value="lines"><span>Lines</span></label>
-            <label><input id="seyes" type="radio" name="paper" value="seyes"><span>Seyès</span></label>
-            <label><input type="radio" name="paper" value="squares"><span>Small squares</span></label>
-          </div>
-        </fieldset>
+        <div class="paper-tools">
+          <fieldset id="guide">
+            <legend>Paper</legend>
+            <div>
+              <label><input type="radio" name="paper" value="" checked><span>Plain</span></label>
+              <label><input type="radio" name="paper" value="lines"><span>Lines</span></label>
+              <label><input id="seyes" type="radio" name="paper" value="seyes"><span>Seyès</span></label>
+              <label><input type="radio" name="paper" value="squares"><span>Small squares</span></label>
+            </div>
+          </fieldset>
+          <label for="format">Page size</label>
+          <select id="format">
+            <option value="">Continuous</option>
+            <option value="a4">A4 · 21 × 29.7 cm</option>
+            <option value="notebook">Notebook · 17 × 22 cm</option>
+          </select>
+          <select id="zoom" aria-label="Page zoom" hidden>
+            <option value="page">Fit page</option>
+            <option value="width">Fit width</option>
+          </select>
+        </div>
         <div class="entry">
           <label for="text">Your text</label>
           <select id="sample" aria-label="Load an example">
@@ -80,7 +92,6 @@
           <label class="mode" id="animate-option"><input id="animate-input" type="checkbox" checked> Animate typing</label>
           <label class="mode" id="paste-option"><input id="animate-paste" type="checkbox" checked> Animate paste</label>
           <label class="mode" hidden id="pen-option"><input id="pen-input" type="checkbox"> Pen cursor</label>
-          <button type="button" id="project">Open writing window ↗</button>
           <div id="field">
             <div id="content">
               <canvas id="writing" hidden aria-hidden="true"></canvas>
@@ -145,6 +156,14 @@
               <button id="reset" type="button">Reset pen</button>
             </div>
           </details>
+        </div>
+        <div class="preview-tools">
+          <span>Preview</span>
+          <div id="placement" role="group" aria-label="Preview location">
+            <button type="button" aria-pressed="true" id="here">Here</button>
+            <button type="button" aria-pressed="false" id="separate">Separate window ↗</button>
+            <button type="button" aria-pressed="false" id="project">Both ↗</button>
+          </div>
         </div>
         <div id="preview-window" tabindex="0" role="region" aria-label="Handwriting preview">
           <div><canvas id="preview" width="2400" height="760" role="img"></canvas></div>

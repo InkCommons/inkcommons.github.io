@@ -46,7 +46,7 @@ async function check(browser) {
       const metrics = await page.evaluate(() => {
         const [a, b] = scene.baselines;
         return {
-          pitch: (b - a) / interline,
+          pitch: (b - a) / sheet.interline,
           elapsed,
           rows: scene.rows.length,
           sheet: [paper, projection.canvas].map(c => c.parentNode.style.height),

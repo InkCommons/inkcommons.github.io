@@ -222,7 +222,7 @@ async function check(browser) {
   assert.equal(await ink(display), 0);
   await display.close();
   await page.waitForFunction(() =>
-    document.querySelector("#project").textContent.startsWith("Open"),
+    document.querySelector("#here").getAttribute("aria-pressed") === "true",
   );
   await input.fill("école");
   const next = await launch();
