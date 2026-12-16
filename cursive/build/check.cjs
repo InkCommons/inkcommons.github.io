@@ -102,9 +102,11 @@ async function check(browser) {
   assert.ok((await ink(display)) < school);
   await page.click("#reset");
   assert.equal(await ink(display), school);
-  await page.check("#guide");
-  assert.ok((await ink(display)) > school);
-  await page.uncheck("#guide");
+  for (const paper of ["lines", "seyes", "squares"]) {
+    await page.selectOption("#guide", paper);
+    assert.ok((await ink(display)) > school, paper);
+  }
+  await page.selectOption("#guide", "");
   await page.locator("#time").fill("0");
   assert.equal(await ink(display), 0);
   await page.click("#play");
