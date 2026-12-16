@@ -57,10 +57,55 @@ links = (
     f'<a href="https://github.com/InkCommons/inkcommons-cursive/blob/{REVISION}/docs/opentype.md">Study notes</a>'
     '<a href="notices.txt">Licenses</a>'
 )
-assert html.count("</footer>") == 1
-html = html.replace("</footer>", links + "</footer>").replace(
-    "</style>", "footer a{color:inherit;text-underline-offset:3px}\n</style>"
+# Embed the site theme so the single-file comparison also works offline.
+site = TARGET.parents[1]
+theme = (site / "theme.js").read_text(encoding="utf-8")
+shared_css = (site / "styles.css").read_text(encoding="utf-8")
+study_css = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
+palette = """
+let ink, guide, nib;
+function refreshPalette() {
+  const colors = getComputedStyle(document.documentElement);
+  ink = colors.getPropertyValue('--ink').trim();
+  guide = colors.getPropertyValue('--guide').trim();
+  nib = colors.getPropertyValue('--accent').trim();
+  if (points) redraw();
+}
+refreshPalette();
+window.addEventListener('inkcommons-theme', refreshPalette);
+"""
+
+
+# Check the pinned template before rewriting its standalone palette. A
+# changed template needs review if it adds another hard-coded canvas color.
+def replace_once(source, before, after):
+    if source.count(before) != 1:
+        raise ValueError(f"Unexpected study template near {before!r}")
+    return source.replace(before, after)
+
+
+html = replace_once(html, "</footer>", links + "</footer>")
+html = replace_once(
+    html,
+    "<style>",
+    f'<meta name="theme-color" content="#f8f5ed">\n<script>{theme}</script>\n'
+    f"<style>\n@layer site {{\n{shared_css}\n}}\n",
 )
+html = replace_once(
+    html, ":root{--ink:#212822;--paper:#f8f6ef;--accent:#ac3823;--rule:#d8d6ca}", ""
+)
+html = replace_once(html, "</style>", study_css + "</style>")
+html = replace_once(html, "<header>", '<header class="topbar">')
+html = replace_once(html, "<small>", '<nav aria-label="Appearance"><small>')
+html = replace_once(html, "</small>", "</small></nav>")
+html = replace_once(html, "function measure()", palette + "\nfunction measure()")
+for prop, color, variable in (
+    ("strokeStyle", "#e5e3d8", "guide"),
+    ("fillStyle", "#212822", "ink"),
+    ("strokeStyle", "#212822", "ink"),
+    ("fillStyle", "#ac3823", "nib"),
+):
+    html = replace_once(html, f"ctx.{prop} = '{color}'", f"ctx.{prop} = {variable}")
 TARGET.mkdir(exist_ok=True)
 (TARGET / "notices.txt").write_text("\n\n".join(notices) + "\n", encoding="utf-8")
 (TARGET / "index.html").write_text(html, encoding="utf-8")

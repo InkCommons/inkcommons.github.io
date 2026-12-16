@@ -3,9 +3,246 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InkCommons • From glyphs to gestures</title>
+<meta name="theme-color" content="#f8f5ed">
+<script>"use strict";
+
+// Resolve the palette before the first paint. Only the preference is stored.
+(() => {
+  const key = "inkcommons-theme";
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const modes = {
+    system: "M3 4h18v12H3z M12 16v4 M8 20h8",
+    dark: "M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z",
+    light:
+      "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5",
+  };
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  let preference = "system";
+  const choices = new Map();
+
+  function apply(value) {
+    preference = Object.hasOwn(modes, value) ? value : "system";
+    for (const [mode, radio] of choices) radio.checked = preference === mode;
+    const palette =
+      preference === "system"
+        ? system.matches
+          ? "dark"
+          : "light"
+        : preference;
+    if (root.dataset.theme === palette) return;
+    root.dataset.theme = palette;
+    meta.content = palette === "dark" ? "#191b1d" : "#f8f5ed";
+    window.dispatchEvent(new Event("inkcommons-theme"));
+  }
+
+  function restore() {
+    try {
+      apply(localStorage.getItem(key));
+    } catch {
+      apply(preference);
+    }
+  }
+
+  restore();
+  system.addEventListener("change", () => apply(preference));
+  window.addEventListener("storage", (event) => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore();
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const group = document.createElement("div");
+    group.className = "theme-switch";
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", "Color theme");
+    for (const [mode, path] of Object.entries(modes)) {
+      const label = document.createElement("label");
+      const title = mode[0].toUpperCase() + mode.slice(1);
+      label.title = mode === "system" ? "Use system theme" : title + " theme";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "theme";
+      radio.value = mode;
+      radio.checked = mode === preference;
+      radio.setAttribute("aria-label", title);
+      choices.set(mode, radio);
+      radio.addEventListener("change", () => {
+        apply(mode);
+        try {
+          localStorage.setItem(key, mode);
+        } catch {
+          // Private or restricted contexts can still switch for this page.
+        }
+      });
+      const face = document.createElement("span");
+      const icon = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg",
+      );
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      const lines = document.createElementNS(icon.namespaceURI, "path");
+      lines.setAttribute("d", path);
+      icon.append(lines);
+      face.append(icon, title);
+      label.append(radio, face);
+      group.append(label);
+    }
+    document.querySelector(".topbar nav").append(group);
+  });
+})();
+</script>
 <style>
+@layer site {
+:root{color-scheme:light;--ink:#221f1c;--soft:#71695f;--paper:#f8f5ed;--rule:#d8d0c3;--red:#a53927;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scroll-behavior:smooth}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}.wrap{width:min(1360px,calc(100% - 112px));margin:auto}.skip{position:absolute;left:1rem;top:-5rem;background:var(--ink);color:#fff;padding:.8rem;z-index:10}.skip:focus{top:1rem}.topbar{height:106px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule)}.brand{display:inline-flex;align-items:center;gap:12px;font-weight:720;font-size:19px;letter-spacing:-.06em}.brand img{border-radius:50%;mix-blend-mode:multiply}.brand-dot,.red{color:var(--red)}nav{display:flex;align-items:center;gap:38px;font-size:13px;font-weight:600}nav a:hover,.text-link:hover{color:var(--red)}.nav-link{border:1px solid var(--outline);padding:12px 19px;border-radius:4px}.hero{position:relative;min-height:650px;display:flex;align-items:center;border-bottom:1px solid var(--rule);overflow:hidden}.hero-copy{position:relative;z-index:2;max-width:660px;padding:74px 0 120px}.eyebrow,.section-label,.project-kicker,.hero-caption,.side-note,.footer>a:last-child{font-size:10px;font-weight:750;letter-spacing:.18em}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--red)}.eyebrow span{width:7px;height:7px;background:var(--red);border-radius:50%}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.055em;line-height:1.04}h1{font-size:clamp(64px,7vw,104px);margin:29px 0}h1 em,h2 em{font-weight:400;color:var(--soft)}.lede{font-size:18px;line-height:1.7;color:var(--copy);max-width:420px}.hero-actions{display:flex;align-items:center;gap:28px;margin-top:35px}.button{display:inline-flex;align-items:center;justify-content:center;gap:28px;padding:17px 22px;font-size:13px;font-weight:700;border-radius:3px}.primary{background:var(--ink);color:var(--paper)}.primary:hover{background:var(--red)}.text-link{font-size:13px;font-weight:700}.preview-note{font-size:11px;color:var(--soft);margin-top:27px}.preview-note span{color:var(--red);font-size:8px;margin-right:6px}.hero-art{position:absolute;right:-5%;top:3%;height:92%;width:67%;z-index:0;pointer-events:none;mask-image:linear-gradient(to right,transparent 1%,#000 29%);mix-blend-mode:multiply}.hero-art img{height:100%;width:100%;object-fit:cover;object-position:67% center}.hero-caption{position:absolute;bottom:30px;left:0;right:0;display:flex;justify-content:space-between;color:var(--soft)}.section{display:grid;grid-template-columns:22% 1fr auto;gap:30px;padding:120px 0 60px}.section-label{color:var(--soft);display:flex;gap:14px;align-items:baseline}.number{color:var(--red)}.section h2,.closing h2{font-size:clamp(45px,5.3vw,74px)}.intro p:not(.side-note){max-width:610px;color:var(--soft);font-size:17px;line-height:1.8;margin-top:26px}.side-note{color:var(--soft);line-height:2.2;align-self:end}.principles{display:grid;grid-template-columns:repeat(3,1fr);padding:36px 0 120px;gap:0}.principles article{border-top:1px solid var(--rule);padding:28px 32px 0 0}.principles article+article{padding-left:32px;border-left:1px solid var(--rule)}.principles article>span,.project-kicker{color:var(--red);font-size:10px;letter-spacing:.14em;font-weight:700}.principles h3{font-family:Georgia,serif;font-size:24px;font-weight:400;letter-spacing:-.03em;margin:28px 0 12px}.principles p,.project p{font-size:14px;line-height:1.75;color:var(--soft);max-width:320px}.projects{border-top:1px solid var(--rule);grid-template-columns:22% 1fr;padding-bottom:125px}.projects-content{max-width:1000px}.project-list{margin-top:56px}.project{padding:27px 0;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--rule)}.project:last-child{border-bottom:1px solid var(--rule)}.project h3{font-family:Georgia,serif;font-weight:400;letter-spacing:-.03em;font-size:27px;margin:12px 0 7px}.project:hover h3,.project:hover .arrow{color:var(--red)}.arrow{font-size:30px}.footnote{font-size:12px;color:var(--soft);margin-top:24px}.closing{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:90px 0;display:flex;justify-content:space-between;align-items:end}.closing h2{margin-top:24px}.footer{min-height:125px;display:flex;align-items:center;justify-content:space-between;gap:20px}.footer p{font-size:12px;color:var(--soft)}.footer>a:last-child{color:var(--soft)}@media(max-width:850px){.wrap{width:calc(100% - 48px)}.topbar{height:82px}nav{gap:20px}.hero{min-height:650px;align-items:flex-start}.hero-copy{padding:70px 0 200px}.hero-art{width:100%;height:65%;top:38%;right:-30%;opacity:.6;mask-image:linear-gradient(to bottom,transparent,#000 35%)}.hero-copy{max-width:80%}.side-note{display:none}.section{grid-template-columns:1fr;gap:25px;padding-top:85px}.principles{padding-bottom:85px}.projects{padding-bottom:85px}.closing{padding:75px 0}}@media(max-width:560px){.wrap{width:calc(100% - 36px)}nav a:not(.nav-link){display:none}.hero{min-height:690px}.hero-copy{max-width:100%;padding-top:55px}.hero-art{width:150%;right:-57%;top:42%;height:56%;opacity:.55}.hero-actions{align-items:flex-start;flex-direction:column;gap:20px}.hero-caption span:last-child{display:none}.principles{grid-template-columns:1fr;gap:30px}.principles article+article{padding-left:0;border-left:0}.principles article{padding-top:20px}.principles h3{margin-top:16px}.closing{align-items:flex-start;flex-direction:column;gap:35px}.footer{align-items:flex-start;flex-direction:column;justify-content:center;padding:30px 0;gap:12px}}
+
+.obsidian-hero{position:relative;min-height:570px;display:flex;align-items:center;border-bottom:1px solid var(--rule);overflow:hidden}.obsidian-hero-copy{position:relative;z-index:2;max-width:680px;padding:80px 0}.obsidian-art{position:absolute;right:-8%;top:0;width:68%;height:100%;opacity:.8;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 35%);pointer-events:none}.obsidian-art img{height:100%;width:100%;object-fit:cover}.obsidian-install{margin-top:24px;max-width:480px;color:var(--soft);font-size:14px;line-height:1.75}.obsidian-install a{text-decoration:underline;text-underline-offset:3px}.obsidian-install a:hover{color:var(--red)}@media(max-width:850px){.obsidian-art{right:-34%;width:95%;opacity:.35}.obsidian-hero-copy{padding:80px 0}}@media(max-width:560px){.obsidian-hero{min-height:560px}.obsidian-art{right:-55%;width:150%;opacity:.25}.obsidian-hero-copy{padding:65px 0}}
+
+.cursive-sample{width:37%;height:auto;mix-blend-mode:multiply;margin:0 4%}
+@media(max-width:700px){.cursive-sample{display:none}}
+
+:root {
+  --copy: #625b52;
+  --outline: #bdb5a8;
+  --hover: #ede8dc;
+  --sheet: #fffdf7;
+  --input: #fff;
+  --on-selected: #dccfc0;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f3ecdf;
+  --paper: #191b1d;
+  --soft: #bbb3a7;
+  --rule: #454748;
+  --red: #ff9982;
+  --copy: #d3ccc1;
+  --outline: #6a6b69;
+  --hover: #333638;
+  --sheet: #222528;
+  --input: #16191c;
+  --on-selected: #575047;
+}
+[data-theme="dark"] :is(.brand img, .hero-art, .obsidian-art, .cursive-sample, #fallback img) {
+  filter: grayscale(1) invert(1) contrast(1.55) sepia(.16);
+  mix-blend-mode: screen;
+}
+[data-theme="dark"] .hero-art { opacity: .8 }
+[data-theme="dark"] .skip { color: var(--paper) }
+
+.theme-switch {
+  display: inline-flex;
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+.theme-switch label { position: relative; cursor: pointer }
+.theme-switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.theme-switch span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--copy);
+  padding: 0 10px;
+  font: 550 12px system-ui, sans-serif;
+}
+.theme-switch svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.theme-switch label:hover span { background: var(--hover) }
+.theme-switch input:checked + span { background: var(--ink); color: var(--paper) }
+.theme-switch input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px }
+@media (forced-colors: active) {
+  .theme-switch input:checked + span { outline: 2px solid Highlight }
+}
+@media (max-width: 930px) {
+  .topbar nav { gap: 16px }
+  .theme-switch span { width: 34px; font-size: 0; gap: 0; padding: 0 }
+}
+@media (max-width: 640px) {
+  .topbar nav a:not(.nav-link) { display: none }
+}
+@media (max-width: 440px) {
+  .topbar nav { gap: 8px }
+  .topbar .nav-link { padding: 8px 6px; font-size: 11px }
+  .topbar .brand { font-size: 16px; gap: 6px }
+  .topbar .brand img { width: 36px; height: 36px }
+}
+@media (max-width: 380px) {
+  .topbar .nav-link { border: 0; padding: 8px 0 }
+  .topbar .nav-link span { display: none }
+  .topbar nav { gap: 6px }
+  .theme-switch span { width: 30px }
+}
+@media (max-width: 340px) {
+  .topbar .brand { font-size: 14px; gap: 4px }
+}
+
+/* The field notebook film and the companion Obsidian build. */
+.film, .beta-guide {
+  display:grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  align-items:center;
+  gap:clamp(36px,5vw,88px);
+  padding-block:clamp(56px,6vw,96px);
+  border-bottom:1px solid var(--rule);
+}
+.film h2, .beta-guide h2 { font-size:clamp(40px,4.2vw,68px); margin:22px 0 }
+.film-copy > p:not(.eyebrow), .beta-guide p:not(.eyebrow), .beta-guide li {
+  font-size:16px; line-height:1.65; color:var(--copy)
+}
+.film-copy .button { margin:24px 0 16px }
+.film-links { display:flex; flex-wrap:wrap; gap:12px 23px }
+.film figure { margin:0 }
+.film video { width:100%; height:auto; display:block; aspect-ratio:16/9; border:1px solid var(--rule); border-radius:6px; background:#fff }
+.film figcaption { margin-top:14px; color:var(--soft); font-size:13px; line-height:1.55 }
+.chapters { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:14px }
+.chapters button { line-height:1.45; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink); text-align:left; padding:12px 0; border:0; border-top:2px solid var(--rule); background:none; cursor:pointer }
+.chapters span { display:block; color:var(--red); font-size:12px; font-variant-numeric:tabular-nums; margin-bottom:5px }
+.chapters button:is(:hover,[aria-current]) { border-color:var(--red); color:var(--red) }
+.beta-guide { border-top:1px solid var(--rule) }
+.beta-guide ol { padding-left:1.5em; margin:0 }
+.beta-guide li { padding:8px 0 8px 9px; overflow-wrap:anywhere }
+.beta-guide li::marker { color:var(--red); font-weight:700 }
+.beta-guide a, .film figcaption a, .preview-note a { text-decoration:underline; text-underline-offset:3px }
+.beta-guide a:hover, .film figcaption a:hover, .preview-note a:hover { color:var(--red) }
+.beta-guide code { font-size:.9em; color:var(--ink); user-select:all }
+.beta-guide .compatibility { margin-top:22px; font-size:14px; color:var(--soft) }
+@media(max-width:980px){
+  .film, .beta-guide { grid-template-columns:minmax(0,1fr);gap:30px }
+  .film-copy, .beta-guide div { max-width:650px }
+}
+@media(max-width:540px){
+  .chapters { grid-template-columns:repeat(2,1fr) }
+}
+.pen-example { display:block; max-width:100%; width:390px; height:auto; margin:0 0 16px; mix-blend-mode:multiply }
+[data-theme="dark"] .pen-example { filter:invert(1); mix-blend-mode:screen }
+
+}
+
 *{box-sizing:border-box}
-:root{--ink:#212822;--paper:#f8f6ef;--accent:#ac3823;--rule:#d8d6ca}
+
 body{margin:0 auto;padding:2vh 5vw;max-width:1180px;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 header,.row,.controls,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 header{padding-bottom:14px;border-bottom:1px solid var(--ink)}
@@ -59,9 +296,58 @@ footer{padding-top:12px;border-top:1px solid var(--rule);color:#68695e}
  .styles{gap:8px}.styles span{width:100%}
  canvas{height:150px}h1{margin-top:20px}.playback{gap:8px}button{width:80px}output{font-size:12px}
 }
-footer a{color:inherit;text-underline-offset:3px}
+/* Adapt the standalone study to the shared site palette and theme switch. */
+:root {
+  --accent: var(--red);
+  --guide: #dfdacf;
+  --field-edge: #8e887d;
+  --highlight: #ffe2d6;
+  --highlight-ink: #89280e;
+}
+:root[data-theme="dark"] {
+  --guide: #494e51;
+  --field-edge: #858882;
+  --highlight: #55342d;
+  --highlight-ink: #ffd5c8;
+}
+header.topbar { height: auto; border-color: var(--rule) }
+.topbar nav { gap: 20px; flex-wrap: wrap }
+.topbar small { color: var(--copy); font-weight: normal }
+.theme-switch span { width: auto; font-size: 12px; padding: 0 9px; gap: 5px }
+p, footer { color: var(--copy) }
+footer a { text-decoration: underline; text-underline-offset: 3px }
+footer a:hover { color: var(--accent) }
+#sheet { background: var(--sheet) }
+#sample, #seed, select, .styles fieldset {
+  background: var(--input);
+  color: var(--ink);
+  border-color: var(--field-edge);
+}
+option { background: var(--input); color: var(--ink) }
+.styles input:checked + span, #play { color: var(--paper); background: var(--ink) }
+#play:enabled:hover { background: var(--accent) }
+#play:disabled, #mix button:disabled {
+  opacity: 1;
+  background: var(--hover);
+  color: var(--copy);
+  cursor: default;
+}
+.details span { background: var(--hover); color: var(--ink) }
+.details span.active, #mix button:enabled:hover {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+}
+@media (max-width: 760px) {
+  .topbar small { display: none }
+}
+@media (max-width: 520px) {
+  .topbar nav { width: 100% }
+  .theme-switch { width: 100% }
+  .theme-switch label, .theme-switch span { flex: 1 }
+  .theme-switch span { padding: 0 4px }
+}
 </style>
-<header><strong>InkCommons</strong><small>Research notebook / 02</small></header>
+<header class="topbar"><strong>InkCommons</strong><nav aria-label="Appearance"><small>Research notebook / 02</small></nav></header>
 <h1>From glyphs to gestures</h1>
 <p>Compare the two m’s in “InkCommons”. Choose a fixed style or mix the letterforms and replay the pen strokes.</p>
 <div id="entry">
@@ -122,6 +408,18 @@ let api, points, width, starts, frame, time, duration, pieces, text = '';
 let scale, origin, offset;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
+
+let ink, guide, nib;
+function refreshPalette() {
+  const colors = getComputedStyle(document.documentElement);
+  ink = colors.getPropertyValue('--ink').trim();
+  guide = colors.getPropertyValue('--guide').trim();
+  nib = colors.getPropertyValue('--accent').trim();
+  if (points) redraw();
+}
+refreshPalette();
+window.addEventListener('inkcommons-theme', refreshPalette);
+
 function measure() {
   const canvas = el('type');
   scale = canvas.clientHeight / 2.45;
@@ -143,7 +441,7 @@ function context(id) {
   ctx.clearRect(0, 0, w, h);
   ctx.lineWidth = 1;
   ctx.lineCap = 'butt';
-  ctx.strokeStyle = '#e5e3d8';
+  ctx.strokeStyle = guide;
   for (const level of [0, -.42, -1.17]) {
     const at = Math.round(y + level * scale) + .5;
     ctx.beginPath(); ctx.moveTo(0, at); ctx.lineTo(w, at); ctx.stroke();
@@ -156,7 +454,7 @@ function context(id) {
 function outlines() {
   offset = sheet.scrollLeft;
   const ctx = context('type');
-  ctx.fillStyle = '#212822';
+  ctx.fillStyle = ink;
   ctx.font = '100px InkStudy';
   ctx.scale(.01, .01);
   // Private cmap aliases address the exact GSUB results without reshaping.
@@ -182,7 +480,7 @@ function draw(ms, follow = false) {
   }
   if (offset !== sheet.scrollLeft) outlines();
   const ctx = context('ink');
-  ctx.strokeStyle = '#212822';
+  ctx.strokeStyle = ink;
   ctx.lineCap = 'round';
   let x = points[0][0], y = points[0][1];
   for (let i = 1; i < points.length; i++) {
@@ -198,7 +496,7 @@ function draw(ms, follow = false) {
     if (ms <= end) break;
   }
   if (ms < duration) {
-    ctx.fillStyle = '#ac3823';
+    ctx.fillStyle = nib;
     ctx.beginPath(); ctx.arc(x, y, .036, 0, Math.PI * 2); ctx.fill();
   }
   starts.forEach((start, i) => el('steps').children[i].classList.toggle('active',

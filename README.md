@@ -89,4 +89,10 @@ python3 cursive/build/opentype.py "$ENGINE_DIR"
 node "$ENGINE_DIR/examples/opentype/check.cjs"
 ```
 
-The packaging script adds navigation and assembles license notices from the locked dependency list. Review the notices when changing dependencies.
+The packaging script embeds the site theme and navigation and assembles license notices from the locked dependency list. Rebuild the comparison after changing `theme.js`, `styles.css`, or `cursive/build/opentype.css`. Review the notices when changing dependencies.
+
+With the site running locally, check theme switching, playback, contrast, and the narrow layout.
+
+```sh
+node cursive/build/opentype-theme.cjs http://127.0.0.1:8000/
+```

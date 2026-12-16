@@ -1,0 +1,50 @@
+/* Adapt the standalone study to the shared site palette and theme switch. */
+:root {
+  --accent: var(--red);
+  --guide: #dfdacf;
+  --field-edge: #8e887d;
+  --highlight: #ffe2d6;
+  --highlight-ink: #89280e;
+}
+:root[data-theme="dark"] {
+  --guide: #494e51;
+  --field-edge: #858882;
+  --highlight: #55342d;
+  --highlight-ink: #ffd5c8;
+}
+header.topbar { height: auto; border-color: var(--rule) }
+.topbar nav { gap: 20px; flex-wrap: wrap }
+.topbar small { color: var(--copy); font-weight: normal }
+.theme-switch span { width: auto; font-size: 12px; padding: 0 9px; gap: 5px }
+p, footer { color: var(--copy) }
+footer a { text-decoration: underline; text-underline-offset: 3px }
+footer a:hover { color: var(--accent) }
+#sheet { background: var(--sheet) }
+#sample, #seed, select, .styles fieldset {
+  background: var(--input);
+  color: var(--ink);
+  border-color: var(--field-edge);
+}
+option { background: var(--input); color: var(--ink) }
+.styles input:checked + span, #play { color: var(--paper); background: var(--ink) }
+#play:enabled:hover { background: var(--accent) }
+#play:disabled, #mix button:disabled {
+  opacity: 1;
+  background: var(--hover);
+  color: var(--copy);
+  cursor: default;
+}
+.details span { background: var(--hover); color: var(--ink) }
+.details span.active, #mix button:enabled:hover {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+}
+@media (max-width: 760px) {
+  .topbar small { display: none }
+}
+@media (max-width: 520px) {
+  .topbar nav { width: 100% }
+  .theme-switch { width: 100% }
+  .theme-switch label, .theme-switch span { flex: 1 }
+  .theme-switch span { padding: 0 4px }
+}
