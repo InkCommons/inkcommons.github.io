@@ -50,9 +50,9 @@ The leftward and rightward strokes are illustrative presets. Writers with the sa
 
 ## Cursive guides and handwriting atlas
 
-The four reading guides are checked-in HTML pages. The [atlas](https://inkcommons.github.io/cursive/atlas/) includes its images and credits in the offline download. Its collection guide opens online.
+The five reading guides are checked-in HTML pages. The [atlas](https://inkcommons.github.io/cursive/atlas/) includes its images and credits in the offline download. Its collection guide opens online.
 
-Run the following commands with Python 3 and a local checkout of InkCommons Cursive containing commit `eb446c7119f2b57b0952072dafa33dd21b6148c5`. The generator reads that commit directly, converts the selected documents to HTML, maps links to the site, and runs the engine’s atlas packager. Review the links and image credits when changing the revision.
+Run the following commands with Python 3 and a local checkout of InkCommons Cursive containing commit `14a4aaf0716b868e8aee2d333d69dcf18f66dc66`. The generator reads that commit directly, converts the selected documents to HTML, maps links to the site, and runs the engine’s atlas packager. Review the links and image credits when changing the revision.
 
 ```sh
 ENGINE_DIR=../inkcommons-cursive
