@@ -39,3 +39,15 @@ node cursive/build/size.cjs http://127.0.0.1:8000/cursive/
 Open [the comparison](https://inkcommons.github.io/cursive/#compare) to see the first t in *petite*. Use **Watch a t-bar in slow motion** to step through the bars, or drag the time slider. Each writer has separate pen angle, paper rotation, position and t-bar controls. The five letter styles and the main pen settings are shared.
 
 The leftward and rightward strokes are illustrative presets. Both writers follow the same playback timeline in comparison mode. Select an individual writer to use that writer's own timing.
+
+## Handwriting atlas
+
+[The atlas](https://inkcommons.github.io/cursive/atlas/) is a single HTML document with embedded images and individual credits. The site serves the same file for viewing and offline download. The catalogue, viewer and image terms live in [InkCommons Cursive](https://github.com/InkCommons/inkcommons-cursive/tree/409e424f2f4a7e39f99f378ffabbd6dee914442c/docs/references).
+
+To reproduce the deployed snapshot, use an InkCommons Cursive checkout at that revision with Playwright available to Node.
+
+```sh
+ENGINE_DIR=../inkcommons-cursive
+python3 "$ENGINE_DIR/docs/references/build_atlas.py" cursive/atlas/index.html
+node "$ENGINE_DIR/docs/references/verify-atlas.cjs" cursive/atlas/index.html
+```
