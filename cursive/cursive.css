@@ -23,7 +23,7 @@ input { accent-color: var(--red); cursor: pointer }
 #hands button[aria-pressed=true] span { color: #dccfc0 }
 .sheet { background: #fffdf7; border: 1px solid var(--rule); padding: 16px 24px }
 .controls, .links { display: flex; align-items: center; gap: 16px; font-size: 14px }
-canvas { display: block; width: 100%; max-height: 300px; object-fit: contain; margin: 8px 0 12px }
+#preview { display: block; width: 100%; max-height: 300px; object-fit: contain; margin: 8px 0 12px }
 .controls { border-top: 1px solid var(--rule); padding-top: 16px }
 #play { min-width: 6rem; padding: 10px; background: var(--red); color: white; font-weight: 650; border-radius: 4px }
 #play:hover { background: var(--ink) }
@@ -51,7 +51,7 @@ output { font-variant-numeric: tabular-nums }
   #hands span { font-size: 10px }
   .sheet { padding: 12px }
   .controls { flex-wrap: wrap; gap: 10px }
-  canvas { margin: 20px 0 }
+  #preview { margin: 20px 0 }
   .controls { justify-content: space-between; padding-top: 8px }
   #time { order: -1; flex-basis: 100%; height: 28px }
   .notes { flex-direction: column; gap: 8px; padding-bottom: 32px }
@@ -79,7 +79,7 @@ summary:hover { color: var(--red) }
 #ranges input { grid-column: span 2; width: 100%; margin: 0 }
 #ranges span { color: var(--soft) }
 .switches { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 10px }
-canvas.multiline { max-height: 72vh }
+#preview.multiline { max-height: 72vh }
 @media (max-width: 500px) {
   .entry { gap: 8px; font-size: 13px }
   #sample { width: 96px; padding: 6px 4px }
@@ -106,7 +106,7 @@ canvas.multiline { max-height: 72vh }
 #writers label { display: grid; grid-template-columns: 1fr auto; gap: 6px }
 #writers select, #writers input { grid-column: span 2; margin: 0; width: 100% }
 #writers span { color: var(--soft); font-variant-numeric: tabular-nums }
-canvas.comparing { max-height: 68vh }
+#preview.comparing { max-height: 68vh }
 @media (max-width: 480px) {
   #view { width: 100% }
   #view button { flex: auto; padding: 9px 3px; font-size: 12px }
@@ -115,3 +115,50 @@ canvas.comparing { max-height: 68vh }
   #view button { font-size: 11px }
 }
 #player, .writer-tools { scroll-margin-top: 18px }
+.entry .mode { display: inline-flex; gap: 5px; align-items: center; font-weight: 400; cursor: pointer }
+#field { width: 100%; min-width: 0 }
+#text { display: block }
+#field.ink {
+  background: white; border: 1px solid var(--rule); border-radius: 4px;
+  max-height: 232px; overflow: auto; overscroll-behavior: contain;
+}
+#field.ink:focus-within { outline: 2px solid var(--red); outline-offset: 3px }
+.ink #content { position: relative; min-width: 100%; cursor: text }
+.ink #writing { position: sticky; top: 0; left: 0; display: block; pointer-events: none }
+.ink #text {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+  opacity: 0; margin: 0; resize: none; overflow: hidden; field-sizing: fixed;
+}
+#caret { position: absolute; width: 2px; background: var(--red); pointer-events: none }
+@media (prefers-reduced-motion: no-preference) {
+  #caret { animation: ink-blink 1.15s step-end infinite }
+  @keyframes ink-blink { 0%, 62% { opacity: 1 } 63%, 100% { opacity: 0 } }
+}
+@media (max-width: 620px) {
+  #project { order: 1 }
+  .entry .mode { margin-left: auto }
+  #field { order: 2 }
+}
+/* The nib is anchored at the bottom centre, including when mirrored. */
+.inkcommons-pen {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+  width: 14px;
+  height: 50px;
+  left: -7px;
+  top: -50px;
+  transform-origin: 50% 100%;
+  transform: rotate(38deg);
+  filter: drop-shadow(0 1px 1px #17283145);
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 50'%3E%3Cpath fill='%23172831' stroke='white' stroke-width='1.2' d='M2 5Q2 1 7 1T12 5V29L10 36H4L2 29Z'/%3E%3Cpath stroke='%23588088' stroke-width='1.3' d='M5 5V25'/%3E%3Cpath stroke='%23e3b673' stroke-width='2' d='M2 11H12M3 29H11M4 35H10'/%3E%3Cpath fill='%23f2cf89' stroke='%233e3326' stroke-width='.9' d='M4 36H10L12 41Q8 45 7 49Q6 45 2 41Z'/%3E%3Cpath stroke='%233e3326' d='M7 42V49'/%3E%3Ccircle fill='%233e3326' cx='7' cy='41' r='1.25'/%3E%3C/svg%3E");
+}
+.inkcommons-pen.is-left { transform: rotate(-38deg) }
+.inkcommons-pen[hidden] { display: none }
+.entry .mode[hidden] { display: none }
+.ink #text { touch-action: pan-x pan-y }
+@media (max-width:620px) {
+  #animate-option, #pen-option { margin-left: 0 }
+}

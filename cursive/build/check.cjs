@@ -19,13 +19,13 @@ async function check(browser) {
     await page.click("#project");
     const display = await popup;
     display.on("pageerror", (error) => errors.push(error.message));
-    await display.locator("canvas").waitFor();
+    await display.locator("canvas:not(#writing)").waitFor();
     assert.equal(await display.locator("body").innerText(), "");
     return display;
   }
   const display = await launch();
   const ink = (target) =>
-    target.locator("canvas").evaluate((canvas) => {
+    target.locator("canvas:not(#writing)").evaluate((canvas) => {
       const { data } = canvas
         .getContext("2d")
         .getImageData(0, 0, canvas.width, canvas.height);
@@ -34,6 +34,47 @@ async function check(browser) {
       return alpha;
     });
   const input = page.locator("#text");
+  assert.ok(!(await page.isChecked("#cursive-input")));
+  await page.check("#cursive-input");
+  await page.check("#pen-input");
+  await page.selectOption("#speed", ".25");
+  await input.fill("La plume");
+  await input.press("End");
+  await input.press("Z");
+  const pen = page.locator(".inkcommons-pen");
+  assert.ok(await pen.isVisible());
+  const penX = async () => pen.evaluate((el) => el.style.left);
+  const x = await penX();
+  await page.waitForTimeout(170);
+  assert.notEqual(await penX(), x);
+  assert.equal(await input.inputValue(), "La plumeZ");
+  await input.press("Control+z");
+  assert.equal(await input.inputValue(), "La plume");
+  await page.click('[data-view="left"]');
+  await input.focus();
+  assert.ok(await pen.evaluate((el) => el.classList.contains("is-left")));
+  await page.uncheck("#animate-input");
+  await input.fill("L’été\nParis");
+  await input.press("Control+Home");
+  await input.press("ArrowDown");
+  await input.press("A");
+  assert.equal(await input.inputValue(), "L’été\nAParis");
+  const fixed = await penX();
+  await page.waitForTimeout(130);
+  assert.equal(await penX(), fixed);
+  await input.fill("École");
+  await input.click({ position: { x: 10, y: 55 } });
+  assert.equal(await input.evaluate((el) => el.selectionStart), 0);
+  await input.press("Shift+ArrowRight");
+  assert.ok(await pen.isHidden());
+  await input.fill("🖋");
+  assert.ok(await page.locator("#writing").isHidden());
+  await input.fill("plume");
+  assert.ok(await page.locator("#writing").isVisible());
+  await page.uncheck("#cursive-input");
+  assert.equal(await input.inputValue(), "plume");
+  await page.click('[data-view="right"]');
+  await page.selectOption("#speed", "1");
   await input.fill("");
   assert.equal(await ink(display), 0);
   assert.ok(await page.isDisabled("#play"));
@@ -129,7 +170,7 @@ async function check(browser) {
   assert.ok(await page.evaluate(() => elapsed === scene.bars[0].end));
   // Sample the colored grip pixels on both canvases at fixed timestamps.
   const grips = (target) =>
-    target.locator("canvas").evaluate((canvas) => {
+    target.locator("canvas:not(#writing)").evaluate((canvas) => {
       const { width: w, height: h } = canvas;
       const data = canvas.getContext("2d").getImageData(0, 0, w, h).data;
       const sum = [0, 0],
@@ -160,12 +201,12 @@ async function check(browser) {
   }
   await page.click('[data-view="left"]');
   assert.match(
-    await page.getAttribute("canvas", "aria-label"),
+    await page.getAttribute("canvas:not(#writing)", "aria-label"),
     /right to left/,
   );
   await page.click('[data-view="right"]');
   assert.match(
-    await page.getAttribute("canvas", "aria-label"),
+    await page.getAttribute("canvas:not(#writing)", "aria-label"),
     /left to right/,
   );
   await input.fill("☃");
@@ -190,7 +231,7 @@ async function check(browser) {
   for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 840 });
     await page.waitForFunction(
-      () => document.querySelector("canvas").clientWidth > 0,
+      () => document.querySelector("canvas:not(#writing)").clientWidth > 0,
     );
     assert.ok(
       await page.evaluate(

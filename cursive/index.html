@@ -8,8 +8,9 @@
   <title>InkCommons Cursive — Five French handwriting styles</title>
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="cursive.css?v=dfef096">
-  <script defer src="player.js?v=dfef096"></script>
+  <link rel="stylesheet" href="cursive.css?v=edit1">
+  <script defer src="editor.js?v=edit1"></script>
+  <script defer src="player.js?v=edit1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -48,8 +49,18 @@
             <option>Œuvre et æther</option>
             <option>À Noël, ça coûte 12,50 € !</option>
           </select>
+          <label class="mode"><input id="cursive-input" type="checkbox"> Cursive input</label>
+          <label class="mode" hidden id="animate-option"><input id="animate-input" type="checkbox" checked> Animate</label>
+          <label class="mode" hidden id="pen-option"><input id="pen-input" type="checkbox"> Pen cursor</label>
           <button type="button" id="project">Open writing window ↗</button>
-          <textarea id="text" rows="1" maxlength="128" placeholder="Type a word or sentence…" aria-describedby="hint message" spellcheck="false">InkCommons</textarea>
+          <div id="field">
+            <div id="content">
+              <canvas id="writing" hidden aria-hidden="true"></canvas>
+              <span class="inkcommons-pen" hidden aria-hidden="true"></span>
+              <div id="caret" hidden aria-hidden="true"></div>
+              <textarea id="text" rows="1" maxlength="128" placeholder="Type a word or sentence…" aria-describedby="hint message" spellcheck="false">InkCommons</textarea>
+            </div>
+          </div>
         </div>
         <div id="hint"><span>Processed in this browser</span><span id="count"></span></div>
         <p id="message" role="status"></p>
@@ -99,7 +110,7 @@
           </details>
           <label class="guides"><input id="guide" type="checkbox"> Writing lines</label>
         </div>
-        <canvas width="2400" height="760" role="img"></canvas>
+        <canvas id="preview" width="2400" height="760" role="img"></canvas>
         <div class="controls">
           <button type="button" id="play">Replay</button>
           <input id="time" type="range" min="0" max="1000" value="1000" aria-label="Pen position">
@@ -119,7 +130,7 @@
       <div>
         <h2>Behind the strokes<span class="red">.</span></h2>
         <p>InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
-        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line.</p>
+        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. Enable Cursive input to write directly in the field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
         <p>Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. The two replays share the right-hand timeline so you can compare each stroke at the same instant.</p>
         <p>These five hands interpret writing styles that have coexisted over time. The dates describe the examples that inspired them.</p>
         <div class="links">

@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = (selector) => document.querySelector(selector);
-const paper = $("canvas"),
+const paper = $("#preview"),
   text = $("#text"),
   slider = $("#time"),
   play = $("#play");
@@ -43,7 +43,8 @@ const settings = [
   ["Join height after o", 0.4, 1],
 ];
 const ranges = [];
-let engine,
+let editor,
+  engine,
   hand = 2,
   scene,
   projection;
@@ -152,7 +153,10 @@ function controls() {
   };
   text.oninput = update;
   $("#marks").onchange = $("#lift").onchange = update;
-  $("#guide").onchange = redraw;
+  $("#guide").onchange = () => {
+    editor.paint();
+    redraw();
+  };
   $("#project").onclick = openProjection;
   play.onclick = toggle;
   slider.oninput = () => {
@@ -192,7 +196,8 @@ function layout(source, side) {
     +paperAngle.value,
     +penAngle.value,
   );
-  const bars = [];
+  const bars = [],
+    rows = [];
   const points = [],
     baselines = [];
   let left = Infinity,
@@ -202,6 +207,8 @@ function layout(source, side) {
     end = 0;
   const options = ranges.map((range) => range.valueAsNumber);
   for (const [i, line] of wrap(source).entries()) {
+    const row = { line, ink: [] };
+    rows.push(row);
     if (!line.trim()) continue;
     const bytes = new TextEncoder().encode(line);
     const address = engine.input();
@@ -232,6 +239,17 @@ function layout(source, side) {
       bottom = Math.max(bottom, y);
       end = offset + path[j + 3];
       const letter = path[j + 5];
+      // Retain the original line coordinates for editing. The replay below
+      // is independently fitted to the sheet and follows the playback clock.
+      if ((view === "left") === Boolean(side))
+        row.ink.push([
+          x,
+          path[j + 1],
+          0.004 + 0.048 * path[j + 2],
+          path[j + 3],
+          path[j + 4],
+          letter,
+        ]);
       // The t-bar begins at a lift that revisits its letter. An immediate
       // return to the baseline leads into the next letter instead.
       if (
@@ -270,6 +288,7 @@ function layout(source, side) {
   }
   return {
     points,
+    rows,
     bars,
     side,
     grip,
@@ -340,6 +359,15 @@ function update() {
             .join(". ")
       : "Blank sheet",
   );
+  editor.layout(
+    scene?.rows ?? wrap(source).map((line) => ({ line, ink: [] })),
+    {
+      invalid: !!invalid,
+      left: view === "left",
+      slant: ranges[0].valueAsNumber,
+      space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
+    },
+  );
   play.disabled = slider.disabled = !scene;
   elapsed = scene?.end || 0;
   stop();
@@ -405,6 +433,34 @@ function render(canvas) {
   }
 }
 
+function traceInk(ctx, points, pixel, until = Infinity, letter) {
+  ctx.strokeStyle = "#172831";
+  ctx.lineCap = "round";
+
+  let tip = null;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i];
+    const limit = letter === undefined || b[5] === letter ? until : Infinity;
+    if (a[3] > limit) continue;
+    if (!b[4]) {
+      if (letter === undefined) tip = null;
+      continue;
+    }
+    const t = Math.min(1, (limit - a[3]) / (b[3] - a[3]));
+    ctx.lineWidth = Math.max(pixel, (a[2] + b[2]) / 2);
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    const x = a[0] + (b[0] - a[0]) * t,
+      y = a[1] + (b[1] - a[1]) * t;
+    ctx.lineTo(x, y);
+    if (b[3] >= limit || b[5] === letter) tip = [x, y];
+    ctx.stroke();
+  }
+
+  return tip;
+}
+
 function drawPath(ctx, item, pixel, cssPixel) {
   if ($("#guide").checked) {
     ctx.fillStyle = "#ded9cc";
@@ -418,28 +474,7 @@ function drawPath(ctx, item, pixel, cssPixel) {
         );
     }
   }
-  ctx.strokeStyle = "#172831";
-  ctx.lineCap = "round";
-  const points = item.points;
-  let tip = null;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i];
-    if (a[3] > elapsed) break;
-    if (!b[4]) {
-      tip = null;
-      continue;
-    }
-    const t = Math.min(1, (elapsed - a[3]) / (b[3] - a[3]));
-    ctx.lineWidth = Math.max(pixel, (a[2] + b[2]) / 2);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    const x = a[0] + (b[0] - a[0]) * t,
-      y = a[1] + (b[1] - a[1]) * t;
-    ctx.lineTo(x, y);
-    if (b[3] >= elapsed) tip = [x, y];
-    ctx.stroke();
-  }
+  const tip = traceInk(ctx, item.points, pixel, elapsed);
 
   if (tip && elapsed > 0 && elapsed < scene.end && $("#nib").checked) {
     // A compact grip points from the nib toward the writer's hand.
@@ -561,6 +596,7 @@ async function start() {
     await response.arrayBuffer(),
   );
   engine = instance.exports;
+  editor = createCursiveInput(text, traceInk);
   controls();
   $("#player").hidden = false;
   selectHand(hand);
