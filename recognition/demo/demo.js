@@ -1,9 +1,7 @@
 import { createPad } from "../pad.js";
 
-// Research-preview bundle on the Hugging Face Hub.
-const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/main/";
-const base = new URLSearchParams(location.search).has("local") ? "./model/" : MODEL_BASE_URL;
-
+const local = new URLSearchParams(location.search).has("local");
+if (local) document.querySelector("#adapt").search = "?local";
 const pad = createPad(document.querySelector("#pad"), changed);
 const sample = document.querySelector("#sample");
 const clear = document.querySelector("#clear");
@@ -77,7 +75,7 @@ function load() {
         else show(data.candidates.length ? "" : "No reading yet. Add another stroke or try a different word.", data.candidates);
       }
     };
-    worker.postMessage({ base: new URL(base, location.href).href });
+    worker.postMessage({ local });
   } catch {
     unavailable();
   }
@@ -99,5 +97,4 @@ undo.addEventListener("click", pad.undo);
 clear.addEventListener("click", () => pad.reset());
 recognise.addEventListener("click", read);
 retry.addEventListener("click", load);
-if (base) load();
-else show("The research model hasn’t been published yet. You can draw here, but recognition is unavailable.");
+load();
