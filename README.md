@@ -14,7 +14,7 @@ The header switch offers **System**, **Dark** and **Light**. System follows devi
 
 ## Handwriting recognition demo
 
-The [demo](http://127.0.0.1:8000/recognition/demo/) runs recognition in a browser worker. Until the research preview is published, the public page explains why recognition is unavailable. Set `MODEL_BASE_URL` at the top of `recognition/demo/demo.js` to the bundle directory, including the trailing slash, e.g. `https://huggingface.co/<namespace>/<repo>/resolve/main/`. It must allow cross-origin reads of the three files below.
+The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
 
 The published page loads the [research-preview model](https://huggingface.co/InkCommons/inkcommons-recognition-preview) from the Hugging Face Hub. For local development, download the same files into the ignored directory. Keep the weights and language model out of Git.
 
@@ -23,15 +23,24 @@ hf download InkCommons/inkcommons-recognition-preview model.safetensors model.al
   --local-dir recognition/demo/model
 ```
 
-Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) with the server running. The `?local` flag always uses that directory. The Playwright check simulates a failed download, retries, then draws a synthetic word offline.
+Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local adaptation pilot](http://127.0.0.1:8000/recognition/adapt/?local) with the server running. The `?local` flag uses the ignored directory. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Both prompt languages use the English language model. Scores are relative to the candidates returned by each reader.
+
+### Adapt to my handwriting
+
+Choose English or French and agree to start. Write the prompt, correct the suggested reading to match your ink, then choose **Confirm and update**. Each confirmation trains only the output layer of a private adapter. The base model stays unchanged. Try 10 updates, then compare the readings on fresh prompts. **Next word** skips training. The pilot allows up to 28 updates per run. **Undo update** reverses the most recent update once. **Reset to base** clears the adapter in memory and shows the original reading of the same ink.
+
+Your ink, text and adapter stay on this device and are never uploaded. **Save on this device** stores an adapter derived from your handwriting in IndexedDB, with one previous copy. Anyone using the same browser profile and scripts on this origin can access saved adapters. **Load saved adapter** and **Import .icwa** restore the output layer for a matching model and start a fresh run. The file contains no strokes, transcripts or undo history. Keep downloads private and import only trusted files. **Delete adapters** ends active sessions and removes both snapshots for every model saved by the pilot. Delete downloads separately.
+
+The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, adaptation, file transfer and IndexedDB across tabs.
 
 ```sh
 node recognition/build/check.cjs http://127.0.0.1:8000/
+node recognition/build/adapt.cjs http://127.0.0.1:8000/
 ```
 
-The English four-gram language model runs on each pause and on **Recognise**. The WebAssembly API fixes beam width at 16, language model weight at 1 and both word and character bonuses at zero. These differ from the tuned settings in the M2.4d evaluation.
+### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES module, use Rust 1.98.1 and a checkout containing [InkCommons Recognition bc1f7b5](https://github.com/InkCommons/inkcommons-recognition/tree/bc1f7b54a44e352bdf9367e92e670420a6825a9a). The script builds a temporary archive of that commit. Review `recognition/demo/notices.txt` when dependencies change.
+To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout containing [InkCommons Recognition 7123a37](https://github.com/InkCommons/inkcommons-recognition/tree/7123a3708b2d8a275450138777f0734d5381bf54). The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
 rustup target add wasm32-unknown-unknown

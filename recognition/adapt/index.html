@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Compare base and adapted handwriting recognition on this device. Your handwriting stays private.">
+  <title>Adapt to my handwriting — InkCommons Recognition</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <link rel="stylesheet" href="../pad.css">
+  <link rel="stylesheet" href="../prompts.css">
+  <link rel="stylesheet" href="adapt.css">
+  <script type="module" src="adapt.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
+    <h1>Adapt to my handwriting<span class="red">.</span></h1>
+    <p class="lead">Write a word, check the reading and decide whether to teach the recogniser.</p>
+    <noscript>Enable JavaScript to try writer adaptation.</noscript>
+
+    <div class="columns" id="setup">
+      <section aria-labelledby="pilot">
+        <h2 id="pilot">Try the pilot</h2>
+        <p>Start with 10 words. You can confirm up to 28 in a run. Compare on fresh words too, since adaptation can make readings worse.</p>
+        <label>Prompt list
+          <select id="list" autocomplete="off">
+            <option value="en">English</option>
+            <option value="fr">French</option>
+          </select>
+        </label>
+        <p>Both lists use the English language model. French readings may be less reliable.</p>
+      </section>
+      <section aria-labelledby="privacy">
+        <h2 id="privacy">Privacy and consent</h2>
+        <p>Your adapter is derived from your personal handwriting. Your ink, corrections and adapter stay on this device and are never uploaded. The base model stays unchanged.</p>
+        <p>Starting lets this tab learn from words you confirm. Nothing is saved unless you choose to save or export. Avoid names and signatures.</p>
+        <button id="start" type="button" class="primary">Agree and start →</button>
+        <p id="loading" role="status"></p>
+      </section>
+    </div>
+
+    <div id="session" hidden>
+      <div class="columns">
+        <section aria-labelledby="task">
+          <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
+          <div class="sheet">
+            <canvas id="pad" aria-label="Handwriting pad" aria-describedby="task hint">Write with a pen, finger or mouse.</canvas>
+          </div>
+          <div class="controls">
+            <button type="button" id="undo" disabled>Undo stroke</button>
+            <button type="button" id="clear" disabled>Clear</button>
+            <button type="button" id="next">Next word →</button>
+          </div>
+          <p id="hint">Use a pen, finger or mouse. Pause to compare readings. Next word clears the pad without training.</p>
+        </section>
+        <section aria-labelledby="compare">
+          <h2 id="compare">Compare readings</h2>
+          <div role="status" aria-atomic="true">
+            <dl>
+              <div><dt>Base</dt><dd id="base"></dd></div>
+              <div><dt>Adapted</dt><dd id="adapted"></dd></div>
+            </dl>
+          </div>
+          <p id="scores">Scores show how each reading ranks against its own alternatives.</p>
+          <label for="reference">What you wrote <span>· Correct the reading if needed</span></label>
+          <input id="reference" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+          <div class="controls">
+            <button type="button" class="primary" id="confirm" disabled>Confirm and update</button>
+            <button type="button" id="rollback" disabled>Undo update</button>
+          </div>
+          <p id="counts" role="status"></p>
+          <p id="error" role="alert"></p>
+        </section>
+      </div>
+      <section aria-labelledby="personal">
+        <h2 id="personal">Your adapter</h2>
+        <div class="columns">
+          <div>
+            <h3>In this tab</h3>
+            <p>Reset keeps the ink on the pad and goes back to the base model. Stop clears the pad and ends this session. Saved copies remain.</p>
+            <div class="controls">
+              <button type="button" id="reset">Reset to base</button>
+              <button type="button" id="stop">Stop adapting</button>
+            </div>
+          </div>
+          <div>
+            <h3>On this device</h3>
+            <p>Save only on a private device. People using this browser profile and scripts on this site can access saved adapters. Loading or importing starts a new run without undo history.</p>
+            <div class="controls">
+              <button type="button" id="save">Save on this device</button>
+              <button type="button" id="load">Load saved adapter</button>
+            </div>
+            <p>Keep exported files private. Only import files you trust.</p>
+            <div class="controls">
+              <button type="button" id="export">Export .icwa</button>
+              <button type="button" id="import">Import .icwa</button>
+              <input id="file" type="file" accept=".icwa" hidden>
+            </div>
+          </div>
+        </div>
+        <p id="storage" role="status"></p>
+      </section>
+    </div>
+
+    <section aria-labelledby="remove">
+      <h2 id="remove">Remove personal data</h2>
+      <p>Delete all adapters saved by this demo in this browser and end adaptation in open tabs. Delete downloaded files separately.</p>
+      <button type="button" id="delete">Delete adapters</button>
+      <p id="deleted" role="status"></p>
+    </section>
+    <footer>
+      <a href="../">← About Recognition</a>
+      <a id="demo" href="../demo/">Handwriting demo</a>
+      <a href="../capture/">Capture handwriting</a>
+      <a href="../demo/notices.txt">Licences and credits</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+#list { max-width: 22em }
+#next { margin-left: auto }
+dl, dd, h3 { margin: 0 }
+dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+dt, h3 { font-size: 15px; font-weight: 650 }
+dd { font: 30px/1.3 Georgia, serif; overflow-wrap: anywhere; min-height: 60px }
+#adapted { color: var(--red) }
+dd span, #scores { font: 13px/1.5 system-ui, sans-serif; color: var(--copy); font-variant-numeric: tabular-nums }
+dd span { display: block }
+#personal + .columns { margin: 0 0 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)) }
+#storage { font-weight: 650 }
+#session, footer { margin-top: 32px }

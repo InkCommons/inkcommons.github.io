@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-revision=bc1f7b54a44e352bdf9367e92e670420a6825a9a
+revision=7123a3708b2d8a275450138777f0734d5381bf54
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"
@@ -16,4 +16,4 @@ tar -xf "$tmp/engine.tar" -C "$tmp"
 )
 cp "$tmp/target/wasm32-unknown-unknown/release/inkcommons_wasm.wasm" ../demo/recognizer.wasm
 chmod 644 ../demo/recognizer.wasm
-cp "$tmp/crates/wasm/js/recognizer.mjs" "$tmp/LICENSE" ../demo/
+cp "$tmp/crates/wasm/js/recognizer.mjs" "$tmp/crates/wasm/js/persistence.mjs" "$tmp/LICENSE" ../demo/

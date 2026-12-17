@@ -1,5 +1,6 @@
 // Serve the ignored model directory as described in README.md.
 const assert = require("node:assert/strict");
+const drawHi = require("./ink.cjs");
 const { chromium } = require("playwright");
 
 async function check(browser) {
@@ -29,25 +30,15 @@ async function check(browser) {
   const requests = [];
   context.on("request", request => requests.push(request.url()));
   await context.setOffline(true);
-  const { x, y } = await pad.boundingBox();
-  // Synthetic “hi” with separate pen lifts before the i and its dot.
-  for (const stroke of [
-    [[50, 30], [48, 80], [47, 125], [48, 90], [57, 76], [67, 74], [76, 85], [77, 118], [81, 124], [90, 123], [100, 115]],
-    [[102, 78], [101, 113], [103, 122], [110, 126], [117, 122]],
-    [[104, 52], [105, 51]],
-  ]) {
-    const [[startX, startY], ...rest] = stroke;
-    await page.mouse.move(x + startX, y + startY);
-    await page.mouse.down();
-    for (const [dx, dy] of rest) await page.mouse.move(x + dx, y + dy);
-    await page.mouse.up();
-  }
+  await drawHi(page);
   await recognise.click();
   await first.waitFor();
   const word = (await first.textContent()).trim();
-  assert(word);
+  assert.equal(word, "hi");
   const scores = (await page.locator("#candidates span").allTextContents()).map(Number);
-  assert(scores.length > 1 && scores.length <= 5);
+  // The preview beam returns these four alternatives for the fixture.
+  assert.deepEqual(await page.locator("#candidates bdi").allTextContents(), ["hi", "ni", "mi", "ho"]);
+  assert.equal(scores[0], 0.704);
   assert(scores.every((s, i) => s >= 0 && s <= (i ? scores[i - 1] : 1)));
   await page.getByRole("radio", { name: "Dark" }).check();
   await page.setViewportSize({ width: 360, height: 800 });

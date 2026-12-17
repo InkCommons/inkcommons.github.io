@@ -21,8 +21,9 @@
     <a class="eyebrow" href="../#projects">← PROJECTS</a>
     <h1>InkCommons Recognition<span class="red">.</span></h1>
     <p class="lead">Turn handwritten strokes into text, starting with French and English. The ink stays the source of truth. Recognition runs on your device and adds its results next to the strokes, never in place of them.</p>
-    <p><strong>Work in progress.</strong> The research model is awaiting publication. This page tracks the work as of December 2026.</p>
+    <p><strong>Work in progress.</strong> The <a href="https://huggingface.co/InkCommons/inkcommons-recognition-preview">research preview</a> is available to try in your browser. This page tracks the work as of December 2026.</p>
     <a class="button primary" href="demo/">Open the handwriting demo →</a>
+    <a class="button" href="adapt/">Adapt to my handwriting →</a>
     <a class="button" href="capture/">Capture handwriting for InkML export →</a>
     <div class="reading">
       <aside aria-label="In this guide"><a href="#goals">Goals</a><a href="#how">How it works</a><a href="#status">Where we are</a><a href="#data">Data and licences</a><a href="#gesture">Gesture and school models</a><a href="#offline">Scanned pages</a><a href="#next">What comes next</a><a href="#contribute">Contribute</a></aside>
@@ -47,7 +48,7 @@
           <li><strong>Evaluation.</strong> The <code>inkrec</code> command scores character and word error rates (CER and WER), checks the dataset register and runs batch evaluations.</li>
           <li><strong>Synthetic data.</strong> A generator writes French and English text in several cursive hands with the InkCommons Cursive engine, with random variations in slant, size, speed and pen pressure.</li>
           <li><strong>First model.</strong> On held-out synthetic text, greedy decoding reaches a CER of 0.84&nbsp;% and a WER of 4.58&nbsp;%. Beam search with a language model lowers them to 0.60&nbsp;% and 3.03&nbsp;%.</li>
-          <li><strong>In the browser.</strong> The WebAssembly module weighs 486&nbsp;KB, 184&nbsp;KB compressed. It recognises eight words in about 170&nbsp;ms in Chromium and can update its result while you write.</li>
+          <li><strong>In the browser.</strong> The WebAssembly module weighs 535&nbsp;KiB, 202&nbsp;KiB compressed. The demo reads a word when you pause. In the optional adaptation pilot, you can compare the original reading with one based on your corrections.</li>
         </ul>
         <p>These numbers measure how well the model reads the engine's own hands. Real handwriting is messier.</p>
         <h3>First test on real ink</h3>
@@ -75,8 +76,6 @@
         <h2 id="next">What comes next</h2>
         <ul>
           <li>Train on a mix of synthetic and real ink and measure it on more writers.</li>
-          <li>Publish the first model with a model card on the Hugging Face Hub.</li>
-          <li>Connect the browser demo to the published model.</li>
           <li>Connect recognition to InkCommons Core and the Obsidian plugin.</li>
           <li>Invite volunteers to contribute French handwriting, with explicit consent and the right to withdraw it.</li>
         </ul>
