@@ -46,7 +46,7 @@ async function check(browser) {
     assert.equal(base, results[0]);
     assert.equal(before, results.at(-1));
     if (word === "hello") {
-      assert.equal(await page.inputValue("#reference"), "hi");
+      assert.equal(await page.inputValue("#reference"), "hello");
       await page.fill("#reference", " ");
       assert(await page.isDisabled("#confirm"));
       await page.fill("#reference", "🖋");

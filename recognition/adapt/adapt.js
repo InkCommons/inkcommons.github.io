@@ -68,7 +68,8 @@ function compare(delay = 0) {
 
 function changed() {
   confirmed = false;
-  reference.value = "";
+  // Default to the prompted word: the writer corrects it only if they wrote something else.
+  reference.value = pad.strokes.length ? get("word").textContent : "";
   if (!pending) get("error").textContent = "";
   compare(320);
 }
@@ -131,7 +132,6 @@ function receive({ data }) {
     if (error) get("error").textContent = "Couldn’t read this ink. Try a shorter word.";
     else {
       compared = true;
-      if (!reference.value) reference.value = data.adapted?.text ?? "";
     }
     controls();
     return;
