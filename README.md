@@ -12,6 +12,35 @@ Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0
 
 The header switch offers **System**, **Dark** and **Light**. System follows device appearance. The browser remembers the theme across pages when storage is available. Text and pen settings stay in memory.
 
+## Handwriting recognition demo
+
+The [demo](http://127.0.0.1:8000/recognition/demo/) runs recognition in a browser worker. Until the research preview is published, the public page explains why recognition is unavailable. Set `MODEL_BASE_URL` at the top of `recognition/demo/demo.js` to the bundle directory, including the trailing slash, e.g. `https://huggingface.co/<namespace>/<repo>/resolve/main/`. It must allow cross-origin reads of the three files below.
+
+For local development, copy the files from the recognition checkout into the ignored directory. Keep the weights and language model out of Git.
+
+```sh
+ENGINE_DIR=../inkcommons-recognition
+mkdir -p recognition/demo/model
+cp "$ENGINE_DIR"/models/m24d/27/french/model.safetensors \
+   "$ENGINE_DIR"/models/m24d/27/french/model.alphabet.txt \
+   "$ENGINE_DIR"/models/m24c/lm/en-4.lm recognition/demo/model/
+```
+
+Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) with the server running. The `?local` flag always uses that directory. The Playwright check simulates a failed download, retries, then draws a synthetic word offline.
+
+```sh
+node recognition/build/check.cjs http://127.0.0.1:8000/
+```
+
+The English four-gram language model runs on each pause and on **Recognise**. The WebAssembly API fixes beam width at 16, language model weight at 1 and both word and character bonuses at zero. These differ from the tuned settings in the M2.4d evaluation.
+
+To reproduce the checked-in WebAssembly and ES module, use Rust 1.98.1 and a checkout containing [InkCommons Recognition bc1f7b5](https://github.com/InkCommons/inkcommons-recognition/tree/bc1f7b54a44e352bdf9367e92e670420a6825a9a). The script builds a temporary archive of that commit. Review `recognition/demo/notices.txt` when dependencies change.
+
+```sh
+rustup target add wasm32-unknown-unknown
+ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild.sh
+```
+
 ## Rebuilding the cursive page
 
 The checked-in WebAssembly module is built from [InkCommons Cursive](https://github.com/InkCommons/inkcommons-cursive) and a small Rust bridge. The build script pins the engine commit and includes its MIT license. Keep the engine checkout next to this repository or set `ENGINE_DIR` to an absolute path. Use Rust 1.98.1 to reproduce this build.

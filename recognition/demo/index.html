@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Try InkCommons handwriting recognition with a pen, finger or mouse. Your ink stays in this browser.">
+  <title>Handwriting demo — InkCommons Recognition</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
+    <h1>Write a word<span class="red">.</span></h1>
+    <p class="lead" id="hint">Use a pen, your finger or a mouse. Your ink never leaves this device.</p>
+    <noscript>Enable JavaScript to draw and recognise handwriting.</noscript>
+    <div class="demo">
+      <section aria-labelledby="pad-title">
+        <div class="heading">
+          <h2 id="pad-title">Your ink</h2>
+          <button id="sample" type="button">Try an example</button>
+        </div>
+        <div class="sheet">
+          <canvas id="pad" aria-label="Handwriting pad" aria-describedby="hint">Use Try an example to recognise a sample word.</canvas>
+        </div>
+        <div class="controls">
+          <button type="button" id="undo" disabled>Undo</button>
+          <button type="button" id="clear" disabled>Clear</button>
+          <button type="button" id="recognise" class="primary" disabled>Recognise</button>
+        </div>
+      </section>
+      <section aria-labelledby="results-title">
+        <div class="heading">
+          <h2 id="results-title">Candidates</h2>
+          <span id="score" hidden>Score</span>
+        </div>
+        <div role="status" aria-atomic="true">
+          <p id="message"></p>
+          <ol id="candidates" aria-label="Candidate words and scores"></ol>
+        </div>
+        <button type="button" id="retry" hidden>Retry download</button>
+        <p id="explanation" hidden>Higher scores indicate a better match for this ink. Scores are relative to the other candidates.</p>
+      </section>
+    </div>
+    <p class="notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Writing with a mouse is harder than using a pen or finger.</p>
+    <footer>
+      <a href="../">← About Recognition</a>
+      <a href="notices.txt">Third-party licences</a>
+      <a href="https://github.com/InkCommons/inkcommons-recognition">Source code on GitHub ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
