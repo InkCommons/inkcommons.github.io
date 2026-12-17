@@ -47,13 +47,16 @@
           <li><strong>First model.</strong> On held-out synthetic text, greedy decoding reaches a CER of 0.84&nbsp;% and a WER of 4.58&nbsp;%. Beam search with a language model lowers them to 0.60&nbsp;% and 3.03&nbsp;%.</li>
           <li><strong>In the browser.</strong> The WebAssembly module weighs 486&nbsp;KB, 184&nbsp;KB compressed. It recognises eight words in about 170&nbsp;ms in Chromium and can update its result while you write.</li>
         </ul>
-        <p>These numbers measure how well the model reads the engine's own hands. Real handwriting is messier, so the next step is to measure the model on ink written by people.</p>
+        <p>These numbers measure how well the model reads the engine's own hands. Real handwriting is messier.</p>
+        <h3>First test on real ink</h3>
+        <p>The first test on real handwriting uses PluColl, a collection of isolated words written by 43 people in 1994. Trained on synthetic ink alone, the model reads almost nothing: the character error rate is above 80&nbsp;%. Fine-tuning it on 2,310 real words from other writers, which takes about four minutes on a laptop processor, brings the character error rate down to 17.7&nbsp;% and the word error rate to 69&nbsp;% with the language model.</p>
+        <p>The test covers only three writers and 315 English words, so these figures are a first indication. They show that synthetic ink is a useful start but not enough on its own. The model needs real handwriting, and that makes consented contributions from volunteers important.</p>
 
         <h2 id="data">Data and licences</h2>
         <p>Open collections of online handwriting are rare, and none we found covers French. Every dataset candidate is recorded with its licence, and a maintainer must approve it before anyone downloads it.</p>
         <ul>
           <li><strong>InkCommons synthetic ink</strong> is approved. It is generated from public-domain and openly licensed texts.</li>
-          <li><strong>PluColl</strong> is approved under CC BY 4.0. It holds about 9,700 isolated Dutch and English words written by 46 people. It is the first test of the model on real ink and the evaluation is under way.</li>
+          <li><strong>PluColl</strong> is approved under CC BY 4.0. It holds about 9,700 isolated Dutch and English words written by 46 people. It provides the first test of the model on real ink.</li>
           <li><strong>IRONOFF</strong> is not used. It has no current distribution channel and no verified licence.</li>
         </ul>
         <p>Tests and examples in the repository use synthetic ink only. Handwriting from a real person is never committed without recorded consent.</p>
@@ -67,7 +70,7 @@
 
         <h2 id="next">What comes next</h2>
         <ul>
-          <li>Measure the model on PluColl and publish the results, including where it fails.</li>
+          <li>Train on a mix of synthetic and real ink and measure it on more writers.</li>
           <li>Publish the first model with a model card on the Hugging Face Hub.</li>
           <li>Ship a browser demo that recognises what you write.</li>
           <li>Connect recognition to InkCommons Core and the Obsidian plugin.</li>
