@@ -1,4 +1,6 @@
-#list { max-width: 22em }
+label[for="list"] { font-size: 14px; font-weight: 650 }
+#list { width: auto; margin: 0 }
+#list-status { font-size: 15px; color: var(--copy) }
 #next { margin-left: auto }
 dl, dd, h3 { margin: 0 }
 dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }

@@ -10,6 +10,14 @@ const recognise = document.querySelector("#recognise");
 const retry = document.querySelector("#retry");
 const message = document.querySelector("#message");
 const list = document.querySelector("#candidates");
+const language = document.querySelector("#language");
+const languageKey = "inkcommons-recognition-language";
+language.value = navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+try {
+  const saved = sessionStorage.getItem(languageKey);
+  if (saved === "en" || saved === "fr") language.value = saved;
+} catch { /* Storage may be disabled. */ }
+
 let worker, timer;
 let ready = false;
 let revision = 0;
@@ -22,6 +30,7 @@ function show(text, candidates = []) {
   for (const candidate of candidates) {
     const row = document.createElement("li");
     const word = document.createElement("bdi");
+    word.lang = language.value;
     word.textContent = candidate.text;
     const score = document.createElement("span");
     score.textContent = candidate.score.toFixed(3);
@@ -51,31 +60,43 @@ function changed() {
 }
 
 function unavailable() {
-  worker?.terminate();
   ready = false;
   changed();
+  language.disabled = false;
   show("The recognition model couldn’t load. Check your connection and try again. Your ink is still here.");
   retry.hidden = false;
 }
 
+function receive({ data }) {
+  if (data.ready === false) return unavailable();
+  if (data.ready) {
+    language.disabled = false;
+    ready = true;
+    changed();
+  } else if (data.revision === revision) {
+    recognise.disabled = false;
+    if (data.error) show("Couldn’t read this ink. Try a shorter word.");
+    else show(data.candidates.length ? "" : "No reading yet. Add another stroke or try a different word.", data.candidates);
+  }
+}
+
 function load() {
+  ready = false;
+  changed();
+  language.disabled = true;
   retry.hidden = true;
   show("Loading the recognition model…");
   try {
-    worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-    worker.onerror = unavailable;
-    worker.onmessage = ({ data }) => {
-      if (data.ready === false) return unavailable();
-      if (data.ready) {
-        ready = true;
-        changed();
-      } else if (data.revision === revision) {
-        recognise.disabled = false;
-        if (data.error) show("Couldn’t read this ink. Try a shorter word.");
-        else show(data.candidates.length ? "" : "No reading yet. Add another stroke or try a different word.", data.candidates);
-      }
-    };
-    worker.postMessage({ local });
+    if (!worker) {
+      worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+      worker.onmessage = receive;
+      worker.onerror = () => {
+        worker.terminate();
+        worker = null;
+        unavailable();
+      };
+    }
+    worker.postMessage({ local, language: language.value });
   } catch {
     unavailable();
   }
@@ -97,4 +118,8 @@ undo.addEventListener("click", pad.undo);
 clear.addEventListener("click", () => pad.reset());
 recognise.addEventListener("click", read);
 retry.addEventListener("click", load);
+language.addEventListener("change", () => {
+  try { sessionStorage.setItem(languageKey, language.value); } catch { /* Keep the choice in memory. */ }
+  load();
+});
 load();

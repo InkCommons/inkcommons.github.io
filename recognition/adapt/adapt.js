@@ -25,7 +25,7 @@ function controls() {
   const editable = !locked && compared && !confirmed && !pending && step < limit;
   get("pad").inert = busy;
   get("undo").disabled = get("clear").disabled = locked || !hasInk;
-  get("next").disabled = locked;
+  get("list").disabled = get("next").disabled = locked;
   reference.disabled = !editable;
   get("confirm").disabled = !editable || !reference.value.trim();
   get("rollback").disabled = locked || !canUndo || pending;
@@ -110,7 +110,10 @@ function newRun(name = "") {
 }
 
 function failure(action, error) {
-  if (action === "confirm" || action === "rollback") {
+  if (action === "list") {
+    get("list").value = get("word").lang;
+    get("list-status").textContent = "Couldn’t load that language. Your ink and updates are unchanged.";
+  } else if (action === "confirm" || action === "rollback") {
     get("error").textContent = action === "confirm" ?
       "Couldn’t use this example. Check the spelling and characters, or rewrite the word." :
       "There’s no update to undo.";
@@ -149,7 +152,12 @@ function receive({ data }) {
     return;
   }
   if (error) failure(action, error);
-  else if (data.pending) {
+  else if (action === "list") {
+    get("list-status").textContent = "";
+    index = 0;
+    promptWord();
+    return;
+  } else if (data.pending) {
     pending = true;
     get("error").textContent = "Update failed. Reset to base before confirming another word.";
   } else if (action === "confirm") {
@@ -180,7 +188,7 @@ function receive({ data }) {
 }
 
 function stop() {
-  // Termination discards the entire Wasm instance, including any queued work.
+  // Termination discards all Wasm instances and any queued work.
   worker?.terminate();
   worker = null;
   busy = false;
@@ -189,7 +197,7 @@ function stop() {
   get("session").hidden = true;
   get("setup").hidden = false;
   get("start").disabled = get("list").disabled = false;
-  get("loading").textContent = get("storage").textContent = "";
+  get("list-status").textContent = get("loading").textContent = get("storage").textContent = "";
   get("file").value = "";
   pad.reset();
   get("start").focus({ preventScroll: true });
@@ -209,10 +217,15 @@ get("start").addEventListener("click", () => {
     worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     worker.onmessage = receive;
     worker.onerror = unavailable;
-    request("start", { local });
+    request("start", { local, language: get("list").value });
   } catch {
     unavailable();
   }
+});
+get("list").addEventListener("change", () => {
+  if (!worker) return;
+  get("list-status").textContent = "Loading the language model…";
+  request("list", { local, language: get("list").value });
 });
 get("undo").addEventListener("click", pad.undo);
 get("clear").addEventListener("click", () => pad.reset());

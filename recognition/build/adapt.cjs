@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { chromium } = require("playwright");
-const drawHi = require("./ink.cjs");
+const { drawHi } = require("./ink.cjs");
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -11,6 +11,8 @@ async function check(browser) {
   const errors = [];
   const page = await context.newPage();
   const other = await context.newPage();
+  const requests = [];
+  context.on("request", request => requests.push(request.url()));
   for (const tab of [page, other]) {
     tab.on("pageerror", error => errors.push(error.message));
     await tab.goto(new URL("recognition/adapt/?local", root).href);
@@ -19,10 +21,11 @@ async function check(browser) {
     if (tab === other) await tab.selectOption("#list", "fr");
     await tab.click("#start");
     await tab.waitForSelector("#pad");
+    const lm = tab === other ? "fr-4.lm" : "en-4.lm";
+    assert.deepEqual(requests.filter(url => url.endsWith(".lm")), [new URL("recognition/demo/model/lm/" + lm, root).href]);
+    requests.length = 0;
   }
   assert.equal(await other.innerText("#word"), "été");
-  const requests = [];
-  context.on("request", request => requests.push(request.url()));
   await context.setOffline(true);
 
   const read = async tab => {
@@ -65,6 +68,40 @@ async function check(browser) {
     if (word !== "little") await page.click("#next");
   }
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
+  assert.deepEqual(requests, []);
+  await context.setOffline(false);
+  // A failed download must preserve the ink and the unsaved run.
+  await context.route("**/fr-4.lm", route => route.abort(), { times: 1 });
+  await page.selectOption("#list", "fr");
+  await page.getByText(/Couldn’t load that language/).waitFor();
+  assert.equal(await page.inputValue("#list"), "en");
+  assert.equal(await read(page), results[3]);
+  await page.selectOption("#list", "fr");
+  await page.getByText("été", { exact: true }).waitFor();
+  const frenchLM = new URL("recognition/demo/model/lm/fr-4.lm", root).href;
+  assert.deepEqual(requests, [frenchLM, frenchLM]);
+  requests.length = 0;
+  await context.setOffline(true);
+  await drawHi(page);
+  const beforeUndo = await read(page);
+  assert.match(await page.innerText("#base"), /^hi\s+Score 0\.604$/);
+  assert.notEqual(beforeUndo, await page.innerText("#base"));
+  await page.click("#rollback");
+  await page.getByText(/2 of 28 updates/).waitFor();
+  const french = await read(page);
+  assert.notEqual(french, beforeUndo);
+  assert(await page.isDisabled("#rollback"));
+
+  // Teach the French prompt in the same run and undo it from the English list.
+  assert.equal(await page.inputValue("#reference"), "été");
+  await page.click("#confirm");
+  await page.getByText(/3 of 28 updates/).waitFor();
+  assert.notEqual(await read(page), french);
+  assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
+  await page.selectOption("#list", "en");
+  await page.getByText("hello", { exact: true }).waitFor();
+  await drawHi(page);
+  assert.notEqual(await read(page), results[2]);
   await page.click("#rollback");
   await page.getByText(/2 of 28 updates/).waitFor();
   assert.equal(await read(page), results[2]);
@@ -110,7 +147,7 @@ async function check(browser) {
   await other.click("#load");
   await other.getByText(/Loaded the saved/).waitFor();
   await drawHi(other);
-  assert.equal(await read(other), results[2]);
+  assert.equal(await read(other), french);
   await page.click("#save");
   await page.getByText("Saved on this device.").waitFor();
   await other.click("#save");
@@ -124,7 +161,7 @@ async function check(browser) {
   assert.deepEqual(await saved(), []);
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
-  console.log("Offline adaptation, undo, reset, file transfer and IndexedDB lifecycle passed.");
+  console.log("Offline adaptation, language switching, undo, reset, file transfer and IndexedDB lifecycle passed.");
 }
 
 (async () => {
