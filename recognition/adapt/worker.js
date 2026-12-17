@@ -5,6 +5,7 @@ import { profile, withStore } from "./store.js";
 const models = {};
 let trainingReader, writer, mirror;
 let version = null;
+let job;
 
 async function best(reader, strokes, options) {
   const { candidates } = await reader.recognize(strokes, options);
@@ -13,7 +14,7 @@ async function best(reader, strokes, options) {
   return { text, score };
 }
 
-async function run({ action, local, language, strokes, text, file }) {
+async function run({ action, local, language, strokes, text, file, adapter }) {
   // Both readers can reuse their adapters until the writer changes.
   if (action !== "compare" && mirror) {
     mirror.dispose();
@@ -47,7 +48,7 @@ async function run({ action, local, language, strokes, text, file }) {
       await writer.addConfirmed(strokes, text);
       try {
         const { step } = await writer.update();
-        return { step, text };
+        return { step, text, model: writer.baseHash, decoder: models[language].options };
       } catch {
         // The rejected update leaves its sample queued. Never mix it
         // with a later confirmation.
@@ -55,6 +56,13 @@ async function run({ action, local, language, strokes, text, file }) {
       }
     case "rollback":
       if (!await writer.undo()) throw new Error("No update");
+      return;
+    case "use":
+      await writer.importBytes(adapter);
+      return;
+    case "purge":
+      version = null;
+      await writer.reset();
       return;
     case "reset":
       await writer.reset();
@@ -73,9 +81,37 @@ async function run({ action, local, language, strokes, text, file }) {
   }
 }
 
-// The page permits one mutation at a time. Only comparisons can be superseded.
+// A rebuild uses a fresh head. Never touch the live writer or its undo
+// history until the user explicitly accepts the evaluated bytes.
+async function rebuild({ jobId, samples }, signal) {
+  try {
+    const report = await trainingReader.rebuildAdapter(samples, {
+      seed: 1729, epochs: 1, learningRate: 0.003, returnAdapter: true,
+      signal,
+      onProgress: progress => self.postMessage({ jobId, progress }),
+    });
+    self.postMessage({ jobId, report });
+  } catch (error) {
+    self.postMessage({ jobId, error: error.name });
+  } finally {
+    if (job?.jobId === jobId) job = null;
+  }
+}
+
+// Wait for disposal before starting a replacement on the same instance.
+let rebuilding = Promise.resolve();
 self.onmessage = async ({ data }) => {
   const { action, revision } = data;
+  if (action === "cancel") {
+    if (job?.jobId === data.jobId) job.controller.abort();
+    return;
+  }
+  if (action === "rebuild") {
+    const controller = new AbortController();
+    job = { jobId: data.jobId, controller };
+    rebuilding = rebuilding.then(() => rebuild(data, controller.signal));
+    return;
+  }
   try {
     const result = await run(data);
     self.postMessage({ action, revision, ...result });

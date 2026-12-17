@@ -30,3 +30,51 @@ export async function deleteAdapters() {
     throw new Error("Concurrent saves");
   });
 }
+
+// The ordered collection and its consent token commit together. Never
+// create a database just to find out whether someone has opted in.
+const database = "inkcommons-examples";
+export async function readCollection() {
+  if (indexedDB.databases && !(await indexedDB.databases()).some(db => db.name === database)) return;
+  return collectionTransaction();
+}
+
+// Changes run against the latest committed order, including other tabs'
+// additions. A delayed write cannot recreate a revoked collection.
+export function collectionTransaction(change) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(database, 1);
+    open.onerror = () => reject(open.error);
+    open.onupgradeneeded = () => {
+      if (!change) {
+        open.onerror = () => resolve(undefined);
+        open.transaction.abort();
+        return;
+      }
+      open.result.createObjectStore("collections");
+    };
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("collections", change ? "readwrite" : "readonly");
+      db.close();
+      const store = tx.objectStore("collections");
+      const read = store.get(profile);
+      let result, failure;
+      read.onsuccess = () => {
+        try {
+          result = change ? change(read.result) : read.result;
+          if (!change) return;
+          if (result) {
+            result.revision = crypto.randomUUID();
+            store.put(result, profile);
+          } else store.delete(profile);
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(failure || tx.error);
+    };
+  });
+}

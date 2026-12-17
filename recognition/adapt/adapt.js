@@ -1,5 +1,6 @@
 import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
+import { createCollection } from "./collection.js";
 import { deleteAdapters } from "./store.js";
 
 const get = id => document.getElementById(id);
@@ -23,12 +24,20 @@ let tried = 0;
 let correct = 0;
 let attempt = "empty";
 const recent = [];
+let baseReading, consent;
+const collection = createCollection({
+  send: data => worker.postMessage(data),
+  apply: adapter => request("use", { adapter }),
+  purge, download, controls,
+});
+collection.refresh().then(controls);
 
 function controls() {
-  const locked = busy || pad.drawing;
+  collection.state(!get("session").hidden, busy || pad.drawing);
+  const locked = busy || pad.drawing || collection.changing;
   const mismatch = outcome === "mismatch";
   const learnable = mismatch && !pending && step < limit;
-  get("pad").inert = busy || !!learnedText;
+  get("pad").inert = busy || collection.changing || !!learnedText;
   get("tools").hidden = !!learnedText;
   get("undo").disabled = get("clear").disabled = locked || !pad.strokes.length;
   get("clear").hidden = mismatch; // Rewrite already clears the pad.
@@ -46,6 +55,7 @@ function controls() {
   get("rollback").hidden = !canUndo || pending;
   get("rollback").disabled = locked;
   for (const id of ["save", "export", "load", "import", "reset"]) get(id).disabled = locked;
+  get("start").disabled = !!worker || collection.changing;
   if (!step && !source) get("save").disabled = get("export").disabled = true;
 }
 
@@ -84,6 +94,7 @@ function reading(id, candidate) {
 }
 
 function showResult({ base, adapted, error }) {
+  baseReading = base?.text || "";
   reading("base", base);
   reading("adapted", adapted);
   const result = get("result");
@@ -162,6 +173,7 @@ function download(file) {
 }
 
 function newRun(name = "") {
+  baseReading = consent = null;
   source = name;
   step = 0;
   pending = canUndo = editing = false;
@@ -188,7 +200,8 @@ function failure(action, error) {
   }
 }
 
-function receive({ data }) {
+async function receive({ data }) {
+  if (data.jobId) return collection.rebuild.receive(data);
   const { action, error } = data;
   if (data.revision !== revision) return;
   busy = false;
@@ -209,6 +222,7 @@ function receive({ data }) {
     promptWord();
     return;
   }
+  if (error && action === "purge") return stop();
   if (error) failure(action, error);
   else if (data.pending) {
     pending = true;
@@ -220,10 +234,27 @@ function receive({ data }) {
     canUndo = true;
     learnedText = data.text;
     busy = true;
+    if (consent) {
+      await collection.learn({
+        strokes: pad.strokes, text: data.text, language: get("word").lang,
+        prompt: get("word").textContent, device: "unspecified", created: performance.now(),
+        base: baseReading, model: data.model, decoder: data.decoder, engine: "601d986",
+      }, consent);
+      if (revision !== data.revision) return;
+    }
   } else if (action === "rollback") {
     step--;
     canUndo = false;
     learnedText = "";
+  } else if (action === "purge") {
+    newRun();
+    status.textContent = "Back to the base model.";
+  } else if (action === "use") {
+    newRun("Rebuilt adapter");
+    collection.rebuild.invalidate("Using the rebuilt adapter in this tab.");
+    status.textContent = "Rebuilt adapter in use. Save or export to keep it.";
+    get("personal").open = true;
+    get("task").focus();
   } else if (action === "reset") {
     newRun();
     status.textContent = "Back to the base model. Saved copies are unchanged.";
@@ -236,17 +267,27 @@ function receive({ data }) {
   } else if (action === "save") status.textContent = "Saved on this device.";
   else if (action === "export") download(data.file);
   const readerChanged = !error && !data.missing && !data.pending &&
-    ["confirm", "rollback", "reset", "load", "import"].includes(action);
+    ["confirm", "rollback", "reset", "load", "import", "use", "purge"].includes(action);
   if (!outcome || readerChanged) {
     progress();
     compare();
   } else controls();
   if (action === "rollback" || data.pending) get("task").focus();
   else if (action === "confirm" && error && editing) reference.focus();
-  else if (action !== "confirm" || error) get(action).focus({ preventScroll: true });
+  else if (action !== "use" && action !== "purge" && (action !== "confirm" || error)) {
+    get(action).focus({ preventScroll: true });
+  }
+}
+
+function purge(revoke) {
+  if (revoke || get("session").hidden) return stop();
+  newRun();
+  pad.reset();
+  request("purge");
 }
 
 function stop() {
+  collection.rebuild.invalidate();
   // Termination discards all Wasm instances and any queued work.
   worker?.terminate();
   worker = null;
@@ -318,7 +359,8 @@ reference.addEventListener("input", () => {
 });
 get("confirm").addEventListener("click", () => {
   const text = editing ? reference.value.trim() : get("word").textContent;
-  request("confirm", { strokes: strokes(), text: text.normalize("NFC") });
+  consent = collection.token;
+  request("confirm", { language: get("word").lang, strokes: strokes(), text: text.normalize("NFC") });
 });
 for (const action of ["rollback", "reset", "save", "export"]) {
   get(action).addEventListener("click", () => request(action));

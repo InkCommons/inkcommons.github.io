@@ -1,6 +1,6 @@
 import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
-import { archive } from "./export.js";
+import { writeCaptureZip } from "../demo/collection.mjs";
 
 const get = id => document.getElementById(id);
 const list = get("list");
@@ -67,7 +67,7 @@ get("skip").addEventListener("click", () => {
   showPrompt();
 });
 get("confirm").addEventListener("click", () => {
-  samples.push({ prompt: prompts[index], truth: reference.value, strokes: pad.strokes });
+  samples.push({ prompt: prompts[index], text: reference.value, strokes: pad.strokes });
   index++;
   showPrompt();
 });
@@ -81,7 +81,9 @@ get("export").addEventListener("click", () => {
   revokeDownload();
   get("export-error").textContent = "";
   try {
-    downloadURL = URL.createObjectURL(archive(samples, list.value, get("device").value));
+    downloadURL = URL.createObjectURL(writeCaptureZip({
+      list: list.value, device: get("device").value, samples,
+    }));
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = "inkcommons-capture.zip";
