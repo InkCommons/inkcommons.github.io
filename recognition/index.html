@@ -51,7 +51,7 @@
         <h3>First test on real ink</h3>
         <p>The first test on real handwriting uses PluColl, a collection of isolated words written by 43 people in 1994. Trained on synthetic ink alone, the model reads almost nothing: the character error rate is above 70&nbsp;%. Making the synthetic ink look more like tablet input lowers it by about 10 points, which is not enough.</p>
         <p>Real ink changes the picture. The full French and English model, pretrained on synthetic ink and then trained on 2,310 real words from other writers mixed with synthetic lines, reaches a character error rate of 14.5&nbsp;% and a word error rate of 67&nbsp;% on English words, averaged over three training runs. Trained on synthetic ink alone, the same model stays above 70&nbsp;%.</p>
-        <p>There is a cost. The real words teach nothing about spaces, accents or punctuation, so the model becomes less accurate on synthetic French and English lines. Synthetic ink is a useful start, but the model needs real handwriting, ideally full lines in French.</p>
+        <p>There is a cost. The real words teach nothing about spaces, accents or punctuation, so the model becomes less accurate on synthetic French and English lines. Replaying synthetic lines during adaptation, with more French than English, recovers part of that loss without hurting the real-ink result. Synthetic ink is a useful start, but the model needs real handwriting, ideally full lines in French.</p>
         <p>The test covers only three writers and 315 isolated English words, so these figures are a first indication. An earlier, better-looking result was set aside because some test words also appeared in the synthetic training text.</p>
 
         <h2 id="data">Data and licences</h2>
