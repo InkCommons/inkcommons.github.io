@@ -1,5 +1,15 @@
 main { padding-top: clamp(24px, 3vw, 48px) }
 .lead { max-width: none }
+.language { display: flex; align-items: center; gap: 12px; margin-top: 20px; font-size: 14px; font-weight: 650 }
+#language {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--input);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+}
 .demo {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

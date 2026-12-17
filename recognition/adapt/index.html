@@ -28,17 +28,19 @@
     <p class="lead">Write a word, check the reading and decide whether to teach the recogniser.</p>
     <noscript>Enable JavaScript to try writer adaptation.</noscript>
 
+    <div class="controls">
+      <label for="list">Prompt list</label>
+      <select id="list" autocomplete="off">
+        <option value="en">English</option>
+        <option value="fr">French</option>
+      </select>
+      <span id="list-status" role="status"></span>
+    </div>
     <div class="columns" id="setup">
       <section aria-labelledby="pilot">
         <h2 id="pilot">Try the pilot</h2>
         <p>Start with 10 words. You can confirm up to 28 in a run. Compare on fresh words too, since adaptation can make readings worse.</p>
-        <label>Prompt list
-          <select id="list" autocomplete="off">
-            <option value="en">English</option>
-            <option value="fr">French</option>
-          </select>
-        </label>
-        <p>Both lists use the English language model. French readings may be less reliable.</p>
+        <p>Each list uses its own language model. Switching lists clears the pad and keeps your updates.</p>
       </section>
       <section aria-labelledby="privacy">
         <h2 id="privacy">Privacy and consent</h2>

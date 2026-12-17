@@ -1,10 +1,10 @@
-import { loadRecognizer, options } from "./model.js";
+import { loadRecognizer } from "./model.js";
 
-let reader;
+let model;
 self.onmessage = async ({ data }) => {
   if ("local" in data) {
     try {
-      reader = await loadRecognizer(data.local);
+      model = await loadRecognizer(data.local, data.language);
       self.postMessage({ ready: true });
     } catch {
       self.postMessage({ ready: false });
@@ -14,7 +14,7 @@ self.onmessage = async ({ data }) => {
 
   const { revision, strokes } = data;
   try {
-    const { candidates } = await reader.recognize(strokes, options);
+    const { candidates } = await model.reader.recognize(strokes, model.options);
     self.postMessage({ revision, candidates: candidates.map(({ text, score }) => ({ text, score })) });
   } catch {
     self.postMessage({ revision, error: true });

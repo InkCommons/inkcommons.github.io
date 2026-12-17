@@ -1,25 +1,46 @@
-import { loadRecognizer, options } from "../demo/model.js";
+import { loadRecognizer } from "../demo/model.js";
 import { exportAdapterFile, importAdapterFile } from "../demo/persistence.mjs";
 import { profile, withStore } from "./store.js";
 
-let reader, writer;
+let model, trainingReader, writer, mirror;
 let version = null;
 
-async function best(model, strokes) {
-  const { candidates } = await model.recognize(strokes, options);
+async function best(reader, strokes) {
+  const { candidates } = await reader.recognize(strokes, model.options);
   if (!candidates.length) return null;
   const { text, score } = candidates[0];
   return { text, score };
 }
 
-async function run({ action, local, strokes, text, file }) {
+async function run({ action, local, language, strokes, text, file }) {
+  // A run of comparisons can reuse the copy until the reader or writer changes.
+  if (action !== "compare" && mirror) {
+    mirror.dispose();
+    mirror = null;
+  }
   switch (action) {
     case "start":
-      reader = await loadRecognizer(local);
-      writer = await reader.createAdapter();
+      model = await loadRecognizer(local, language);
+      trainingReader = model.reader;
+      writer = await trainingReader.createAdapter();
+      return;
+    case "list":
+      model = await loadRecognizer(local, language);
       return;
     case "compare":
-      return { base: await best(reader, strokes), adapted: await best(writer, strokes) };
+      // Import clears undo and optimiser state. Train only the original writer
+      // and copy its current head into the other reader for inference.
+      if (model.reader !== trainingReader && !mirror) {
+        const copy = await model.reader.createAdapter();
+        try {
+          await copy.importBytes(await writer.exportBytes());
+          mirror = copy;
+        } catch (error) {
+          copy.dispose();
+          throw error;
+        }
+      }
+      return { base: await best(model.reader, strokes), adapted: await best(mirror ?? writer, strokes) };
     case "confirm":
       await writer.addConfirmed(strokes, text);
       try {
