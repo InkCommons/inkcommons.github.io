@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { chromium } = require("playwright");
-const { drawHi } = require("./ink.cjs");
+const { drawHi, drawEte } = require("./ink.cjs");
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -19,27 +19,112 @@ async function check(browser) {
     assert(await tab.isHidden("#pad"));
     assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (tab === other) await tab.selectOption("#list", "fr");
+    else {
+      await context.route("**/fr-4.lm", route => route.abort(), { times: 1 });
+      await tab.click("#start");
+      await tab.getByText(/Couldn’t start/).waitFor();
+      requests.length = 0;
+    }
     await tab.click("#start");
     await tab.waitForSelector("#pad");
-    const lm = tab === other ? "fr-4.lm" : "en-4.lm";
-    assert.deepEqual(requests.filter(url => url.endsWith(".lm")), [new URL("recognition/demo/model/lm/" + lm, root).href]);
+    assert.deepEqual(requests.filter(url => url.endsWith(".lm")).sort(),
+      ["en", "fr"].map(lang => new URL(`recognition/demo/model/lm/${lang}-4.lm`, root).href));
     requests.length = 0;
+    for (const id of ["result", "next", "confirm", "rollback", "reference", "base", "reset"]) {
+      assert(await tab.isHidden("#" + id), id);
+    }
+    assert.equal(await tab.evaluate(() => document.activeElement.id), "task");
   }
-  assert.equal(await other.innerText("#word"), "été");
   await context.setOffline(true);
 
   const read = async tab => {
-    await tab.waitForSelector("#adapted span");
+    await tab.locator("#adapted span").waitFor({ state: "attached" });
     return tab.innerText("#adapted");
   };
+  const counts = async (tab, tried, correct, learned, recent) => {
+    assert.deepEqual(await tab.locator("#counts dd").allTextContents(),
+      [String(tried), correct, String(learned), recent]);
+  };
+  const feedback = async (tab, expected) => {
+    await tab.getByText(expected, { exact: true }).waitFor();
+  };
+  const focused = async (tab, id) => assert.equal(await tab.evaluate(() => document.activeElement.id), id);
   const saved = () => page.evaluate(async () => {
     const { withStore } = await import("./store.js");
     return withStore(store => store.list());
   });
+  // The actual French reader gets this word right. Advancing must not train.
+  await other.setViewportSize({ width: 360, height: 800 });
+  await counts(other, 0, "0", 0, "—");
+  await drawEte(other);
+  await feedback(other, "Read correctly ✓ «été»");
+  await counts(other, 1, "1 (100%)", 0, "100%");
+  assert(await other.isHidden("#confirm"));
+  assert(await other.isHidden("#reference"));
+  await other.click("#next");
+  await focused(other, "task");
+  assert(await other.isDisabled("#save"));
+  assert(await other.isHidden("#rollback"));
+
+  // Moving the last accent slightly changes the top candidate to éte.
+  const ambiguous = () => drawEte(other, [[126, 40], [140, 33]]);
+  await ambiguous();
+  await feedback(other, "Read as «éte», expected «élève»");
+  assert(await other.isHidden("#next"));
+  assert(await other.isVisible("#skip"));
+  await other.click("#rewrite");
+  await focused(other, "task");
+  assert.equal(await other.innerText("#word"), "élève");
+  assert(await other.isDisabled("#clear"));
+  assert(await other.isHidden("#result"));
+  await ambiguous();
+  await other.click("#correct");
+  await focused(other, "reference");
+  assert.equal(await other.inputValue("#reference"), "élève");
+  await other.fill("#reference", " ");
+  assert(await other.isDisabled("#confirm"));
+  await other.fill("#reference", "🖋");
+  await other.click("#confirm");
+  await other.getByText(/Couldn’t use this example/).waitFor();
+  assert(await other.isHidden("#rollback"));
+  await other.fill("#reference", "été".normalize("NFD"));
+  assert(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await other.click("#confirm");
+  await feedback(other, "Now read as «été» ✓");
+  await focused(other, "next");
+  assert(await other.isHidden("#reference"));
+  assert(await other.isHidden("#confirm"));
+  await counts(other, 2, "1 (50%)", 1, "50%");
+  await other.click("#rollback");
+  await feedback(other, "Read as «éte», expected «élève»");
+  await counts(other, 2, "1 (50%)", 0, "50%");
+
+  // Test canonical equivalence and case with two additional test prompts.
+  await other.evaluate(async () => {
+    const { lists } = await import("../prompts.js");
+    lists.fr.splice(2, 0, "été".normalize("NFD"), "Été");
+  });
+  await other.click("#skip");
+  await drawEte(other);
+  await feedback(other, "Read correctly ✓ «été»");
+  await other.click("#next");
+  await drawEte(other);
+  await feedback(other, "Read as «été», expected «Été»");
+  for (let i = 5; i <= 11; i++) {
+    await other.click("#skip");
+    await drawHi(other);
+    await other.waitForSelector("#confirm");
+  }
+  await counts(other, 11, "2 (18%)", 0, "10%");
+  await other.click("#skip");
+  await other.click("#skip");
+  await counts(other, 11, "2 (18%)", 0, "10%");
+
   const results = [];
+  await page.click("#details summary");
   for (const word of ["hello", "world", "little"]) {
     assert.equal(await page.innerText("#word"), word);
-    assert(await page.isDisabled("#confirm"));
+    assert(await page.isHidden("#confirm"));
     // Reuse the same query so the scores isolate the effect of each update.
     await drawHi(page);
     const before = await read(page);
@@ -48,19 +133,14 @@ async function check(browser) {
     if (!results.length) results.push(base);
     assert.equal(base, results[0]);
     assert.equal(before, results.at(-1));
-    if (word === "hello") {
-      assert.equal(await page.inputValue("#reference"), "hello");
-      await page.fill("#reference", " ");
-      assert(await page.isDisabled("#confirm"));
-      await page.fill("#reference", "🖋");
-      await page.click("#confirm");
-      await page.getByText(/Couldn’t use this example/).waitFor();
-      assert.equal(await read(page), base);
-      assert(await page.isDisabled("#rollback"));
-    }
-    await page.fill("#reference", word);
+    assert(await page.isHidden("#reference"));
+    if (word === "hello") await feedback(page, "Read as «hi», expected «hello»");
     await page.click("#confirm");
-    await page.getByText(new RegExp(results.length + " of 28 updates")).waitFor();
+    await page.waitForSelector("#next");
+    assert.equal(await page.innerText("#hint"), `You taught the reader «${word}».`);
+    await counts(page, results.length, "0 (0%)", results.length, "0%");
+    assert.equal(await page.innerText("#result"),
+      `Still read as «${(await read(page)).split("\n")[0]}», keep going.`);
     results.push(await read(page));
     assert.notEqual(results.at(-1), before);
     assert.equal(await page.innerText("#base"), base);
@@ -69,33 +149,23 @@ async function check(browser) {
   }
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
   assert.deepEqual(requests, []);
-  await context.setOffline(false);
-  // A failed download must preserve the ink and the unsaved run.
-  await context.route("**/fr-4.lm", route => route.abort(), { times: 1 });
   await page.selectOption("#list", "fr");
-  await page.getByText(/Couldn’t load that language/).waitFor();
-  assert.equal(await page.inputValue("#list"), "en");
-  assert.equal(await read(page), results[3]);
-  await page.selectOption("#list", "fr");
-  await page.getByText("été", { exact: true }).waitFor();
-  const frenchLM = new URL("recognition/demo/model/lm/fr-4.lm", root).href;
-  assert.deepEqual(requests, [frenchLM, frenchLM]);
-  requests.length = 0;
-  await context.setOffline(true);
+  assert.equal(await page.innerText("#word"), "été");
+  await counts(page, 3, "0 (0%)", 3, "0%");
   await drawHi(page);
   const beforeUndo = await read(page);
   assert.match(await page.innerText("#base"), /^hi\s+Score 0\.604$/);
   assert.notEqual(beforeUndo, await page.innerText("#base"));
   await page.click("#rollback");
-  await page.getByText(/2 of 28 updates/).waitFor();
+  await page.locator("#rollback").waitFor({ state: "hidden" });
   const french = await read(page);
   assert.notEqual(french, beforeUndo);
-  assert(await page.isDisabled("#rollback"));
+  assert(await page.isHidden("#rollback"));
 
   // Teach the French prompt in the same run and undo it from the English list.
-  assert.equal(await page.inputValue("#reference"), "été");
   await page.click("#confirm");
-  await page.getByText(/3 of 28 updates/).waitFor();
+  await page.waitForSelector("#next");
+  assert.equal(await page.innerText("#hint"), "You taught the reader «été».");
   assert.notEqual(await read(page), french);
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
   await page.selectOption("#list", "en");
@@ -103,10 +173,12 @@ async function check(browser) {
   await drawHi(page);
   assert.notEqual(await read(page), results[2]);
   await page.click("#rollback");
-  await page.getByText(/2 of 28 updates/).waitFor();
+  await page.locator("#rollback").waitFor({ state: "hidden" });
   assert.equal(await read(page), results[2]);
-  assert(await page.isDisabled("#rollback"));
+  assert(await page.isHidden("#rollback"));
 
+  await counts(page, 5, "0 (0%)", 2, "0%");
+  await page.click("#personal summary");
   await page.click("#save");
   await page.getByText("Saved on this device.").waitFor();
   assert.equal((await saved()).length, 1);
@@ -124,12 +196,13 @@ async function check(browser) {
   await page.click("#reset");
   await page.getByText(/Back to the base/).waitFor();
   assert.equal(await read(page), results[0]);
+  await counts(page, 0, "0", 0, "—");
   assert(await page.isDisabled("#save"));
 
   await page.click("#load");
   await page.getByText(/Loaded the saved/).waitFor();
   assert.equal(await read(page), results[2]);
-  assert(await page.isDisabled("#rollback"));
+  assert(await page.isHidden("#rollback"));
   await page.click("#reset");
   await page.getByText(/Back to the base/).waitFor();
   const upload = bytes => page.setInputFiles("#file", {
@@ -144,6 +217,8 @@ async function check(browser) {
   assert.equal(await read(page), results[2]);
 
   // A second tab can load the same head, and deletion revokes both sessions.
+  await other.click("#personal summary");
+  await other.click("#details summary");
   await other.click("#load");
   await other.getByText(/Loaded the saved/).waitFor();
   await drawHi(other);
@@ -161,7 +236,7 @@ async function check(browser) {
   assert.deepEqual(await saved(), []);
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
-  console.log("Offline adaptation, language switching, undo, reset, file transfer and IndexedDB lifecycle passed.");
+  console.log("Guided reading, learning, progress, offline switching, undo, reset, files and IndexedDB passed.");
 }
 
 (async () => {

@@ -2,36 +2,36 @@ import { loadRecognizer } from "../demo/model.js";
 import { exportAdapterFile, importAdapterFile } from "../demo/persistence.mjs";
 import { profile, withStore } from "./store.js";
 
-let model, trainingReader, writer, mirror;
+const models = {};
+let trainingReader, writer, mirror;
 let version = null;
 
-async function best(reader, strokes) {
-  const { candidates } = await reader.recognize(strokes, model.options);
+async function best(reader, strokes, options) {
+  const { candidates } = await reader.recognize(strokes, options);
   if (!candidates.length) return null;
   const { text, score } = candidates[0];
   return { text, score };
 }
 
 async function run({ action, local, language, strokes, text, file }) {
-  // A run of comparisons can reuse the copy until the reader or writer changes.
+  // Both readers can reuse their adapters until the writer changes.
   if (action !== "compare" && mirror) {
     mirror.dispose();
     mirror = null;
   }
   switch (action) {
     case "start":
-      model = await loadRecognizer(local, language);
-      trainingReader = model.reader;
+      // Complete both downloads before showing the pad, even for offline list changes.
+      [models.en, models.fr] = await Promise.all([loadRecognizer(local, "en"), loadRecognizer(local, "fr")]);
+      trainingReader = models[language].reader;
       writer = await trainingReader.createAdapter();
       return;
-    case "list":
-      model = await loadRecognizer(local, language);
-      return;
-    case "compare":
+    case "compare": {
+      const { reader, options } = models[language];
       // Import clears undo and optimiser state. Train only the original writer
       // and copy its current head into the other reader for inference.
-      if (model.reader !== trainingReader && !mirror) {
-        const copy = await model.reader.createAdapter();
+      if (reader !== trainingReader && !mirror) {
+        const copy = await reader.createAdapter();
         try {
           await copy.importBytes(await writer.exportBytes());
           mirror = copy;
@@ -40,12 +40,14 @@ async function run({ action, local, language, strokes, text, file }) {
           throw error;
         }
       }
-      return { base: await best(model.reader, strokes), adapted: await best(mirror ?? writer, strokes) };
+      const adapted = await best(reader === trainingReader ? writer : mirror, strokes, options);
+      return { adapted, base: await best(reader, strokes, options) };
+    }
     case "confirm":
       await writer.addConfirmed(strokes, text);
       try {
         const { step } = await writer.update();
-        return { step };
+        return { step, text };
       } catch {
         // The rejected update leaves its sample queued. Never mix it
         // with a later confirmation.

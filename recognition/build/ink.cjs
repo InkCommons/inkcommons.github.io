@@ -7,7 +7,7 @@ exports.drawHi = page => {
   ]);
 };
 
-exports.drawEte = page => {
+exports.drawEte = (page, lastAccent) => {
   const e = x => [[0, 96], [19, 90], [26, 80], [23, 74], [15, 75], [6, 85],
     [4, 104], [10, 115], [22, 120], [35, 114], [43, 104]].map(([dx, y]) => [x + dx, y]);
   const accent = x => [[x + 14, 45], [x + 26, 31]];
@@ -15,7 +15,7 @@ exports.drawEte = page => {
     e(50), accent(50),
     [[99, 35], [96, 74], [94, 105], [97, 118], [108, 120], [117, 115], [125, 104]],
     [[81, 70], [114, 69]],
-    e(125), accent(125),
+    e(125), lastAccent ?? accent(125),
   ]);
 };
 
