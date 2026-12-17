@@ -49,8 +49,9 @@
         </ul>
         <p>These numbers measure how well the model reads the engine's own hands. Real handwriting is messier.</p>
         <h3>First test on real ink</h3>
-        <p>The first test on real handwriting uses PluColl, a collection of isolated words written by 43 people in 1994. Trained on synthetic ink alone, the model reads almost nothing: the character error rate is above 80&nbsp;%. Fine-tuning it on 2,310 real words from other writers, which takes about four minutes on a laptop processor, brings the character error rate down to 17.7&nbsp;% and the word error rate to 69&nbsp;% with the language model.</p>
-        <p>The test covers only three writers and 315 English words, so these figures are a first indication. They show that synthetic ink is a useful start but not enough on its own. The model needs real handwriting, and that makes consented contributions from volunteers important.</p>
+        <p>The first test on real handwriting uses PluColl, a collection of isolated words written by 43 people in 1994. Trained on synthetic ink alone, the model reads almost nothing: the character error rate is above 70&nbsp;%. Making the synthetic ink look more like tablet input lowers it by about 10 points, which is not enough.</p>
+        <p>Real ink changes the picture. A small word model pretrained on synthetic ink, then trained on 2,310 real words from other writers mixed with synthetic words, reaches a character error rate of 22&nbsp;% and a word error rate of 79&nbsp;%. The same model trained on real words alone does worse, at 32&nbsp;% and 91&nbsp;%. Synthetic ink is a useful start, but the model needs real handwriting.</p>
+        <p>The test covers only three writers and 315 English words in lowercase, so these figures are a first indication. An earlier, better-looking result was set aside because some test words also appeared in the synthetic training text.</p>
 
         <h2 id="data">Data and licences</h2>
         <p>Open collections of online handwriting are rare, and none we found covers French. Every dataset candidate is recorded with its licence, and a maintainer must approve it before anyone downloads it.</p>
