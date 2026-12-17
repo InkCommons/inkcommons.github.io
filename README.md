@@ -39,16 +39,27 @@ Learning updates only the private adapter’s output layer and immediately reads
 
 Your ink, text and adapter stay on this device and are never uploaded. **Save on this device** stores an adapter derived from your handwriting in IndexedDB, with one previous copy. Anyone using the same browser profile and scripts on this origin can access saved adapters. **Load saved adapter** and **Import .icwa** restore the output layer for a matching model and start a fresh run. The file contains no strokes, transcripts or undo history. Keep downloads private and import only trusted files. **Delete adapters** ends active sessions and removes both snapshots for every model saved by the pilot. Delete downloads separately.
 
+### Review examples and rebuild
+
+**Keep my learned examples on this device so I can review them** is off by default. Turning it on stores that choice and your examples in IndexedDB across sessions. Each successful lesson keeps the original strokes, timing, pressure, pointer types, prompt, confirmed reference, language, session-relative time and base reading with its model and decoder settings. Undo reverses the lesson in the reader. Remove the example separately if needed.
+
+**Import ZIPs** accepts one or more capture or collection exports from the same writer. Imports stay in memory while retention is off. Imported readings and creation times are unknown. Matching ink and text keep the existing selection and add an excluded copy for review. Different active labels for identical normalised ink block rebuilding until you correct the references or exclude a copy. Language, word and misread filters affect only the view. **Export ZIP** writes included examples for one list and device at a time. ZIPs contain identifying handwriting and references. Local readings, times of creation, hashes and flags stay out of the archive.
+
+After **Agree and start**, **Rebuild adapter** compares the base with a fresh adapter using 2–256 included examples. One fifth, rounded up, is held out for testing. The worker uses one epoch, seed 1729 and learning rate 0.003. Both readers use greedy decoding without language models for the comparison. The rebuilt reader must increase exact matches or reduce character errors without worsening either measure. Otherwise, using it requires a warning override. These scores apply to this selection, and repeated words can occur in both sets. **Use this adapter** starts a fresh guided run. Saving and exporting remain separate choices.
+
+Use a private browser profile. Other users of the profile and scripts on the same origin can access saved examples and adapters. The browser may evict them. Deleting any example resets adaptation and removes all saved pilot adapters and backups across model revisions because snapshots carry no sample history. **Delete all examples** clears the collection and keeps the retention setting. Turning retention off also stops adaptation across tabs. Original ZIPs and downloads remain under your control.
+
 The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, adaptation, file transfer and IndexedDB across tabs.
 
 ```sh
 node recognition/build/check.cjs http://127.0.0.1:8000/
 node recognition/build/adapt.cjs http://127.0.0.1:8000/
+COLLECTION_SHOTS=/tmp/collection-shots node recognition/build/collection.cjs http://127.0.0.1:8000/
 ```
 
 ### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout containing [InkCommons Recognition 7123a37](https://github.com/InkCommons/inkcommons-recognition/tree/7123a3708b2d8a275450138777f0734d5381bf54). The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout containing [InkCommons Recognition 601d986](https://github.com/InkCommons/inkcommons-recognition/tree/601d9863c43d51a3a91a69e4535f2ca3022cc887). The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
 rustup target add wasm32-unknown-unknown

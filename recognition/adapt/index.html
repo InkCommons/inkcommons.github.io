@@ -44,7 +44,7 @@
       <section aria-labelledby="privacy">
         <h2 id="privacy">Privacy and consent</h2>
         <p>Your adapter is derived from your personal handwriting. Your ink, corrections and adapter stay on this device and are never uploaded. The base model stays unchanged.</p>
-        <p>Starting lets this tab learn from words you confirm. Nothing is saved unless you choose to save or export. Avoid names and signatures.</p>
+        <p>Starting lets this tab learn from words you confirm. Saving adapters, keeping examples and exporting files are separate choices. Review <a href="#collection">Your examples</a> below. Avoid names and signatures.</p>
         <button id="start" type="button" class="primary">Agree and start →</button>
         <p id="loading" role="status"></p>
       </section>
@@ -125,10 +125,114 @@
         <p id="storage" role="status"></p>
       </div>
       <h3>Remove personal data</h3>
-      <p>Delete all adapters saved by this demo in this browser and end adaptation in open tabs. Delete downloaded files separately.</p>
+      <p>Delete all adapters saved by this demo in this browser and end adaptation in open tabs. Your examples stay in the collection. Delete downloaded files separately.</p>
       <button type="button" id="delete">Delete adapters</button>
     </details>
     <p id="deleted" role="status"></p>
+
+    <section id="collection" aria-labelledby="collection-title">
+      <h2 id="collection-title">Your examples</h2>
+      <label class="check"><input id="keep" aria-describedby="retention" type="checkbox" autocomplete="off" disabled>
+        Keep my learned examples on this device so I can review them</label>
+      <p id="retention">Off by default. Imported ZIPs stay in this tab unless you turn this on.</p>
+      <details>
+        <summary>Privacy and deletion</summary>
+        <p>With this on, this browser saves learned and imported examples, including ink, timing, pressure, pen type, references and available readings. This setting persists across sessions. Anyone using this profile and scripts on this site can access the data. The browser may evict it.</p>
+        <p>Undo reverses a lesson in the reader. The saved example stays here for review. A ZIP contains handwriting and references. An .icwa file only contains the adapter weights. Keep both private.</p>
+        <p>Deleting examples also resets your reader and removes all saved pilot adapters, including backups. Turning retention off deletes all examples and adapters and stops learning in every tab. Original files and downloads remain yours to delete.</p>
+      </details>
+
+      <p id="collection-error" role="alert"></p>
+      <div id="editor">
+        <div class="review-heading">
+          <h3 id="review" tabindex="-1">Review examples</h3>
+          <a href="#build" id="to-build" hidden>Rebuild ↓</a>
+        </div>
+        <div class="controls">
+          <button type="button" id="merge">Import ZIPs</button>
+          <input id="zips" type="file" accept=".zip,application/zip" multiple hidden>
+          <button type="button" id="export-zip" aria-describedby="export-note" disabled>Export ZIP</button>
+          <select id="group" aria-label="List and device to export" hidden></select>
+        </div>
+        <p id="export-note"></p>
+        <p id="changes" role="status"></p>
+        <div id="filters" hidden>
+          <label>Language
+            <select id="language" autocomplete="off">
+              <option value="">All</option>
+              <option value="en">English</option>
+              <option value="fr">French</option>
+              <option value="und">Custom</option>
+            </select>
+          </label>
+          <label>Word
+            <input id="search" type="search" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="check"><input type="checkbox" id="misread" autocomplete="off">Misread only</label>
+        </div>
+        <p id="total" role="status"></p>
+        <ol id="examples" aria-labelledby="review"></ol>
+        <div class="controls" id="pages" hidden>
+          <button type="button" id="previous">Previous</button>
+          <span id="page"></span>
+          <button type="button" id="more">Next page</button>
+        </div>
+      </div>
+
+      <div id="build" hidden>
+        <h3 id="build-title" tabindex="-1">Rebuild from examples</h3>
+        <p id="selection"></p>
+        <div class="controls">
+          <button type="button" id="rebuild" class="primary">Rebuild adapter</button>
+          <progress id="progress" aria-label="Rebuild progress" hidden></progress>
+          <button type="button" id="cancel" hidden>Cancel</button>
+        </div>
+        <p id="job" role="status"></p>
+        <div id="report" hidden>
+          <h3 id="split" tabindex="-1"></h3>
+          <table aria-labelledby="split">
+            <thead><tr><th>Reader</th><th>Exact match</th><th>CER</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Base</th><td id="base-exact"></td><td id="base-cer"></td></tr>
+              <tr><th scope="row">Rebuilt</th><td id="new-exact"></td><td id="new-cer"></td></tr>
+            </tbody>
+          </table>
+          <p>Higher exact match and lower character error rate (CER) are better. Both readers used the same held-out examples without language models. Scores may differ on new words.</p>
+          <p id="verdict"></p>
+          <label id="warning" class="check" hidden><input type="checkbox" id="override" autocomplete="off">
+            I understand this may make recognition worse. Allow use anyway.</label>
+          <p>Using this adapter replaces the current run and undo history. Save or export it separately under Your adapter.</p>
+          <button type="button" id="use" class="primary">Use this adapter</button>
+        </div>
+      </div>
+      <p id="erase-note">Deleting examples resets your reader and deletes all saved pilot adapters. Downloads remain.</p>
+      <button type="button" id="erase">Delete all examples</button>
+    </section>
+
+    <template id="example">
+      <li>
+        <svg role="img" aria-label="Handwriting preview" viewBox="0 0 120 64"><path/></svg>
+        <div class="caption">
+          <div class="meta"></div>
+          <bdi class="truth"></bdi>
+          <div class="base-reading">Base · <bdi></bdi></div>
+          <div class="flag"></div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="rename">Relabel</button>
+          <button type="button" class="toggle"></button>
+          <button type="button" class="remove link">Delete</button>
+        </div>
+        <div class="edit" hidden>
+          <label>Reference <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto" required></label>
+          <div class="controls">
+            <button type="button" class="apply">Save reference</button>
+            <button type="button" class="dismiss">Cancel</button>
+          </div>
+        </div>
+      </li>
+    </template>
+
     <footer>
       <a href="../">← About Recognition</a>
       <a id="demo" href="../demo/">Handwriting demo</a>

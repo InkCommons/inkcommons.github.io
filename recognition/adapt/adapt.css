@@ -61,3 +61,81 @@ dd span { display: block }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto }
 }
+
+#collection { padding-bottom: 20px }
+#collection [hidden] { display: none }
+#collection h2 { margin-bottom: 12px }
+#collection h3 { font: 26px/1.2 Georgia, serif; letter-spacing: -.03em }
+#collection details { border: 0 }
+#collection summary { padding: 6px 0 14px; font-size: 14px }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer }
+.check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red) }
+#retention { margin: 4px 0; font-size: 14px }
+#editor, #build { padding-block: 20px; border-block-start: 1px solid var(--rule) }
+#group { width: auto; max-width: 100%; margin: 0 }
+#filters { display: grid; grid-template-columns: 1fr 1.5fr auto; align-items: end; gap: 12px; margin-top: 20px }
+#filters label { min-width: 0 }
+#collection :is([type="search"], [type="text"]) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  min-height: 44px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--input);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+}
+#total, #verdict, #job { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums }
+#examples { margin: 0; padding: 0; list-style: none }
+#examples li {
+  border-top: 1px solid var(--rule);
+  padding-block: 14px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  gap: 10px 18px;
+}
+#examples svg {
+  background: var(--sheet);
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.caption { overflow-wrap: anywhere; color: var(--copy); font-size: 14px; line-height: 1.45 }
+.meta { font-size: 12px; font-weight: 650 }
+.truth { color: var(--ink); font: 24px/1.35 Georgia, serif; white-space: pre-wrap }
+.row-actions, #pages { display: flex; align-items: center; gap: 10px }
+.row-actions button { padding-inline: 12px }
+#examples .remove, .flag, #erase, #warning { color: var(--red) }
+.edit { grid-column: 1 / -1 }
+#pages { justify-content: space-between; font-size: 14px }
+#report { margin-top: 20px; padding: 18px; border-radius: 4px; background: var(--sheet); border: 1px solid var(--rule) }
+#report table { margin-top: 14px; font-variant-numeric: tabular-nums }
+#report :is(th, td) { min-width: 0; padding: 10px 6px }
+#report :is(th, td):not(:first-child) { text-align: right }
+#progress { accent-color: var(--red); flex: 1; min-width: 0 }
+#collection #collection-error { color: var(--red) }
+.review-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap }
+#to-build { font-size: 14px; font-weight: 650 }
+#export-note { font-size: 14px; margin-bottom: 0 }
+#build { scroll-margin-top: 12px }
+@media (max-width: 760px) {
+  #filters { grid-template-columns: 1fr 1.5fr; gap: 4px 12px }
+  #filters .check, .row-actions { grid-column: 1 / -1 }
+  #examples li { grid-template-columns: 33% minmax(0, 1fr); gap: 10px 14px }
+  .row-actions .remove { margin-left: auto }
+  #report { padding: 14px }
+  #report table { display: table; font-size: 14px }
+  #report thead { position: static; clip-path: none; width: auto; height: auto }
+  #report tbody { display: table-row-group }
+  #report tr { display: table-row; border: 0; background: transparent }
+  #report td { display: table-cell; border-bottom: 1px solid var(--rule) }
+  #report td::before { display: none }
+}
