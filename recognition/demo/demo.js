@@ -1,5 +1,5 @@
-// Set to https://huggingface.co/<namespace>/<repo>/resolve/main/ once published.
-const MODEL_BASE_URL = "";
+// Research-preview bundle on the Hugging Face Hub.
+const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/main/";
 const base = new URLSearchParams(location.search).has("local") ? "./model/" : MODEL_BASE_URL;
 
 const pad = document.querySelector("#pad");

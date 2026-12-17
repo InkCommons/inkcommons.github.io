@@ -14,7 +14,7 @@ self.onmessage = async ({ data }) => {
         bytes("recognizer.wasm"),
         bytes(new URL("model.safetensors", data.base)),
         bytes(new URL("model.alphabet.txt", data.base)),
-        bytes(new URL("en-4.lm", data.base)),
+        bytes(new URL("lm/en-4.lm", data.base)),
       ]);
       reader = await createRecognizer(wasm, { weights, alphabet, lm });
       self.postMessage({ ready: true });

@@ -16,14 +16,11 @@ The header switch offers **System**, **Dark** and **Light**. System follows devi
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) runs recognition in a browser worker. Until the research preview is published, the public page explains why recognition is unavailable. Set `MODEL_BASE_URL` at the top of `recognition/demo/demo.js` to the bundle directory, including the trailing slash, e.g. `https://huggingface.co/<namespace>/<repo>/resolve/main/`. It must allow cross-origin reads of the three files below.
 
-For local development, copy the files from the recognition checkout into the ignored directory. Keep the weights and language model out of Git.
+The published page loads the [research-preview model](https://huggingface.co/InkCommons/inkcommons-recognition-preview) from the Hugging Face Hub. For local development, download the same files into the ignored directory. Keep the weights and language model out of Git.
 
 ```sh
-ENGINE_DIR=../inkcommons-recognition
-mkdir -p recognition/demo/model
-cp "$ENGINE_DIR"/models/m24d/27/french/model.safetensors \
-   "$ENGINE_DIR"/models/m24d/27/french/model.alphabet.txt \
-   "$ENGINE_DIR"/models/m24c/lm/en-4.lm recognition/demo/model/
+hf download InkCommons/inkcommons-recognition-preview model.safetensors model.alphabet.txt lm/en-4.lm \
+  --local-dir recognition/demo/model
 ```
 
 Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) with the server running. The `?local` flag always uses that directory. The Playwright check simulates a failed download, retries, then draws a synthetic word offline.
