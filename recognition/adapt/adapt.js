@@ -14,30 +14,59 @@ let index = 0;
 let step = 0;
 let source = "";
 let busy = false;
-let confirmed = false;
 let canUndo = false;
 let pending = false;
-let compared = false;
+let outcome = "";
+let editing = false;
+let learnedText = "";
+let tried = 0;
+let correct = 0;
+let attempt = "empty";
+const recent = [];
 
 function controls() {
   const locked = busy || pad.drawing;
-  const hasInk = pad.strokes.length > 0;
-  const editable = !locked && compared && !confirmed && !pending && step < limit;
-  get("pad").inert = busy;
-  get("undo").disabled = get("clear").disabled = locked || !hasInk;
-  get("list").disabled = get("next").disabled = locked;
-  reference.disabled = !editable;
-  get("confirm").disabled = !editable || !reference.value.trim();
-  get("rollback").disabled = locked || !canUndo || pending;
+  const mismatch = outcome === "mismatch";
+  const learnable = mismatch && !pending && step < limit;
+  get("pad").inert = busy || !!learnedText;
+  get("tools").hidden = !!learnedText;
+  get("undo").disabled = get("clear").disabled = locked || !pad.strokes.length;
+  get("clear").hidden = mismatch; // Rewrite already clears the pad.
+  get("skip").hidden = !!outcome && !learnable;
+  get("list").disabled = get("skip").disabled = get("next").disabled = locked;
+  get("actions").hidden = !outcome;
+  get("next").hidden = !outcome || learnable;
+  get("rewrite").hidden = !mismatch;
+  get("correct").hidden = get("confirm").hidden = !learnable;
+  get("correct").setAttribute("aria-expanded", learnable && editing);
+  get("correct").textContent = editing ? "Use the prompt" : "I wrote something else";
+  get("correction").hidden = !learnable || !editing;
+  get("rewrite").disabled = get("correct").disabled = reference.disabled = locked;
+  get("confirm").disabled = locked || !learnable || (editing && !reference.value.trim());
+  get("rollback").hidden = !canUndo || pending;
+  get("rollback").disabled = locked;
   for (const id of ["save", "export", "load", "import", "reset"]) get(id).disabled = locked;
   if (!step && !source) get("save").disabled = get("export").disabled = true;
 }
 
 function progress() {
-  const hint = step === limit ? " · Compare on fresh words now." :
-    step === 10 ? " · Try a fresh word before teaching more." : "";
+  get("tried").textContent = tried;
+  get("correct-count").textContent = tried ? `${correct} (${Math.round(100 * correct / tried)}%)` : "0";
+  get("learned").textContent = step;
+  get("recent").textContent = recent.length ?
+    Math.round(100 * recent.filter(Boolean).length / recent.length) + "%" : "—";
   const label = source || (step ? "Personal adapter" : "Base model");
-  get("counts").textContent = `${label} · ${step} of ${limit} updates${hint}`;
+  get("run").textContent = `${label} · ${step} of ${limit} words learned`;
+}
+
+function record(match) {
+  // A rewrite, another stroke or a new reader must never replace a first reading.
+  attempt = "counted";
+  tried++;
+  if (match) correct++;
+  recent.push(match);
+  if (recent.length > 10) recent.shift();
+  progress();
 }
 
 function strokes() {
@@ -54,32 +83,62 @@ function reading(id, candidate) {
   }
 }
 
+function showResult({ base, adapted, error }) {
+  reading("base", base);
+  reading("adapted", adapted);
+  const result = get("result");
+  if (error) {
+    get("error").textContent = "Couldn’t read this ink. Try a shorter word.";
+    outcome = learnedText ? "learned" : "";
+    result.textContent = learnedText ? "Word learned." : "";
+    return;
+  }
+  const text = adapted?.text || "";
+  const read = text ? `«${text}»` : "no word";
+  const expected = learnedText || get("word").textContent;
+  const match = text.normalize("NFC") === expected.normalize("NFC");
+  if (learnedText) {
+    outcome = "learned";
+    result.textContent = match ? `Now read as ${read} ✓` : `Still read as ${read}, keep going.`;
+  } else {
+    outcome = match ? "match" : "mismatch";
+    result.textContent = match ? `Read correctly ✓ ${read}` : `Read as ${read}, expected «${expected}»`;
+    if (!match && step >= limit) result.textContent += " Learning limit reached.";
+    if (attempt === "writing") record(match);
+  }
+}
+
 function compare(delay = 0) {
   clearTimeout(timer);
   revision++;
-  compared = false;
+  outcome = "";
   const ready = pad.strokes.length && !pad.drawing;
+  get("hint").textContent = learnedText ? `You taught the reader «${learnedText}».` : "Write this word, then pause.";
+  get("result").textContent = "";
   get("base").textContent = get("adapted").textContent = ready ? "…" : "—";
   if (ready) timer = setTimeout(() => {
-    worker.postMessage({ action: "compare", revision, strokes: strokes() });
+    get("result").textContent = "Reading…";
+    worker.postMessage({ action: "compare", revision, language: get("word").lang, strokes: strokes() });
   }, delay);
   controls();
 }
 
 function changed() {
-  confirmed = false;
-  // Default to the prompted word: the writer corrects it only if they wrote something else.
-  reference.value = pad.strokes.length ? get("word").textContent : "";
+  if (pad.strokes.length && attempt === "empty") attempt = "writing";
+  editing = false;
+  reference.value = "";
   if (!pending) get("error").textContent = "";
-  compare(320);
+  compare(600);
 }
 
 function promptWord() {
   const language = get("list").value;
   const words = lists[language];
-  get("position").textContent = `Word ${index + 1} of ${words.length} · Write`;
+  attempt = "empty";
+  learnedText = "";
+  get("position").textContent = `Word ${index + 1} of ${words.length}`;
   get("word").textContent = words[index];
-  get("word").lang = language;
+  get("word").lang = reference.lang = language;
   get("next").textContent = index + 1 === words.length ? "Repeat list" : "Next word →";
   pad.reset();
   get("task").focus();
@@ -105,18 +164,21 @@ function download(file) {
 function newRun(name = "") {
   source = name;
   step = 0;
-  pending = canUndo = confirmed = false;
+  pending = canUndo = editing = false;
+  learnedText = "";
+  reference.value = "";
+  tried = correct = recent.length = 0;
+  // Reset and load show the old ink for comparison, outside the new run.
+  attempt = "empty";
+  progress();
   get("error").textContent = "";
 }
 
 function failure(action, error) {
-  if (action === "list") {
-    get("list").value = get("word").lang;
-    get("list-status").textContent = "Couldn’t load that language. Your ink and updates are unchanged.";
-  } else if (action === "confirm" || action === "rollback") {
+  if (action === "confirm" || action === "rollback") {
     get("error").textContent = action === "confirm" ?
       "Couldn’t use this example. Check the spelling and characters, or rewrite the word." :
-      "There’s no update to undo.";
+      "There’s no learning to undo.";
   } else {
     get("storage").textContent = error === "VersionError" ?
       "The saved copy changed. Load it before saving again, or export your current adapter first." :
@@ -129,43 +191,39 @@ function failure(action, error) {
 function receive({ data }) {
   const { action, error } = data;
   if (data.revision !== revision) return;
+  busy = false;
   if (action === "compare") {
-    reading("base", data.base);
-    reading("adapted", data.adapted);
-    if (error) get("error").textContent = "Couldn’t read this ink. Try a shorter word.";
-    else {
-      compared = true;
-    }
+    showResult(data);
     controls();
+    if (learnedText) get("next").focus();
     return;
   }
 
-  busy = false;
   const status = get("storage");
   if (action === "start") {
     if (error) return unavailable();
     get("setup").hidden = true;
-    get("session").hidden = false;
+    get("session").hidden = get("adapter").hidden = false;
+    get("personal").open = false;
     newRun();
-    progress();
     promptWord();
     return;
   }
   if (error) failure(action, error);
-  else if (action === "list") {
-    get("list-status").textContent = "";
-    index = 0;
-    promptWord();
-    return;
-  } else if (data.pending) {
+  else if (data.pending) {
     pending = true;
-    get("error").textContent = "Update failed. Reset to base before confirming another word.";
+    get("error").textContent = "Learning failed. Reset to base before teaching another word.";
   } else if (action === "confirm") {
     step = data.step;
-    confirmed = canUndo = true;
+    // The writer can also teach from a preview left on the pad by reset or load.
+    if (attempt === "empty") record(false);
+    canUndo = true;
+    learnedText = data.text;
+    busy = true;
   } else if (action === "rollback") {
     step--;
-    confirmed = canUndo = false;
+    canUndo = false;
+    learnedText = "";
   } else if (action === "reset") {
     newRun();
     status.textContent = "Back to the base model. Saved copies are unchanged.";
@@ -177,14 +235,15 @@ function receive({ data }) {
     }
   } else if (action === "save") status.textContent = "Saved on this device.";
   else if (action === "export") download(data.file);
-  // Only re-read the ink if the head changed or the request interrupted
-  // a pending comparison.
-  if (!compared || (!error && !data.missing && action !== "save" && action !== "export")) {
+  const readerChanged = !error && !data.missing && !data.pending &&
+    ["confirm", "rollback", "reset", "load", "import"].includes(action);
+  if (!outcome || readerChanged) {
     progress();
     compare();
   } else controls();
-  if (action === "confirm" && confirmed) get("next").focus();
-  else if (action !== "confirm") get(action).focus({ preventScroll: true });
+  if (action === "rollback" || data.pending) get("task").focus();
+  else if (action === "confirm" && error && editing) reference.focus();
+  else if (action !== "confirm" || error) get(action).focus({ preventScroll: true });
 }
 
 function stop() {
@@ -193,11 +252,11 @@ function stop() {
   worker = null;
   busy = false;
   newRun();
-  get("counts").textContent = "";
-  get("session").hidden = true;
+  get("session").hidden = get("adapter").hidden = true;
+  get("details").open = false;
   get("setup").hidden = false;
   get("start").disabled = get("list").disabled = false;
-  get("list-status").textContent = get("loading").textContent = get("storage").textContent = "";
+  get("loading").textContent = get("storage").textContent = "";
   get("file").value = "";
   pad.reset();
   get("start").focus({ preventScroll: true });
@@ -224,18 +283,42 @@ get("start").addEventListener("click", () => {
 });
 get("list").addEventListener("change", () => {
   if (!worker) return;
-  get("list-status").textContent = "Loading the language model…";
-  request("list", { local, language: get("list").value });
-});
-get("undo").addEventListener("click", pad.undo);
-get("clear").addEventListener("click", () => pad.reset());
-get("next").addEventListener("click", () => {
-  index = (index + 1) % lists[get("list").value].length;
+  index = 0;
   promptWord();
 });
-reference.addEventListener("input", controls);
+get("undo").addEventListener("click", () => {
+  pad.undo();
+  if (!pad.strokes.length) get("task").focus();
+});
+for (const id of ["clear", "rewrite"]) {
+  get(id).addEventListener("click", () => {
+    pad.reset();
+    get("task").focus();
+  });
+}
+for (const id of ["next", "skip"]) {
+  get(id).addEventListener("click", () => {
+    index = (index + 1) % lists[get("list").value].length;
+    promptWord();
+  });
+}
+get("correct").addEventListener("click", () => {
+  editing = !editing;
+  get("error").textContent = "";
+  reference.value = get("word").textContent;
+  controls();
+  if (editing) {
+    reference.focus();
+    reference.select();
+  }
+});
+reference.addEventListener("input", () => {
+  get("error").textContent = "";
+  controls();
+});
 get("confirm").addEventListener("click", () => {
-  request("confirm", { strokes: strokes(), text: reference.value.trim().normalize() });
+  const text = editing ? reference.value.trim() : get("word").textContent;
+  request("confirm", { strokes: strokes(), text: text.normalize("NFC") });
 });
 for (const action of ["rollback", "reset", "save", "export"]) {
   get(action).addEventListener("click", () => request(action));

@@ -27,13 +27,15 @@ done
 
 Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local adaptation pilot](http://127.0.0.1:8000/recognition/adapt/?local) with the server running. The `?local` flag uses the ignored directory. The demo defaults to French for French browser locales and English otherwise. Changing **Language** rereads the ink and remembers your choice for the tab session.
 
-Each worker loads the selected language model on first use and reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader.
+The demo loads each language model on first use. The adaptation pilot loads both when you start so you can switch lists offline. Each worker reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader.
 
 ### Adapt to my handwriting
 
-Choose English or French and agree to start. Switching **Prompt list** changes the language model and clears the pad for the first word of the new list. Your unsaved updates, update count and undo history stay in the same run.
+Choose English or French and agree to start. Switching **Prompt list** changes the language model and clears the pad for the first word of the new list. Your adapter, progress and undo history stay in the same run.
 
-Write the prompt, correct the reference to match your ink, then choose **Confirm and update**. Each confirmation trains only the output layer of a private adapter. The base model stays unchanged. Try 10 updates, then compare the readings on fresh prompts. **Next word** skips training. The pilot allows up to 28 updates per run. **Undo update** reverses the most recent update once. **Reset to base** clears the adapter in memory and shows the original reading of the same ink.
+Write the word and pause. The adapted reader checks the prompt exactly after Unicode NFC normalisation, including case and accents. If it reads correctly, choose **Next word**. Otherwise choose **Learn this word**, **Rewrite** or **Skip**. If your ink differs from the prompt, choose **I wrote something else** and correct the text before teaching.
+
+Learning updates only the private adapter’s output layer and immediately reads the same ink again. You can teach up to 28 words per run. **Undo last learning** reverses the most recent lesson once. Progress counts the first reading of each prompt once, even if you rewrite it. The recent rate uses up to 10 tried words. Open **Details** for both readings and scores. Under **Your adapter**, **Reset to base** clears the adapter in memory and progress, then shows the original reading of the same ink.
 
 Your ink, text and adapter stay on this device and are never uploaded. **Save on this device** stores an adapter derived from your handwriting in IndexedDB, with one previous copy. Anyone using the same browser profile and scripts on this origin can access saved adapters. **Load saved adapter** and **Import .icwa** restore the output layer for a matching model and start a fresh run. The file contains no strokes, transcripts or undo history. Keep downloads private and import only trusted files. **Delete adapters** ends active sessions and removes both snapshots for every model saved by the pilot. Delete downloads separately.
 
