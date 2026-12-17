@@ -1,0 +1,170 @@
+// Use only synthetic strokes. Set CAPTURE_ZIP to retain the download for reader tests.
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const { chromium } = require("playwright");
+
+async function check(browser) {
+  const root = process.argv[2] || "http://127.0.0.1:8000/";
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true });
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const context = page.context();
+  await page.goto(new URL("recognition/capture/", root).href);
+  const requests = [];
+  context.on("request", request => requests.push(request.url()));
+  await context.setOffline(true);
+
+  const pad = page.locator("#pad");
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const reset = async () => {
+    page.once("dialog", dialog => dialog.accept());
+    await page.click("#delete");
+    assert(await pad.isHidden());
+    assert.equal(await page.inputValue("#custom"), "");
+    assert.equal(await page.inputValue("#reference"), "");
+  };
+  assert(await fits());
+  assert(await pad.isHidden());
+  await page.selectOption("#list", "en");
+  assert.match(await page.innerText("#preview"), /hello/);
+  await page.selectOption("#list", "custom");
+  assert(await page.isDisabled("#start"));
+  await page.fill("#custom", "un, deux\ntrois");
+  await page.click("#start");
+  for (const word of ["un", "deux", "trois"]) {
+    assert.equal(await page.innerText("#word"), word);
+    await page.click("#skip");
+  }
+  assert(await pad.isHidden());
+  assert(await page.isDisabled("#export"));
+  await reset();
+
+  await page.selectOption("#device", "phone");
+  await page.click("#start");
+  assert(await fits());
+  assert.equal(await page.inputValue("#reference"), "été");
+  assert(await page.isDisabled("#confirm"));
+  assert(await page.isDisabled("#export"));
+  const cdp = await context.newCDPSession(page);
+  const { x, y } = await pad.boundingBox();
+  const tap = () => page.touchscreen.tap(x + 25, y + 40);
+  await tap();
+  await page.click("#clear");
+  assert(await page.isDisabled("#confirm"));
+
+  // Record exactly the delivered samples for comparison, before any resize.
+  await pad.evaluate(canvas => {
+    window.traces = [];
+    for (const type of ["pointerdown", "pointermove", "pointerup"]) {
+      canvas.addEventListener(type, event => {
+        if (type === "pointermove" && !event.buttons) return;
+        if (type === "pointerdown") window.traces.push([]);
+        const rect = canvas.getBoundingClientRect();
+        const points = event.getCoalescedEvents();
+        for (const p of points.length ? points : [event]) {
+          window.traces.at(-1).push([p.clientX - rect.x, p.clientY - rect.y, p.timeStamp, p.pressure]);
+        }
+      });
+    }
+  });
+  const recorded = () => page.evaluate(() => {
+    const start = window.traces[0][0][2];
+    return window.traces.map(trace => trace.map(([x, y, t, f]) => [x, y, t - start, f]));
+  });
+  const pen = (type, dx, dy, force) => cdp.send("Input.dispatchMouseEvent", {
+    pointerType: "pen", type, button: "left", buttons: force ? 1 : 0, x: x + dx, y: y + dy, force,
+  });
+  await pen("mousePressed", 40, 100, 0.25);
+  assert(await page.isDisabled("#confirm"));
+  await pen("mouseMoved", 60, 82, 0.75);
+  await pen("mouseReleased", 92, 130, 0);
+  await pen("mousePressed", 55, 55, 0.5);
+  await pen("mouseReleased", 76, 35, 0);
+  const first = await recorded();
+  assert.equal(first.length, 2);
+  assert.equal(first[0][1][3], 0.75);
+  await tap();
+  await page.click("#undo");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x + 24, y: y + 36 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await page.setViewportSize({ width: 1152, height: 840 });
+  await page.click("#confirm");
+  assert.equal(await page.inputValue("#reference"), "élève");
+  await pad.click();
+  await page.click("#skip");
+  assert.equal(await page.inputValue("#reference"), "très");
+  assert(await page.isDisabled("#confirm"));
+  await page.getByRole("radio", { name: "Light" }).check();
+  await page.evaluate(() => { window.traces = []; });
+  const box = await pad.boundingBox();
+  await page.mouse.move(box.x + 82, box.y + 44);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 84, box.y + 130, { steps: 4 });
+  await page.mouse.up();
+  const second = await recorded();
+  await page.fill("#reference", " ");
+  assert(await page.isDisabled("#confirm"));
+  const correction = "cœur & <l'été> 🖋";
+  await page.fill("#reference", correction);
+  await page.click("#confirm");
+  assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
+  const pending = page.waitForEvent("download");
+  await page.click("#export");
+  const download = await pending;
+  assert.equal(download.suggestedFilename(), "inkcommons-capture.zip");
+  if (process.env.CAPTURE_ZIP) await download.saveAs(process.env.CAPTURE_ZIP);
+
+  // The standard library checks the central directory and CRCs independently.
+  const files = JSON.parse(execFileSync("python3", ["-c", `
+import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    assert all(f.date_time == (1980, 1, 1, 0, 0, 0) for f in archive.infolist())
+    print(json.dumps({f: archive.read(f).decode() for f in archive.namelist()}))
+`, await download.path()], { encoding: "utf8" }));
+  assert.deepEqual(Object.keys(files).sort(), ["manifest.json", "refs.tsv", "word-0001.inkml", "word-0002.inkml"]);
+  assert.equal(files["refs.tsv"], `word-0001\tété\nword-0002\t${correction}\n`);
+  const manifest = JSON.parse(files["manifest.json"]);
+  assert.equal(manifest.device, "phone");
+  assert.equal(manifest.language, "fr");
+  assert.deepEqual(manifest.samples, [
+    { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"] },
+    { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"] },
+  ]);
+  for (const [i, sample] of manifest.samples.entries()) {
+    const doc = await page.evaluate(xml => {
+      const root = new DOMParser().parseFromString(xml, "application/xml").documentElement;
+      const annotation = type => root.querySelector(`annotation[type="${type}"]`);
+      const profile = annotation("inkcommons-profile");
+      const traces = [...root.querySelectorAll("trace")];
+      return {
+        namespace: root.namespaceURI, language: annotation("language").textContent,
+        truth: annotation("truth").textContent, encoding: profile.getAttribute("encoding"),
+        profile: JSON.parse(profile.textContent), ids: traces.map(t => t.getAttribute("xml:id")),
+        channels: [...root.querySelectorAll("channel")].map(c => c.getAttribute("name")),
+        points: traces.map(t => t.textContent.split(",").map(p => p.trim().split(/\s+/).map(Number))),
+      };
+    }, files[sample.file]);
+    assert.equal(doc.namespace, "http://www.w3.org/2003/InkML");
+    assert.equal(doc.language, "fr");
+    assert.equal(doc.truth, i ? correction : "été");
+    assert.equal(doc.encoding, "application/json");
+    assert.deepEqual(doc.profile, { version: 1, traceIds: doc.ids, truthSpans: [], recognition: null });
+    assert.deepEqual(doc.channels, ["X", "Y", "T", "F"]);
+    assert.deepEqual(doc.points, i ? second : first);
+  }
+
+  await reset();
+  await page.click("#start");
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#counts"), "0 confirmed · 0 skipped");
+  assert.deepEqual(requests, []);
+  assert.deepEqual(errors, []);
+  console.log("Offline capture, deletion and InkML ZIP passed.");
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try { await check(browser); } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

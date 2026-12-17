@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Write prompted words with a finger, pen or mouse and export your handwriting as InkML. Everything runs locally.">
+  <title>Capture handwriting — InkCommons Recognition</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <link rel="stylesheet" href="../pad.css">
+  <link rel="stylesheet" href="capture.css">
+  <script type="module" src="capture.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
+    <h1>Capture handwriting<span class="red">.</span></h1>
+    <p class="lead" id="hint">Copy each word with a pen, finger or mouse. Export your confirmed words as InkML.</p>
+    <noscript>Enable JavaScript to capture handwriting.</noscript>
+
+    <div class="columns" id="setup">
+      <section aria-labelledby="choose">
+        <h2 id="choose">Choose your words</h2>
+        <div class="fields">
+          <label>Prompt list
+            <select id="list" autocomplete="off">
+              <option value="fr">French</option>
+              <option value="en">English</option>
+              <option value="custom">Custom list</option>
+            </select>
+          </label>
+          <label>Device
+            <select id="device" autocomplete="off">
+              <option value="unspecified">Unspecified</option>
+              <option value="phone">Phone</option>
+              <option value="tablet">Tablet</option>
+              <option value="computer">Computer</option>
+            </select>
+          </label>
+        </div>
+        <label id="paste" hidden>Paste words, one per line or separated by commas
+          <textarea id="custom" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        </label>
+        <p id="preview" role="status"></p>
+      </section>
+      <section aria-labelledby="privacy">
+        <h2 id="privacy">Privacy and consent</h2>
+        <p>After loading, this page works offline. Nothing is uploaded or tracked. Your session lives only in this tab. Export before closing or reloading it.</p>
+        <p>Handwriting can identify you. Avoid personal details and signatures. By starting, you agree to record your ink, timing, pressure, words, device category and pointer type locally.</p>
+        <button id="start" type="button" class="primary" disabled>Agree and start →</button>
+      </section>
+    </div>
+
+    <div class="columns" id="session" hidden>
+      <section aria-labelledby="task">
+        <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
+        <div id="editor">
+          <div class="sheet">
+            <canvas id="pad" aria-label="Handwriting pad" aria-describedby="hint task">Drawing requires a pen, finger or mouse.</canvas>
+          </div>
+          <label for="reference">Reference <span>· Edit if you wrote something else</span></label>
+          <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <p id="error" role="alert"></p>
+          <div class="controls">
+            <button type="button" id="undo" disabled>Undo</button>
+            <button type="button" id="clear" disabled>Clear</button>
+            <button type="button" id="skip">Skip</button>
+            <button type="button" id="confirm" class="primary" disabled>Confirm</button>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="summary">
+        <h2 id="summary">Your session</h2>
+        <p id="counts" role="status"></p>
+        <p>Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
+        <button type="button" id="export" disabled>Export InkML (.zip)</button>
+        <p id="export-error" role="alert"></p>
+        <p>Deleting clears this session and lets you start again. Delete any downloads separately.</p>
+        <button type="button" id="delete">Delete everything on this device</button>
+      </section>
+    </div>
+
+    <footer>
+      <a href="../">← About Recognition</a>
+      <a href="../demo/">Handwriting demo</a>
+    </footer>
+  </main>
+</body>
+</html>

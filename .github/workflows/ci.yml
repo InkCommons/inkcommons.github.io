@@ -32,10 +32,10 @@ jobs:
           python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 1
           failed=0
-          for script in cursive/build/*.cjs; do
+          for script in cursive/build/*.cjs recognition/build/capture.cjs; do
             name=$(basename "$script" .cjs)
             case "$name" in
-              check|fonts|navigation|opentype-theme|theme-typing|writing-systems) url=http://127.0.0.1:8000/ ;;
+              capture|check|fonts|navigation|opentype-theme|theme-typing|writing-systems) url=http://127.0.0.1:8000/ ;;
               *) url=http://127.0.0.1:8000/cursive/ ;;
             esac
             echo "::group::$name"

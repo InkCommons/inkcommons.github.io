@@ -38,6 +38,18 @@ rustup target add wasm32-unknown-unknown
 ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild.sh
 ```
 
+## Offline handwriting capture
+
+Open [Capture handwriting](http://127.0.0.1:8000/recognition/capture/), choose French, English or a custom list, and agree to local recording. The page needs no model or network after loading. Edit **Reference** to match what you wrote before choosing **Confirm**. You can export partway through a list. Reloading or closing the tab clears the session. **Delete everything on this device** clears the current session and custom prompts. Downloads remain under your control.
+
+The uncompressed ZIP contains one [profile v1](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/inkml-profile.md) InkML file per confirmed word, a headerless `refs.tsv` for `inkrec score` (sample ID, tab, confirmed text) and `manifest.json`. The manifest records the original prompt, correction flag, language (`und` for custom lists), chosen device category and pointer type per stroke. Coordinates use the original pad’s CSS pixels. Time starts at zero for each word in milliseconds and includes pen lifts. Force is the pressure reported by the browser, which can be a default on devices without pressure sensing.
+
+Run the check with Playwright and Python 3. Set `CAPTURE_ZIP=/tmp/capture.zip` to keep the synthetic download for reader tests.
+
+```sh
+node recognition/build/capture.cjs http://127.0.0.1:8000/
+```
+
 ## Rebuilding the cursive page
 
 The checked-in WebAssembly module is built from [InkCommons Cursive](https://github.com/InkCommons/inkcommons-cursive) and a small Rust bridge. The build script pins the engine commit and includes its MIT license. Keep the engine checkout next to this repository or set `ENGINE_DIR` to an absolute path. Use Rust 1.98.1 to reproduce this build.
