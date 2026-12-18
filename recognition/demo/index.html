@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../../guide.css?v=wide1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="../school/school.css">
   <script type="module" src="demo.js"></script>
 </head>
 <body>
@@ -32,7 +33,7 @@
       </select>
     </label>
     <div class="demo">
-      <section aria-labelledby="pad-title">
+      <section id="input" aria-labelledby="pad-title">
         <div class="heading">
           <h2 id="pad-title">Your ink</h2>
           <button id="sample" type="button">Try an example</button>
@@ -40,13 +41,14 @@
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" aria-describedby="hint">Use Try an example to recognise a sample word.</canvas>
         </div>
+        <p id="alignment" lang="fr" hidden></p>
         <div class="controls">
           <button type="button" id="undo" disabled>Undo</button>
           <button type="button" id="clear" disabled>Clear</button>
           <button type="button" id="recognise" class="primary" disabled>Recognise</button>
         </div>
       </section>
-      <section aria-labelledby="results-title">
+      <section id="results" aria-labelledby="results-title">
         <div class="heading">
           <h2 id="results-title">Candidates</h2>
           <span id="score" hidden>Score</span>
@@ -56,7 +58,17 @@
           <ol id="candidates" aria-label="Candidate words and scores"></ol>
         </div>
         <button type="button" id="retry" hidden>Retry download</button>
+        <form id="confirm" lang="fr" hidden>
+          <label for="reference">Vérifiez ou corrigez le mot</label>
+          <input id="reference" type="text" required maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit">Voir le geste modèle</button>
+        </form>
         <p id="explanation" hidden>Higher scores indicate a better match for this ink. Scores are relative to the other candidates.</p>
+      </section>
+      <section id="replay" lang="fr" aria-label="Démonstration" hidden>
+        <div class="school"></div>
+        <p>Cette démonstration n’évalue pas votre écriture.</p>
+        <button id="back" type="button">← Retour aux résultats</button>
       </section>
     </div>
     <p class="notice"><a class="text-link" id="adapt" href="../adapt/">Adapt to my handwriting →</a></p>
