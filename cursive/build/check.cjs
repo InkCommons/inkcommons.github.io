@@ -56,6 +56,8 @@ async function check(browser) {
   await input.focus();
   assert.ok(await pen.evaluate((el) => el.classList.contains("is-left")));
   await page.uncheck("#animate-input");
+  // Clearing the text below expects a blank sheet at once.
+  await page.uncheck("#animate-erase");
   await input.fill("L’été\nParis");
   await input.press("Control+Home");
   await input.press("ArrowDown");

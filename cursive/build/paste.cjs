@@ -17,6 +17,8 @@ const { chromium } = require("playwright");
     assert.ok(await option.isChecked());
     await page.selectOption("#speed", ".25");
     await page.uncheck("#animate-input");
+    // Pastes replace selections here. eraser.cjs covers erasing first.
+    await page.uncheck("#animate-erase");
     async function paste(value, from, to = from) {
       await input.focus();
       await input.evaluate(

@@ -16,6 +16,8 @@ async function check(browser) {
 
   // Looking at the transparent pixels on a blank sheet isolates the ruling.
   await page.check("#cursive-input");
+  // Measure the blank sheet at once, without the eraser.
+  await page.uncheck("#animate-erase");
   await page.fill("#text", "");
   const popup = page.waitForEvent("popup");
   await page.click("#project");
