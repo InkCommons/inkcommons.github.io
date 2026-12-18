@@ -88,6 +88,10 @@ let elapsed = 0,
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let typing = null;
 let pastePrefix;
+// An eraser rubs out deleted ink on the sheet before the new layout appears.
+let erasing = null,
+  shownSource = "",
+  selectionBefore = null;
 let palette;
 function setPalette() {
   const root = getComputedStyle(document.documentElement);
@@ -275,8 +279,11 @@ function controls() {
     pastePrefix = text.value.slice(0, text.selectionStart).normalize("NFC");
   };
   text.addEventListener("paste", capturePaste);
+  const nfcLength = (index) => text.value.slice(0, index).normalize("NFC").length;
   text.addEventListener("beforeinput", (event) => {
     if (event.inputType?.startsWith("insertFromPaste")) capturePaste();
+    // Typing or pasting over a selection erases it first.
+    selectionBefore = [nfcLength(text.selectionStart), nfcLength(text.selectionEnd)];
   });
   text.oninput = update;
   text.addEventListener("compositionend", update);
@@ -285,6 +292,9 @@ function controls() {
   };
   $("#animate-paste").onchange = () => {
     if (typing?.paste) finishTyping();
+  };
+  $("#animate-erase").onchange = () => {
+    if (erasing) finishTyping();
   };
   reducedMotion.addEventListener("change", finishTyping);
   $("#capitals").onchange = update;
@@ -619,9 +629,213 @@ function advanceTyping(plan, delta, now) {
   }
 }
 
+// The characters an edit removed from the previous text, or null.
+// Pure deletions leave the caret where the removed text started.
+function removedRange(event, before, after, caret) {
+  const type = event?.inputType;
+  if (!type || event.isComposing) return null;
+  let from, to;
+  if (type.startsWith("delete")) {
+    from = caret;
+    to = caret + before.length - after.length;
+  } else if (type.startsWith("insert") && selectionBefore?.[0] < selectionBefore?.[1]) {
+    [from, to] = selectionBefore;
+  } else return null;
+  const kept = before.length - to;
+  if (
+    from < 0 || to <= from || to > before.length ||
+    before.slice(0, from) !== after.slice(0, from) ||
+    before.slice(to) !== after.slice(after.length - kept)
+  ) {
+    // Fall back to the common prefix and suffix of both texts.
+    const shortest = Math.min(before.length, after.length);
+    from = 0;
+    while (from < shortest && before[from] === after[from]) from++;
+    let suffix = 0;
+    while (
+      suffix < shortest - from &&
+      before.at(-1 - suffix) === after.at(-1 - suffix)
+    )
+      suffix++;
+    to = before.length - suffix;
+  }
+  return to > from ? { from, to, direction: /Backward/.test(type) ? -1 : 1, type } : null;
+}
+
+// Each removed segment gets a distance along the eraser's path: right to
+// left for Backspace, left to right otherwise, one written row after another.
+// Joins into and out of removed letters and their delayed marks go too.
+function planErase(item, from, to, direction) {
+  const inside = (p) => p[5] >= from && p[5] < to;
+  const spans = new Map(),
+    segments = [];
+  let row = 0;
+  for (let i = 1; i < item.points.length; i++) {
+    while (item.rows[row + 1]?.firstPoint <= i) row++;
+    const a = item.points[i - 1],
+      b = item.points[i];
+    if (!b[4] || !(inside(b) || inside(a))) continue;
+    const span = spans.get(row) ?? { row, min: Infinity, max: -Infinity, top: Infinity, bottom: -Infinity };
+    for (const p of [a, b]) {
+      span.min = Math.min(span.min, p[0] - p[2]);
+      span.max = Math.max(span.max, p[0] + p[2]);
+      span.top = Math.min(span.top, p[1] - p[2]);
+      span.bottom = Math.max(span.bottom, p[1] + p[2]);
+    }
+    spans.set(row, span);
+    segments.push([i, row, (a[0] + b[0]) / 2]);
+  }
+  if (!segments.length) return null;
+  const rows = [...spans.values()].sort((a, b) => direction * (a.row - b.row));
+  let total = 0;
+  for (const span of rows) {
+    span.base = total;
+    total += span.max - span.min;
+  }
+  const distance = new Map();
+  for (const [i, index, x] of segments) {
+    const span = spans.get(index);
+    distance.set(i, span.base + (direction > 0 ? x - span.min : span.max - x));
+  }
+  // Keep the eraser readable on small page previews.
+  const xHeight = item.scale * 0.42;
+  return { distance, rows, total, front: 0, crumbs: [], xHeight, direction };
+}
+
+// About a third of a second for one letter, faster per letter for longer
+// runs and never more than 1.5 s, so cutting a long text never blocks.
+const eraseTime = (count) => Math.min(1500, 340 * count ** 0.7);
+const eraseFade = 140;
+
+function startErase(old, from, to, direction, now) {
+  const sides = new Map();
+  for (const item of old.other ? [old, old.other] : [old]) {
+    const plan = planErase(item, from, to, direction);
+    if (plan) sides.set(item.side, plan);
+  }
+  if (!sides.size) return null;
+  return {
+    old, from, to, direction, sides,
+    start: now, now, deadline: now + eraseTime(to - from),
+    fadeStart: null, line: 0, row: sides.values().next().value.rows[0].row,
+  };
+}
+
+// Holding Backspace or Delete extends the same erasure on the original ink.
+function extendErase(pending, removal, now) {
+  const { from, to, direction } = removal;
+  if (pending.fadeStart !== null || direction !== pending.direction) return null;
+  let range;
+  if (to === pending.from) range = [from, pending.to];
+  else if (from === pending.from) range = [pending.from, pending.to + to - from];
+  else return null;
+  [pending.from, pending.to] = range;
+  for (const [side, plan] of pending.sides) {
+    const item = pending.old.side === side ? pending.old : pending.old.other;
+    const next = planErase(item, ...range, direction);
+    // The new path starts where the old one started, so keep the front.
+    if (next) pending.sides.set(side, Object.assign(next, { front: plan.front, crumbs: plan.crumbs }));
+  }
+  // A held key keeps the eraser going a little behind the last deletion.
+  pending.deadline = Math.max(pending.start + eraseTime(range[1] - range[0]), now + 180);
+  return pending;
+}
+
+// Where the eraser is: its front moves steadily along the path while the
+// rubber scrubs back and forth across the letters.
+function eraserAt(plan, now, unit) {
+  const front = Math.min(plan.front, plan.total);
+  const span =
+    plan.rows.find((r) => front <= r.base + r.max - r.min) ?? plan.rows.at(-1);
+  const along = Math.min(front - span.base, span.max - span.min);
+  const length = Math.max(1.6 * plan.xHeight, 28 * unit);
+  const t = (now - erasing.start) / 90;
+  const zigzag = 2 * Math.abs(2 * (t - Math.floor(t + 0.5))) - 1;
+  const sweep = Math.sin((now - erasing.start) / 70);
+  const middle = (span.top + span.bottom) / 2,
+    reach = Math.max(0, (span.bottom - span.top) / 2 - length * 0.2);
+  return {
+    x: (plan.direction > 0 ? span.min + along : span.max - along) + 0.3 * length * zigzag,
+    y: middle + reach * sweep,
+    tilt: plan.direction * (0.35 + 0.12 * zigzag),
+    length,
+    row: span.row,
+  };
+}
+
+function advanceErase(delta, now) {
+  erasing.now = now;
+  if (erasing.fadeStart === null) {
+    const left = erasing.deadline - now;
+    let done = true;
+    for (const plan of erasing.sides.values()) {
+      plan.front += left > 0 ? (plan.total - plan.front) * Math.min(1, delta / left) : plan.total;
+      if (plan.front < plan.total - 0.5) done = false;
+    }
+    if (done || left <= 0) erasing.fadeStart = now;
+  }
+  for (const [side, plan] of erasing.sides) {
+    plan.crumbs = plan.crumbs.filter((c) => now - c.born < 450);
+    if (erasing.fadeStart !== null) continue;
+    const at = eraserAt(plan, now, erasing.unit ?? 1);
+    if (side === erasing.old.side) erasing.row = at.row;
+    // Rubber crumbs fall behind the eraser.
+    if (Math.random() < Math.min(1, delta / 30)) {
+      plan.crumbs.push({
+        x: at.x - plan.direction * at.length * (0.2 + 0.3 * Math.random()),
+        y: at.y + at.length * (0.15 + 0.2 * Math.random()),
+        vx: -plan.direction * (0.2 + Math.random()) * at.length / 900,
+        vy: (0.3 + Math.random()) * at.length / 900,
+        size: 0.04 + 0.04 * Math.random(),
+        born: now,
+      });
+    }
+  }
+  return erasing.fadeStart === null || now - erasing.fadeStart < eraseFade;
+}
+
+function drawEraser(ctx, plan, side, unit, alpha) {
+  const now = erasing.now;
+  ctx.save();
+  for (const c of plan.crumbs) {
+    const age = now - c.born;
+    ctx.globalAlpha = alpha * 0.55 * Math.max(0, 1 - age / 450);
+    ctx.fillStyle = palette.stroke;
+    ctx.beginPath();
+    ctx.arc(c.x + c.vx * age, c.y + c.vy * age, Math.max(unit, c.size * plan.xHeight), 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  if (erasing.fadeStart !== null && alpha <= 0) return ctx.restore();
+  const { x, y, tilt, length } = eraserAt(plan, now, unit);
+  const height = length * 0.5;
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.lineWidth = 1.6 * unit;
+  ctx.strokeStyle = palette.sheet;
+  // A pink rubber block with a sleeve on the side of the writing hand.
+  ctx.beginPath();
+  ctx.roundRect(-length / 2, -height / 2, length, height, height * 0.3);
+  ctx.fillStyle = "#ec9aa9";
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  const sleeve = length * 0.45;
+  ctx.roundRect(side ? -length / 2 : length / 2 - sleeve, -height / 2, sleeve, height, height * 0.3);
+  ctx.fillStyle = palette.grips[side];
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function sideOf(item, side) {
+  return item?.side === side ? item : item?.other?.side === side ? item.other : null;
+}
+
 function finishTyping() {
-  if (!typing) return;
-  if (typing.paste) activeLine = lineAt(typing.end);
+  if (!typing && !erasing) return;
+  if (erasing) activeLine = erasing.line;
+  if (typing?.paste) activeLine = lineAt(typing.end);
   stop();
   editor.reveal();
   redraw();
@@ -645,6 +859,7 @@ function update(event) {
     for (const angle of [writer.paperAngle, writer.penAngle])
       angle.previousElementSibling.textContent = angle.value + "°";
   }
+  const before = scene;
   scene = layout(source, Number(view === "left"));
   if (scene && view === "both") {
     const other = layout(source, 1);
@@ -704,7 +919,8 @@ function update(event) {
   );
   play.disabled = slider.disabled = !scene;
   elapsed = scene?.end || 0;
-  const pending = typing;
+  const pending = typing,
+    pendingErase = erasing;
   stop();
   const paste = !!event?.inputType?.startsWith("insertFromPaste");
   const prefix = pastePrefix;
@@ -716,6 +932,18 @@ function update(event) {
       event.data?.normalize("NFC").length === 1 &&
       $("#animate-input").checked;
   const caret = text.value.slice(0, text.selectionEnd).normalize("NFC").length;
+  const now = performance.now();
+  const removal = removedRange(event, shownSource, source, caret);
+  selectionBefore = null;
+  shownSource = source;
+  if (removal && $("#animate-erase").checked && !reducedMotion.matches) {
+    erasing =
+      (pendingErase && !pending && removal.type.startsWith("delete")
+        ? extendErase(pendingErase, removal, now)
+        : null) ??
+      (before ? startErase(before, removal.from, removal.to, removal.direction, now) : null);
+    if (erasing && erasing !== pendingErase) previous = now;
+  }
   if (scene && animate && !reducedMotion.matches) {
     const end = caret;
     let start = end - 1;
@@ -733,7 +961,8 @@ function update(event) {
           ? length - 1
           : length;
     }
-    const continuing = !paste && !pending?.paste && pending?.end === start;
+    const continuing =
+      !erasing && !paste && !pending?.paste && pending?.end === start;
     const plans = new Map();
     for (const item of scene.other ? [scene, scene.other] : [scene]) {
       const old = continuing ? pending.plans.get(item.side) : null;
@@ -744,14 +973,21 @@ function update(event) {
         end,
         plans,
         paste,
-        release: paste ? 0 : performance.now() + 620,
+        // Pending marks wait for the eraser and its crossfade.
+        release: paste ? 0 : (erasing ? erasing.deadline + eraseFade : now) + 620,
       };
-      if (!continuing) previous = performance.now();
-      clock = document.hidden && projection ? projection.win : window;
-      frame = clock.requestAnimationFrame(tick);
+      if (!continuing && !erasing) previous = now;
     }
   }
+  if (typing || erasing) {
+    clock = document.hidden && projection ? projection.win : window;
+    frame = clock.requestAnimationFrame(tick);
+  }
   activeLine = event?.target === text && scene ? lineAt(caret) : 0;
+  if (erasing) {
+    erasing.line = activeLine;
+    activeLine = erasing.row;
+  }
   editor.layout(scene?.rows ?? paragraphs(source), {
     invalid: !!invalid,
     left: view === "left",
@@ -766,10 +1002,14 @@ let activeLine = 0;
 function render(canvas, follow = false) {
   if (canvas === paper && $("#preview-window").hidden) return;
   const { originY, lineBox } = sheet;
-  const height = scene?.pixelsHigh || sheet.height || lineBox;
+  // While erasing, keep the previous layout until the crossfade.
+  const base = scene ?? erasing?.old;
+  const height =
+    Math.max(scene?.pixelsHigh || 0, erasing?.old.pixelsHigh || 0) ||
+    sheet.height || lineBox;
   const roll = canvas.parentElement,
     viewport = roll.parentElement;
-  const compare = !!scene?.other,
+  const compare = !!base?.other,
     stacked = compare && viewport.clientWidth < 720;
   const header = compare ? (stacked ? 214 : 150) : 0;
   const row = height + header;
@@ -802,12 +1042,12 @@ function render(canvas, follow = false) {
   if (canvas.height !== visible) canvas.height = visible;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (!scene) {
+  if (!base) {
     drawRuling(ctx, [originY], height, Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
     return;
   }
   if (follow) {
-    const line = scene.baselines[activeLine] ?? originY;
+    const line = (erasing?.old ?? scene).baselines[activeLine] ?? originY;
     const lineTop = fit
       ? Math.floor(line / (sheet.height + pageGap)) * (sheet.height + pageGap)
       : Math.max(0, line - (sheet.height ? 100 : originY));
@@ -828,7 +1068,7 @@ function render(canvas, follow = false) {
       canvas.width / Math.max(1, canvas.clientWidth),
       canvas.height / Math.max(1, canvas.clientHeight),
     ) / factor;
-  for (const item of compare ? [scene, scene.other] : [scene]) {
+  for (const item of compare ? [base, base.other] : [base]) {
     ctx.save();
     ctx.translate(0, -viewport.scrollTop / ratio);
     ctx.scale(factor, factor);
@@ -876,11 +1116,15 @@ function traceInk(
   until = Infinity,
   offset = 0,
   side = scene?.side,
+  wipe = null,
 ) {
   ctx.strokeStyle = palette.stroke;
   ctx.lineCap = "round";
 
-  const plan = typing?.plans.get(side);
+  // Ink under or behind the eraser fades out along its path.
+  const plan = wipe ? null : typing?.plans.get(side);
+  const alpha = ctx.globalAlpha,
+    soft = wipe && Math.max(wipe.xHeight * 0.35, 1);
   let tip = null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
@@ -889,6 +1133,12 @@ function traceInk(
       if (!typing && a[3] <= until) tip = null;
       continue;
     }
+    const distance = wipe?.distance.get(i);
+    if (distance !== undefined) {
+      const left = Math.min(1, (distance - wipe.front + soft) / (2 * soft));
+      if (left <= 0) continue;
+      ctx.globalAlpha = alpha * left;
+    } else if (wipe) ctx.globalAlpha = alpha;
     const letter = offset + b[5],
       key = strokeKey(letter, b[6]);
     const drawing = plan && key === plan.queue[0];
@@ -907,6 +1157,7 @@ function traceInk(
     if (drawing || (!typing && end >= limit)) tip = [x, y];
     ctx.stroke();
   }
+  ctx.globalAlpha = alpha;
 
   return tip;
 }
@@ -961,6 +1212,27 @@ function drawRuling(ctx, baselines, height, pixel) {
 
 function drawPath(ctx, item, pixel, cssPixel) {
   drawRuling(ctx, item.baselines, item.pixelsHigh, pixel);
+  if (erasing) {
+    const unit = Math.min(cssPixel, 10);
+    erasing.unit = unit;
+    const old = sideOf(erasing.old, item.side),
+      fresh = sideOf(scene, item.side),
+      plan = erasing.sides.get(item.side);
+    // Crossfade to the new layout, which may change the following joins.
+    const fade =
+      erasing.fadeStart === null
+        ? 0
+        : Math.min(1, (erasing.now - erasing.fadeStart) / eraseFade);
+    ctx.globalAlpha = 1 - fade;
+    traceInk(ctx, old.points, pixel, Infinity, 0, item.side, plan ?? { distance: new Map(), front: 0, xHeight: 1 });
+    if (fresh && fade > 0) {
+      ctx.globalAlpha = fade;
+      traceInk(ctx, fresh.points, pixel, elapsed, 0, item.side);
+    }
+    ctx.globalAlpha = 1;
+    if (plan) drawEraser(ctx, plan, item.side, unit, 1 - fade);
+    return;
+  }
   const tip = traceInk(ctx, item.points, pixel, elapsed, 0, item.side);
 
   if (
@@ -995,7 +1267,8 @@ function drawPath(ctx, item, pixel, cssPixel) {
 }
 
 function redraw() {
-  if (typing?.paste) activeLine = lineAt(currentLetter());
+  if (erasing) activeLine = erasing.row;
+  else if (typing?.paste) activeLine = lineAt(currentLetter());
   else if (scene && !typing && elapsed < scene.end)
     activeLine = Math.max(
       0,
@@ -1013,6 +1286,7 @@ function redraw() {
 
 function stop() {
   typing = null;
+  erasing = null;
   focusBar = null;
   clock.cancelAnimationFrame(frame);
   frame = null;
@@ -1022,6 +1296,24 @@ function stop() {
 
 function tick() {
   const now = performance.now();
+  if (erasing) {
+    const running = advanceErase(now - previous, now);
+    previous = now;
+    if (running) {
+      redraw();
+      frame = clock.requestAnimationFrame(tick);
+      return;
+    }
+    // Then write any typed or pasted replacement.
+    activeLine = erasing.line;
+    erasing = null;
+    if (!typing) {
+      stop();
+      editor.reveal();
+      redraw();
+      return;
+    }
+  }
   if (typing) {
     for (const plan of typing.plans.values())
       advanceTyping(plan, now - previous, now);

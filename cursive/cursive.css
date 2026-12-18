@@ -196,7 +196,7 @@ summary:hover { color: var(--red) }
 .entry .mode[hidden] { display: none }
 .ink #text { touch-action: pan-x pan-y }
 @media (max-width:620px) {
-  #animate-option, #paste-option, #pen-option { margin-left: 0 }
+  #animate-option, #paste-option, #erase-option, #pen-option { margin-left: 0 }
 }
 :root {
   --stroke: #172831;
