@@ -81,6 +81,15 @@ get("start").addEventListener("click", () => {
   showPrompt();
 });
 get("undo").addEventListener("click", pad.undo);
+// Ctrl+Z or Cmd+Z removes the last stroke, except while typing in a field.
+document.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
+  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (get("undo").disabled) return;
+  event.preventDefault();
+  get("undo").click();
+});
+
 get("clear").addEventListener("click", () => pad.reset());
 reference.addEventListener("input", changed);
 get("skip").addEventListener("click", () => {
