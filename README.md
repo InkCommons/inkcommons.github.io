@@ -70,7 +70,7 @@ COLLECTION_SHOTS=/tmp/collection-shots node recognition/build/collection.cjs htt
 
 ### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The pin temporarily points to branch `m2.7b-release` (writer adapters for the 133-class M2.7b model, ADR 0028) and moves to the merge commit once that branch merges. The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
 rustup target add wasm32-unknown-unknown
