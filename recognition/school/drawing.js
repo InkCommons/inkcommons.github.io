@@ -15,12 +15,13 @@ function timeline({ points, characters }) {
 
 export function createDrawing(canvas) {
   const ctx = canvas.getContext("2d");
-  let points, cues, elapsed, left, right, top, bottom;
+  let points, cues, elapsed, left, right, top, bottom, grip;
   let settle = 0;
 
   function set(example) {
     points = example.points;
     cues = timeline(example);
+    grip = example.gripAngle;
     left = top = Infinity;
     right = bottom = -Infinity;
     for (let i = 0; i < points.length; i += 6) {
@@ -128,6 +129,30 @@ export function createDrawing(canvas) {
       ctx.fillStyle = color("sheet");
       ctx.fillText(cue.number, labelX, cy);
     }
+    // Cursive's schematic posture: the barrel points from the nib towards the
+    // grip, clockwise from +x on the page. An illustration, not a measurement.
+    function pen(px, py) {
+      if (!Number.isFinite(grip)) return;
+      const angle = grip * Math.PI / 180;
+      const length = 70;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.globalAlpha = .35;
+      ctx.strokeStyle = color("copy");
+      ctx.lineCap = "round";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(length, 0);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(10, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
     // Between two traces the pen travels in the air to the next touch-down.
     const next = at + 6;
     if (next < points.length && !points[next + 4] && time > points[at + 3]) {
@@ -149,7 +174,11 @@ export function createDrawing(canvas) {
       ctx.arc(ax, ay, 8, 0, 2 * Math.PI);
       ctx.stroke();
       ctx.restore();
-    } else dot(x(points[at]), y(points[at + 1]), 6, "red");
+      pen(ax, ay);
+    } else {
+      pen(x(points[at]), y(points[at + 1]));
+      dot(x(points[at]), y(points[at + 1]), 6, "red");
+    }
     return current;
   }
 

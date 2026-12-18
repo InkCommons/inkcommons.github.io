@@ -9,7 +9,7 @@ const { join } = require("node:path");
   assert.deepEqual(WebAssembly.Module.imports(wasm), []);
   const player = await createSchoolReplay(wasm);
   const text = "été";
-  for (const [hand, timing] of [["ecole", "word"], ["eduscol-2013-b", "lift"]]) {
+  for (const [hand, timing] of [["ecole", "word"], ["eduscol-2013-b", "word"], ["traditionnelle", "lift"]]) {
     const example = await player.replay({ text, hand });
     const { inkml, points, characters } = example;
     assert.equal(example.hand, hand);
@@ -50,5 +50,25 @@ const { join } = require("node:path");
     assert(paired.report.characters.every(c => c.status === "compared"));
     assert.deepEqual(await player.replay({ text, hand }), example);
   }
-  console.log("School replay passed for École and Écriture B.");
+
+  // Gesture settings (M5.3f). Trace starts by letter for "il".
+  const starts = ({ points }) => {
+    const out = [];
+    for (let i = 0; i < points.length; i += 6) if (!points[i + 4]) out.push(points[i + 5]);
+    return out;
+  };
+  assert.deepEqual(starts(await player.replay({ text: "il", hand: "ecole" })), [0, 0]);
+  assert.deepEqual(starts(await player.replay({ text: "il", hand: "ecole", marks: { dots: "letter" } })), [0, 0, 1]);
+  const bar = async writer => {
+    const { characters } = await player.replay({ text: "t", hand: "ecole", writer });
+    const { start, arrowTo } = characters[0].strokes[1];
+    return Math.sign(arrowTo[0] - start[0]);
+  };
+  assert.equal(await bar({}), 1);
+  assert.equal(await bar({ handedness: "left" }), 1);
+  assert.equal(await bar({ handedness: "left", crossbar: "right-to-left" }), -1);
+  const left = await player.replay({ text: "t", hand: "ecole", writer: { handedness: "left" } });
+  assert.equal(left.gripAngle, 135);
+  assert.equal(left.settings.writer.crossbar, "auto");
+  console.log("School replay and gesture settings passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
