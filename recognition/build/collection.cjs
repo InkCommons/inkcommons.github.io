@@ -141,7 +141,49 @@ async function check(browser) {
   assert.deepEqual(merged.map(s => s.excluded), [false, true, false]);
   assert.equal(merged[0].key, merged[1].key);
   assert.equal(merged[0].base, null);
+  // The default export is personal and byte for byte what it was before
+  // the page offered credit and uses (ADR 0025).
+  assert(await page.isChecked("#anonymous"));
+  assert(await page.isHidden("#name"));
+  assert(!await page.isChecked("#evaluation"));
+  assert(!await page.isChecked("#training"));
+  assert(await page.isDisabled("#training"));
+  assert.equal(await page.innerText("#purpose"), "Personal export: these words are not a contribution.");
+  assert.match(await page.innerText("#export-personal"), /personal export that stays yours\. To contribute, tick/);
+  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
   assert.deepEqual(await download("#export-zip"), Buffer.from(await zip([a, b]).arrayBuffer()));
+  const exportedWith = async () => (await readCaptureZip(await download("#export-zip"))).contributor;
+  assert.deepEqual(await exportedWith(), personal);
+  await page.check("#evaluation");
+  assert.equal(await page.innerText("#purpose"), "");
+  assert.deepEqual(await exportedWith(), { ...personal, uses: { evaluation: true, training: false } });
+  // Training needs evaluation: unticking evaluation clears and disables it.
+  assert(await page.isEnabled("#training"));
+  await page.check("#training");
+  assert.deepEqual(await exportedWith(), { ...personal, uses: { evaluation: true, training: true } });
+  await page.uncheck("#evaluation");
+  assert(!await page.isChecked("#training"));
+  assert(await page.isDisabled("#training"));
+  assert.deepEqual(await exportedWith(), personal);
+  // A named credit needs a name, which the manifest stores tidied.
+  await page.check("#named");
+  assert(await page.isDisabled("#export-zip"));
+  assert.equal(await page.innerText("#export-hint"), "Enter a name or pseudonym, or choose Anonymous.");
+  await page.fill("#name", "Ink\u200bFox");
+  assert(await page.isEnabled("#export-zip"));
+  await page.click("#export-zip");
+  assert.match(await page.innerText("#name-error"), /at most 64/);
+  await page.fill("#name", "  Ink   Fox 7 ");
+  assert.equal(await page.innerText("#name-error"), "");
+  await page.check("#evaluation");
+  await fits();
+  await shot("#consent", "consent");
+  assert.deepEqual(await exportedWith(), { version: 1, credit: "named", name: "Ink Fox 7",
+    uses: { evaluation: true, training: false } });
+  await page.check("#anonymous");
+  assert(await page.isHidden("#name"));
+  await page.uncheck("#evaluation");
+  assert.deepEqual(await exportedWith(), personal);
   await page.click("#rebuild");
   await page.waitForSelector("#report");
   assert(await page.isDisabled("#use")); // A tie requires an override.
@@ -164,7 +206,7 @@ async function check(browser) {
   assert(await page.isEnabled("#rebuild"));
   const exported = await readCaptureZip(await download("#export-zip"));
   assert.deepEqual(exported.samples.map(s => s.text), ["hi", "hi"]);
-  // Merged collections don't carry anyone's choices: exports are personal, with no uses.
+  // A ZIP without choices restores a personal export, with no uses.
   assert.deepEqual(exported.contributor, personal);
   assert.equal(exported.samples[1].prompt, "ni");
   await page.click("#erase");
@@ -228,8 +270,19 @@ async function check(browser) {
   const choices = { credit: "named", name: "Ink Fox 7", uses: { evaluation: true, training: true } };
   const chosen = writeCaptureZip({ list: "en", device: "phone", contributor: choices, samples: [sample(hi(), "hi", 1.1)] });
   assert.deepEqual((await readCaptureZip(chosen)).contributor, { version: 1, ...choices });
+  await page.check("#evaluation");
   await upload(new Blob([captureV1]), chosen);
-  assert.match(await page.innerText("#changes"), /2 added · 0 duplicates · 0 ZIPs rejected/);
+  assert.match(await page.innerText("#changes"), /2 added · 0 duplicates · 0 ZIPs rejected\. .*different credit or uses/);
+  assert(!await page.isChecked("#evaluation"));
+  // Re-importing one ZIP shows the choices it carries.
+  await upload(chosen);
+  assert.match(await page.innerText("#changes"), /Credit and uses restored from the ZIP\./);
+  assert(await page.isChecked("#named"));
+  assert.equal(await page.inputValue("#name"), "Ink Fox 7");
+  assert(await page.isChecked("#evaluation"));
+  assert(await page.isChecked("#training"));
+  await page.selectOption("#group", "en|phone");
+  assert.deepEqual((await readCaptureZip(await download("#export-zip"))).contributor, { version: 1, ...choices });
   assert.equal(await saved(), undefined);
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
