@@ -11,12 +11,14 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-adapt.js?v=2"></script>
+  <script src="../../i18n/recognition-adapt.js?v=3"></script>
+  <script src="../../i18n/recognition-consent.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
-  <link rel="stylesheet" href="adapt.css">
+  <link rel="stylesheet" href="../consent.css?v=1">
+  <link rel="stylesheet" href="adapt.css?v=2">
   <script type="module" src="adapt.js"></script>
 </head>
 <body>
@@ -151,12 +153,15 @@
           <h3 id="review" tabindex="-1" data-i18n="adapt.review">Review examples</h3>
           <a href="#build" id="to-build" hidden data-i18n="adapt.tobuild">Rebuild ↓</a>
         </div>
+        <fieldset id="consent" hidden></fieldset>
         <div class="controls">
           <button type="button" id="merge" data-i18n="adapt.merge">Import ZIPs</button>
           <input id="zips" type="file" accept=".zip,application/zip" multiple hidden>
-          <button type="button" id="export-zip" aria-describedby="export-note" disabled data-i18n="adapt.exportzip">Export ZIP</button>
+          <button type="button" id="export-zip" aria-describedby="export-personal export-note" disabled data-i18n="adapt.exportzip">Export ZIP</button>
           <select id="group" aria-label="List and device to export" data-i18n-aria-label="adapt.group" hidden></select>
         </div>
+        <p id="export-personal" hidden data-i18n="adapt.export.personal">With no use ticked, the ZIP is a personal export that stays yours. To contribute, tick the uses above.</p>
+        <p id="export-hint" role="status"></p>
         <p id="export-note"></p>
         <p id="changes" role="status"></p>
         <div id="filters" hidden>

@@ -139,3 +139,4 @@ dd span { display: block }
   #report td { display: table-cell; border-bottom: 1px solid var(--rule) }
   #report td::before { display: none }
 }
+#export-personal, #export-hint { font-size: 14px; margin-bottom: 0 }

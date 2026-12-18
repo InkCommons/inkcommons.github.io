@@ -1,16 +1,14 @@
 import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
+import { createConsent } from "../consent.js";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
 const list = get("list");
 const custom = get("custom");
 const reference = get("reference");
-const named = get("named");
-const nameInput = get("name");
-const evaluation = get("evaluation");
-const training = get("training");
+const consent = createConsent(get("consent"), exportState);
 const pad = createPad(get("pad"), changed);
 let prompts = [];
 let index = 0;
@@ -46,24 +44,11 @@ function changed() {
   get("skip").disabled = pad.drawing;
 }
 
-// Spaces are tidied here. collection.mjs checks the rest and never tests for a real name.
-const creditName = () => nameInput.value.trim().replace(/\s+/gu, " ");
-
-// Neither use is required: with none ticked the ZIP is a personal export.
-// Training is an extra on top of evaluation, never on its own.
-function consent() {
-  get("name-field").hidden = !named.checked;
-  training.disabled = !evaluation.checked;
-  if (!evaluation.checked) training.checked = false;
-  set(get("purpose"), evaluation.checked ? "" : "capture.personal");
-  const missing = named.checked && !creditName() ? "capture.export.name" : "";
+// Credit and uses live in ../consent.js. A named credit needs a name.
+function exportState() {
+  const missing = consent.missing ? "consent.missing" : "";
   set(get("export-hint"), samples.length ? missing : "");
   get("export").disabled = !samples.length || !!missing;
-}
-
-function contributor() {
-  const uses = { evaluation: evaluation.checked, training: training.checked };
-  return named.checked ? { credit: "named", name: creditName(), uses } : { credit: "anonymous", uses };
 }
 
 function showPrompt() {
@@ -81,7 +66,7 @@ function showPrompt() {
   pad.reset();
   const counts = { confirmed: samples.length, skipped: index - samples.length };
   set(get("counts"), () => t("capture.counts", counts));
-  consent();
+  exportState();
   get("task").focus();
 }
 
@@ -131,32 +116,20 @@ function revokeDownload() {
   downloadURL = null;
 }
 
-for (const input of [get("anonymous"), named, evaluation, training]) input.addEventListener("change", () => {
-  set(get("name-error"), "");
-  consent();
-});
-nameInput.addEventListener("input", () => {
-  set(get("name-error"), "");
-  consent();
-});
-
 get("export").addEventListener("click", () => {
   revokeDownload();
   set(get("export-error"), "");
-  set(get("name-error"), "");
+  consent.clearError();
   try {
     downloadURL = URL.createObjectURL(writeCaptureZip({
-      list: list.value, device: get("device").value, contributor: contributor(), samples,
+      list: list.value, device: get("device").value, contributor: consent.contributor(), samples,
     }));
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = "inkcommons-capture.zip";
     link.click();
   } catch (error) {
-    if (/contributor name/.test(error.message)) {
-      set(get("name-error"), "capture.name.invalid");
-      nameInput.focus();
-    } else set(get("export-error"), "capture.zip");
+    if (!consent.rejected(error)) set(get("export-error"), "capture.zip");
   }
 });
 
@@ -171,16 +144,12 @@ get("delete").addEventListener("click", () => {
   chosen = false;
   list.value = window.InkCommonsI18n.lang;
   get("device").value = "unspecified";
-  get("anonymous").checked = true;
-  nameInput.value = "";
-  evaluation.checked = training.checked = false;
-  set(get("name-error"), "");
   get("session").hidden = true;
   pad.reset();
   get("setup").hidden = false;
   set(get("position"), "");
   set(get("counts"), "");
-  consent();
+  consent.reset();
   set(get("export-error"), "");
   preview();
   list.focus();

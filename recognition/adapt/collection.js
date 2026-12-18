@@ -3,6 +3,7 @@ import { collectionTransaction, readCollection, deleteAdapters } from "./store.j
 import { record, append, relabel, review } from "./samples.js";
 import { createEditor, languages } from "./editor.js";
 import { createRebuild } from "./rebuild.js";
+import { createConsent } from "../consent.js";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -19,6 +20,9 @@ export function createCollection({ send, apply, purge, download, controls }) {
   const tabs = "BroadcastChannel" in window ? new BroadcastChannel("inkcommons-examples") : null;
   const rebuild = createRebuild(send, apply);
   const show = createEditor(edit);
+  // Credit and uses written into exported ZIPs. Anonymous with no use ticked
+  // by default, which keeps an export personal. Only this tab remembers them.
+  const consent = createConsent(get("consent"), exportState);
   let current = temporary();
   let changing = false, locked = false;
   let generation = 0;
@@ -31,7 +35,10 @@ export function createCollection({ send, apply, purge, download, controls }) {
   }
 
   function render(next, clear = false) {
+    // Choices made for one set of examples don't carry over to the next.
+    const emptied = current.samples.length && !next.samples.length;
     current = next;
+    if (emptied) consent.reset();
     get("keep").checked = !!next.token;
     set(get("retention"), next.token ? "collection.on" : "collection.off");
     get("erase").hidden = !next.token && !next.samples.length;
@@ -50,9 +57,16 @@ export function createCollection({ send, apply, purge, download, controls }) {
     set(get("export-note"), groups.size ?
       () => t("collection.note") + (several ? " " + t("collection.choose") : "") : "");
     get("to-build").hidden = !next.samples.length;
-    get("export-zip").disabled = !groups.size || next.samples.some(s => s.conflict);
+    get("consent").hidden = get("export-personal").hidden = !groups.size;
+    exportState();
     show(next.samples, clear);
     rebuild.update(next);
+  }
+
+  function exportState() {
+    const exportable = !get("consent").hidden && !current.samples.some(s => s.conflict);
+    set(get("export-hint"), exportable && consent.missing ? "consent.missing" : "");
+    get("export-zip").disabled = !exportable || consent.missing;
   }
 
   // Pass a dictionary key, or "" for no message.
@@ -226,27 +240,36 @@ export function createCollection({ send, apply, purge, download, controls }) {
     get("zips").value = "";
     if (!files.length || !confirm(t("collection.confirm.merge"))) return;
     change(async valid => {
-      const incoming = [];
+      const incoming = [], contributors = new Set();
       let rejected = 0, duplicates = 0;
       for (const file of files) {
         try {
-          const { samples, device } = await readCaptureZip(file);
+          const { samples, device, contributor } = await readCaptureZip(file);
           const batch = [];
           for (const sample of samples) {
             if (!valid()) return;
             batch.push(await record({ ...sample, device }));
           }
           for (const sample of batch) incoming.push(sample);
+          contributors.add(JSON.stringify(contributor));
         } catch {
           rejected++;
         }
       }
       if (!valid()) return;
       if (incoming.length) await update(samples => { duplicates = append(samples, incoming); }, valid, true);
+      if (!valid()) return;
+      // Show the credit and uses the ZIPs carry. ZIPs that disagree,
+      // or a v1 ZIP without choices, give a personal export.
+      const before = JSON.stringify(consent.contributor());
+      if (contributors.size) consent.restore(contributors.size === 1 ? JSON.parse([...contributors][0]) : undefined);
+      const restored = JSON.stringify(consent.contributor()) === before ? "" :
+        contributors.size > 1 ? "collection.mixed" : "collection.restored";
       const counts = { added: incoming.length - duplicates, duplicates, rejected };
-      if (valid()) set(get("changes"), () => t("collection.merged", counts) +
+      set(get("changes"), () => t("collection.merged", counts) +
         (duplicates ? " " + t("collection.duplicates") : "") +
-        (rejected ? " " + t("collection.rejected") : ""));
+        (rejected ? " " + t("collection.rejected") : "") +
+        (restored ? " " + t(restored) : ""));
     });
   };
 
@@ -254,11 +277,13 @@ export function createCollection({ send, apply, purge, download, controls }) {
     const samples = current.samples.filter(s => !s.excluded && groupId(s) === get("group").value);
     const { language, device } = samples[0];
     const list = language === "und" ? "custom" : language;
+    error("");
+    consent.clearError();
     try {
-      const zip = writeCaptureZip({ list, device, samples });
+      const zip = writeCaptureZip({ list, device, contributor: consent.contributor(), samples });
       download(new File([zip], `inkcommons-${list}-${device}.zip`, { type: zip.type }));
-    } catch {
-      error("collection.export");
+    } catch (reason) {
+      if (!consent.rejected(reason)) error("collection.export");
     }
   };
 
