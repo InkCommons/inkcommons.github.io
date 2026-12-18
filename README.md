@@ -171,6 +171,25 @@ Run the check with Playwright and Python 3. Set `CAPTURE_ZIP=/tmp/capture.zip` t
 node recognition/build/capture.cjs http://127.0.0.1:8000/
 ```
 
+### Maths formulas
+
+Choose **Maths formulas** in the list to copy the 40 formulas of the M8.14 prompt list: equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units. Each prompt is shown in native MathML with its canonical LaTeX underneath. There is no reference field: the truth is the prompt's canonical LaTeX. Tick **I wrote this formula as shown** to enable **Confirm**, or use **Clear all** to rewrite it, or **Skip**. Confirmation is per formula, not per symbol, for now.
+
+The export block adds an unticked **CC BY 4.0** box, the licence that allows any use, including commercial. Only a ZIP with this licence and **Use for evaluation** both ticked is marked publishable. Otherwise the page says it is a personal export. Publishable formulas are still published only with the maintainer's explicit go. The ZIP, `inkcommons-math-capture.zip`, holds `formula-0001.inkml` and so on in the same capture profile with `truth` (canonical LaTeX) and `prompt` (prompt ID) annotations, a `refs.tsv` of ID, prompt ID and LaTeX, and a `manifest.json` with the prompt list hash, the `contributor` object, the `licence` choice and the `publishable` flag. The format and the loader are described in [math-capture.md](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/math-capture.md).
+
+`recognition/capture/math-prompts.js` is generated in InkCommons Recognition from `data/prompts/math-v1.toml`:
+
+```sh
+cargo run --locked -p inkcommons-eval -- math-prompts data/prompts/math-v1.toml \
+  ../inkcommons.github.io/recognition/capture/math-prompts.js
+```
+
+Run the check with Playwright and Python 3. Set `MATH_CAPTURE_ZIP=/tmp/math.zip` to keep the publishable synthetic download.
+
+```sh
+node recognition/build/math-capture.cjs http://127.0.0.1:8000/
+```
+
 ## Rebuilding the cursive page
 
 The checked-in WebAssembly module is built from [InkCommons Cursive](https://github.com/InkCommons/inkcommons-cursive) and a small Rust bridge. The build script pins the engine commit and includes its MIT license. Keep the engine checkout next to this repository or set `ENGINE_DIR` to an absolute path. Use Rust 1.98.1 to reproduce this build.

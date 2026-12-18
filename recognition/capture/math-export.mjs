@@ -1,0 +1,145 @@
+// Maths capture ZIP (M8.14), read by `inkcorpus convert --format math-capture`
+// in InkCommons Recognition (docs/data/math-capture.md). Same store-only ZIP32
+// dialect and InkML capture profile as ../demo/collection.mjs (ADR 0019), with
+// the prompt ID, the canonical LaTeX truth and the CC BY 4.0 licence choice.
+import { list as promptList, prompts } from "./math-prompts.js";
+
+const encoder = new TextEncoder();
+const maxBytes = 64 * 1024 * 1024;
+const units = { X: "CSS px", Y: "CSS px", T: "ms from first point of sample", F: "PointerEvent.pressure" };
+export const licence = { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en" };
+const byId = new Map(prompts.map(p => [p.id, p]));
+const maxName = 64;
+const namePattern = /^[\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*(?: [\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*)*$/u;
+
+function check(valid, field) {
+  if (!valid) throw new Error("invalid maths capture " + field);
+}
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+}
+
+function zip(files) {
+  const entries = [], directory = [];
+  let offset = 0, size = 0;
+  for (const [filename, text] of files) {
+    const name = encoder.encode(filename), data = encoder.encode(text);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 10, true);
+    local.setUint16(12, 0x21, true); // Fixed 1980-01-01. No capture date.
+    local.setUint32(14, crc32(data), true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, name.length, true);
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 10, true);
+    new Uint8Array(central.buffer, 6).set(new Uint8Array(local.buffer, 4));
+    central.setUint32(42, offset, true);
+    entries.push(new Uint8Array(local.buffer), name, data);
+    directory.push(new Uint8Array(central.buffer), name);
+    offset += 30 + name.length + data.length;
+    size += 46 + name.length;
+    check(offset + size + 22 <= maxBytes, "size");
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, size, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...entries, ...directory, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+
+const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+function documentXml(traces, latex, prompt) {
+  const traceIds = traces.map((_, i) => "t" + i);
+  const profile = { version: 1, traceIds, truthSpans: [], recognition: null };
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<ink xmlns="http://www.w3.org/2003/InkML">
+  <context>
+    <traceFormat>
+      <channel name="X" type="decimal"/>
+      <channel name="Y" type="decimal"/>
+      <channel name="T" type="decimal" units="ms"/>
+      <channel name="F" type="decimal"/>
+    </traceFormat>
+  </context>
+  <annotation type="truth">${escape(latex)}</annotation>
+  <annotation type="source">inkcommons-math-capture</annotation>
+  <annotation type="language">und</annotation>
+  <annotation type="prompt">${prompt}</annotation>
+  <annotation type="inkcommons-profile" encoding="application/json">${JSON.stringify(profile)}</annotation>
+${traces.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join("\n")}
+</ink>
+`;
+}
+
+function traces(strokes) {
+  check(Array.isArray(strokes) && strokes.length, "strokes");
+  const start = strokes[0].points[0]?.t;
+  return strokes.map(({ points }) => {
+    check(Array.isArray(points) && points.length, "trace");
+    return points.map(({ x, y, t, pressure }) => {
+      check([x, y, t, pressure].every(Number.isFinite), "point");
+      return `${x} ${y} ${t - start} ${pressure}`;
+    }).join(", ");
+  });
+}
+
+// Credit and uses from ../consent.js (ADR 0025). Only the form of a name is checked.
+function contributorFor(value) {
+  const uses = value?.uses;
+  check(uses && typeof uses.evaluation === "boolean" && typeof uses.training === "boolean" &&
+    (uses.evaluation || !uses.training) && ["anonymous", "named"].includes(value.credit), "contributor");
+  const contributor = { version: 1, credit: value.credit };
+  if (value.credit === "named") {
+    const name = typeof value.name === "string" ? value.name.normalize("NFC") : "";
+    check([...name].length <= maxName && namePattern.test(name), "contributor name");
+    contributor.name = name;
+  }
+  contributor.uses = { evaluation: uses.evaluation, training: uses.training };
+  return contributor;
+}
+
+/** Publishable only with CC BY 4.0 accepted and evaluation ticked. */
+export function publishable(contributor, accepted) {
+  return accepted === true && contributor?.uses?.evaluation === true;
+}
+
+/**
+ * Write confirmed formulas as a maths capture ZIP. Each sample is
+ * `{ prompt, strokes }` with a prompt ID of the list; the truth is the
+ * list's canonical LaTeX.
+ */
+export function writeMathZip({ device = "unspecified", contributor, licenceAccepted = false, samples }) {
+  check(["unspecified", "computer", "phone", "tablet"].includes(device), "device");
+  check(Array.isArray(samples) && samples.length && samples.length <= 65532, "sample count");
+  check(typeof licenceAccepted === "boolean", "licence");
+  const who = contributorFor(contributor);
+  const manifest = {
+    version: 1, kind: "math", prompts: { ...promptList }, language: "und", device, units,
+    contributor: who, licence: { ...licence, accepted: licenceAccepted },
+    publishable: publishable(who, licenceAccepted), confirmation: "formula", samples: [],
+  };
+  const files = [], refs = [];
+  for (const [i, sample] of samples.entries()) {
+    const prompt = byId.get(sample.prompt);
+    check(prompt && sample.confirmed === true, "sample");
+    const id = "formula-" + String(i + 1).padStart(4, "0"), file = id + ".inkml";
+    files.push([file, documentXml(traces(sample.strokes), prompt.latex, prompt.id)]);
+    refs.push(`${id}\t${prompt.id}\t${prompt.latex}\n`);
+    manifest.samples.push({ id, file, prompt: prompt.id, latex: prompt.latex, confirmed: true,
+      pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown") });
+  }
+  files.push(["refs.tsv", refs.join("")], ["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
+  return zip(files);
+}
