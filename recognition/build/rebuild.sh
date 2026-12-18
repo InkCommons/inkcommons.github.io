@@ -2,9 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #146 (M2.7b output types, 133-class alphabet,
-# writer adapters up to 256 classes, ADR 0028) and #148.
-revision=88aefe425f4b3bebdad2ebdeb13c849933e9f1fa
+# InkCommons Recognition main after #153 (M4.5 recognition debug output, ADR 0029),
+# which follows #146 (M2.7b output types, 133-class alphabet, ADR 0028) and #148.
+revision=a30502a6c5ff38a8f85449e6d69e6cb2c8018c3e
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"

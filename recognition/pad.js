@@ -190,6 +190,8 @@ export function createPad(pad, changed) {
       draw();
     },
     get drawing() { return pointer !== null; },
+    /** Map ink coordinates to CSS pixels: left + x · scale, top + y · scale. */
+    get transform() { return strokes.length ? view(pad.getBoundingClientRect()) : null; },
     preview(ranges) {
       highlighted = ranges;
       pad.inert = ranges !== null;

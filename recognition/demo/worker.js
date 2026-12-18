@@ -12,10 +12,11 @@ self.onmessage = async ({ data }) => {
     return;
   }
 
-  const { revision, strokes, outputType = "auto" } = data;
+  const { revision, strokes, outputType = "auto", debug = false } = data;
   try {
-    const result = await model.reader.recognize(strokes, decoding(model.options, outputType));
-    self.postMessage({ revision, result });
+    const result = await model.reader.recognize(strokes, { ...decoding(model.options, outputType), debug });
+    // postMessage copies enumerable properties only: send the hidden debug object (ADR 0029) next to the result.
+    self.postMessage({ revision, result, debug: result.debug });
   } catch {
     self.postMessage({ revision, error: true });
   }
