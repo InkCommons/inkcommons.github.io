@@ -24,7 +24,7 @@ The Cursive studies, the atlas and the guides are only in English. They keep `la
 
 ## Deep links
 
-The cursive player and the recognition demo read their settings from the query string, for example [this École letter](http://127.0.0.1:8000/cursive/?text=Ch%C3%A8re%20amie%2C%0AJe%20vous%20%C3%A9cris.&hand=ecole&paper=seyes&fullscreen=1&autoplay=1). The query overrides saved choices, hash presets and defaults. Unknown keys and invalid values are ignored. When you change a setting, the page updates the address with `history.replaceState`, without adding history entries. **Copy link** copies the current settings and text. Keys shared with the school replay use the same names.
+The cursive player and the recognition demo read their settings from the query string, for example [this École letter](http://127.0.0.1:8000/cursive/?text=Ch%C3%A8re%20amie%2C%0AJe%20vous%20%C3%A9cris.&hand=ecole&ruling=seyes&fullscreen=1&autoplay=1). The query overrides saved choices, hash presets and defaults. Unknown keys and invalid values are ignored. When you change a setting, the page updates the address with `history.replaceState`, without adding history entries. **Copy link** copies the current settings and text. The keys `text`, `hand`, `handedness`, `accents`, `dots`, `tbars`, `crossbar`, `position`, `paper` and `speed` mean the same as on [the model gesture](#model-gesture). The cursive player adds `both` to `handedness` and calls the paper kind `ruling`.
 
 ### Cursive player (`/cursive/`)
 
@@ -35,14 +35,14 @@ The cursive player and the recognition demo read their settings from the query s
 | `handedness` | `right`, `left` or `both` for Compare. `view` is an alias. |
 | `position` | `below`, `beside`, `above` |
 | `crossbar` | `auto`, `ltr`, `rtl` |
-| `rotation`, `angle` | Paper rotation from −90 to 90 and pen angle from −180 to 180, in whole degrees |
+| `paper`, `angle` | Paper rotation, clockwise from −90 to 90, and pen angle from −180 to 180, in whole degrees |
 | `accents`, `dots`, `tbars` | When marks are added: `letter`, `lift` or `word` |
 | `slant`, `width`, `variation`, `spacing`, `join` | Pen settings within their slider ranges. Each defaults to the hand's preset. |
 | `pressure` | `min,max`, each from 0 to 1, with `min` ≤ `max`. Pressure sets the stroke width. |
 | `capitals` | `sentence`, `word`, `always`, `never` |
 | `lift`, `nib`, `cursive`, `pencursor` | `1` or `0`: lift before round letters, show the pen during replay, Cursive input, pen cursor |
 | `typing`, `paste`, `erase` | `1` or `0`: animate typing, paste and erasing |
-| `paper` | `plain`, `lines`, `seyes`, `squares` |
+| `ruling` | `plain`, `lines`, `seyes`, `squares` |
 | `format`, `zoom` | `continuous`, `a4`, `notebook`. `zoom` is `page` or `width` for page formats. |
 | `speed`, `autoplay` | Replay speed `0.25`, `0.5`, `1` or `2`. `autoplay=1` replays the text once it loads. |
 | `fullscreen` | `1` opens the full-screen letter |
@@ -71,11 +71,11 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 
 | Key | Values |
 | --- | --- |
-| `lang` | `en` or `fr`, the recognition language. Without it, the language follows the interface. |
+| `lang` | `en` or `fr`, the recognition language. Without it, the language follows the interface. The address keeps `lang` only when the page was opened with it. A language chosen on the page lasts for the tab session. |
 | `type` | `auto`, `text`, `number`, `alphanumeric`, `inline-math` |
-| `debug` | `1` turns on debug mode where the page offers it |
+| `debug` | `1` or `0` shows or hides the debug panel for this visit, without changing the remembered choice |
 
-Your ink is never part of a link.
+**Copy link** always includes the language. Your ink is never part of a link.
 
 ## Handwriting recognition demo
 

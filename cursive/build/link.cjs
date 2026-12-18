@@ -42,16 +42,16 @@ const letter =
     // Every setting comes from the query, with invalid values ignored.
     let page = await open(at(
       "?text=Bonjour%0Ala%20plume&hand=eduscol-2013-a&handedness=both&crossbar=ltr,rtl" +
-      "&position=above&rotation=20,-30&angle=999&accents=letter&dots=word&tbars=lift" +
+      "&position=above&paper=20,-30&angle=999&accents=letter&dots=word&tbars=lift" +
       "&slant=0.2&width=abc&pressure=0.1,0.9&join=0.5&capitals=never&lift=1&nib=0" +
-      "&paper=seyes&format=a4&zoom=width&speed=2&typing=0&paste=0&erase=0&cursive=1" +
+      "&ruling=seyes&format=a4&zoom=width&speed=2&typing=0&paste=0&erase=0&cursive=1" +
       "&unknown=1&format2=x",
     ));
     let values = await state(page);
     assert.deepEqual(
-      [values.text, values.hand, values.handedness, values.crossbar, values.position, values.rotation,
+      [values.text, values.hand, values.handedness, values.crossbar, values.position, values.paper,
         values.angle, values.accents, values.dots, values.tbars, values.slant, values.width,
-        values.pressure, values.join, values.capitals, values.lift, values.nib, values.paper,
+        values.pressure, values.join, values.capitals, values.lift, values.nib, values.ruling,
         values.format, values.zoom, values.speed, values.typing, values.paste, values.erase, values.cursive],
       ["Bonjour\nla plume", "eduscol-2013-a", "both", "ltr,rtl", "above", "20,-30", "0", "letter", "word",
         "lift", "0.2", undefined, "0.1,0.9", "0.5", "never", "1", "0", "seyes", "a4", "width", "2", "0", "0", "0", "1"],
@@ -73,13 +73,14 @@ const letter =
     // Copy link carries the text even when the address does not.
     await page.close();
 
-    page = await open(at("?hand=nope&paper=zzz&rotation=999&slant=9&speed=3&lift=maybe"));
+    page = await open(at("?hand=nope&ruling=zzz&paper=999&slant=9&speed=3&lift=maybe"));
     values = await state(page);
     assert.equal(values.text, "InkCommons");
     assert.equal(values.hand, "anglaise");
     assert.equal(values.speed, "1");
     assert.equal(values.slant, undefined);
-    assert.equal(values.rotation, "0");
+    assert.equal(values.paper, "0");
+    assert.equal(values.ruling, "plain");
     await page.locator("#count").waitFor();
     await page.click("#copy-link");
     await page.waitForFunction(() => $("#link-status").textContent);
@@ -92,14 +93,14 @@ const letter =
     page = await open(at("?text=" + "a".repeat(300)));
     assert.equal((await state(page)).text.length, 128);
     await page.close();
-    page = await open(at("?text=&paper=lines&hand=ecole"));
+    page = await open(at("?text=&ruling=lines&hand=ecole"));
     assert.equal((await state(page)).text, "");
     assert.equal(await page.evaluate(() => scene), null);
     assert.equal(await page.getAttribute("#preview", "aria-label"), "Blank sheet");
     await page.close();
 
     // A full-screen letter: several lines, written line by line, then Esc.
-    page = await open(at("?text=" + encodeURIComponent(letter) + "&hand=ecole&paper=seyes&fullscreen=1&autoplay=1"));
+    page = await open(at("?text=" + encodeURIComponent(letter) + "&hand=ecole&ruling=seyes&fullscreen=1&autoplay=1"));
     assert.equal(await page.evaluate(() => text.value), letter.normalize("NFC"));
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains("letter")));
     assert.ok((await page.evaluate(() => scene.rows.length)) >= 5);
@@ -135,7 +136,7 @@ const letter =
     const paragraph =
       "Je vous écris depuis la campagne, où il fait très beau et où les oiseaux chantent du matin au soir. ";
     const long = "Chère amie,\n\n" + paragraph.repeat(6) + "\n\n" + paragraph.repeat(5) + "\n\nAmitiés,\nMarie";
-    const letterURL = (extra) => at("?text=" + encodeURIComponent(long) + "&hand=ecole&paper=seyes&fullscreen=1&autoplay=1" + extra);
+    const letterURL = (extra) => at("?text=" + encodeURIComponent(long) + "&hand=ecole&ruling=seyes&fullscreen=1&autoplay=1" + extra);
     // The progress letter at the current time.
     const progress = (page) =>
       page.evaluate(() => scene.points.filter((p) => p[3] <= elapsed).at(-1)?.[5] ?? 0);

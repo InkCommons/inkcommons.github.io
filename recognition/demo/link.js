@@ -5,6 +5,7 @@
 // the address current with history.replaceState.
 const { t } = window.InkCommonsI18n;
 const params = new URLSearchParams(location.search);
+const linkedLang = params.get("lang") === "en" || params.get("lang") === "fr";
 const flag = (value) =>
   value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
 
@@ -22,8 +23,9 @@ export function linkedSettings(outputType) {
 function address({ language, outputType, chosen, debug }, share) {
   const next = new URLSearchParams(location.search);
   for (const key of ["lang", "type", "debug"]) next.delete(key);
-  // The language follows the interface until chosen. A shared link fixes it.
-  if (share || chosen()) next.set("lang", language.value);
+  // A language chosen on the page lasts for the tab session, so the address
+  // only carries it when the page was opened with lang. A shared link fixes it.
+  if (share || (linkedLang && chosen())) next.set("lang", language.value);
   if (outputType.value !== "auto") next.set("type", outputType.value);
   if (debug?.checked) next.set("debug", "1");
   const query = next.toString();

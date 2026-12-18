@@ -4,7 +4,7 @@
 // "Deep links". The query overrides saved choices and the hash presets.
 // Unknown keys and invalid values are ignored. Keys shared with the school
 // replay keep its names: text, hand, handedness, accents, dots, tbars,
-// crossbar and speed. Encrypted text travels in the fragment (secret.js).
+// crossbar, position, paper and speed. Encrypted text travels in the fragment (secret.js).
 const linkHands = ["everyday", "connected", "anglaise", "ronde", "manuscript",
   "ecole", "anglaise-1900", "traditionnelle", "eduscol-2013-a", "eduscol-2013-b"];
 const linkHandAliases = { "ecriture-a": 8, "ecriture-b": 9 };
@@ -14,7 +14,8 @@ const linkSelects = {
   position: [".position", ["below", "beside", "above"]],
   crossbar: [".bar", ["auto", "ltr", "rtl"]],
 };
-const linkAngles = { rotation: ".paper-angle", angle: ".pen-angle" };
+// `paper` is the paper rotation, as on the school page. `ruling` is the paper kind.
+const linkAngles = { paper: ".paper-angle", angle: ".pen-angle" };
 // Mark selects hold 1, 2 or 3: after the letter, at the next lift, at the end of the word.
 const linkMarks = ["accents", "dots", "tbars"],
   linkTimes = ["letter", "lift", "word"];
@@ -60,7 +61,7 @@ function linkValues() {
     hand: linkHands[hand],
     handedness: view,
     capitals: linkCapitals[+$("#capitals").value],
-    paper: keyOf(linkPapers, paperKind()),
+    ruling: keyOf(linkPapers, paperKind()),
     format: keyOf(linkFormats, $("#format").value),
     zoom: $("#format").value && $("#zoom").value === "width" ? "width" : undefined,
     speed: keyOf(linkSpeeds, $("#speed").value),
@@ -166,8 +167,8 @@ function applySettings(params) {
     $(selector).checked = on;
     $(selector).dispatchEvent(new Event("change"));
   }
-  // Apply the paper without saving it: a shared link must not change preferences.
-  const paperValue = linkPapers[params.get("paper")];
+  // Apply the ruling without saving it: a shared link must not change preferences.
+  const paperValue = linkPapers[params.get("ruling")];
   if (paperValue !== undefined) $('#guide input[value="' + paperValue + '"]').checked = true;
   const format = linkFormats[params.get("format")];
   if (format !== undefined) {
