@@ -77,12 +77,12 @@ async function check(browser) {
   const canadian = await browser.newContext({ locale: "fr-CA" });
   const french = await canadian.newPage();
   await french.goto(page.url());
-  await french.getByText(/Readings update/).waitFor();
+  await french.getByText(/La lecture se met à jour/).waitFor();
   assert.equal(await french.inputValue("#language"), "fr");
   await french.selectOption("#language", "en");
-  await french.getByText(/Readings update/).waitFor();
+  await french.getByText(/La lecture se met à jour/).waitFor();
   await french.reload();
-  await french.getByText(/Readings update/).waitFor();
+  await french.getByText(/La lecture se met à jour/).waitFor();
   assert.equal(await french.inputValue("#language"), "en");
   const fresh = await canadian.newPage();
   await fresh.goto(page.url());

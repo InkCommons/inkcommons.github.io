@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-untranslated>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InkCommons • From glyphs to gestures</title>
@@ -58,16 +58,20 @@
     group.className = "theme-switch";
     group.setAttribute("role", "radiogroup");
     group.setAttribute("aria-label", "Color theme");
+    // lang.js translates these labels when French is selected.
+    group.dataset.i18nAriaLabel = "theme.group";
     for (const [mode, path] of Object.entries(modes)) {
       const label = document.createElement("label");
       const title = mode[0].toUpperCase() + mode.slice(1);
       label.title = mode === "system" ? "Use system theme" : title + " theme";
+      label.dataset.i18nTitle = "theme." + mode + ".title";
       const radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "theme";
       radio.value = mode;
       radio.checked = mode === preference;
       radio.setAttribute("aria-label", title);
+      radio.dataset.i18nAriaLabel = "theme." + mode;
       choices.set(mode, radio);
       radio.addEventListener("change", () => {
         apply(mode);
@@ -87,7 +91,11 @@
       const lines = document.createElementNS(icon.namespaceURI, "path");
       lines.setAttribute("d", path);
       icon.append(lines);
-      face.append(icon, title);
+      const name = document.createElement("span");
+      name.className = "label";
+      name.textContent = title;
+      name.dataset.i18n = "theme." + mode;
+      face.append(icon, name);
       label.append(radio, face);
       group.append(label);
     }
@@ -95,9 +103,299 @@
   });
 })();
 </script>
+<script>"use strict";
+
+// Choose the interface language before the first paint. Only the preference
+// is stored. The HTML is English: elements carry data-i18n keys and English
+// stays in the markup, so the French dictionary holds every page key while
+// the English one only needs the strings that scripts build with t().
+//
+//   data-i18n="key"          text content
+//   data-i18n-html="key"     trusted markup from our own dictionaries
+//   data-i18n-title="key"    also aria-label, placeholder, alt, content, label
+//
+// Scripts call t(key, vars) and set(element, key or function, attribute) so a
+// change of language re-renders their text without a reload. Scripts that keep
+// their English inline, like the markup, call text(key, english) instead.
+(() => {
+  const key = "inkcommons-language";
+  const languages = ["en", "fr"];
+  const attributes = ["title", "aria-label", "placeholder", "alt", "content", "label"];
+  const selector = ["[data-i18n]", "[data-i18n-html]", ...attributes.map(a => `[data-i18n-${a}]`)].join();
+  const root = document.documentElement;
+  // Pages that are only in English keep lang="en" and show a short note.
+  const untranslated = root.hasAttribute("data-i18n-untranslated");
+  const dictionaries = { en: {}, fr: {} };
+  const originals = new WeakMap();
+  const bound = new Map();
+  const missing = new Set();
+  const choices = new Map();
+  let preference = "system";
+  let lang = "en";
+  let ready = false;
+
+  // Built-in strings for the two switches and the note, so that the
+  // standalone pages need nothing but this file.
+  add({
+    en: {
+      "lang.group": "Language",
+      "lang.system": "System",
+      "lang.system.label": "System language",
+      "lang.system.title": "Use system language",
+      "lang.note": "This page is only available in English.",
+    },
+    fr: {
+      "lang.group": "Langue",
+      "lang.system": "Système",
+      "lang.system.label": "Langue du système",
+      "lang.system.title": "Utiliser la langue du système",
+      "lang.note": "Cette page n’est disponible qu’en anglais.",
+      "theme.group": "Thème de couleur",
+      "theme.system": "Système",
+      "theme.dark": "Sombre",
+      "theme.light": "Clair",
+      "theme.system.title": "Utiliser le thème du système",
+      "theme.dark.title": "Thème sombre",
+      "theme.light.title": "Thème clair",
+    },
+  });
+
+  function add(entries) {
+    for (const language of languages) Object.assign(dictionaries[language], entries[language]);
+  }
+
+  function system() {
+    for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language || ""]) {
+      const primary = String(tag).toLowerCase().split("-")[0];
+      if (languages.includes(primary)) return primary;
+    }
+    return "en";
+  }
+
+  function lookup(name, language = lang) {
+    const value = dictionaries[language][name];
+    if (value === undefined) missing.add(language + ":" + name);
+    return value;
+  }
+
+  function fill(value, vars) {
+    if (typeof value === "function") return value(vars || {});
+    if (!vars) return value;
+    return value.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+  }
+
+  function t(name, vars) {
+    const value = lookup(name) ?? (lang === "en" ? undefined : dictionaries.en[name]);
+    return value === undefined ? name : fill(value, vars);
+  }
+
+  function text(name, english) {
+    if (lang === "en") return english;
+    const value = lookup(name);
+    return value === undefined ? english : fill(value);
+  }
+
+  function number(value, options) {
+    return new Intl.NumberFormat(lang, options).format(value);
+  }
+
+  function read(element, slot) {
+    if (slot === "text") return element.textContent;
+    if (slot === "html") return element.innerHTML;
+    return element.getAttribute(slot);
+  }
+
+  function write(element, slot, value) {
+    if (slot === "text") element.textContent = value;
+    else if (slot === "html") element.innerHTML = value;
+    else element.setAttribute(slot, value);
+  }
+
+  // English comes from the markup, captured before the first replacement.
+  function swap(element, slot, name) {
+    let saved = originals.get(element);
+    if (!saved) originals.set(element, (saved = {}));
+    if (!(slot in saved)) saved[slot] = read(element, slot);
+    const value = lang === "en" ? saved[slot] : lookup(name);
+    if (value !== undefined && value !== null) write(element, slot, fill(value));
+  }
+
+  function translate(scope = document) {
+    const nodes = [...scope.querySelectorAll(selector)];
+    if (scope.matches?.(selector)) nodes.unshift(scope);
+    for (const element of nodes) {
+      if (element.dataset.i18n) swap(element, "text", element.dataset.i18n);
+      if (element.dataset.i18nHtml) swap(element, "html", element.dataset.i18nHtml);
+      for (const attribute of attributes) {
+        const name = element.getAttribute("data-i18n-" + attribute);
+        if (name) swap(element, attribute, name);
+      }
+    }
+  }
+
+  // Keep a rendering for each element so it follows the next language change.
+  function set(element, value, slot = "text") {
+    let slots = bound.get(element);
+    if (value === null || value === "") {
+      slots?.delete(slot);
+      if (value === "") write(element, slot, "");
+      return;
+    }
+    if (!slots) bound.set(element, (slots = new Map()));
+    slots.set(slot, value);
+    write(element, slot, typeof value === "function" ? value() : t(value));
+  }
+
+  function rerender() {
+    for (const [element, slots] of bound) {
+      // Forget detached elements. A script that reattaches one calls set again.
+      if (!element.isConnected) {
+        bound.delete(element);
+        continue;
+      }
+      for (const [slot, value] of slots) write(element, slot, typeof value === "function" ? value() : t(value));
+    }
+  }
+
+  function note() {
+    let element = document.querySelector(".lang-note");
+    if (lang === "en") return element?.remove();
+    if (!element) {
+      element = document.createElement("p");
+      element.className = "lang-note";
+      element.setAttribute("role", "note");
+      element.dataset.i18n = "lang.note";
+      element.textContent = dictionaries.en["lang.note"];
+      element.lang = "fr";
+      const header = document.querySelector("body > header, .topbar");
+      if (header) header.after(element);
+      else document.body.prepend(element);
+    }
+  }
+
+  function apply(value) {
+    preference = languages.includes(value) ? value : "system";
+    for (const [mode, radio] of choices) radio.checked = preference === mode;
+    const next = preference === "system" ? system() : preference;
+    const changed = next !== lang;
+    lang = next;
+    root.lang = untranslated ? "en" : lang;
+    if (!ready) return;
+    if (untranslated) note();
+    for (const group of document.querySelectorAll(".theme-switch")) group.lang = lang;
+    translate();
+    if (changed) {
+      rerender();
+      window.dispatchEvent(new Event("inkcommons-language"));
+    }
+  }
+
+  function restore() {
+    try {
+      apply(localStorage.getItem(key));
+    } catch {
+      apply(preference);
+    }
+  }
+
+  restore();
+  // Hold the first paint only when French replaces the English markup.
+  if (lang !== "en" && !untranslated) root.setAttribute("data-i18n-pending", "");
+  window.addEventListener("languagechange", () => apply(preference));
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) restore();
+  });
+
+  function build() {
+    const group = document.createElement("div");
+    group.className = "theme-switch lang-switch";
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", "Language");
+    group.dataset.i18nAriaLabel = "lang.group";
+    const icon = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M3 12h18 M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9s1.2-6.4 3.7-9Z";
+    for (const [mode, text, short] of [["system", "System", ""], ["en", "English", "EN"], ["fr", "Français", "FR"]]) {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "language";
+      radio.value = mode;
+      radio.checked = mode === preference;
+      choices.set(mode, radio);
+      radio.addEventListener("change", () => {
+        apply(mode);
+        try {
+          localStorage.setItem(key, mode);
+        } catch {
+          // Private or restricted contexts can still switch for this page.
+        }
+      });
+      const face = document.createElement("span");
+      const name = document.createElement("span");
+      name.className = "label";
+      name.textContent = mode === "system" ? text : short;
+      if (mode === "system") {
+        label.title = "Use system language";
+        label.dataset.i18nTitle = "lang.system.title";
+        radio.setAttribute("aria-label", "System language");
+        radio.dataset.i18nAriaLabel = "lang.system.label";
+        name.dataset.i18n = "lang.system";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS(svg.namespaceURI, "path");
+        path.setAttribute("d", icon);
+        svg.append(path);
+        face.append(svg);
+      } else {
+        // Each language names itself, whatever the interface language.
+        label.title = text;
+        label.lang = radio.lang = mode;
+        radio.setAttribute("aria-label", text);
+        face.classList.add("code");
+      }
+      face.append(name);
+      label.append(radio, face);
+      group.append(label);
+    }
+    const nav = document.querySelector(".topbar nav") || document.querySelector("header nav");
+    nav?.append(group);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    try {
+      build();
+      ready = true;
+      apply(preference);
+    } finally {
+      root.removeAttribute("data-i18n-pending");
+    }
+  });
+
+  window.InkCommonsI18n = {
+    get lang() {
+      return lang;
+    },
+    get preference() {
+      return preference;
+    },
+    missing,
+    add,
+    t,
+    text,
+    set,
+    number,
+    translate,
+    has: (language, name) => Object.hasOwn(dictionaries[language], name),
+    keys: language => Object.keys(dictionaries[language]),
+  };
+})();
+</script>
 <style>
 @layer site {
-:root{color-scheme:light;--ink:#221f1c;--soft:#71695f;--paper:#f8f5ed;--rule:#d8d0c3;--red:#a53927;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scroll-behavior:smooth}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}.wrap{width:min(1680px,calc(100% - clamp(48px,6vw,112px)));margin:auto}.skip{position:absolute;left:1rem;top:-5rem;background:var(--ink);color:#fff;padding:.8rem;z-index:10}.skip:focus{top:1rem}.topbar{height:106px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule)}.brand{display:inline-flex;align-items:center;gap:12px;font-weight:720;font-size:19px;letter-spacing:-.06em}.brand img{border-radius:50%;mix-blend-mode:multiply}.brand-dot,.red{color:var(--red)}nav{display:flex;align-items:center;gap:38px;font-size:13px;font-weight:600}nav a:hover,.text-link:hover{color:var(--red)}.nav-link{border:1px solid var(--outline);padding:12px 19px;border-radius:4px}.hero{position:relative;min-height:650px;display:flex;align-items:center;border-bottom:1px solid var(--rule);overflow:hidden}.hero-copy{position:relative;z-index:2;max-width:660px;padding:74px 0 120px}.eyebrow,.section-label,.project-kicker,.hero-caption,.side-note,.footer>a:last-child{font-size:10px;font-weight:750;letter-spacing:.18em}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--red)}.eyebrow span{width:7px;height:7px;background:var(--red);border-radius:50%}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.055em;line-height:1.04}h1{font-size:clamp(64px,7vw,104px);margin:29px 0}h1 em,h2 em{font-weight:400;color:var(--soft)}.lede{font-size:18px;line-height:1.7;color:var(--copy);max-width:420px}.hero-actions{display:flex;align-items:center;gap:28px;margin-top:35px}.button{display:inline-flex;align-items:center;justify-content:center;gap:28px;padding:17px 22px;font-size:13px;font-weight:700;border-radius:3px}.primary{background:var(--ink);color:var(--paper)}.primary:hover{background:var(--red)}.text-link{font-size:13px;font-weight:700}.preview-note{font-size:11px;color:var(--soft);margin-top:27px}.preview-note span{color:var(--red);font-size:8px;margin-right:6px}.hero-art{position:absolute;right:-5%;top:3%;height:92%;width:67%;z-index:0;pointer-events:none;mask-image:linear-gradient(to right,transparent 1%,#000 29%);mix-blend-mode:multiply}.hero-art img{height:100%;width:100%;object-fit:cover;object-position:67% center}.hero-caption{position:absolute;bottom:30px;left:0;right:0;display:flex;justify-content:space-between;color:var(--soft)}.section{display:grid;grid-template-columns:22% 1fr auto;gap:30px;padding:120px 0 60px}.section-label{color:var(--soft);display:flex;gap:14px;align-items:baseline}.number{color:var(--red)}.section h2,.closing h2{font-size:clamp(45px,5.3vw,74px)}.intro p:not(.side-note){max-width:610px;color:var(--soft);font-size:17px;line-height:1.8;margin-top:26px}.side-note{color:var(--soft);line-height:2.2;align-self:end}.principles{display:grid;grid-template-columns:repeat(3,1fr);padding:36px 0 120px;gap:0}.principles article{border-top:1px solid var(--rule);padding:28px 32px 0 0}.principles article+article{padding-left:32px;border-left:1px solid var(--rule)}.principles article>span,.project-kicker{color:var(--red);font-size:10px;letter-spacing:.14em;font-weight:700}.principles h3{font-family:Georgia,serif;font-size:24px;font-weight:400;letter-spacing:-.03em;margin:28px 0 12px}.principles p,.project p{font-size:14px;line-height:1.75;color:var(--soft);max-width:320px}.projects{border-top:1px solid var(--rule);grid-template-columns:22% 1fr;padding-bottom:125px}.projects-content{max-width:1000px}.project-list{margin-top:56px}.project{padding:27px 0;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--rule)}.project:last-child{border-bottom:1px solid var(--rule)}.project h3{font-family:Georgia,serif;font-weight:400;letter-spacing:-.03em;font-size:27px;margin:12px 0 7px}.project:hover h3,.project:hover .arrow{color:var(--red)}.arrow{font-size:30px}.footnote{font-size:12px;color:var(--soft);margin-top:24px}.closing{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:90px 0;display:flex;justify-content:space-between;align-items:end}.closing h2{margin-top:24px}.footer{min-height:125px;display:flex;align-items:center;justify-content:space-between;gap:20px}.footer p{font-size:12px;color:var(--soft)}.footer>a:last-child{color:var(--soft)}@media(max-width:850px){.wrap{width:calc(100% - 48px)}.topbar{height:82px}nav{gap:20px}.hero{min-height:650px;align-items:flex-start}.hero-copy{padding:70px 0 200px}.hero-art{width:100%;height:65%;top:38%;right:-30%;opacity:.6;mask-image:linear-gradient(to bottom,transparent,#000 35%)}.hero-copy{max-width:80%}.side-note{display:none}.section{grid-template-columns:1fr;gap:25px;padding-top:85px}.principles{padding-bottom:85px}.projects{padding-bottom:85px}.closing{padding:75px 0}}@media(max-width:560px){.wrap{width:calc(100% - 36px)}nav a:not(.nav-link){display:none}.hero{min-height:690px}.hero-copy{max-width:100%;padding-top:55px}.hero-art{width:150%;right:-57%;top:42%;height:56%;opacity:.55}.hero-actions{align-items:flex-start;flex-direction:column;gap:20px}.hero-caption span:last-child{display:none}.principles{grid-template-columns:1fr;gap:30px}.principles article+article{padding-left:0;border-left:0}.principles article{padding-top:20px}.principles h3{margin-top:16px}.closing{align-items:flex-start;flex-direction:column;gap:35px}.footer{align-items:flex-start;flex-direction:column;justify-content:center;padding:30px 0;gap:12px}}
+:root{color-scheme:light;--ink:#221f1c;--soft:#71695f;--paper:#f8f5ed;--rule:#d8d0c3;--red:#a53927;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scroll-behavior:smooth}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}.wrap{width:min(1680px,calc(100% - clamp(48px,6vw,112px)));margin:auto}.skip{position:absolute;left:1rem;top:-5rem;background:var(--ink);color:#fff;padding:.8rem;z-index:10}.skip:focus{top:1rem}.topbar{min-height:106px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule)}.brand{display:inline-flex;align-items:center;gap:12px;font-weight:720;font-size:19px;letter-spacing:-.06em}.brand img{border-radius:50%;mix-blend-mode:multiply}.brand-dot,.red{color:var(--red)}nav{display:flex;align-items:center;gap:38px;font-size:13px;font-weight:600}nav a:hover,.text-link:hover{color:var(--red)}.nav-link{border:1px solid var(--outline);padding:12px 19px;border-radius:4px}.hero{position:relative;min-height:650px;display:flex;align-items:center;border-bottom:1px solid var(--rule);overflow:hidden}.hero-copy{position:relative;z-index:2;max-width:660px;padding:74px 0 120px}.eyebrow,.section-label,.project-kicker,.hero-caption,.side-note,.footer>a:last-child{font-size:10px;font-weight:750;letter-spacing:.18em}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--red)}.eyebrow span{width:7px;height:7px;background:var(--red);border-radius:50%}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.055em;line-height:1.04}h1{font-size:clamp(64px,7vw,104px);margin:29px 0}h1 em,h2 em{font-weight:400;color:var(--soft)}.lede{font-size:18px;line-height:1.7;color:var(--copy);max-width:420px}.hero-actions{display:flex;align-items:center;gap:28px;margin-top:35px}.button{display:inline-flex;align-items:center;justify-content:center;gap:28px;padding:17px 22px;font-size:13px;font-weight:700;border-radius:3px}.primary{background:var(--ink);color:var(--paper)}.primary:hover{background:var(--red)}.text-link{font-size:13px;font-weight:700}.preview-note{font-size:11px;color:var(--soft);margin-top:27px}.preview-note span{color:var(--red);font-size:8px;margin-right:6px}.hero-art{position:absolute;right:-5%;top:3%;height:92%;width:67%;z-index:0;pointer-events:none;mask-image:linear-gradient(to right,transparent 1%,#000 29%);mix-blend-mode:multiply}.hero-art img{height:100%;width:100%;object-fit:cover;object-position:67% center}.hero-caption{position:absolute;bottom:30px;left:0;right:0;display:flex;justify-content:space-between;color:var(--soft)}.section{display:grid;grid-template-columns:22% 1fr auto;gap:30px;padding:120px 0 60px}.section-label{color:var(--soft);display:flex;gap:14px;align-items:baseline}.number{color:var(--red)}.section h2,.closing h2{font-size:clamp(45px,5.3vw,74px)}.intro p:not(.side-note){max-width:610px;color:var(--soft);font-size:17px;line-height:1.8;margin-top:26px}.side-note{color:var(--soft);line-height:2.2;align-self:end}.principles{display:grid;grid-template-columns:repeat(3,1fr);padding:36px 0 120px;gap:0}.principles article{border-top:1px solid var(--rule);padding:28px 32px 0 0}.principles article+article{padding-left:32px;border-left:1px solid var(--rule)}.principles article>span,.project-kicker{color:var(--red);font-size:10px;letter-spacing:.14em;font-weight:700}.principles h3{font-family:Georgia,serif;font-size:24px;font-weight:400;letter-spacing:-.03em;margin:28px 0 12px}.principles p,.project p{font-size:14px;line-height:1.75;color:var(--soft);max-width:320px}.projects{border-top:1px solid var(--rule);grid-template-columns:22% 1fr;padding-bottom:125px}.projects-content{max-width:1000px}.project-list{margin-top:56px}.project{padding:27px 0;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--rule)}.project:last-child{border-bottom:1px solid var(--rule)}.project h3{font-family:Georgia,serif;font-weight:400;letter-spacing:-.03em;font-size:27px;margin:12px 0 7px}.project:hover h3,.project:hover .arrow{color:var(--red)}.arrow{font-size:30px}.footnote{font-size:12px;color:var(--soft);margin-top:24px}.closing{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:90px 0;display:flex;justify-content:space-between;align-items:end}.closing h2{margin-top:24px}.footer{min-height:125px;display:flex;align-items:center;justify-content:space-between;gap:20px}.footer p{font-size:12px;color:var(--soft)}.footer>a:last-child{color:var(--soft)}@media(max-width:850px){.wrap{width:calc(100% - 48px)}.topbar{min-height:82px}nav{gap:20px}.hero{min-height:650px;align-items:flex-start}.hero-copy{padding:70px 0 200px}.hero-art{width:100%;height:65%;top:38%;right:-30%;opacity:.6;mask-image:linear-gradient(to bottom,transparent,#000 35%)}.hero-copy{max-width:80%}.side-note{display:none}.section{grid-template-columns:1fr;gap:25px;padding-top:85px}.principles{padding-bottom:85px}.projects{padding-bottom:85px}.closing{padding:75px 0}}@media(max-width:560px){.wrap{width:calc(100% - 36px)}nav a:not(.nav-link){display:none}.hero{min-height:690px}.hero-copy{max-width:100%;padding-top:55px}.hero-art{width:150%;right:-57%;top:42%;height:56%;opacity:.55}.hero-actions{align-items:flex-start;flex-direction:column;gap:20px}.hero-caption span:last-child{display:none}.principles{grid-template-columns:1fr;gap:30px}.principles article+article{padding-left:0;border-left:0}.principles article{padding-top:20px}.principles h3{margin-top:16px}.closing{align-items:flex-start;flex-direction:column;gap:35px}.footer{align-items:flex-start;flex-direction:column;justify-content:center;padding:30px 0;gap:12px}}
 
 .obsidian-hero{position:relative;min-height:570px;display:flex;align-items:center;border-bottom:1px solid var(--rule);overflow:hidden}.obsidian-hero-copy{position:relative;z-index:2;max-width:680px;padding:80px 0}.obsidian-art{position:absolute;right:-8%;top:0;width:68%;height:100%;opacity:.8;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 35%);pointer-events:none}.obsidian-art img{height:100%;width:100%;object-fit:cover}.obsidian-install{margin-top:24px;max-width:480px;color:var(--soft);font-size:14px;line-height:1.75}.obsidian-install a{text-decoration:underline;text-underline-offset:3px}.obsidian-install a:hover{color:var(--red)}@media(max-width:850px){.obsidian-art{right:-34%;width:95%;opacity:.35}.obsidian-hero-copy{padding:80px 0}}@media(max-width:560px){.obsidian-hero{min-height:560px}.obsidian-art{right:-55%;width:150%;opacity:.25}.obsidian-hero-copy{padding:65px 0}}
 
@@ -150,7 +448,7 @@
   height: 100%;
   cursor: pointer;
 }
-.theme-switch span {
+.theme-switch label > span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -170,15 +468,32 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.theme-switch label:hover span { background: var(--hover) }
+.theme-switch label:hover > span { background: var(--hover) }
 .theme-switch input:checked + span { background: var(--ink); color: var(--paper) }
 .theme-switch input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px }
 @media (forced-colors: active) {
   .theme-switch input:checked + span { outline: 2px solid Highlight }
 }
+/* The links and both switches wrap onto a second row when they cannot fit. */
+.topbar { flex-wrap: wrap; column-gap: 16px; row-gap: 10px; padding-block: 10px }
+.topbar nav { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px }
+.topbar nav a { white-space: nowrap }
+.lang-switch .code { letter-spacing: .04em }
+/* Keep the English markup out of sight until French replaces it. */
+html[data-i18n-pending] body { visibility: hidden }
+.lang-note {
+  width: min(1680px, calc(100% - clamp(48px, 6vw, 112px)));
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--red);
+  background: var(--hover);
+  color: var(--ink);
+  font: 500 14px/1.5 system-ui, sans-serif;
+}
 @media (max-width: 930px) {
   .topbar nav { gap: 16px }
-  .theme-switch span { width: 34px; font-size: 0; gap: 0; padding: 0 }
+  .theme-switch label > span { width: 34px; font-size: 0; gap: 0; padding: 0 }
+  .lang-switch .code { font-size: 11px }
 }
 @media (max-width: 640px) {
   .topbar nav a:not(.nav-link) { display: none }
@@ -193,7 +508,7 @@
   .topbar .nav-link { border: 0; padding: 8px 0 }
   .topbar .nav-link span { display: none }
   .topbar nav { gap: 6px }
-  .theme-switch span { width: 30px }
+  .theme-switch label > span { width: 30px }
 }
 @media (max-width: 340px) {
   .topbar .brand { font-size: 14px; gap: 4px }
@@ -314,7 +629,7 @@ body { max-width: 1800px; padding-inline: clamp(18px, 3vw, 60px) }
 header.topbar { height: auto; border-color: var(--rule) }
 .topbar nav { gap: 20px; flex-wrap: wrap }
 .topbar small { color: var(--copy); font-weight: normal }
-.theme-switch span { width: auto; font-size: 12px; padding: 0 9px; gap: 5px }
+.theme-switch label > span { width: auto; font-size: 12px; padding: 0 9px; gap: 5px }
 p, footer { color: var(--copy) }
 footer a { text-decoration: underline; text-underline-offset: 3px }
 footer a:hover { color: var(--accent) }
@@ -344,8 +659,8 @@ option { background: var(--input); color: var(--ink) }
 @media (max-width: 520px) {
   .topbar nav { width: 100% }
   .theme-switch { width: 100% }
-  .theme-switch label, .theme-switch span { flex: 1 }
-  .theme-switch span { padding: 0 4px }
+  .theme-switch label, .theme-switch label > span { flex: 1 }
+  .theme-switch label > span { padding: 0 4px }
 }
 </style>
 <header class="topbar"><strong>InkCommons</strong><nav aria-label="Appearance"><small>Research notebook / 02</small></nav></header>

@@ -1,4 +1,4 @@
-.topbar { height: 84px }
+.topbar { min-height: 84px }
 .study-intro, .about, .tools, .controls, .tools label { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
 .study-intro, .about { justify-content: space-between; align-items: end; padding: 32px 0 }
 .study-intro h1 { font-size: clamp(46px, 5vw, 75px); margin: 14px 0 0 }

@@ -5,9 +5,14 @@ import { createEditor, languages } from "./editor.js";
 import { createRebuild } from "./rebuild.js";
 
 const get = id => document.getElementById(id);
+const { t, set } = window.InkCommonsI18n;
 const temporary = () => ({ samples: [], revision: crypto.randomUUID() });
-function groupName({ language, device }) {
-  return languages[language] + (device === "unspecified" ? "" : " · " + device);
+// Group exports by a stable value and show a translated name.
+const groupId = ({ language, device }) => language + "|" + device;
+function groupName(id) {
+  const [language, device] = id.split("|");
+  const devices = { phone: "collection.phone", tablet: "collection.tablet", computer: "collection.computer" };
+  return t(languages[language]) + (devices[device] ? " · " + t(devices[device]) : "");
 }
 
 export function createCollection({ send, apply, purge, download, controls }) {
@@ -28,28 +33,31 @@ export function createCollection({ send, apply, purge, download, controls }) {
   function render(next, clear = false) {
     current = next;
     get("keep").checked = !!next.token;
-    get("retention").textContent = next.token ?
-      "Saving learned and imported examples in this browser. Turning this off erases all examples and adapters and stops adaptation in every tab." :
-      "Off. ZIP imports stay in this tab. Turning this on also saves imported examples.";
+    set(get("retention"), next.token ? "collection.on" : "collection.off");
     get("erase").hidden = !next.token && !next.samples.length;
     get("erase-note").hidden = get("erase").hidden;
-    const groups = new Set(next.samples.filter(s => !s.excluded).map(groupName));
+    const groups = new Set(next.samples.filter(s => !s.excluded).map(groupId));
     const select = get("group");
     const previous = select.value;
-    select.replaceChildren(...Array.from(groups, name => new Option(name, name)));
+    select.replaceChildren(...Array.from(groups, id => {
+      const option = new Option("", id);
+      set(option, () => groupName(id));
+      return option;
+    }));
     if (groups.has(previous)) select.value = previous;
     select.hidden = groups.size < 2;
-    get("export-note").textContent = groups.size ?
-      "ZIPs contain all included examples, even those hidden by filters." +
-      (select.hidden ? "" : " Choose one list and device per export.") : "";
+    const several = !select.hidden;
+    set(get("export-note"), groups.size ?
+      () => t("collection.note") + (several ? " " + t("collection.choose") : "") : "");
     get("to-build").hidden = !next.samples.length;
     get("export-zip").disabled = !groups.size || next.samples.some(s => s.conflict);
     show(next.samples, clear);
     rebuild.update(next);
   }
 
-  function error(message) {
-    get("collection-error").textContent = message;
+  // Pass a dictionary key, or "" for no message.
+  function error(key) {
+    set(get("collection-error"), key);
   }
 
   // Invalidate reports at the start of an edit, before hashing or IDB.
@@ -59,15 +67,13 @@ export function createCollection({ send, apply, purge, download, controls }) {
     controls();
     rebuild.invalidate();
     error("");
-    get("changes").textContent = "";
+    set(get("changes"), "");
     try {
       await run(() => at === generation);
     } catch (reason) {
       if (at !== generation) return;
       get("keep").checked = !!current.token;
-      error(reason.name === "VersionError" ?
-        "Another tab changed the collection. Review the examples and retry." :
-        "Couldn’t save the collection change. Check browser storage. You can still work in this tab.");
+      error(reason.name === "VersionError" ? "collection.version" : "collection.unsaved");
       await refresh();
     } finally {
       changing = false;
@@ -107,14 +113,14 @@ export function createCollection({ send, apply, purge, download, controls }) {
         render(temporary(), true);
       }
       if (saved && !current.token && current.samples.length) {
-        error("Another tab enabled retention. Your imports are still private to this tab. Turn retention on here to merge them with the saved examples.");
+        error("collection.elsewhere");
         return;
       }
       if (saved) render(saved);
     } catch {
       if (at !== generation) return;
       if (current.token) forget();
-      error("Couldn’t check saved examples. Check browser storage and try again.");
+      error("collection.unchecked");
     }
   }
 
@@ -122,7 +128,7 @@ export function createCollection({ send, apply, purge, download, controls }) {
     generation++;
     purge(true);
     render(temporary(), true);
-    get("changes").textContent = "";
+    set(get("changes"), "");
     get("zips").value = "";
   }
 
@@ -147,13 +153,13 @@ export function createCollection({ send, apply, purge, download, controls }) {
     try {
       await deleteAdapters();
     } catch {
-      error("Couldn’t verify adapter deletion. Retry with Delete adapters under Your adapter.");
+      error("collection.undeleted");
     }
   }
 
   get("keep").onchange = () => change(async valid => {
     if (get("keep").checked) {
-      if (current.samples.length && !confirm("Save these imported examples with any saved examples from the same writer?")) {
+      if (current.samples.length && !confirm(t("collection.confirm.keep"))) {
         get("keep").checked = false;
         return;
       }
@@ -172,7 +178,7 @@ export function createCollection({ send, apply, purge, download, controls }) {
       tabs?.postMessage("refresh");
       render(temporary(), true);
       await deletion;
-      get("changes").textContent = "Retention off. All examples deleted. Downloads remain.";
+      set(get("changes"), "collection.retentionOff");
     }
   });
 
@@ -180,11 +186,11 @@ export function createCollection({ send, apply, purge, download, controls }) {
     await update(samples => { samples.length = 0; }, valid);
     if (!valid()) return;
     await removeHeads(false);
-    get("changes").textContent = "All examples deleted. Downloads remain.";
+    set(get("changes"), "collection.erased");
   });
 
   function edit(sample, action, text) {
-    if (action === "remove" && !confirm("Delete this example, reset the reader and delete all saved pilot adapters? Downloads remain.")) return;
+    if (action === "remove" && !confirm(t("collection.confirm.remove"))) return;
     const focus = [...get("examples").children].findIndex(row => row.contains(document.activeElement));
     change(async valid => {
       const replacement = action === "rename" ? await relabel(sample, text) : null;
@@ -206,8 +212,8 @@ export function createCollection({ send, apply, purge, download, controls }) {
       }, valid);
       if (!valid()) return;
       if (action === "remove") await removeHeads(false);
-      get("changes").textContent = action === "remove" ? "Example deleted." :
-        action === "rename" ? "Reference updated." : sample.excluded ? "Example included." : "Example excluded.";
+      set(get("changes"), action === "remove" ? "collection.removed" :
+        action === "rename" ? "collection.renamed" : sample.excluded ? "collection.included" : "collection.excluded");
     }).then(() => {
       const row = get("examples").children[focus];
       (row?.querySelector(action === "toggle" ? ".toggle" : ".rename") || get("review")).focus({ preventScroll: true });
@@ -218,7 +224,7 @@ export function createCollection({ send, apply, purge, download, controls }) {
   get("zips").onchange = () => {
     const files = Array.from(get("zips").files);
     get("zips").value = "";
-    if (!files.length || !confirm("Confirm that all these ZIPs and the current examples are from the same writer.")) return;
+    if (!files.length || !confirm(t("collection.confirm.merge"))) return;
     change(async valid => {
       const incoming = [];
       let rejected = 0, duplicates = 0;
@@ -237,22 +243,22 @@ export function createCollection({ send, apply, purge, download, controls }) {
       }
       if (!valid()) return;
       if (incoming.length) await update(samples => { duplicates = append(samples, incoming); }, valid, true);
-      if (valid()) get("changes").textContent =
-        `${incoming.length - duplicates} added · ${duplicates} duplicates · ${rejected} ZIPs rejected.` +
-        (duplicates ? " Duplicates kept but excluded." : "") +
-        (rejected ? " Keep the originals. Only unmodified capture-format ZIPs are supported." : "");
+      const counts = { added: incoming.length - duplicates, duplicates, rejected };
+      if (valid()) set(get("changes"), () => t("collection.merged", counts) +
+        (duplicates ? " " + t("collection.duplicates") : "") +
+        (rejected ? " " + t("collection.rejected") : ""));
     });
   };
 
   get("export-zip").onclick = () => {
-    const samples = current.samples.filter(s => !s.excluded && groupName(s) === get("group").value);
+    const samples = current.samples.filter(s => !s.excluded && groupId(s) === get("group").value);
     const { language, device } = samples[0];
     const list = language === "und" ? "custom" : language;
     try {
       const zip = writeCaptureZip({ list, device, samples });
       download(new File([zip], `inkcommons-${list}-${device}.zip`, { type: zip.type }));
     } catch {
-      error("Couldn’t export this group. Check the references or select fewer examples.");
+      error("collection.export");
     }
   };
 

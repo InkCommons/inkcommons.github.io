@@ -1,0 +1,33 @@
+// French for the shared page chrome and the film shown on the home and Obsidian pages.
+// English page text stays in the HTML.
+window.InkCommonsI18n.add({
+  en: {},
+  fr: {
+    "common.skip": "Aller au contenu",
+    "common.nav": "Navigation principale",
+    "common.home": "Accueil InkCommons",
+    "common.guide": "Dans ce guide",
+    "common.back.projects": "← PROJETS",
+    "common.all": "← Tous les projets",
+    "common.source": "Code source sur GitHub ↗",
+    "common.tagline": "Des outils ouverts pour donner forme aux idées.",
+    "common.projects": "Projets",
+    "common.new": "Nouveautés",
+    "common.fonts": "Générateur de polices",
+    "common.about": "← À propos de Recognition",
+    "common.licences": "Licences et crédits",
+    "common.demo": "Démo de reconnaissance",
+    "common.capture": "Enregistrer votre écriture",
+    "film.eyebrow": "<span></span> OBSIDIAN · FILM DE DÉMONSTRATION · 1 MIN 20 S",
+    "film.p": "Rejouez six salutations. Câblez un circuit à LED, ajoutez un organigramme Mermaid et marquez un point de test. Importez ensuite un instantané de réacteur dans le même coffre et surlignez la température visée.",
+    "film.download": "Télécharger le coffre de démonstration <span aria-hidden=\"true\">↓</span>",
+    "film.mp4": "Télécharger le MP4 ↓",
+    "film.video": "InkCommons dans Obsidian, démonstration muette sous-titrée en anglais",
+    "film.scenes": "Lire à partir d’une scène",
+    "film.1": "<span>00:00</span>Premiers traits",
+    "film.2": "<span>00:08</span>Six salutations",
+    "film.3": "<span>00:26</span>Circuit à LED",
+    "film.4": "<span>00:52</span>Notes sur le réacteur",
+    "film.caption": "Enregistré avec une version de développement et une saisie au stylet simulée. <a href=\"https://anywidgetinstruments.github.io/anywidget-instruments-industrial/\">AnyWidget Instruments Industrial</a> exécute une simulation distincte. La note contient un instantané annoté.",
+  },
+});

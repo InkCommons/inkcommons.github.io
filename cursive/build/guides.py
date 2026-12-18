@@ -58,7 +58,7 @@ def page(slug, title, lead, demo, action, content):
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "index.html").write_text(
         f"""<!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-untranslated>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,9 +66,10 @@ def page(slug, title, lead, demo, action, content):
   <meta name="description" content="{escape(lead)}">
   <title>{escape(title)} · InkCommons Cursive</title>
   <link rel="icon" href="../../../assets/inkcommons-avatar.png">
-  <script src="../../../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../../../styles.css?v=wide1">
-  <link rel="stylesheet" href="../../../guide.css?v=wide1">
+  <script src="../../../theme.js?v=2"></script>
+  <script src="../../../lang.js?v=1"></script>
+  <link rel="stylesheet" href="../../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../../guide.css?v=lang1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -273,4 +274,18 @@ viewer = viewer.replace(
 viewer = viewer.replace(
     "thumb.className =", "card.id = s.id;\n        thumb.className ="
 )
+
+
+# The guides and the atlas stay in English. The atlas allows inline scripts
+# only, so it embeds the language switch and its styles.
+def once(source, before, after):
+    if source.count(before) != 1:
+        raise ValueError(f"Unexpected atlas viewer near {before!r}")
+    return source.replace(before, after)
+
+
+lang = (SITE / "lang.js").read_text(encoding="utf-8")
+viewer = once(viewer, '<html lang="en">', '<html lang="en" data-i18n-untranslated>')
+viewer = once(viewer, "    } catch {}\n  </script>", "    } catch {}\n  </script>\n  <script>" + lang + "</script>")
+viewer = once(viewer, "  </style>", (CURSIVE / "build/atlas-lang.css").read_text(encoding="utf-8") + "  </style>")
 (CURSIVE / "atlas/index.html").write_text(viewer, encoding="utf-8")

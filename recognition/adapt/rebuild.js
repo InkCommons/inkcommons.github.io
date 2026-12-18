@@ -1,5 +1,6 @@
 const get = id => document.getElementById(id);
-const percent = value => new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 }).format(value);
+const { t, set, number } = window.InkCommonsI18n;
+const percent = value => number(value, { style: "percent", maximumFractionDigits: 2 });
 
 export function createRebuild(send, apply) {
   let active = [], revision, jobId, candidate;
@@ -16,28 +17,29 @@ export function createRebuild(send, apply) {
     jobId = candidate = null;
     get("report").hidden = true;
     for (const id of ["split", "base-exact", "base-cer", "new-exact", "new-cer", "verdict"]) {
-      get(id).textContent = "";
+      set(get(id), "");
     }
     get("override").checked = false;
-    get("job").textContent = message;
+    // Pass a dictionary key, or "" for no message.
+    set(get("job"), message);
     controls();
   }
 
   function selection() {
     const count = active.length;
     const holdout = Math.ceil(count / 5);
-    const hint = active.some(s => s.conflict) ? "Resolve conflicting labels by relabeling or excluding repeated ink." :
-      count < 2 ? "Include at least two different examples to compare readers." :
-      count > 256 ? "Include at most 256 examples. Exclude some to continue." :
-      !ready ? "Agree and start above to load the reader." : "";
+    const hint = active.some(s => s.conflict) ? "rebuild.conflict" :
+      count < 2 ? "rebuild.few" :
+      count > 256 ? "rebuild.many" :
+      !ready ? "rebuild.start" : "";
     blocked = !!hint;
-    get("selection").textContent = hint ||
-      `Start from the base. Use ${count - holdout} for training and ${holdout} for testing. Filters only change the view.`;
+    const split = { training: count - holdout, holdout };
+    set(get("selection"), hint || (() => t("rebuild.selection", split)));
     controls();
   }
 
   get("rebuild").onclick = () => {
-    invalidate("Preparing examples…");
+    invalidate("rebuild.preparing");
     jobId = crypto.randomUUID();
     get("progress").removeAttribute("value");
     controls();
@@ -46,7 +48,7 @@ export function createRebuild(send, apply) {
     send({ action: "rebuild", jobId, samples });
   };
   get("cancel").onclick = () => {
-    invalidate("Rebuild cancelled. Your reader is unchanged.");
+    invalidate("rebuild.cancelled");
     get("rebuild").focus();
   };
   get("override").onchange = controls;
@@ -60,29 +62,29 @@ export function createRebuild(send, apply) {
       const { completed, total, evaluating } = data.progress;
       get("progress").max = total;
       get("progress").value = completed;
-      get("job").textContent = (evaluating ? "Testing" : "Training") + ` · ${completed} of ${total}`;
+      set(get("job"), () => t(evaluating ? "rebuild.testing" : "rebuild.training", { completed, total }));
       return;
     }
     jobId = null;
     if (data.error) {
-      invalidate("Couldn’t rebuild. Check references, unsupported characters and long or repeated examples.");
+      invalidate("rebuild.failed");
       return;
     }
     const { training, holdout, base, rebuilt, adapter } = data.report;
     candidate = { revision, adapter };
-    get("split").textContent = `${training} for training · ${holdout.length} held out`;
+    const held = holdout.length;
+    set(get("split"), () => t("rebuild.split", { training, holdout: held }));
     for (const [prefix, result] of [["base", base], ["new", rebuilt]]) {
-      get(prefix + "-exact").textContent = percent(result.exactMatchRate);
-      get(prefix + "-cer").textContent = percent(result.cer);
+      set(get(prefix + "-exact"), () => percent(result.exactMatchRate));
+      set(get(prefix + "-cer"), () => percent(result.cer));
     }
     // Require a strict improvement in at least one measure with no
     // regression in the other. Compare counts before rounding for display.
     const better = rebuilt.exactMatches >= base.exactMatches && rebuilt.edits <= base.edits &&
       (rebuilt.exactMatches > base.exactMatches || rebuilt.edits < base.edits);
     get("warning").hidden = better;
-    get("verdict").textContent = better ? "The rebuilt reader improved on this holdout." :
-      "No clear improvement. We recommend keeping your current reader.";
-    get("job").textContent = "Rebuild complete. Your reader is unchanged.";
+    set(get("verdict"), better ? "rebuild.better" : "rebuild.worse");
+    set(get("job"), "rebuild.complete");
     get("report").hidden = false;
     controls();
     if (document.activeElement === get("cancel") || document.activeElement === document.body) {

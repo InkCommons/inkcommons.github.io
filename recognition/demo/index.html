@@ -4,29 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Try InkCommons handwriting recognition with a pen, finger or mouse. Your ink stays in this browser.">
-  <title>Handwriting demo — InkCommons Recognition</title>
+  <meta name="description" content="Try InkCommons handwriting recognition with a pen, finger or mouse. Your ink stays in this browser." data-i18n-content="demo.meta">
+  <title data-i18n="demo.title">Handwriting demo — InkCommons Recognition</title>
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
-  <script src="../../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../../styles.css?v=wide1">
-  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=1"></script>
+  <script src="../../i18n/recognition-school.js?v=1"></script>
+  <script src="../../i18n/recognition-demo.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="demo.css">
   <link rel="stylesheet" href="../school/school.css">
   <script type="module" src="demo.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
   <header class="topbar wrap">
-    <a class="brand" href="../../" aria-label="InkCommons home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
-    <nav aria-label="Main navigation"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
   </header>
   <main class="wrap" id="main">
     <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
-    <h1>Write a word<span class="red">.</span></h1>
-    <p class="lead" id="hint">Use a pen, your finger or a mouse. Your ink never leaves this device.</p>
-    <noscript>Enable JavaScript to draw and recognise handwriting.</noscript>
-    <label class="language">Language
+    <h1><span data-i18n="demo.h1">Write a word</span><span class="red">.</span></h1>
+    <p class="lead" id="hint" data-i18n="demo.hint">Use a pen, your finger or a mouse. Your ink never leaves this device.</p>
+    <noscript data-i18n="demo.noscript">Enable JavaScript to draw and recognise handwriting.</noscript>
+    <label class="language"><span data-i18n="demo.language">Language</span>
       <select id="language" autocomplete="off">
         <option value="en">English</option>
         <option value="fr" lang="fr">Français</option>
@@ -36,48 +40,48 @@
       <section id="input" aria-labelledby="pad-title">
         <div class="heading">
           <h2 id="pad-title">Your ink</h2>
-          <button id="sample" type="button">Try an example</button>
+          <button id="sample" type="button" data-i18n="demo.sample">Try an example</button>
         </div>
         <div class="sheet">
-          <canvas id="pad" aria-label="Handwriting pad" aria-describedby="hint">Use Try an example to recognise a sample word.</canvas>
+          <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="demo.pad" aria-describedby="hint" data-i18n="demo.pad.fallback">Use Try an example to recognise a sample word.</canvas>
         </div>
-        <p id="alignment" lang="fr" hidden></p>
+        <p id="alignment" hidden></p>
         <div class="controls">
-          <button type="button" id="undo" disabled>Undo</button>
-          <button type="button" id="clear" disabled>Clear</button>
-          <button type="button" id="recognise" class="primary" disabled>Recognise</button>
+          <button type="button" id="undo" disabled data-i18n="demo.undo">Undo</button>
+          <button type="button" id="clear" disabled data-i18n="demo.clear">Clear</button>
+          <button type="button" id="recognise" class="primary" disabled data-i18n="demo.recognise">Recognise</button>
         </div>
       </section>
       <section id="results" aria-labelledby="results-title">
         <div class="heading">
-          <h2 id="results-title">Candidates</h2>
-          <span id="score" hidden>Score</span>
+          <h2 id="results-title" data-i18n="demo.candidates">Candidates</h2>
+          <span id="score" hidden data-i18n="demo.score">Score</span>
         </div>
         <div role="status" aria-atomic="true">
           <p id="message"></p>
-          <ol id="candidates" aria-label="Candidate words and scores"></ol>
+          <ol id="candidates" aria-label="Candidate words and scores" data-i18n-aria-label="demo.list"></ol>
         </div>
-        <button type="button" id="retry" hidden>Retry download</button>
-        <form id="confirm" lang="fr" hidden>
-          <label for="reference">Vérifiez ou corrigez le mot</label>
+        <button type="button" id="retry" hidden data-i18n="demo.retry">Retry download</button>
+        <form id="confirm" hidden>
+          <label for="reference" data-i18n="demo.check">Check or correct the word</label>
           <input id="reference" type="text" required maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button type="submit">Voir le geste modèle</button>
+          <button type="submit" data-i18n="demo.see">See the model gesture</button>
         </form>
-        <p id="explanation" hidden>Higher scores indicate a better match for this ink. Scores are relative to the other candidates.</p>
+        <p id="explanation" hidden data-i18n="demo.explanation">Higher scores indicate a better match for this ink. Scores are relative to the other candidates.</p>
       </section>
-      <section id="replay" lang="fr" aria-label="Démonstration" hidden>
+      <section id="replay" aria-label="Demonstration" data-i18n-aria-label="demo.replay" hidden>
         <div class="school"></div>
-        <p>Cette démonstration n’évalue pas votre écriture.</p>
-        <button id="back" type="button">← Retour aux résultats</button>
+        <p data-i18n="demo.assess">This demonstration does not assess your handwriting.</p>
+        <button id="back" type="button" data-i18n="demo.back">← Back to results</button>
       </section>
     </div>
-    <p class="notice"><a class="text-link" id="adapt" href="../adapt/">Adapt to my handwriting →</a></p>
-    <p class="notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Writing with a mouse is harder than using a pen or finger.</p>
+    <p class="notice"><a class="text-link" id="adapt" href="../adapt/" data-i18n="demo.adapt">Adapt to my handwriting →</a></p>
+    <p class="notice" data-i18n-html="demo.notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Writing with a mouse is harder than using a pen or finger.</p>
     <footer>
-      <a href="../">← About Recognition</a>
-      <a href="../capture/">Capture handwriting</a>
-      <a href="notices.txt">Licences and credits</a>
-      <a href="https://github.com/InkCommons/inkcommons-recognition">Source code on GitHub ↗</a>
+      <a href="../" data-i18n="common.about">← About Recognition</a>
+      <a href="../capture/" data-i18n="common.capture">Capture handwriting</a>
+      <a href="notices.txt" data-i18n="common.licences">Licences and credits</a>
+      <a href="https://github.com/InkCommons/inkcommons-recognition" data-i18n="common.source">Source code on GitHub ↗</a>
     </footer>
   </main>
 </body>

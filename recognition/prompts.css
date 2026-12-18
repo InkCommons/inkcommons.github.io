@@ -11,7 +11,7 @@ h2 { font-size: 32px; letter-spacing: -.035em; margin-bottom: 20px }
 section p { max-width: 62ch; font-size: 15px; line-height: 1.6; color: var(--copy); margin: 14px 0 }
 section p:empty { display: none }
 section label { font-size: 14px; font-weight: 650 }
-section label span { font-weight: 400; color: var(--copy) }
+section label .aside { font-weight: 400; color: var(--copy) }
 select, textarea, #reference {
   display: block;
   width: 100%;

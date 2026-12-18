@@ -4,6 +4,7 @@ import { createCollection } from "./collection.js";
 import { deleteAdapters } from "./store.js";
 
 const get = id => document.getElementById(id);
+const { t, set, number } = window.InkCommonsI18n;
 const local = new URLSearchParams(location.search).has("local");
 if (local) get("demo").search = "?local";
 const pad = createPad(get("pad"), changed);
@@ -31,6 +32,13 @@ const collection = createCollection({
   purge, download, controls,
 });
 collection.refresh().then(controls);
+// The prompt list follows the interface language until the writer picks one.
+let chosen = false;
+get("list").value = window.InkCommonsI18n.lang;
+window.addEventListener("inkcommons-language", () => {
+  const lang = window.InkCommonsI18n.lang;
+  if (!worker && !chosen) get("list").value = lang;
+});
 
 function controls() {
   collection.state(!get("session").hidden, busy || pad.drawing);
@@ -48,7 +56,7 @@ function controls() {
   get("rewrite").hidden = !mismatch;
   get("correct").hidden = get("confirm").hidden = !learnable;
   get("correct").setAttribute("aria-expanded", learnable && editing);
-  get("correct").textContent = editing ? "Use the prompt" : "I wrote something else";
+  set(get("correct"), editing ? "adapt.prompt" : "adapt.other");
   get("correction").hidden = !learnable || !editing;
   get("rewrite").disabled = get("correct").disabled = reference.disabled = locked;
   get("confirm").disabled = locked || !learnable || (editing && !reference.value.trim());
@@ -61,12 +69,14 @@ function controls() {
 
 function progress() {
   get("tried").textContent = tried;
-  get("correct-count").textContent = tried ? `${correct} (${Math.round(100 * correct / tried)}%)` : "0";
+  const counts = { correct, tried, step };
+  const share = { style: "percent", maximumFractionDigits: 0 };
+  set(get("correct-count"), () => tried ? `${counts.correct} (${number(counts.correct / counts.tried, share)})` : "0");
   get("learned").textContent = step;
-  get("recent").textContent = recent.length ?
-    Math.round(100 * recent.filter(Boolean).length / recent.length) + "%" : "—";
-  const label = source || (step ? "Personal adapter" : "Base model");
-  get("run").textContent = `${label} · ${step} of ${limit} words learned`;
+  const right = recent.filter(Boolean).length, total = recent.length;
+  set(get("recent"), () => total ? number(right / total, share) : "—");
+  const label = source || (step ? "adapt.personal" : "adapt.base");
+  set(get("run"), () => t("adapt.run", { label: t(label), step: counts.step, limit }));
 }
 
 function record(match) {
@@ -85,10 +95,12 @@ function strokes() {
 
 function reading(id, candidate) {
   const output = get(id);
-  output.textContent = candidate?.text || "No reading";
+  set(output, null);
+  if (!candidate?.text) set(output, "adapt.none");
+  else output.textContent = candidate.text;
   if (candidate) {
     const score = document.createElement("span");
-    score.textContent = "Score " + candidate.score.toFixed(3);
+    set(score, () => t("adapt.score", { score: number(candidate.score, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) }));
     output.append(score);
   }
 }
@@ -99,22 +111,24 @@ function showResult({ base, adapted, error }) {
   reading("adapted", adapted);
   const result = get("result");
   if (error) {
-    get("error").textContent = "Couldn’t read this ink. Try a shorter word.";
+    set(get("error"), "adapt.unreadable");
     outcome = learnedText ? "learned" : "";
-    result.textContent = learnedText ? "Word learned." : "";
+    set(result, learnedText ? "adapt.learned" : "");
     return;
   }
   const text = adapted?.text || "";
-  const read = text ? `«${text}»` : "no word";
+  const read = () => text ? t("adapt.quoted", { text }) : t("adapt.noword");
   const expected = learnedText || get("word").textContent;
   const match = text.normalize("NFC") === expected.normalize("NFC");
   if (learnedText) {
     outcome = "learned";
-    result.textContent = match ? `Now read as ${read} ✓` : `Still read as ${read}, keep going.`;
+    set(result, () => t(match ? "adapt.now" : "adapt.still", { read: read() }));
   } else {
     outcome = match ? "match" : "mismatch";
-    result.textContent = match ? `Read correctly ✓ ${read}` : `Read as ${read}, expected «${expected}»`;
-    if (!match && step >= limit) result.textContent += " Learning limit reached.";
+    const full = !match && step >= limit;
+    set(result, () => (match ? t("adapt.correct", { read: read() }) :
+      t("adapt.mismatch", { read: read(), expected: t("adapt.quoted", { text: expected }) })) +
+      (full ? " " + t("adapt.limit") : ""));
     if (attempt === "writing") record(match);
   }
 }
@@ -124,11 +138,15 @@ function compare(delay = 0) {
   revision++;
   outcome = "";
   const ready = pad.strokes.length && !pad.drawing;
-  get("hint").textContent = learnedText ? `You taught the reader «${learnedText}».` : "Write this word, then pause.";
-  get("result").textContent = "";
-  get("base").textContent = get("adapted").textContent = ready ? "…" : "—";
+  const taught = learnedText;
+  set(get("hint"), taught ? () => t("adapt.taught", { text: t("adapt.quoted", { text: taught }) }) : "adapt.hint");
+  set(get("result"), "");
+  for (const id of ["base", "adapted"]) {
+    set(get(id), null);
+    get(id).textContent = ready ? "…" : "—";
+  }
   if (ready) timer = setTimeout(() => {
-    get("result").textContent = "Reading…";
+    set(get("result"), "adapt.reading");
     worker.postMessage({ action: "compare", revision, language: get("word").lang, strokes: strokes() });
   }, delay);
   controls();
@@ -138,7 +156,7 @@ function changed() {
   if (pad.strokes.length && attempt === "empty") attempt = "writing";
   editing = false;
   reference.value = "";
-  if (!pending) get("error").textContent = "";
+  if (!pending) set(get("error"), "");
   compare(600);
 }
 
@@ -147,10 +165,11 @@ function promptWord() {
   const words = lists[language];
   attempt = "empty";
   learnedText = "";
-  get("position").textContent = `Word ${index + 1} of ${words.length}`;
+  const position = { number: index + 1, total: words.length };
+  set(get("position"), () => t("adapt.position", position));
   get("word").textContent = words[index];
   get("word").lang = reference.lang = language;
-  get("next").textContent = index + 1 === words.length ? "Repeat list" : "Next word →";
+  set(get("next"), index + 1 === words.length ? "adapt.repeat" : "adapt.next");
   pad.reset();
   get("task").focus();
 }
@@ -159,8 +178,8 @@ function request(action, data = {}) {
   clearTimeout(timer);
   busy = true;
   controls();
-  get("storage").textContent = "";
-  if (!pending) get("error").textContent = "";
+  set(get("storage"), "");
+  if (!pending) set(get("error"), "");
   worker.postMessage({ action, revision: ++revision, ...data });
 }
 
@@ -183,20 +202,17 @@ function newRun(name = "") {
   // Reset and load show the old ink for comparison, outside the new run.
   attempt = "empty";
   progress();
-  get("error").textContent = "";
+  set(get("error"), "");
 }
 
 function failure(action, error) {
   if (action === "confirm" || action === "rollback") {
-    get("error").textContent = action === "confirm" ?
-      "Couldn’t use this example. Check the spelling and characters, or rewrite the word." :
-      "There’s no learning to undo.";
+    set(get("error"), action === "confirm" ? "adapt.failed.confirm" : "adapt.failed.rollback");
   } else {
-    get("storage").textContent = error === "VersionError" ?
-      "The saved copy changed. Load it before saving again, or export your current adapter first." :
-      action === "import" ? "Couldn’t import this file. Check that it matches the preview model." :
-      action === "save" ? "Couldn’t save. Check browser storage or keep working in this tab." :
-      `Couldn’t ${action}. Your adapter is still in this tab.`;
+    set(get("storage"), error === "VersionError" ? "adapt.failed.version" :
+      action === "import" ? "adapt.failed.import" :
+      action === "save" ? "adapt.failed.save" :
+      () => t("adapt.failed", { action: t("adapt.action." + action) }));
   }
 }
 
@@ -226,7 +242,7 @@ async function receive({ data }) {
   if (error) failure(action, error);
   else if (data.pending) {
     pending = true;
-    get("error").textContent = "Learning failed. Reset to base before teaching another word.";
+    set(get("error"), "adapt.pending");
   } else if (action === "confirm") {
     step = data.step;
     // The writer can also teach from a preview left on the pad by reset or load.
@@ -248,23 +264,23 @@ async function receive({ data }) {
     learnedText = "";
   } else if (action === "purge") {
     newRun();
-    status.textContent = "Back to the base model.";
+    set(status, "adapt.purged");
   } else if (action === "use") {
-    newRun("Rebuilt adapter");
-    collection.rebuild.invalidate("Using the rebuilt adapter in this tab.");
-    status.textContent = "Rebuilt adapter in use. Save or export to keep it.";
+    newRun("adapt.rebuilt");
+    collection.rebuild.invalidate("rebuild.using");
+    set(status, "adapt.use");
     get("personal").open = true;
     get("task").focus();
   } else if (action === "reset") {
     newRun();
-    status.textContent = "Back to the base model. Saved copies are unchanged.";
+    set(status, "adapt.reset");
   } else if (action === "load" || action === "import") {
-    if (data.missing) status.textContent = "No saved adapter for this model. Nothing changed.";
+    if (data.missing) set(status, "adapt.missing");
     else {
-      newRun(action === "load" ? "Saved adapter" : "Imported adapter");
-      status.textContent = action === "load" ? "Loaded the saved adapter." : "Imported into this tab only.";
+      newRun(action === "load" ? "adapt.saved" : "adapt.imported");
+      set(status, action === "load" ? "adapt.loaded" : "adapt.importedTab");
     }
-  } else if (action === "save") status.textContent = "Saved on this device.";
+  } else if (action === "save") set(status, "adapt.stored");
   else if (action === "export") download(data.file);
   const readerChanged = !error && !data.missing && !data.pending &&
     ["confirm", "rollback", "reset", "load", "import", "use", "purge"].includes(action);
@@ -297,7 +313,8 @@ function stop() {
   get("details").open = false;
   get("setup").hidden = false;
   get("start").disabled = get("list").disabled = false;
-  get("loading").textContent = get("storage").textContent = "";
+  set(get("loading"), "");
+  set(get("storage"), "");
   get("file").value = "";
   pad.reset();
   get("start").focus({ preventScroll: true });
@@ -305,13 +322,13 @@ function stop() {
 
 function unavailable() {
   stop();
-  get("loading").textContent = "Couldn’t start the recogniser. Check your connection and try again.";
+  set(get("loading"), "adapt.unavailable");
 }
 
 get("start").addEventListener("click", () => {
   get("start").disabled = get("list").disabled = true;
-  get("deleted").textContent = "";
-  get("loading").textContent = "Loading the recognition model…";
+  set(get("deleted"), "");
+  set(get("loading"), "adapt.loading");
   index = 0;
   try {
     worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -323,6 +340,7 @@ get("start").addEventListener("click", () => {
   }
 });
 get("list").addEventListener("change", () => {
+  chosen = true;
   if (!worker) return;
   index = 0;
   promptWord();
@@ -345,7 +363,7 @@ for (const id of ["next", "skip"]) {
 }
 get("correct").addEventListener("click", () => {
   editing = !editing;
-  get("error").textContent = "";
+  set(get("error"), "");
   reference.value = get("word").textContent;
   controls();
   if (editing) {
@@ -354,7 +372,7 @@ get("correct").addEventListener("click", () => {
   }
 });
 reference.addEventListener("input", () => {
-  get("error").textContent = "";
+  set(get("error"), "");
   controls();
 });
 get("confirm").addEventListener("click", () => {
@@ -366,13 +384,13 @@ for (const action of ["rollback", "reset", "save", "export"]) {
   get(action).addEventListener("click", () => request(action));
 }
 get("load").addEventListener("click", () => {
-  if (!step || confirm("Replace this run and its undo history with the saved adapter?")) request("load");
+  if (!step || confirm(t("adapt.confirm.load"))) request("load");
 });
 get("import").addEventListener("click", () => get("file").click());
 get("file").addEventListener("change", event => {
   const [file] = event.target.files;
   event.target.value = "";
-  if (file && (!step || confirm("Replace this run and its undo history with the file?"))) request("import", { file });
+  if (file && (!step || confirm(t("adapt.confirm.import")))) request("import", { file });
 });
 get("stop").addEventListener("click", stop);
 window.addEventListener("pagehide", () => { if (worker) stop(); });
@@ -380,18 +398,18 @@ window.addEventListener("pagehide", () => { if (worker) stop(); });
 const tabs = "BroadcastChannel" in window ? new BroadcastChannel("inkcommons-adaptation") : null;
 tabs?.addEventListener("message", () => {
   stop();
-  get("deleted").textContent = "Adaptation stopped at the request of another tab.";
+  set(get("deleted"), "adapt.stopped");
 });
 get("delete").addEventListener("click", async () => {
-  if (!confirm("End adaptation and delete all saved adapters from this demo? Downloads will remain.")) return;
+  if (!confirm(t("adapt.confirm.delete"))) return;
   stop();
   tabs?.postMessage("stop");
   get("start").disabled = get("delete").disabled = true;
   try {
     await deleteAdapters();
-    get("deleted").textContent = "Adapters deleted from this browser.";
+    set(get("deleted"), "adapt.deleted");
   } catch {
-    get("deleted").textContent = "Couldn’t verify deletion. Check browser storage and try again.";
+    set(get("deleted"), "adapt.undeleted");
   } finally {
     get("start").disabled = get("delete").disabled = false;
   }

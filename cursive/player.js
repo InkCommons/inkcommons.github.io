@@ -1,6 +1,13 @@
 "use strict";
 
 const $ = (selector) => document.querySelector(selector);
+// English stays inline. lang.js supplies the French for each key.
+const i18n = window.InkCommonsI18n;
+const tr = (key, english) => i18n.text("cursive." + key, english);
+const handKeys = ["everyday", "connected", "anglaise", "ronde", "manuscript",
+  "ecole", "anglaise-1900", "traditionnelle", "ecriture-a", "ecriture-b"];
+const handText = (i, part) =>
+  tr(`hand.${handKeys[i]}.${["name", "era", "text"][part]}`, hands[i][part]);
 const paper = $("#preview"),
   text = $("#text"),
   slider = $("#time"),
@@ -105,13 +112,17 @@ function setPalette() {
 setPalette();
 window.addEventListener("inkcommons-theme", setPalette);
 
+function selectHandText() {
+  $(".notes h2").textContent = handText(hand, 0);
+  $("#description").textContent = handText(hand, 2);
+}
+
 function selectHand(index) {
   hand = index;
   Array.from($("#hands").children).forEach((btn, i) =>
     btn.setAttribute("aria-pressed", i === hand),
   );
-  $(".notes h2").textContent = hands[hand][0];
-  $("#description").textContent = hands[hand][2];
+  selectHandText();
   const address = engine.preset(hand);
   const preset = [...new Float64Array(engine.memory.buffer, address, 6), 0.84];
   ranges.forEach((range, i) => (range.value = preset[i]));
@@ -123,12 +134,47 @@ let view = "right",
   focusBar = null,
   nextBar = 0;
 const sides = ["Right-handed", "Left-handed"];
+const sideText = (side) => tr(["right", "left"][side], sides[side]);
+const markNames = ["Accents and cedillas", "Dots on i and j", "Lowercase t bars"];
+const markTimes = ["After the letter", "At the next lift", "At the end of the word"];
+
+// Refresh the labels built here when the interface language changes.
+function relabel() {
+  writers.forEach((writer, side) => {
+    writer.panel.querySelector("legend").textContent = sideText(side);
+    writer.marks.forEach((select, i) => {
+      select.previousSibling.textContent = tr("mark." + i, markNames[i]);
+      [...select.options].forEach(
+        (option, j) => (option.text = tr("mark.time." + j, markTimes[j])),
+      );
+    });
+  });
+  [...$("#hands").children].forEach((button, i) => {
+    button.firstChild.textContent = handText(i, 1);
+    button.lastChild.textContent = handText(i, 0);
+  });
+  // The template's labels hold a text node before their control.
+  const fields = [[".position", "Hand position"], [".bar", "Lowercase t bar"],
+    [".paper-angle", "Paper rotation "], [".pen-angle", "Pen angle "]];
+  for (const writer of writers) {
+    fields.forEach(([selector, english], i) => {
+      const label = writer.panel.querySelector(selector).closest("label");
+      label.firstChild.textContent = tr("field." + i, english);
+    });
+  }
+  ranges.forEach((range, i) => {
+    const name = tr("setting." + i, settings[i][0]);
+    range.parentElement.firstChild.textContent = name;
+    range.setAttribute("aria-label", name);
+  });
+}
 const writers = [];
 function setupWriters() {
   for (const name of sides) {
     const panel =
       $("#writer-options").content.firstElementChild.cloneNode(true);
     panel.querySelector("legend").textContent = name;
+    i18n.translate(panel);
     const position = panel.querySelector(".position"),
       bar = panel.querySelector(".bar"),
       paperAngle = panel.querySelector(".paper-angle"),
@@ -136,17 +182,11 @@ function setupWriters() {
     for (const input of [position, bar, paperAngle, penAngle]) {
       input.oninput = update;
     }
-    const marks = [
-      "Accents and cedillas",
-      "Dots on i and j",
-      "Lowercase t bars",
-    ].map((name) => {
+    const marks = markNames.map((name) => {
       const label = document.createElement("label");
       label.append(name);
       const select = document.createElement("select");
-      select.add(new Option("After the letter", "1"));
-      select.add(new Option("At the next lift", "2"));
-      select.add(new Option("At the end of the word", "3"));
+      markTimes.forEach((time, i) => select.add(new Option(time, String(i + 1))));
       select.value = "2";
       select.onchange = update;
       label.append(select);
@@ -187,7 +227,7 @@ function controls() {
     const button = document.createElement("button"),
       period = document.createElement("span");
     period.textContent = era;
-    button.append(period, name);
+    button.append(period, document.createTextNode(name));
     button.onclick = () => selectHand(i);
     $("#hands").append(button);
   });
@@ -204,6 +244,12 @@ function controls() {
     };
     label.append(name, document.createElement("span"), range);
     $("#ranges").append(label);
+  });
+  relabel();
+  window.addEventListener("inkcommons-language", () => {
+    relabel();
+    selectHandText();
+    update();
   });
   $("#reset").onclick = () => {
     for (const writer of writers) {
@@ -622,39 +668,39 @@ function update(event) {
   $("#compare-note").hidden = view !== "both";
   $("#compare-note").textContent =
     scene?.other && scene.schedule !== scene.other.schedule
-      ? "Independent mark timing. Slow motion follows the right-handed t bar."
-      : "Two possible gestures, with matching letter shapes. Adjust either writer in Pen settings.";
+      ? tr("note.independent", "Independent mark timing. Slow motion follows the right-handed t bar.")
+      : tr("note.matching", "Two possible gestures, with matching letter shapes. Adjust either writer in Pen settings.");
   $("#watch").hidden = !scene || (!scene.bars.length && view !== "both");
   $("#watch").textContent = scene?.bars.length
-    ? "Watch a t-bar in slow motion"
-    : "Load “petite” to compare t-bars";
+    ? tr("watch", "Watch a t-bar in slow motion")
+    : tr("watch.load", "Load “petite” to compare t-bars");
 
   const invalid = source.trim() && !scene;
   $("#message").textContent = invalid
-    ? "This text contains a character the pen cannot draw. Use French letters, numbers and punctuation."
+    ? tr("invalid", "This text contains a character the pen cannot draw. Use French letters, numbers and punctuation.")
     : "";
   text.setAttribute("aria-invalid", String(!!invalid));
   paper.setAttribute(
     "aria-label",
     scene
       ? source +
-          " in " +
-          hands[hand][0] +
+          tr("sheet.in", " in ") +
+          handText(hand, 0) +
           ", " +
           (scene.other ? [scene, scene.other] : [scene])
             .map((item) => {
               const bar = item.bars[0];
               return (
-                sides[item.side] +
+                sideText(item.side) +
                 (bar
                   ? bar.reverse
-                    ? ", t crossed right to left"
-                    : ", t crossed left to right"
+                    ? tr("sheet.rtl", ", t crossed right to left")
+                    : tr("sheet.ltr", ", t crossed left to right")
                   : "")
               );
             })
             .join(". ")
-      : "Blank sheet",
+      : tr("sheet.blank", "Blank sheet"),
   );
   play.disabled = slider.disabled = !scene;
   elapsed = scene?.end || 0;
@@ -804,7 +850,7 @@ function render(canvas, follow = false) {
         "px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(
-        sides[item.side] + (bar ? (bar.reverse ? "  ·  t ←" : "  ·  t →") : ""),
+        sideText(item.side) + (bar ? (bar.reverse ? "  ·  t ←" : "  ·  t →") : ""),
         paper.width / 2,
         header * 0.74,
       );
@@ -970,7 +1016,8 @@ function stop() {
   focusBar = null;
   clock.cancelAnimationFrame(frame);
   frame = null;
-  play.textContent = scene && elapsed < scene.end ? "Play" : "Replay";
+  play.textContent =
+    scene && elapsed < scene.end ? tr("play", "Play") : tr("replay", "Replay");
 }
 
 function tick() {
@@ -1017,7 +1064,7 @@ function toggle() {
     return;
   }
   if (elapsed >= scene.end) elapsed = 0;
-  play.textContent = "Pause";
+  play.textContent = tr("pause", "Pause");
   previous = performance.now();
   clock = document.hidden && projection ? projection.win : window;
   frame = clock.requestAnimationFrame(tick);
@@ -1047,12 +1094,12 @@ function openProjection() {
   const win = window.open("", "_blank", "popup,width=1120,height=660");
   $("#popup-error").textContent = win
     ? ""
-    : "Allow pop-up windows for this site and try again.";
+    : tr("popup", "Allow pop-up windows for this site and try again.");
   if (!win) return;
   // Share the in-memory scene only. No user text in URLs, storage or markup.
   const doc = win.document;
   doc.title = "InkCommons Cursive";
-  doc.documentElement.lang = "en";
+  doc.documentElement.lang = document.documentElement.lang;
   doc.body.style.margin = "0";
   doc.body.style.backgroundColor = palette.sheet;
   const canvas = doc.createElement("canvas");

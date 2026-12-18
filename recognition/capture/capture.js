@@ -3,6 +3,7 @@ import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 
 const get = id => document.getElementById(id);
+const { t, set } = window.InkCommonsI18n;
 const list = get("list");
 const custom = get("custom");
 const reference = get("reference");
@@ -11,6 +12,9 @@ let prompts = [];
 let index = 0;
 const samples = [];
 let downloadURL;
+// The prompt list follows the interface language until the writer picks one.
+let chosen = false;
+list.value = window.InkCommonsI18n.lang;
 
 // Keep references on a single TSV line and reject characters outside XML 1.0.
 const invalid = /[\u0000-\u001f\ud800-\udfff\ufffe\uffff]/u;
@@ -20,19 +24,19 @@ function preview() {
   get("paste").hidden = !pasted;
   prompts = pasted ? custom.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean) : lists[list.value];
   const count = prompts.length;
-  const error = prompts.some(word => invalid.test(word)) ? "Remove tabs and control characters." :
-    count > 65532 ? "Use a shorter list for ZIP export." : "";
+  const error = prompts.some(word => invalid.test(word)) ? "capture.invalid" :
+    count > 65532 ? "capture.long" : "";
   get("start").disabled = !!error || !count;
   const first = prompts.slice(0, 5).join(" · ");
-  const summary = count === 1 ? "1 word" : `${count} words`;
-  get("preview").textContent = error || (first && `${summary} · ${first}${count > 5 ? " …" : ""}`);
+  const more = count > 5 ? " …" : "";
+  set(get("preview"), error || (first && (() => `${t("capture.words", { count })} · ${first}${more}`)));
 }
 
 function changed() {
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
-  const error = invalid.test(reference.value) ? "Remove tabs and control characters." :
-    !reference.value.trim() && canEdit ? "Enter the word you wrote." : "";
-  get("error").textContent = error;
+  const error = invalid.test(reference.value) ? "capture.invalid" :
+    !reference.value.trim() && canEdit ? "capture.empty" : "";
+  set(get("error"), error);
   get("undo").disabled = get("clear").disabled = !canEdit;
   get("confirm").disabled = !canEdit || !!error;
   get("skip").disabled = pad.drawing;
@@ -41,17 +45,34 @@ function changed() {
 function showPrompt() {
   const done = index === prompts.length;
   get("editor").hidden = done;
-  get("position").textContent = done ? "" : `Word ${index + 1} of ${prompts.length} · Write`;
-  get("word").textContent = done ? "List complete" : prompts[index];
-  get("word").lang = done ? "en" : list.value === "custom" ? "und" : list.value;
+  const position = { number: index + 1, total: prompts.length };
+  set(get("position"), done ? "" : () => t("capture.position", position));
+  if (done) set(get("word"), "capture.complete");
+  else {
+    set(get("word"), null);
+    get("word").textContent = prompts[index];
+  }
+  get("word").lang = done ? window.InkCommonsI18n.lang : list.value === "custom" ? "und" : list.value;
   reference.value = prompts[index] ?? "";
   pad.reset();
-  get("counts").textContent = `${samples.length} confirmed · ${index - samples.length} skipped`;
+  const counts = { confirmed: samples.length, skipped: index - samples.length };
+  set(get("counts"), () => t("capture.counts", counts));
   get("export").disabled = !samples.length;
   get("task").focus();
 }
 
-list.addEventListener("change", preview);
+list.addEventListener("change", () => {
+  chosen = true;
+  preview();
+});
+window.addEventListener("inkcommons-language", () => {
+  const lang = window.InkCommonsI18n.lang;
+  if (!get("setup").hidden && !chosen && list.value !== lang) {
+    list.value = lang;
+    preview();
+  }
+  if (get("word").textContent && get("editor").hidden) get("word").lang = lang;
+});
 custom.addEventListener("input", preview);
 preview();
 get("start").addEventListener("click", () => {
@@ -79,7 +100,7 @@ function revokeDownload() {
 
 get("export").addEventListener("click", () => {
   revokeDownload();
-  get("export-error").textContent = "";
+  set(get("export-error"), "");
   try {
     downloadURL = URL.createObjectURL(writeCaptureZip({
       list: list.value, device: get("device").value, samples,
@@ -89,27 +110,28 @@ get("export").addEventListener("click", () => {
     link.download = "inkcommons-capture.zip";
     link.click();
   } catch {
-    get("export-error").textContent = "Couldn’t create the ZIP. Your session is still here.";
+    set(get("export-error"), "capture.zip");
   }
 });
 
 get("delete").addEventListener("click", () => {
-  if (!window.confirm("Delete all ink, references and custom prompts in this tab? Downloads will remain.")) return;
+  if (!window.confirm(t("capture.delete"))) return;
   revokeDownload();
   samples.length = 0;
   index = 0;
   custom.value = "";
   reference.value = "";
-  get("word").textContent = "";
-  list.value = "fr";
+  set(get("word"), "");
+  chosen = false;
+  list.value = window.InkCommonsI18n.lang;
   get("device").value = "unspecified";
   get("session").hidden = true;
   pad.reset();
   get("setup").hidden = false;
-  get("position").textContent = "";
-  get("counts").textContent = "";
+  set(get("position"), "");
+  set(get("counts"), "");
   get("export").disabled = true;
-  get("export-error").textContent = "";
+  set(get("export-error"), "");
   preview();
   list.focus();
 });

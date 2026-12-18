@@ -1,0 +1,61 @@
+    /* Language switch and note from lang.js, styled like the site switch. */
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--muted);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-switch label {
+      position: relative;
+      cursor: pointer;
+    }
+    .lang-switch input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .lang-switch label > span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      font: 550 12px system-ui, sans-serif;
+    }
+    .lang-switch svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+    }
+    .lang-switch .code {
+      letter-spacing: 0.04em;
+    }
+    .lang-switch label:hover > span {
+      background: color-mix(in srgb, var(--ink) 10%, transparent);
+    }
+    .lang-switch input:checked + span {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .lang-switch input:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      .lang-switch input:checked + span {
+        outline: 2px solid Highlight;
+      }
+    }
+    .lang-note {
+      margin: 14px 0 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--accent);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
+    }
