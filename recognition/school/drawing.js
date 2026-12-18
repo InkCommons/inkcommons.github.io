@@ -128,7 +128,28 @@ export function createDrawing(canvas) {
       ctx.fillStyle = color("sheet");
       ctx.fillText(cue.number, labelX, cy);
     }
-    dot(x(points[at]), y(points[at + 1]), 6, "red");
+    // Between two traces the pen travels in the air to the next touch-down.
+    const next = at + 6;
+    if (next < points.length && !points[next + 4] && time > points[at + 3]) {
+      const k = Math.min(1, (time - points[at + 3]) / (points[next + 3] - points[at + 3] || 1));
+      const ax = x(points[at] + k * (points[next] - points[at]));
+      const ay = y(points[at + 1] + k * (points[next + 1] - points[at + 1]));
+      ctx.save();
+      ctx.strokeStyle = color("red");
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = .45;
+      ctx.beginPath();
+      ctx.moveTo(x(points[at]), y(points[at + 1]));
+      ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ax, ay, 8, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    } else dot(x(points[at]), y(points[at + 1]), 6, "red");
     return current;
   }
 
