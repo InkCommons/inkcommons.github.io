@@ -49,10 +49,14 @@ function changed() {
 // Spaces are tidied here. collection.mjs checks the rest and never tests for a real name.
 const creditName = () => nameInput.value.trim().replace(/\s+/gu, " ");
 
+// Neither use is required: with none ticked the ZIP is a personal export.
+// Training is an extra on top of evaluation, never on its own.
 function consent() {
   get("name-field").hidden = !named.checked;
-  const missing = !evaluation.checked ? "capture.export.evaluation" :
-    named.checked && !creditName() ? "capture.export.name" : "";
+  training.disabled = !evaluation.checked;
+  if (!evaluation.checked) training.checked = false;
+  set(get("purpose"), evaluation.checked ? "" : "capture.personal");
+  const missing = named.checked && !creditName() ? "capture.export.name" : "";
   set(get("export-hint"), samples.length ? missing : "");
   get("export").disabled = !samples.length || !!missing;
 }

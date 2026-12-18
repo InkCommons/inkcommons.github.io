@@ -114,20 +114,30 @@ async function check(browser) {
   await page.click("#confirm");
   assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
 
-  // Consent at export: anonymous preselected, evaluation required, training opt-in.
+  // Consent at export: anonymous preselected, both uses optional and unticked.
+  // With none ticked the export is personal. Training needs evaluation.
+  const personal = "Personal export: these words are not a contribution.";
   const defaults = async () => {
     assert(await page.isChecked("#anonymous"));
     assert(await page.isHidden("#name"));
     assert(!await page.isChecked("#evaluation"));
     assert(!await page.isChecked("#training"));
+    assert(await page.isDisabled("#training"));
   };
   await defaults();
   assert.match(await page.innerText("#consent"), /Collection is not open yet/);
   assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
-  assert(await page.isDisabled("#export"));
-  assert.equal(await page.innerText("#export-hint"), "Tick “Use for evaluation” to export.");
-  await page.check("#evaluation");
   assert(await page.isEnabled("#export"));
+  assert.equal(await page.innerText("#purpose"), personal);
+  assert.equal(await page.innerText("#export-hint"), "");
+  await page.check("#evaluation");
+  assert.equal(await page.innerText("#purpose"), "");
+  assert(await page.isEnabled("#training"));
+  await page.check("#training");
+  await page.uncheck("#evaluation");
+  assert(!await page.isChecked("#training"));
+  assert(await page.isDisabled("#training"));
+  await page.check("#evaluation");
   await page.check("#named");
   assert(await page.isVisible("#name"));
   assert(await page.isDisabled("#export"));
@@ -155,9 +165,11 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(named.contributor, { version: 1, credit: "named", name: "Zoé M.",
     uses: { evaluation: true, training: true } });
   // Choosing Anonymous again stores no name, even with text left in the field.
+  // Unticking evaluation makes a personal export and clears training.
   await page.check("#anonymous");
-  await page.uncheck("#training");
+  await page.uncheck("#evaluation");
   assert(await page.isHidden("#name"));
+  assert.equal(await page.innerText("#purpose"), personal);
   const download = await exportZip();
   assert.equal(download.suggestedFilename(), "inkcommons-capture.zip");
   if (process.env.CAPTURE_ZIP) await download.saveAs(process.env.CAPTURE_ZIP);
@@ -169,7 +181,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   const manifest = JSON.parse(files["manifest.json"]);
   assert.equal(manifest.device, "phone");
   assert.equal(manifest.language, "fr");
-  assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
+  assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } });
   assert(!files["manifest.json"].includes("Zo"));
   assert.deepEqual(manifest.samples, [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"] },

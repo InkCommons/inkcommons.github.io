@@ -34,7 +34,7 @@ const captureV1 = Buffer.from(
   "MVFYnwIAAJ8CAAAPAAAAAAAAAAAAAAAAAAAAAAB3b3JkLTAwMDEuaW5rbWxQSwECCgAKAAAAAAAAACEAvWl6RQ0AAAANAAAA" +
   "CAAAAAAAAAAAAAAAAADMAgAAcmVmcy50c3ZQSwECCgAKAAAAAAAAACEAMK8xDY0BAACNAQAADQAAAAAAAAAAAAAAAAD/AgAA" +
   "bWFuaWZlc3QuanNvblBLBQYAAAAAAwADAK4AAAC3BAAAAAA=", "base64");
-const anonymous = { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } };
+const personal = { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } };
 
 async function check(browser) {
   const { writeCaptureZip, readCaptureZip } = await import("../demo/collection.mjs");
@@ -164,8 +164,8 @@ async function check(browser) {
   assert(await page.isEnabled("#rebuild"));
   const exported = await readCaptureZip(await download("#export-zip"));
   assert.deepEqual(exported.samples.map(s => s.text), ["hi", "hi"]);
-  // Merged collections don't carry anyone's choices: exports use the defaults.
-  assert.deepEqual(exported.contributor, anonymous);
+  // Merged collections don't carry anyone's choices: exports are personal, with no uses.
+  assert.deepEqual(exported.contributor, personal);
   assert.equal(exported.samples[1].prompt, "ni");
   await page.click("#erase");
   await page.getByText(/All examples deleted/).waitFor();
@@ -222,9 +222,9 @@ async function check(browser) {
   assert.equal(await saved(), undefined);
   assert.deepEqual(await download("#export-zip"), Buffer.from(await zip([a, b]).arrayBuffer()));
 
-  // Old ZIPs without contributor choices and new ones with them both load.
+  // Old ZIPs were never collected under consent: they load as personal exports.
   const old = await readCaptureZip(new Uint8Array(captureV1));
-  assert.deepEqual(old.contributor, anonymous);
+  assert.deepEqual(old.contributor, personal);
   const choices = { credit: "named", name: "Ink Fox 7", uses: { evaluation: true, training: true } };
   const chosen = writeCaptureZip({ list: "en", device: "phone", contributor: choices, samples: [sample(hi(), "hi", 1.1)] });
   assert.deepEqual((await readCaptureZip(chosen)).contributor, { version: 1, ...choices });

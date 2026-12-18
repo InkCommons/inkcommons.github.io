@@ -11,7 +11,7 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=3"></script>
+  <script src="../../i18n/recognition-capture.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
@@ -102,9 +102,10 @@
           <p id="name-error" role="alert"></p>
           <p data-i18n="capture.credit.honest">Anonymous means without your name, not untraceable. Handwriting itself can identify you to people who know it.</p>
           <label class="check"><input type="checkbox" id="evaluation" autocomplete="off">
-            <span data-i18n="capture.use.evaluation">Use for evaluation (required)</span></label>
-          <label class="check"><input type="checkbox" id="training" autocomplete="off">
-            <span data-i18n="capture.use.training">Also allow training models (optional)</span></label>
+            <span data-i18n="capture.use.evaluation">Use for evaluation (optional)</span></label>
+          <label class="check"><input type="checkbox" id="training" autocomplete="off" disabled>
+            <span data-i18n="capture.use.training">Also allow training models (optional, with evaluation)</span></label>
+          <p id="purpose" role="status"></p>
           <p data-i18n-html="capture.consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Both uses await legal review. Read the draft contribution protocol in <a href="https://github.com/InkCommons/inkcommons-recognition">InkCommons Recognition ↗</a>.</p>
         </fieldset>
         <button type="button" id="export" disabled data-i18n="capture.export">Export InkML (.zip)</button>

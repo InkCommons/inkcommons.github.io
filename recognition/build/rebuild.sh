@@ -2,7 +2,10 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-revision=601d9863c43d51a3a91a69e4535f2ca3022cc887
+# TODO(maintainer): temporary pin to InkCommons Recognition branch
+# m1.5b-credit-and-uses (contributor choices, ADR 0025). Re-pin to the merge
+# commit on main once that pull request merges.
+revision=382c8017aff50a5c164f776e3d0686830ebf4b0e
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"
