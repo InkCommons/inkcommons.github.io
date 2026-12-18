@@ -2,10 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #154 (M5.3f gesture settings, report v3).
-# It follows #153 (M4.5 recognition debug output, a30502a, ADR 0029), #146
+# InkCommons Recognition main after #156 (M2.7g maths LM for inline-math and
+# alphanumeric, optional mathLm, ADR 0032). It follows #154 (M5.3f gesture
+# settings, report v3), #153 (M4.5 recognition debug output, a30502a, ADR 0029), #146
 # (M2.7b output types, 133-class alphabet, ADR 0028) and #148.
-revision=d6c7f0dc6db813217796a7ddb1971875d5cd9dff
+revision=a5406ee693672a4168d35a3b7006bda85bf76cbc
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"

@@ -1,9 +1,10 @@
-import { loadRecognizer } from "./model.js";
+import { loadMathReader, loadRecognizer } from "./model.js";
 
-let model;
+let model, local;
 self.onmessage = async ({ data }) => {
   if ("local" in data) {
     try {
+      local = data.local;
       model = await loadRecognizer(data.local, data.language);
       self.postMessage({ ready: true });
     } catch {
@@ -14,7 +15,8 @@ self.onmessage = async ({ data }) => {
 
   const { revision, strokes, outputType = "auto", debug = false } = data;
   try {
-    const result = await model.reader.recognize(strokes, { ...decoding(model.options, outputType), debug });
+    const reader = await readerFor(outputType);
+    const result = await reader.recognize(strokes, { ...decoding(model.options, outputType), debug });
     // postMessage copies enumerable properties only: send the hidden debug object (ADR 0029) next to the result.
     self.postMessage({ revision, result, debug: result.debug });
   } catch {
@@ -22,8 +24,20 @@ self.onmessage = async ({ data }) => {
   }
 };
 
-// Number, alphanumeric and inline maths ignore the LM (ADR 0026). Leave the
-// beam settings to the wrapper, which then uses its no-LM defaults.
+// Inline maths and alphanumeric use the maths LM. If it cannot load, they
+// read without an LM, as before.
+async function readerFor(outputType) {
+  if (outputType !== "inline-math" && outputType !== "alphanumeric") return model.reader;
+  try {
+    return await loadMathReader(local);
+  } catch {
+    return model.reader;
+  }
+}
+
+// Number, alphanumeric and inline maths ignore the prose LM (ADR 0026). Leave
+// the beam settings to the wrapper, which uses the maths LM defaults for the
+// last two (ADR 0032) and its no-LM defaults for number.
 function decoding(options, outputType) {
   if (outputType === "auto" || outputType === "text") return { ...options, outputType };
   const { languages, maxCandidates } = options;
