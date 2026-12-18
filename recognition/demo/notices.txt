@@ -6,8 +6,8 @@ Both projects use the MIT licence in ../school/LICENSE. The WebAssembly
 dependency notices below cover the reader and the school player. The
 standalone player uses no recognition model or training data.
 
-InkCommons Recognition · M2.7b preview model with the M2.7g maths LM
-https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.7g-preview
+InkCommons Recognition · M2.8 preview model with the M2.7g maths LM
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.8-preview
 
 MIT License
 

@@ -91,12 +91,12 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
 
-The published pages load the [M2.7b preview model with the M2.7g maths LM](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.7g-preview) from the Hugging Face Hub, pinned to its commit in `recognition/demo/model.js`. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
+The published pages load the [M2.8 preview model with the M2.7g maths LM](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.8-preview) from the Hugging Face Hub, pinned to its commit in `recognition/demo/model.js`. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
 
 ```sh
 mkdir -p recognition/demo/model/lm
 for f in model.safetensors model.alphabet.txt lm/en-4.lm lm/fr-4.lm lm/math-5.lm; do
-  curl -fsSL -o "recognition/demo/model/$f" "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/d90ba5783c8ea6bd8232974689f696e2690cc91e/$f"
+  curl -fsSL -o "recognition/demo/model/$f" "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/9bb76c002674b0dd09ab7f14e42d3b50bf4daeca/$f"
 done
 ```
 
