@@ -11,7 +11,7 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
   <script src="../../i18n/recognition-school.js?v=1"></script>
-  <script src="../../i18n/recognition-demo.js?v=4"></script>
+  <script src="../../i18n/recognition-demo.js?v=5"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
@@ -34,6 +34,15 @@
       <select id="language" autocomplete="off">
         <option value="en">English</option>
         <option value="fr" lang="fr">Français</option>
+      </select>
+    </label>
+    <label class="language"><span data-i18n="demo.outputType">Read as</span>
+      <select id="output-type" autocomplete="off">
+        <option value="auto" data-i18n="demo.outputType.auto">Automatic</option>
+        <option value="text" data-i18n="demo.outputType.text">Text</option>
+        <option value="number" data-i18n="demo.outputType.number">Number</option>
+        <option value="alphanumeric" data-i18n="demo.outputType.alphanumeric">Alphanumeric</option>
+        <option value="inline-math" data-i18n="demo.outputType.inlineMath">Inline maths</option>
       </select>
     </label>
     <div class="demo">
@@ -81,7 +90,7 @@
       </section>
     </div>
     <p class="notice"><a class="text-link" id="adapt" href="../adapt/" data-i18n="demo.adapt">Adapt to my handwriting →</a></p>
-    <p class="notice" data-i18n-html="demo.notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Writing with a mouse is harder than using a pen or finger.</p>
+    <p class="notice" data-i18n-html="demo.notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Digits, numbers and the symbols * &lt; = &gt; ^ × ° are now read too, but tested mostly on synthetic ink: choose Number for figures only. Writing with a mouse is harder than using a pen or finger.</p>
     <footer>
       <a href="../" data-i18n="common.about">← About Recognition</a>
       <a href="../capture/" data-i18n="common.capture">Capture handwriting</a>

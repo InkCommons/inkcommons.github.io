@@ -71,14 +71,38 @@ async function run({ action, local, language, strokes, text, file, adapter }) {
       version = await withStore(store => store.save(profile, writer, version));
       return;
     case "load":
-      version = await withStore(store => store.load(profile, writer));
-      return { missing: version === null };
+      return withStore(async store => {
+        version = await store.load(profile, writer);
+        if (version !== null) return { missing: false };
+        // Adapters are bound to one base model (ADR 0018). Say so when the
+        // only saved copies belong to an earlier one.
+        const outdated = (await store.list())
+          .some(entry => entry.profile === profile && entry.baseHash !== writer.baseHash);
+        return { missing: true, outdated };
+      });
     case "export":
       return { file: await exportAdapterFile(writer) };
     case "import":
+      if (await otherBase(file)) {
+        const error = new Error("Adapter for another base model");
+        error.name = "OutdatedAdapter";
+        throw error;
+      }
       await importAdapterFile(writer, file);
       return;
   }
+}
+
+// An .icwa v1 file names its base weights at bytes 8–40 (ADR 0018). Only a
+// well-formed header for another base counts; anything else gets the usual
+// import checks.
+async function otherBase(file) {
+  if (!(file instanceof Blob) || file.size < 40) return false;
+  const head = new Uint8Array(await file.slice(0, 40).arrayBuffer());
+  const magic = [0x49, 0x43, 0x57, 0x41, 1, 0, 0, 0]; // "ICWA", version 1
+  if (magic.some((byte, i) => head[i] !== byte)) return false;
+  const hash = Array.from(head.slice(8, 40), b => b.toString(16).padStart(2, "0")).join("");
+  return hash !== writer.baseHash;
 }
 
 // A rebuild uses a fresh head. Never touch the live writer or its undo

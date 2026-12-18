@@ -210,6 +210,7 @@ function failure(action, error) {
     set(get("error"), action === "confirm" ? "adapt.failed.confirm" : "adapt.failed.rollback");
   } else {
     set(get("storage"), error === "VersionError" ? "adapt.failed.version" :
+      error === "OutdatedAdapter" ? "adapt.failed.outdated" :
       action === "import" ? "adapt.failed.import" :
       action === "save" ? "adapt.failed.save" :
       () => t("adapt.failed", { action: t("adapt.action." + action) }));
@@ -275,7 +276,7 @@ async function receive({ data }) {
     newRun();
     set(status, "adapt.reset");
   } else if (action === "load" || action === "import") {
-    if (data.missing) set(status, "adapt.missing");
+    if (data.missing) set(status, data.outdated ? "adapt.outdated" : "adapt.missing");
     else {
       newRun(action === "load" ? "adapt.saved" : "adapt.imported");
       set(status, action === "load" ? "adapt.loaded" : "adapt.importedTab");

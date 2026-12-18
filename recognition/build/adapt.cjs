@@ -66,8 +66,8 @@ async function check(browser) {
   assert(await other.isDisabled("#save"));
   assert(await other.isHidden("#rollback"));
 
-  // Moving the last accent slightly changes the top candidate to éte.
-  const ambiguous = () => drawEte(other, [[126, 40], [140, 33]]);
+  // An accent written over the t instead of the last e reads as éte.
+  const ambiguous = () => drawEte(other, [[96, 40], [103, 33]]);
   await ambiguous();
   await feedback(other, "Read as «éte», expected «élève»");
   assert(await other.isHidden("#next"));
@@ -90,7 +90,8 @@ async function check(browser) {
   await other.fill("#reference", "été".normalize("NFD"));
   assert(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await other.click("#confirm");
-  await feedback(other, "Now read as «été» ✓");
+  // One head update is not enough for the M2.7b preview on this ink.
+  await feedback(other, "Still read as «éte», keep going.");
   await focused(other, "next");
   assert(await other.isHidden("#reference"));
   assert(await other.isHidden("#confirm"));
@@ -154,7 +155,7 @@ async function check(browser) {
   await counts(page, 3, "0 (0%)", 3, "0%");
   await drawHi(page);
   const beforeUndo = await read(page);
-  assert.match(await page.innerText("#base"), /^hi\s+Score 0\.604$/);
+  assert.match(await page.innerText("#base"), /^hi\s+Score 0\.600$/);
   assert.notEqual(beforeUndo, await page.innerText("#base"));
   await page.click("#rollback");
   await page.locator("#rollback").waitFor({ state: "hidden" });
@@ -179,6 +180,37 @@ async function check(browser) {
 
   await counts(page, 5, "0 (0%)", 2, "0%");
   await page.click("#personal summary");
+  // A copy saved for an earlier base model is refused with an explanation.
+  await page.evaluate(async () => {
+    // Let the pilot's own store create the database, then add a foreign entry.
+    const { withStore } = await import("./store.js");
+    await withStore(store => store.list());
+    await new Promise((resolve, reject) => {
+      const open = indexedDB.open("inkcommons-writer", 1);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        try {
+          const tx = open.result.transaction("adapters", "readwrite");
+          tx.objectStore("adapters").add({ profile: "demo", baseHash: "0".repeat(64), bytes: new Uint8Array(8) });
+          tx.oncomplete = () => { open.result.close(); resolve(); };
+          tx.onabort = () => reject(tx.error);
+        } catch (error) {
+          open.result.close();
+          reject(error);
+        }
+      };
+    });
+  });
+  page.once("dialog", dialog => dialog.accept());
+  await page.click("#load");
+  await page.getByText(/saved adapter was made for an earlier preview model/).waitFor();
+  assert.equal(await read(page), results[2]);
+  await page.evaluate(async () => {
+    const { withStore } = await import("./store.js");
+    await withStore(async store => {
+      for (const entry of await store.list()) await store.delete(entry);
+    });
+  });
   await page.click("#save");
   await page.getByText("Saved on this device.").waitFor();
   assert.equal((await saved()).length, 1);
@@ -187,7 +219,8 @@ async function check(browser) {
   const file = await pending;
   assert.equal(file.suggestedFilename(), "writer.icwa");
   const buffer = readFileSync(await file.path());
-  assert.equal(buffer.length, 65132);
+  // 116 + 4 × 129 × 133 classes (ADR 0018, ADR 0028).
+  assert.equal(buffer.length, 68744);
   assert.equal(buffer.toString("ascii", 0, 4), "ICWA");
 
   await page.getByRole("radio", { name: "Dark" }).check();
@@ -214,6 +247,11 @@ async function check(browser) {
   buffer[84] ^= 1;
   await upload(buffer);
   await page.getByText(/Couldn’t import/).waitFor();
+  assert.equal(await read(page), results[2]);
+  const earlier = Buffer.from(buffer);
+  earlier[8] ^= 1; // Another base model's hash.
+  await upload(earlier);
+  await page.getByText(/This adapter was made for an earlier preview model/).waitFor();
   assert.equal(await read(page), results[2]);
 
   // A second tab can load the same head, and deletion revokes both sessions.

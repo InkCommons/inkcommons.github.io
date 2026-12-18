@@ -14,6 +14,7 @@ const retry = document.querySelector("#retry");
 const message = document.querySelector("#message");
 const list = document.querySelector("#candidates");
 const language = document.querySelector("#language");
+const outputType = document.querySelector("#output-type");
 const confirm = document.querySelector("#confirm");
 const reference = document.querySelector("#reference");
 const results = document.querySelector("#results");
@@ -70,7 +71,9 @@ function read() {
   clearTimeout(timer);
   recognise.disabled = true;
   show("demo.recognising");
-  worker.postMessage({ revision, strokes: pad.strokes.map(stroke => stroke.points) });
+  worker.postMessage({
+    revision, outputType: outputType.value, strokes: pad.strokes.map(stroke => stroke.points),
+  });
 }
 
 // Use the full decoder after a pause so automatic results also include the LM.
@@ -220,6 +223,8 @@ saveInk.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 0);
 });
 recognise.addEventListener("click", read);
+// The output type only changes decoding: read the same ink again.
+outputType.addEventListener("change", changed);
 retry.addEventListener("click", load);
 language.addEventListener("change", () => {
   chosen = true;
