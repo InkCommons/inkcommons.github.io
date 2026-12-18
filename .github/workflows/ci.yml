@@ -32,7 +32,7 @@ jobs:
           python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 1
           failed=0
-          for script in cursive/build/*.cjs recognition/build/capture.cjs recognition/build/school.cjs; do
+          for script in cursive/build/*.cjs recognition/build/capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs; do
             name=$(basename "$script" .cjs)
             case "$name" in
               capture|check|fonts|i18n|navigation|opentype-theme|theme-typing|writing-systems) url=http://127.0.0.1:8000/ ;;

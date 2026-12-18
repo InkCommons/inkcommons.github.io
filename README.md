@@ -71,9 +71,30 @@ node recognition/build/adapt.cjs http://127.0.0.1:8000/
 COLLECTION_SHOTS=/tmp/collection-shots node recognition/build/collection.cjs http://127.0.0.1:8000/
 ```
 
+### Model gesture
+
+[The model gesture](http://127.0.0.1:8000/recognition/school/) replays a word in a school hand with stroke numbers, start dots and direction arrows. The demo shows the same player for a confirmed reading. **Gesture settings** (« Réglages du geste »), closed by default, set the writing hand, when to add the i and j dots, t bars and accents (right after the letter, at the next pen lift or after the word), the t bar direction, the hand position and the paper rotation. Hand position and paper rotation only turn the schematic pen drawn at the tip.
+
+Unset fields follow the selected hand's recommendations. École and Écriture A and B add every mark after the word, as Éduscol 2020 and 2025 recommend. The historical and other hands add them at the next pen lift. Both hands cross the t from left to right, because Éduscol 2025 describes the same gesture for right- and left-handers. Right to left stays an explicit choice. The comparison with your gesture accepts either direction unless you chose one. Changing the hand applies its recommendations and keeps the writing hand, hand position and paper. **Restore the recommendations** also keeps the writing hand. The sources are in `docs/research/gesture-settings-defaults.md` in [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition). The browser remembers the hand, speed and settings.
+
+The page also accepts a link with the word and settings, for example [`?text=petit&hand=ecole&handedness=left&crossbar=rtl`](http://127.0.0.1:8000/recognition/school/?text=petit&hand=ecole&handedness=left&crossbar=rtl). A link overrides the remembered settings and the hand's defaults. It is saved on the device only after you change something. Each change updates the address so you can copy it. Keys are lowercase and values follow the replay settings in `docs/spec/school-replay.md`. Unknown keys and invalid values are ignored.
+
+| Key | Values |
+| --- | --- |
+| `text` | URL-encoded text, at most 128 characters |
+| `hand` | `ecole`, `eduscol-2013-a`, `eduscol-2013-b`, `traditionnelle`, `anglaise-1900`, `connected`, `everyday`, `anglaise`, `ronde`, `manuscript` |
+| `handedness` | `right`, `left` |
+| `dots`, `tbars`, `accents` | `letter`, `lift`, `word` |
+| `crossbar` | `auto`, `ltr`, `rtl` |
+| `position` | `below`, `beside`, `above` |
+| `paper` | Clockwise degrees from −90 to 90, positive to the right |
+| `speed` | `0.25`, `0.5`, `1`, `2` |
+
+`recognition/build/school.cjs` checks the replay module in Node. `recognition/build/gesture-settings.cjs` checks the panel, links and storage in a browser without a model. Both run in CI.
+
 ### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The script builds a temporary archive of that commit. The script also builds `recognition/school/school-replay.wasm` and copies `school-replay.mjs`. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
 rustup target add wasm32-unknown-unknown
