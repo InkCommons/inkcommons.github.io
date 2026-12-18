@@ -20,6 +20,8 @@ const results = document.querySelector("#results");
 const replay = document.querySelector("#replay");
 const input = document.querySelector("#input");
 const alignment = document.querySelector("#alignment");
+const playInk = document.querySelector("#play-ink");
+const ownReplay = document.querySelector(".own-replay");
 const player = createPlayer(document.querySelector(".school"), highlight);
 const { t, set, number } = window.InkCommonsI18n;
 // The recognition language picks the model's language model. It follows the
@@ -115,7 +117,21 @@ function highlight(report, index) {
   pad.preview(report ? (linked ? row.source : []) : null);
 }
 
+// Replay the writer's own strokes at their recorded speed, next to the model.
+async function playOwnInk() {
+  if (pad.playing) {
+    pad.stop();
+    return;
+  }
+  set(playInk, "demo.stopInk");
+  await pad.play();
+  set(playInk, "demo.playInk");
+}
+playInk.addEventListener("click", playOwnInk);
+
 function closeReplay() {
+  pad.stop();
+  ownReplay.hidden = true;
   replay.hidden = true;
   results.hidden = false;
   set(document.querySelector("#pad-title"), "demo.ink");
@@ -137,6 +153,8 @@ confirm.addEventListener("submit", event => {
   replay.hidden = false;
   set(document.querySelector("#pad-title"), "demo.gesture");
   player.show({ text: reference.value, result, inkml });
+  ownReplay.hidden = false;
+  playOwnInk();
   replay.querySelector("#hand").focus();
 });
 document.querySelector("#back").addEventListener("click", () => {

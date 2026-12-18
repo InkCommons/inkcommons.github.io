@@ -16,6 +16,7 @@ function timeline({ points, characters }) {
 export function createDrawing(canvas) {
   const ctx = canvas.getContext("2d");
   let points, cues, elapsed, left, right, top, bottom;
+  let settle = 0;
 
   function set(example) {
     points = example.points;
@@ -33,6 +34,22 @@ export function createDrawing(canvas) {
   function draw(time) {
     elapsed = time;
     const { width, height } = canvas.getBoundingClientRect();
+    // The layout can change between frames (hand switch, paired view). Keep
+    // the bitmap in step with the displayed size before every frame.
+    const pixelWidth = Math.round(width * devicePixelRatio);
+    const pixelHeight = Math.round(height * devicePixelRatio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    // A transient layout inside one task (a column hidden then shown again)
+    // ends before ResizeObserver looks. Check again once the frame settles.
+    cancelAnimationFrame(settle);
+    settle = requestAnimationFrame(() => {
+      const box = canvas.getBoundingClientRect();
+      if (points && (Math.round(box.width * devicePixelRatio) !== canvas.width ||
+          Math.round(box.height * devicePixelRatio) !== canvas.height)) draw(elapsed);
+    });
     const colors = getComputedStyle(canvas);
     const color = key => colors.getPropertyValue("--" + key);
     const scale = Math.min((width - 72) / (right - left || 1), (height - 72) / Math.max(bottom - top, .65));

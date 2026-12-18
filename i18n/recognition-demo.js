@@ -3,6 +3,8 @@
 window.InkCommonsI18n.add({
   en: {
     "demo.ink": "Your ink",
+    "demo.playInk": "Replay my gesture",
+    "demo.stopInk": "Stop",
     "demo.gesture": "Your gesture",
     "demo.recognising": "Recognising…",
     "demo.ready": "Write a word or try the example. Readings update when you pause.",
@@ -27,6 +29,9 @@ window.InkCommonsI18n.add({
     "demo.undo.title": "Retirer le dernier trait (Ctrl+Z)",
     "demo.clear": "Tout effacer",
     "demo.saveInk": "Enregistrer mon tracé",
+    "demo.playInk": "Rejouer mon geste",
+    "demo.playInk.note": "À la vitesse où vous l’avez tracé.",
+    "demo.stopInk": "Arrêter",
     "demo.saveInk.title": "Télécharger votre tracé au format InkML",
     "demo.recognise": "Reconnaître",
     "demo.candidates": "Propositions",
