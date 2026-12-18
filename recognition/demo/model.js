@@ -1,8 +1,8 @@
 import { createRecognizer } from "./recognizer.mjs";
 
-// M2.7b preview bundle with the M2.7g maths LM on the Hugging Face Hub (tag
-// m2.7g-preview). Pin the commit so every file comes from one revision.
-const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/d90ba5783c8ea6bd8232974689f696e2690cc91e/";
+// M2.8 preview bundle with the M2.7g maths LM on the Hugging Face Hub (tag
+// m2.8-preview). Pin the commit so every file comes from one revision.
+const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/9bb76c002674b0dd09ab7f14e42d3b50bf4daeca/";
 
 // Share in-flight downloads within this worker, but allow a failed load to retry.
 const cache = new Map();

@@ -36,7 +36,7 @@ async function check(browser) {
 
   // Re-decode the same strokes with each LM, without downloading the base twice.
   await drawEte(page);
-  assert.equal(await first.textContent(), "éto");
+  assert.equal(await first.textContent(), "été");
   downloads.length = 0;
   await page.selectOption("#language", "fr");
   assert.equal(await first.textContent(), "été");
@@ -46,7 +46,7 @@ async function check(browser) {
   context.on("request", request => requests.push(request.url()));
   await context.setOffline(true);
   await page.selectOption("#language", "en");
-  assert.equal(await first.textContent(), "éto");
+  assert.equal(await first.textContent(), "été");
   await page.click("#clear");
   await drawHi(page);
   await recognise.click();
@@ -54,9 +54,9 @@ async function check(browser) {
   const word = (await first.textContent()).trim();
   assert.equal(word, "hi");
   const scores = (await page.locator("#candidates span").allTextContents()).map(Number);
-  // The M2.7b preview beam returns these four alternatives for the fixture.
-  assert.deepEqual(await page.locator("#candidates bdi").allTextContents(), ["hi", "ni", "ti", "Wi"]);
-  assert.equal(scores[0], 0.705);
+  // The M2.8 preview beam returns these four alternatives for the fixture.
+  assert.deepEqual(await page.locator("#candidates bdi").allTextContents(), ["hi", "fi", "ni", "ti"]);
+  assert.equal(scores[0], 0.906);
   assert(scores.every((s, i) => s >= 0 && s <= (i ? scores[i - 1] : 1)));
   await page.getByRole("radio", { name: "Dark" }).check();
   await page.setViewportSize({ width: 360, height: 800 });
