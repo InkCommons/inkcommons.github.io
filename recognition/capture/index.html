@@ -11,12 +11,12 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=2"></script>
+  <script src="../../i18n/recognition-capture.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
-  <link rel="stylesheet" href="capture.css">
+  <link rel="stylesheet" href="capture.css?v=2">
   <script type="module" src="capture.js"></script>
 </head>
 <body>
@@ -86,7 +86,30 @@
         <h2 id="summary" data-i18n="capture.summary">Your session</h2>
         <p id="counts" role="status"></p>
         <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
+        <fieldset id="consent" aria-describedby="consent-note">
+          <legend data-i18n="capture.consent">Credit and uses</legend>
+          <p id="consent-note" data-i18n="capture.consent.closed">Collection is not open yet. These choices are saved in the ZIP for a future contribution. Keep the file for now and don’t send it to anyone.</p>
+          <p id="credit" data-i18n="capture.credit">How should we credit you?</p>
+          <div role="radiogroup" aria-labelledby="credit">
+            <label class="check"><input type="radio" name="credit" id="anonymous" value="anonymous" autocomplete="off" checked>
+              <span data-i18n="capture.credit.anonymous">Anonymous, as “InkCommons volunteers”. No name is stored.</span></label>
+            <label class="check"><input type="radio" name="credit" id="named" value="named" autocomplete="off">
+              <span data-i18n="capture.credit.named">With a name or pseudonym of my choice</span></label>
+          </div>
+          <label id="name-field" hidden><span data-i18n="capture.name">Name or pseudonym for the credits</span>
+            <input id="name" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
+          </label>
+          <p id="name-error" role="alert"></p>
+          <p data-i18n="capture.credit.honest">Anonymous means without your name, not untraceable. Handwriting itself can identify you to people who know it.</p>
+          <label class="check"><input type="checkbox" id="evaluation" autocomplete="off">
+            <span data-i18n="capture.use.evaluation">Use for evaluation (optional)</span></label>
+          <label class="check"><input type="checkbox" id="training" autocomplete="off" disabled>
+            <span data-i18n="capture.use.training">Also allow training models (optional, with evaluation)</span></label>
+          <p id="purpose" role="status"></p>
+          <p data-i18n-html="capture.consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Both uses await legal review. Read the draft contribution protocol in <a href="https://github.com/InkCommons/inkcommons-recognition">InkCommons Recognition ↗</a>.</p>
+        </fieldset>
         <button type="button" id="export" disabled data-i18n="capture.export">Export InkML (.zip)</button>
+        <p id="export-hint" role="status"></p>
         <p id="export-error" role="alert"></p>
         <p data-i18n="capture.delete.p">Deleting clears this session and lets you start again. Delete any downloads separately.</p>
         <button type="button" id="delete" data-i18n="capture.delete.button">Delete everything on this device</button>
