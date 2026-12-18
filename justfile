@@ -3,10 +3,10 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Checks that CI runs, in CI order (globs expand as in a shell).
-checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs"
+checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/vanishing-strokes.cjs"
 
 # Checks that open the homepage. The others open the cursive player.
-home_checks := "capture math-capture check demo-link fonts i18n navigation opentype-theme theme-typing writing-systems"
+home_checks := "capture math-capture check demo-link vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems"
 
 # Port used by `check` and `test` for their own server.
 check_port := env("CHECK_PORT", "8765")

@@ -31,7 +31,17 @@ export function createPad(pad, changed) {
     return { scale, left: (width - frame.width * scale) / 2, top: (height - frame.height * scale) * 0.7 };
   }
 
+  // Match the bitmap to the CSS box and the current devicePixelRatio. Moving
+  // the window to a screen with another ratio fires no resize.
+  function fit() {
+    const { width, height } = pad.getBoundingClientRect();
+    const w = Math.round(width * devicePixelRatio), h = Math.round(height * devicePixelRatio);
+    if (pad.width !== w) pad.width = w;
+    if (pad.height !== h) pad.height = h;
+  }
+
   function draw() {
+    fit();
     ctx.resetTransform();
     ctx.clearRect(0, 0, pad.width, pad.height);
     if (!strokes.length || !pad.clientWidth) return;
@@ -58,12 +68,22 @@ export function createPad(pad, changed) {
       }
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
+      let moved = false;
       for (let i = 0; i < points.length; i++) {
         if (times && times[i] > playhead) break;
         ctx.lineTo(points[i].x, points[i].y);
+        moved ||= points[i].x !== points[0].x || points[i].y !== points[0].y;
         tip = points[i];
       }
       ctx.stroke();
+      // A tap (dot, i dot, decimal point) is a zero-length path, which
+      // Chromium strokes as nothing even with round caps: draw it as a dot.
+      if (!moved) {
+        ctx.beginPath();
+        ctx.arc(points[0].x, points[0].y, ctx.lineWidth / 2, 0, 2 * Math.PI);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fill();
+      }
     });
     if (playhead !== null && air) drawAir(ctx, air, scale, getComputedStyle(pad).getPropertyValue("--red"));
     else if (playhead !== null && tip) {
@@ -83,13 +103,14 @@ export function createPad(pad, changed) {
     }
   }
 
-  new ResizeObserver(() => {
-    const { width, height } = pad.getBoundingClientRect();
-    pad.width = Math.round(width * devicePixelRatio);
-    pad.height = Math.round(height * devicePixelRatio);
-    draw();
-  }).observe(pad);
+  new ResizeObserver(draw).observe(pad);
   window.addEventListener("inkcommons-theme", draw);
+  (function watchRatio() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => {
+      draw();
+      watchRatio();
+    }, { once: true });
+  })();
 
   function append(event) {
     const rect = pad.getBoundingClientRect();
@@ -106,9 +127,39 @@ export function createPad(pad, changed) {
     draw();
   }
 
+  // Pen and mouse share one cursor. If a pen stroke's moves or lift arrive
+  // as mouse events (another type and id), they still belong to the stroke:
+  // the pad must not stay busy, merge the next stroke and then lose both.
+  const cursor = type => type === "pen" || type === "mouse";
+  const active = () => strokes.at(-1)?.pointerType;
+  function owns(event) {
+    return event.pointerId === pointer || (cursor(event.pointerType) && cursor(active()));
+  }
+
+  // Finish the current stroke and keep its ink. Only a touch that was
+  // cancelled before it moved is dropped: a scroll or a palm, not writing.
+  function endStroke(keep) {
+    if (pointer === null) return;
+    const stroke = strokes.at(-1);
+    pointer = null;
+    if (!keep && stroke.pointerType === "touch" && stroke.points.length < 2) strokes.pop();
+    draw();
+    changed();
+  }
+
   pad.addEventListener("pointerdown", event => {
-    if (pointer !== null || event.button !== 0) return;
-    pad.setPointerCapture(event.pointerId);
+    if (event.button !== 0) return;
+    // A second finger or a palm must not replace the stroke being written.
+    if (pointer !== null) {
+      if (!cursor(event.pointerType)) return;
+      endStroke(true);
+    }
+    // No text selection, and no drag of a selection that covers the pad:
+    // Chromium would take the pointer away and the stroke would be lost.
+    // That also keeps focus where it was: move it off a field, as before.
+    event.preventDefault();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    try { pad.setPointerCapture(event.pointerId); } catch { /* not an active pointer */ }
     pointer = event.pointerId;
     if (!strokes.length) frame = pad.getBoundingClientRect();
     const pointerType = ["mouse", "touch", "pen"].includes(event.pointerType) ? event.pointerType : "unknown";
@@ -117,20 +168,23 @@ export function createPad(pad, changed) {
     changed();
   });
   pad.addEventListener("pointermove", event => {
-    if (event.pointerId === pointer) append(event);
+    if (pointer === null || !owns(event)) return;
+    // A pen or mouse moving with no button down has lifted: its pointerup
+    // went missing. End the stroke without adding the hover point.
+    if (cursor(event.pointerType) && !(event.buttons & 1)) endStroke(true);
+    else append(event);
   });
-  function endStroke(event) {
-    if (event.pointerId !== pointer) return;
-    if (event.type === "pointerup") append(event);
-    else {
-      strokes.pop();
-      draw();
-    }
-    pointer = null;
-    changed();
-  }
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    pad.addEventListener(type, endStroke);
+  pad.addEventListener("pointerup", event => {
+    if (pointer === null || !owns(event)) return;
+    append(event);
+    endStroke(true);
+  });
+  // The browser took the pointer away (gesture, drag, palm rejection,
+  // tablet switch). Keep what was written.
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    pad.addEventListener(type, event => {
+      if (event.pointerId === pointer) endStroke(false);
+    });
   }
 
   // Real pen timing inside each stroke. Pauses between strokes keep their
