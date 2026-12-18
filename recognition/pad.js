@@ -2,11 +2,26 @@
 export function createPad(pad, changed) {
   const ctx = pad.getContext("2d");
   let strokes = [];
+  let highlighted = null;
   let pointer = null;
 
   // Keep the original stroke coordinates on resize. Scale around the baseline.
   let frame;
   function view({ width, height }) {
+    // Fit a read-only preview to the actual ink, preserving the editing frame.
+    if (highlighted) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const { points } of strokes) {
+        for (const { x, y } of points) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      }
+      const scale = Math.min((width - 72) / (x1 - x0 || 1), (height - 72) / (y1 - y0 || 1));
+      return { scale, left: (width - (x0 + x1) * scale) / 2, top: (height - (y0 + y1) * scale) / 2 };
+    }
     const scale = Math.min(width / frame.width, height / frame.height);
     return { scale, left: (width - frame.width * scale) / 2, top: (height - frame.height * scale) * 0.7 };
   }
@@ -14,7 +29,7 @@ export function createPad(pad, changed) {
   function draw() {
     ctx.resetTransform();
     ctx.clearRect(0, 0, pad.width, pad.height);
-    if (!strokes.length) return;
+    if (!strokes.length || !pad.clientWidth) return;
     const { scale, left, top } = view(pad.getBoundingClientRect());
     ctx.scale(devicePixelRatio, devicePixelRatio);
     ctx.translate(left, top);
@@ -27,6 +42,15 @@ export function createPad(pad, changed) {
       ctx.moveTo(points[0].x, points[0].y);
       for (const point of points) ctx.lineTo(point.x, point.y);
       ctx.stroke();
+    }
+    if (highlighted?.length) {
+      ctx.strokeStyle = getComputedStyle(pad).getPropertyValue("--red");
+      for (const { stroke, start, end } of highlighted) {
+        ctx.beginPath();
+        const { points } = strokes[stroke];
+        for (let i = start; i < end; i++) ctx.lineTo(points[i].x, points[i].y);
+        ctx.stroke();
+      }
     }
   }
 
@@ -83,6 +107,11 @@ export function createPad(pad, changed) {
   return {
     get strokes() { return strokes; },
     get drawing() { return pointer !== null; },
+    preview(ranges) {
+      highlighted = ranges;
+      pad.inert = ranges !== null;
+      draw();
+    },
     undo() {
       strokes.pop();
       draw();

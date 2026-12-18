@@ -1,0 +1,46 @@
+#choose-word label { display: block; margin-top: 16px }
+.key { color: var(--copy); font-size: 15px; line-height: 1.6 }
+.key p + p { margin-top: 14px }
+.school .title, .school .progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.school h2 { margin: 0 }
+.school label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 650 }
+.school select {
+  display: inline-block;
+  margin: 0;
+  width: auto;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--input);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+}
+.school .progress { margin: 12px 0; font-size: 14px; color: var(--copy); font-variant-numeric: tabular-nums }
+.school .letters { font: 32px Georgia, serif; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere }
+.school [aria-current] { color: var(--red); text-decoration: underline; text-underline-offset: .15em }
+.school .sheet::before { display: none }
+.school canvas { cursor: default; touch-action: auto }
+.school .speed { margin-left: auto }
+.school .play { min-width: 105px }
+.school .download { display: inline-block; margin-top: 22px; font-size: 14px; font-weight: 650 }
+.school .error { color: var(--red) }
+.school [hidden] { display: none }
+@media (min-width: 761px) {
+  .columns:has(.school) {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr);
+    grid-template-rows: auto 1fr;
+    row-gap: 24px;
+  }
+  .columns .school { grid-column: 2; grid-row: 1 / 3 }
+}
+@media (max-width: 540px) {
+  .school .speed { margin-left: 0 }
+  .school .play { min-width: 92px }
+}

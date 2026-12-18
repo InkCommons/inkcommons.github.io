@@ -14,8 +14,8 @@ self.onmessage = async ({ data }) => {
 
   const { revision, strokes } = data;
   try {
-    const { candidates } = await model.reader.recognize(strokes, model.options);
-    self.postMessage({ revision, candidates: candidates.map(({ text, score }) => ({ text, score })) });
+    const result = await model.reader.recognize(strokes, model.options);
+    self.postMessage({ revision, result });
   } catch {
     self.postMessage({ revision, error: true });
   }

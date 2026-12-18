@@ -1,3 +1,11 @@
+InkCommons School Replay · school-replay.mjs and school-replay.wasm
+https://github.com/InkCommons/inkcommons-recognition/tree/99bcea4aeb80bda1cadbbf0ef19a988be23d3f54
+https://github.com/InkCommons/inkcommons-cursive/tree/9bc97a189994a275aac14e375d14781eeaebfa84
+
+Both projects use the MIT licence in ../school/LICENSE. The WebAssembly
+dependency notices below cover the reader and the school player. The
+standalone player uses no recognition model or training data.
+
 InkCommons Recognition · Research preview model
 https://huggingface.co/InkCommons/inkcommons-recognition-preview
 

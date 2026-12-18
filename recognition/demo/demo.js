@@ -1,4 +1,5 @@
 import { createPad } from "../pad.js";
+import { createPlayer } from "../school/player.js";
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?local";
@@ -11,6 +12,13 @@ const retry = document.querySelector("#retry");
 const message = document.querySelector("#message");
 const list = document.querySelector("#candidates");
 const language = document.querySelector("#language");
+const confirm = document.querySelector("#confirm");
+const reference = document.querySelector("#reference");
+const results = document.querySelector("#results");
+const replay = document.querySelector("#replay");
+const input = document.querySelector("#input");
+const alignment = document.querySelector("#alignment");
+const player = createPlayer(document.querySelector(".school"), highlight);
 const languageKey = "inkcommons-recognition-language";
 language.value = navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
 try {
@@ -18,11 +26,16 @@ try {
   if (saved === "en" || saved === "fr") language.value = saved;
 } catch { /* Storage may be disabled. */ }
 
-let worker, timer;
+let worker, timer, result;
 let ready = false;
 let revision = 0;
 
-function show(text, candidates = []) {
+function show(text, snapshot) {
+  if (!replay.hidden) closeReplay();
+  result = snapshot;
+  const candidates = result?.candidates ?? [];
+  confirm.hidden = !candidates.length;
+  reference.value = candidates[0]?.text ?? "";
   message.textContent = text;
   document.querySelector("#score").hidden = !candidates.length;
   document.querySelector("#explanation").hidden = !candidates.length;
@@ -76,9 +89,49 @@ function receive({ data }) {
   } else if (data.revision === revision) {
     recognise.disabled = false;
     if (data.error) show("Couldn’t read this ink. Try a shorter word.");
-    else show(data.candidates.length ? "" : "No reading yet. Add another stroke or try a different word.", data.candidates);
+    else show(data.result.candidates.length ? "" : "No reading yet. Add another stroke or try a different word.", data.result);
   }
 }
+
+function highlight(report, index) {
+  // Keep the original pad intact. Only highlight ranges the report accepts.
+  input.hidden = !replay.hidden && !report;
+  alignment.hidden = !report;
+  const row = report?.characters[index];
+  const linked = row?.status === "compared";
+  alignment.textContent = linked ? "La partie associée à cette lettre apparaît en rouge."
+    : "Le tracé d’origine est affiché en entier. Le lien avec cette lettre est incertain.";
+  pad.preview(report ? (linked ? row.source : []) : null);
+}
+
+function closeReplay() {
+  replay.hidden = true;
+  results.hidden = false;
+  document.querySelector("#pad-title").textContent = "Your ink";
+  player.clear();
+}
+
+confirm.addEventListener("submit", event => {
+  event.preventDefault();
+  if (!result || pad.drawing) return;
+  // Only actual pointer captures have a pointerType. The keyboard example
+  // is synthetic. Preserve exact sample offsets for the report's ink links.
+  let inkml;
+  if (pad.strokes.every(stroke => stroke.pointerType)) {
+    const traces = pad.strokes.map(({ points }) =>
+      `<trace>${points.map(p => `${p.x} ${p.y}`).join(", ")}</trace>`);
+    inkml = `<ink xmlns="http://www.w3.org/2003/InkML">${traces.join("")}</ink>`;
+  }
+  results.hidden = true;
+  replay.hidden = false;
+  document.querySelector("#pad-title").textContent = "Votre geste";
+  player.show({ text: reference.value, result, inkml });
+  replay.querySelector("#hand").focus();
+});
+document.querySelector("#back").addEventListener("click", () => {
+  closeReplay();
+  reference.focus();
+});
 
 function load() {
   ready = false;

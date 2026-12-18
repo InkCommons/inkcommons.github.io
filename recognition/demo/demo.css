@@ -25,7 +25,7 @@ h2 { font-size: 32px; letter-spacing: -.035em }
 #recognise:enabled { background: var(--ink); color: var(--paper); border-color: var(--ink) }
 #recognise:enabled:hover { background: var(--red); border-color: var(--red) }
 #retry { margin-top: 16px }
-[role="status"] { border-top: 1px solid var(--rule) }
+#results [role="status"] { border-top: 1px solid var(--rule) }
 #message:empty { display: none }
 #message, #explanation, .notice { color: var(--copy); font-size: 15px; line-height: 1.65 }
 #message, #explanation { margin-top: 16px }
@@ -40,4 +40,27 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
   .demo { grid-template-columns: minmax(0, 1fr); margin: 20px 0; gap: 20px }
   .heading { margin-bottom: 6px }
   h2 { font-size: 28px }
+}
+#confirm { margin-top: 20px; font-size: 14px; font-weight: 650 }
+#reference {
+  display: block;
+  width: 100%;
+  margin: 6px 0 10px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--input);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+}
+#alignment, #replay p { margin: 14px 0; color: var(--copy); font-size: 15px; line-height: 1.6 }
+#replay p:empty, .demo:has(#replay:not([hidden])) #input .controls { display: none }
+.demo:has(#replay:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+#input[hidden] ~ #replay { grid-column: 1 / -1 }
+#input:has(#pad[inert]) .heading { margin-bottom: 60px }
+#input .sheet:has(#pad[inert])::before { display: none }
+@media (max-width: 760px) {
+  .demo:has(#replay:not([hidden])) { grid-template-columns: minmax(0, 1fr) }
+  #input:has(#pad[inert]) .heading { margin-bottom: 6px }
 }

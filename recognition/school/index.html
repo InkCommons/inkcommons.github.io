@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Observez le geste d’écriture d’un mot, lettre par lettre, avec dix modèles d’écriture. Tout se passe dans votre navigateur.">
+  <title>Le geste modèle — InkCommons Recognition</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=wide1">
+  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <link rel="stylesheet" href="../pad.css">
+  <link rel="stylesheet" href="../prompts.css">
+  <link rel="stylesheet" href="school.css">
+  <script type="module" src="school.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="Accueil InkCommons"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Navigation principale"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
+    <h1>Le geste modèle<span class="red">.</span></h1>
+    <p class="lead">Suivez la pointe du stylo pour voir comment tracer un mot. Cette démonstration n’évalue pas votre écriture.</p>
+    <noscript>Activez JavaScript pour voir le tracé.</noscript>
+    <div class="columns">
+      <section aria-labelledby="choose">
+        <h2 id="choose">Votre mot</h2>
+        <form id="choose-word" autocomplete="off">
+          <label for="reference">Tapez un mot</label>
+          <input type="text" id="reference" value="été" required maxlength="128" autocapitalize="off" spellcheck="false">
+          <label for="prompt">Ou choisissez un exemple</label>
+          <select id="prompt"><option value="">Liste de mots</option></select>
+          <div class="controls"><button type="submit" class="primary">Tracer le mot</button></div>
+        </form>
+      </section>
+      <section class="school" aria-label="Démonstration"></section>
+      <div class="key">
+        <p>Les points indiquent les départs et les flèches donnent le sens du tracé. Les traits sont numérotés pour chaque lettre, même quand les lettres sont liées.</p>
+        <p>Votre texte reste dans ce navigateur. Le fichier InkML contient le tracé du modèle et ses temps de passage.</p>
+      </div>
+    </div>
+    <footer>
+      <a href="../">← InkCommons Recognition</a>
+      <a href="../demo/">Écrire à la main</a>
+      <a href="../demo/notices.txt">Licences et crédits</a>
+      <a href="https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/school-replay.md">Documentation sur GitHub ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
