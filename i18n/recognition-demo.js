@@ -25,6 +25,8 @@ window.InkCommonsI18n.add({
     "demo.pad.fallback": "Choisissez Essayer un exemple pour reconnaître un mot type.",
     "demo.undo": "Annuler",
     "demo.clear": "Effacer",
+    "demo.saveInk": "Enregistrer mon tracé",
+    "demo.saveInk.title": "Télécharger votre tracé au format InkML",
     "demo.recognise": "Reconnaître",
     "demo.candidates": "Propositions",
     "demo.score": "Score",

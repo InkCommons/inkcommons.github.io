@@ -165,6 +165,11 @@ function padXml(strokes, truth, language) {
     }), truth, language);
 }
 
+/** One InkML document for the current pad, in the capture profile, for download. */
+export function inkmlDocument(strokes, truth = '', language = 'und') {
+    return padXml(strokes, truth, language);
+}
+
 /** Read a private capture ZIP. The returned samples can go directly to rebuildAdapter. */
 export async function readCaptureZip(file) {
     check(file instanceof Blob || file instanceof Uint8Array, 'input');
