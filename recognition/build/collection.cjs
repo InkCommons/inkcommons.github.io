@@ -94,7 +94,7 @@ async function check(browser) {
   assert(learned.created > 0 && learned.model && learned.decoder && learned.strokes.length);
   assert(!learned.conflict && !learned.excluded);
   await page.selectOption("#list", "fr");
-  await drawEte(page, [[126, 40], [140, 33]]);
+  await drawEte(page, [[96, 40], [103, 33]]);
   await learn();
   await page.selectOption("#language", "en");
   assert.equal(await first.locator(".truth").innerText(), "world");
@@ -171,7 +171,7 @@ async function check(browser) {
   await page.getByText(/All examples deleted/).waitFor();
 
   const variants = Array.from({ length: 35 }, (_, i) =>
-    sample(ete([[126, 40], [140, 33]]), "été", 0.95 + i / 200));
+    sample(ete([[96, 40], [103, 33]]), "été", 0.95 + i / 200));
   await upload(writeCaptureZip({ list: "fr", samples: variants }));
   await page.click("#rebuild");
   await page.waitForFunction(() => document.querySelector("#progress").value > 0);
@@ -204,7 +204,7 @@ async function check(browser) {
   await page.click("#use");
   await page.getByText(/Rebuilt adapter in use/).waitFor();
   assert.equal((await download("#export")).toString("ascii", 0, 4), "ICWA");
-  await drawEte(page, [[126, 40], [140, 33]]);
+  await drawEte(page, [[96, 40], [103, 33]]);
   await page.getByText("Read correctly ✓ «été»").waitFor();
   await page.click("#save");
   await page.locator("#storage").filter({ hasText: "Saved on" }).waitFor();

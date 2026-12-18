@@ -1,7 +1,8 @@
 import { createRecognizer } from "./recognizer.mjs";
 
-// Research-preview bundle on the Hugging Face Hub.
-const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/main/";
+// M2.7b preview bundle on the Hugging Face Hub (tag m2.7b-preview). Pin the
+// commit so the weights, alphabet and LMs always come from one revision.
+const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/dfff711bea721a8f89971071b12c39fec8de1692/";
 
 // Share in-flight downloads within this worker, but allow a failed load to retry.
 const cache = new Map();

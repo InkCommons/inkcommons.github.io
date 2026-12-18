@@ -2,8 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #123 (contributor choices, ADR 0025).
-revision=0a157efc095bfef983091d54618ef93c70725529
+# InkCommons Recognition PR #146 (branch m2.7b-release): M2.7b output types, 133-class alphabet,
+# writer adapters up to 256 classes (ADR 0028). Move to the merge commit once it merges.
+revision=e07a47ce54aca672ce9e028365dafd382a955b42
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"

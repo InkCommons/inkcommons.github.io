@@ -26,18 +26,18 @@ The Cursive studies, the atlas and the guides are only in English. They keep `la
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
 
-The published pages load the [research-preview model](https://huggingface.co/InkCommons/inkcommons-recognition-preview) from the Hugging Face Hub. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
+The published pages load the [M2.7b preview model](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.7b-preview) from the Hugging Face Hub, pinned to its commit in `recognition/demo/model.js`. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
 
 ```sh
 mkdir -p recognition/demo/model/lm
 for f in model.safetensors model.alphabet.txt lm/en-4.lm lm/fr-4.lm; do
-  curl -fsSL -o "recognition/demo/model/$f" "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/main/$f"
+  curl -fsSL -o "recognition/demo/model/$f" "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/dfff711bea721a8f89971071b12c39fec8de1692/$f"
 done
 ```
 
 Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local adaptation pilot](http://127.0.0.1:8000/recognition/adapt/?local) with the server running. The `?local` flag uses the ignored directory. The demo starts in the interface language. Changing **Language** rereads the ink and remembers your choice for the tab session.
 
-The demo loads each language model on first use. The adaptation pilot loads both when you start so you can switch lists offline. Each worker reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader.
+The demo loads each language model on first use. The adaptation pilot loads both when you start so you can switch lists offline. Each worker reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader. The demo's **Read as** menu sets the recogniser's `outputType`: Automatic (default), Text, Number, Alphanumeric or Inline maths. Number, Alphanumeric and Inline maths ignore the language model and use the wrapper's defaults without it (beam 16). Changing it rereads the ink.
 
 ### Adapt to my handwriting
 
@@ -47,7 +47,7 @@ Write the word and pause. The adapted reader checks the prompt exactly after Uni
 
 Learning updates only the private adapter’s output layer and immediately reads the same ink again. You can teach up to 28 words per run. **Undo last learning** reverses the most recent lesson once. Progress counts the first reading of each prompt once, even if you rewrite it. The recent rate uses up to 10 tried words. Open **Details** for both readings and scores. Under **Your adapter**, **Reset to base** clears the adapter in memory and progress, then shows the original reading of the same ink.
 
-Your ink, text and adapter stay on this device and are never uploaded. **Save on this device** stores an adapter derived from your handwriting in IndexedDB, with one previous copy. Anyone using the same browser profile and scripts on this origin can access saved adapters. **Load saved adapter** and **Import .icwa** restore the output layer for a matching model and start a fresh run. The file contains no strokes, transcripts or undo history. Keep downloads private and import only trusted files. **Delete adapters** ends active sessions and removes both snapshots for every model saved by the pilot. Delete downloads separately.
+Your ink, text and adapter stay on this device and are never uploaded. **Save on this device** stores an adapter derived from your handwriting in IndexedDB, with one previous copy. Anyone using the same browser profile and scripts on this origin can access saved adapters. **Load saved adapter** and **Import .icwa** restore the output layer for a matching model and start a fresh run. Adapters made for an earlier preview model are refused with an explanation; teach again or rebuild from kept examples. The file contains no strokes, transcripts or undo history. Keep downloads private and import only trusted files. **Delete adapters** ends active sessions and removes both snapshots for every model saved by the pilot. Delete downloads separately.
 
 ### Review examples and rebuild
 
@@ -59,17 +59,18 @@ After **Agree and start**, **Rebuild adapter** compares the base with a fresh ad
 
 Use a private browser profile. Other users of the profile and scripts on the same origin can access saved examples and adapters. The browser may evict them. Deleting any example resets adaptation and removes all saved pilot adapters and backups across model revisions because snapshots carry no sample history. **Delete all examples** clears the collection and keeps the retention setting. Turning retention off also stops adaptation across tabs. Original ZIPs and downloads remain under your control.
 
-The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, adaptation, file transfer and IndexedDB across tabs.
+The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, digits in Number mode, adaptation, adapters for an earlier model, file transfer and IndexedDB across tabs.
 
 ```sh
 node recognition/build/check.cjs http://127.0.0.1:8000/
+node recognition/build/digits.cjs http://127.0.0.1:8000/
 node recognition/build/adapt.cjs http://127.0.0.1:8000/
 COLLECTION_SHOTS=/tmp/collection-shots node recognition/build/collection.cjs http://127.0.0.1:8000/
 ```
 
 ### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The pin temporarily points to branch `m1.5b-credit-and-uses` for the contributor choices in `collection.mjs` and moves to the merge commit once that branch merges. The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The pin temporarily points to branch `m2.7b-release` (writer adapters for the 133-class M2.7b model, ADR 0028) and moves to the merge commit once that branch merges. The script builds a temporary archive of that commit. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
 rustup target add wasm32-unknown-unknown
