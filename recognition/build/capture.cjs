@@ -113,24 +113,64 @@ async function check(browser) {
   await page.fill("#reference", correction);
   await page.click("#confirm");
   assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
-  const pending = page.waitForEvent("download");
-  await page.click("#export");
-  const download = await pending;
-  assert.equal(download.suggestedFilename(), "inkcommons-capture.zip");
-  if (process.env.CAPTURE_ZIP) await download.saveAs(process.env.CAPTURE_ZIP);
 
-  // The standard library checks the central directory and CRCs independently.
-  const files = JSON.parse(execFileSync("python3", ["-c", `
+  // Consent at export: anonymous preselected, evaluation required, training opt-in.
+  const defaults = async () => {
+    assert(await page.isChecked("#anonymous"));
+    assert(await page.isHidden("#name"));
+    assert(!await page.isChecked("#evaluation"));
+    assert(!await page.isChecked("#training"));
+  };
+  await defaults();
+  assert.match(await page.innerText("#consent"), /Collection is not open yet/);
+  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#export-hint"), "Tick “Use for evaluation” to export.");
+  await page.check("#evaluation");
+  assert(await page.isEnabled("#export"));
+  await page.check("#named");
+  assert(await page.isVisible("#name"));
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#export-hint"), "Enter a name or pseudonym, or choose Anonymous.");
+  await page.fill("#name", "Ink\u200bFox");
+  await page.click("#export");
+  assert.match(await page.innerText("#name-error"), /at most 64/);
+  await page.fill("#name", "  Zoe\u0301   M. ");
+  assert.equal(await page.innerText("#name-error"), "");
+  await page.check("#training");
+  await fits();
+  const exportZip = async () => {
+    const pending = page.waitForEvent("download");
+    await page.click("#export");
+    return pending;
+  };
+  const read = async download => JSON.parse(execFileSync("python3", ["-c", `
 import json, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
     assert all(f.date_time == (1980, 1, 1, 0, 0, 0) for f in archive.infolist())
     print(json.dumps({f: archive.read(f).decode() for f in archive.namelist()}))
 `, await download.path()], { encoding: "utf8" }));
+  const named = JSON.parse((await read(await exportZip()))["manifest.json"]);
+  assert.equal(named.version, 2);
+  assert.deepEqual(named.contributor, { version: 1, credit: "named", name: "Zoé M.",
+    uses: { evaluation: true, training: true } });
+  // Choosing Anonymous again stores no name, even with text left in the field.
+  await page.check("#anonymous");
+  await page.uncheck("#training");
+  assert(await page.isHidden("#name"));
+  const download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-capture.zip");
+  if (process.env.CAPTURE_ZIP) await download.saveAs(process.env.CAPTURE_ZIP);
+
+  // The standard library checks the central directory and CRCs independently.
+  const files = await read(download);
   assert.deepEqual(Object.keys(files).sort(), ["manifest.json", "refs.tsv", "word-0001.inkml", "word-0002.inkml"]);
   assert.equal(files["refs.tsv"], `word-0001\tété\nword-0002\t${correction}\n`);
   const manifest = JSON.parse(files["manifest.json"]);
   assert.equal(manifest.device, "phone");
   assert.equal(manifest.language, "fr");
+  assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
+  assert(!files["manifest.json"].includes("Zo"));
   assert.deepEqual(manifest.samples, [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"] },
     { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"] },
@@ -163,6 +203,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await page.click("#start");
   assert(await page.isDisabled("#export"));
   assert.equal(await page.innerText("#counts"), "0 confirmed · 0 skipped");
+  await defaults();
+  assert.equal(await page.inputValue("#name"), "");
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
   console.log("Offline capture, deletion and InkML ZIP passed.");

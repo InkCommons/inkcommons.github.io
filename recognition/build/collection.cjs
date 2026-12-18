@@ -12,6 +12,30 @@ const sample = (points, text, scale = 1, offset = 0) => ({
   })),
 });
 
+// A synthetic capture written before contributor choices (manifest v1, "hi").
+const captureV1 = Buffer.from(
+  "UEsDBAoAAAAAAAAAIQAvMVFYnwIAAJ8CAAAPAAAAd29yZC0wMDAxLmlua21sPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGlu" +
+  "Zz0iVVRGLTgiPz4KPGluayB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMy9JbmtNTCI+CiAgPGNvbnRleHQ+CiAgICA8" +
+  "dHJhY2VGb3JtYXQ+CiAgICAgIDxjaGFubmVsIG5hbWU9IlgiIHR5cGU9ImRlY2ltYWwiLz4KICAgICAgPGNoYW5uZWwgbmFt" +
+  "ZT0iWSIgdHlwZT0iZGVjaW1hbCIvPgogICAgICA8Y2hhbm5lbCBuYW1lPSJUIiB0eXBlPSJkZWNpbWFsIiB1bml0cz0ibXMi" +
+  "Lz4KICAgICAgPGNoYW5uZWwgbmFtZT0iRiIgdHlwZT0iZGVjaW1hbCIvPgogICAgPC90cmFjZUZvcm1hdD4KICA8L2NvbnRl" +
+  "eHQ+CiAgPGFubm90YXRpb24gdHlwZT0idHJ1dGgiPmhpPC9hbm5vdGF0aW9uPgogIDxhbm5vdGF0aW9uIHR5cGU9InNvdXJj" +
+  "ZSI+aW5rY29tbW9ucy1jYXB0dXJlPC9hbm5vdGF0aW9uPgogIDxhbm5vdGF0aW9uIHR5cGU9Imxhbmd1YWdlIj5lbjwvYW5u" +
+  "b3RhdGlvbj4KICA8YW5ub3RhdGlvbiB0eXBlPSJpbmtjb21tb25zLXByb2ZpbGUiIGVuY29kaW5nPSJhcHBsaWNhdGlvbi9q" +
+  "c29uIj57InZlcnNpb24iOjEsInRyYWNlSWRzIjpbInQwIl0sInRydXRoU3BhbnMiOltdLCJyZWNvZ25pdGlvbiI6bnVsbH08" +
+  "L2Fubm90YXRpb24+CiAgPHRyYWNlIHhtbDppZD0idDAiPjEgMiAwIDAuNSwgMyAxIDQgMDwvdHJhY2U+CjwvaW5rPgpQSwME" +
+  "CgAAAAAAAAAhAL1pekUNAAAADQAAAAgAAAByZWZzLnRzdndvcmQtMDAwMQloaQpQSwMECgAAAAAAAAAhADCvMQ2NAQAAjQEA" +
+  "AA0AAABtYW5pZmVzdC5qc29uewogICJ2ZXJzaW9uIjogMSwKICAibGlzdCI6ICJlbiIsCiAgImxhbmd1YWdlIjogImVuIiwK" +
+  "ICAiZGV2aWNlIjogInVuc3BlY2lmaWVkIiwKICAidW5pdHMiOiB7CiAgICAiWCI6ICJDU1MgcHgiLAogICAgIlkiOiAiQ1NT" +
+  "IHB4IiwKICAgICJUIjogIm1zIGZyb20gZmlyc3QgcG9pbnQgb2Ygc2FtcGxlIiwKICAgICJGIjogIlBvaW50ZXJFdmVudC5w" +
+  "cmVzc3VyZSIKICB9LAogICJzYW1wbGVzIjogWwogICAgewogICAgICAiaWQiOiAid29yZC0wMDAxIiwKICAgICAgImZpbGUi" +
+  "OiAid29yZC0wMDAxLmlua21sIiwKICAgICAgInByb21wdCI6ICJoaSIsCiAgICAgICJjb3JyZWN0ZWQiOiBmYWxzZSwKICAg" +
+  "ICAgInBvaW50ZXJUeXBlcyI6IFsKICAgICAgICAicGVuIgogICAgICBdCiAgICB9CiAgXQp9ClBLAQIKAAoAAAAAAAAAIQAv" +
+  "MVFYnwIAAJ8CAAAPAAAAAAAAAAAAAAAAAAAAAAB3b3JkLTAwMDEuaW5rbWxQSwECCgAKAAAAAAAAACEAvWl6RQ0AAAANAAAA" +
+  "CAAAAAAAAAAAAAAAAADMAgAAcmVmcy50c3ZQSwECCgAKAAAAAAAAACEAMK8xDY0BAACNAQAADQAAAAAAAAAAAAAAAAD/AgAA" +
+  "bWFuaWZlc3QuanNvblBLBQYAAAAAAwADAK4AAAC3BAAAAAA=", "base64");
+const anonymous = { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } };
+
 async function check(browser) {
   const { writeCaptureZip, readCaptureZip } = await import("../demo/collection.mjs");
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -140,6 +164,8 @@ async function check(browser) {
   assert(await page.isEnabled("#rebuild"));
   const exported = await readCaptureZip(await download("#export-zip"));
   assert.deepEqual(exported.samples.map(s => s.text), ["hi", "hi"]);
+  // Merged collections don't carry anyone's choices: exports use the defaults.
+  assert.deepEqual(exported.contributor, anonymous);
   assert.equal(exported.samples[1].prompt, "ni");
   await page.click("#erase");
   await page.getByText(/All examples deleted/).waitFor();
@@ -195,6 +221,16 @@ async function check(browser) {
   await upload(zip([a, b]));
   assert.equal(await saved(), undefined);
   assert.deepEqual(await download("#export-zip"), Buffer.from(await zip([a, b]).arrayBuffer()));
+
+  // Old ZIPs without contributor choices and new ones with them both load.
+  const old = await readCaptureZip(new Uint8Array(captureV1));
+  assert.deepEqual(old.contributor, anonymous);
+  const choices = { credit: "named", name: "Ink Fox 7", uses: { evaluation: true, training: true } };
+  const chosen = writeCaptureZip({ list: "en", device: "phone", contributor: choices, samples: [sample(hi(), "hi", 1.1)] });
+  assert.deepEqual((await readCaptureZip(chosen)).contributor, { version: 1, ...choices });
+  await upload(new Blob([captureV1]), chosen);
+  assert.match(await page.innerText("#changes"), /2 added · 0 duplicates · 0 ZIPs rejected/);
+  assert.equal(await saved(), undefined);
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
   console.log("Offline consent, review, deletion, ZIP merge, holdout, cancel and use passed.");
