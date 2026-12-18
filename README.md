@@ -46,10 +46,19 @@ The cursive player and the recognition demo read their settings from the query s
 | `format`, `zoom` | `continuous`, `a4`, `notebook`. `zoom` is `page` or `width` for page formats. |
 | `speed`, `autoplay` | Replay speed `0.25`, `0.5`, `1` or `2`. `autoplay=1` replays the text once it loads. |
 | `fullscreen` | `1` opens the full-screen letter |
+| `overflow` | Full-screen letters taller than the screen: `page` (default), `scroll` or `fit` |
 
 In Compare, the writer keys accept two comma-separated values for the right and left hands, such as `crossbar=ltr,rtl`. A single value applies to both. The address bar only shows the text if the page was opened with a `text` key. **Copy link** always includes it, in clear or encrypted.
 
 **Full-screen letter.** `fullscreen=1` shows only the sheet, with the chosen paper and page size, and a small bar to pause, replay, go full screen or exit. Esc also exits. Browsers allow real full screen only after a tap, so the bar offers **Full screen** when needed. With `autoplay=1` the pen writes the letter line by line and the sheet scrolls or turns pages as it goes. Reduced motion shows the finished letter at once. With `text=` the blank sheet is ready for typing and the pen writes as you type. **Full-screen link** copies such a link for the current text and settings.
+
+Lines always wrap at the sheet width, between words, and only break a long word without spaces as a last resort. The letter never scrolls sideways. `overflow=` chooses what happens when the letter is taller than the screen:
+
+- `page`, the default: the letter is laid out on sheets shaped like the window, with margins and the chosen ruling. With `format=a4` or `notebook` it uses those pages instead. When the pen reaches the bottom of a sheet, the next one fades in and writing continues. A small indicator shows the sheet, such as « 1 / 3 ». Use ← and →, PageUp and PageDown, a swipe or the ‹ › buttons to move between sheets. Turning a sheet pauses the pen.
+- `scroll`: one continuous roll. While the pen writes, its line stays in the upper third of the screen, like a teleprompter. When it stops, scroll freely.
+- `fit`: the writing shrinks until the whole letter fits on one sheet, down to an x-height of 6 CSS pixels. If it still does not fit, the letter falls back to pages and says so in the bar.
+
+Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, depending on the window width. Resizing or rotating the screen lays the letter out again at the same letter, still playing or paused.
 
 **Encrypted text.** Tick **Encrypt the text** before copying a link to move the text into the URL fragment, `#c=…`. Browsers never send the fragment to the server. Settings stay in the query.
 

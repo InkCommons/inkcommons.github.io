@@ -354,6 +354,9 @@ const formats = {
 };
 const pageGap = 48;
 let sheet = continuous;
+// Full-screen letters: page, scroll or fit, and a page the reader chose.
+let letterOverflow = null,
+  letterPage = null;
 
 function setFormat(name) {
   const size = formats[name];
@@ -541,7 +544,7 @@ function layout(source, side) {
 function placeRows(item) {
   const { rows, points, baselines } = item;
   const { originY, lineBox, height } = sheet;
-  item.pitch = gridPitch(paperKind(), rulingStep()) ?? (height ? 80 : lineBox);
+  item.pitch = gridPitch(paperKind(), rulingStep()) ?? (height || sheet.roll ? 80 : lineBox);
   const capacity = height ? 1 + Math.floor((height - originY - 100) / item.pitch) : rows.length;
   const pages = Math.ceil(rows.length / capacity);
   item.pixelsHigh = height
@@ -1026,9 +1029,12 @@ function render(canvas, follow = false) {
   // Only allocate the visible part of a long sheet. The virtual paper
   // grows vertically, without changing the horizontal scale or pitch.
   const win = canvas.ownerDocument.defaultView;
-  const fit = sheet.height && $("#zoom").value === "page";
-  // A full-screen letter uses the whole window for the sheet.
+  // A full-screen letter uses the whole window for the sheet. Its page
+  // and fit modes show one whole sheet at a time.
   const letter = canvas === paper && document.documentElement.classList.contains("letter");
+  const paged = letter && letterOverflow !== "scroll",
+    scrolling = letter && letterOverflow === "scroll";
+  const fit = sheet.height && ($("#zoom").value === "page" || paged);
   const pageHeight = win.innerHeight * (letter ? 1 : canvas === paper ? 0.78 : 0.96);
   const factor = compare && !stacked ? 0.5 : 1;
   roll.style.maxWidth = fit
@@ -1048,7 +1054,9 @@ function render(canvas, follow = false) {
   const visible = fit
     ? Math.ceil((sheet.height + header) * factor)
     : Math.min(outputHeight, 3000, Math.ceil(maxHeight / ratio));
-  roll.style.height = Math.ceil(outputHeight * ratio) + "px";
+  // A scrolled letter leaves room below so the last lines reach the upper third.
+  roll.style.height =
+    Math.ceil(outputHeight * ratio + (scrolling ? (viewport.clientHeight * 2) / 3 : 0)) + "px";
   viewport.style.height = Math.ceil(visible * ratio) + "px";
   if (canvas.height !== visible) canvas.height = visible;
   const ctx = canvas.getContext("2d");
@@ -1057,8 +1065,12 @@ function render(canvas, follow = false) {
     drawRuling(ctx, [originY], height, Math.max(1, canvas.width / Math.max(1, canvas.clientWidth)));
     return;
   }
-  if (follow) {
-    const line = (erasing?.old ?? scene).baselines[activeLine] ?? originY;
+  // A scrolled letter follows the pen only while it writes.
+  if (follow && !(scrolling && frame === null && !typing)) {
+    const line =
+      paged && sheet.height && letterPage !== null
+        ? letterPage * (sheet.height + pageGap) + originY
+        : (erasing?.old ?? scene).baselines[activeLine] ?? originY;
     const lineTop = fit
       ? Math.floor(line / (sheet.height + pageGap)) * (sheet.height + pageGap)
       : Math.max(0, line - (sheet.height ? 100 : originY));
@@ -1067,7 +1079,9 @@ function render(canvas, follow = false) {
     // position exists, pin the centre instead of chasing alternate edges.
     const low = Math.ceil(top + lineHeight - viewport.clientHeight);
     const high = Math.floor(top);
+    // Like a teleprompter, keep the pen's line in the upper third.
     const target = fit ? Math.round(top) :
+      scrolling ? Math.max(0, Math.round((header + line) * factor * ratio - viewport.clientHeight / 3)) :
       low > high
         ? Math.round(top + (lineHeight - viewport.clientHeight) / 2)
         : Math.max(low, Math.min(high, viewport.scrollTop));
@@ -1288,6 +1302,7 @@ function redraw() {
   render(paper, true);
   if (projection && !projection.win.closed) render(projection.canvas, true);
   slider.value = scene ? Math.round((1000 * elapsed) / scene.end) : 0;
+  if (typeof letterFrame === "function") letterFrame();
   $(".controls output").value =
     (elapsed / 1000).toFixed(1) +
     " / " +

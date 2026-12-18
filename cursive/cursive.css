@@ -298,3 +298,15 @@ html.letter #text {
 #unlock-error { margin: 0; color: var(--red); font-size: 14px }
 #unlock-error:empty { display: none }
 @media (prefers-reduced-motion: reduce) { #letter-bar { transition: none } }
+/* Letters never scroll sideways. Page and fit modes show one sheet at a time. */
+html.letter #preview-window { overflow-x: hidden }
+html.letter[data-overflow="page"] #preview-window, html.letter[data-overflow="fit"] #preview-window { overflow-y: hidden; touch-action: pan-y }
+#letter-bar { align-items: center }
+#letter-page { padding: 0 4px; font-variant-numeric: tabular-nums }
+#letter-note { padding: 0 6px; color: var(--soft) }
+@keyframes letter-turn { from { opacity: .2; transform: translateX(1.5%) } to { opacity: 1; transform: none } }
+html.letter #preview.turn { animation: letter-turn .35s ease-out }
+@media (prefers-reduced-motion: reduce) { html.letter #preview.turn { animation: none } }
+#letter-bar { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 28px) }
+#letter-bar > * { white-space: nowrap }
+#letter-note { flex-basis: 100%; text-align: right; white-space: normal }

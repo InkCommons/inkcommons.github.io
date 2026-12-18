@@ -29,6 +29,12 @@ const linkToggles = {
 };
 // The editor keeps its 128-character limit. A full-screen letter can be longer.
 const letterLimit = 2000;
+const overflows = ["page", "scroll", "fit"];
+// The overflow the link asked for, and whether a blank letter takes typing.
+let letterRequested = "page",
+  letterTyping = false,
+  shownPage = -1,
+  letterTimer = 0;
 
 let linkDefaults = null,
   linkText = false,
@@ -95,7 +101,10 @@ function writeLink() {
   linkTimer = setTimeout(() => {
     if (!linkDefaults) return;
     const params = linkParams(linkText);
-    if (inLetter()) params.set("fullscreen", "1");
+    if (inLetter()) {
+      params.set("fullscreen", "1");
+      if (letterRequested !== "page") params.set("overflow", letterRequested);
+    }
     let hash = location.hash;
     // Once edited, the text is the visitor's own: drop the stale payload.
     if (sealedText !== null && text.value.normalize("NFC") !== sealedText) {
@@ -221,17 +230,124 @@ async function unlockText(c, k) {
 function enterLetter() {
   setPlacement("here");
   linkRoot.classList.add("letter");
+  linkRoot.dataset.overflow = letterRequested;
   $("#letter-bar").hidden = false;
   text.maxLength = letterLimit;
+  letterTyping = !text.value;
   requestLetterScreen();
-  redraw();
+  letterLayout();
   // A blank letter is ready for typing. The engine writes as you type.
-  if (!text.value) focusLetter();
+  if (letterTyping) focusLetter();
 }
 
 function focusLetter() {
   text.focus({ preventScroll: true });
   text.setSelectionRange(text.value.length, text.value.length);
+}
+
+// Letter sheets match the window. Their writing keeps an x-height of 9 to
+// 16 CSS pixels, from the size of the window.
+function letterSheet(width, paged) {
+  const margin = Math.round(width * 0.12);
+  return {
+    width: Math.round(width), margin, originX: margin + 30, right: 80,
+    interline: 20, scale: 20 / 0.42, lineBox: 160,
+    ...(paged
+      ? { height: Math.round((width * innerHeight) / innerWidth), originY: 200 }
+      : { roll: true, originY: 110 }),
+  };
+}
+
+function useSheet(next) {
+  sheet = next;
+  paper.width = next.width;
+}
+
+// Lay out the letter for its overflow mode: whole sheets for page, one roll
+// for scroll, and for fit the largest writing that holds the letter on one
+// sheet. Below 6 CSS pixels of x-height, fit falls back to pages.
+function letterLayout() {
+  letterOverflow = letterRequested;
+  letterPage = null;
+  $("#letter-note").hidden = true;
+  const format = $("#format").value;
+  if (format) {
+    setFormat(format);
+    if (letterOverflow === "fit") letterOverflow = "page";
+    update();
+    return;
+  }
+  const xHeight = Math.min(16, Math.max(9, innerWidth / 75));
+  const base = (20 * innerWidth) / xHeight;
+  if (letterOverflow !== "fit") {
+    useSheet(letterSheet(base, letterOverflow === "page"));
+    update();
+    return;
+  }
+  const widest = (20 * innerWidth) / 6;
+  for (let width = base; ; width = Math.min(widest, width * 1.2)) {
+    useSheet(letterSheet(width, true));
+    update();
+    if (!scene || scene.pixelsHigh <= sheet.height) return;
+    if (width >= widest) break;
+  }
+  letterOverflow = "page";
+  useSheet(letterSheet(base, true));
+  update();
+  $("#letter-note").hidden = false;
+}
+
+// Re-layout after a resize or rotation, at the same letter and play state.
+function relayoutLetter() {
+  if (!inLetter()) return;
+  const playing = frame !== null,
+    ended = !scene || elapsed >= scene.end;
+  let letter = 0;
+  for (const p of scene?.points ?? []) if (p[3] <= elapsed) letter = p[5];
+  letterLayout();
+  if (!scene) return;
+  if (!ended) elapsed = scene.points.find((p) => p[5] >= letter)?.[3] ?? scene.end;
+  stop();
+  if (playing) toggle();
+  else redraw();
+}
+
+function letterPages() {
+  if (!inLetter() || letterOverflow === "scroll" || !sheet.height || !scene) return null;
+  const step = sheet.height + pageGap;
+  const total = Math.round((scene.pixelsHigh + pageGap) / step);
+  const line = (erasing?.old ?? scene).baselines[activeLine] ?? 0;
+  return { total, page: Math.min(total - 1, letterPage ?? Math.floor(line / step)) };
+}
+
+// Called after each redraw: the page indicator and a short page turn.
+function letterFrame() {
+  if (!inLetter()) return;
+  const pages = letterPages();
+  const many = !!pages && pages.total > 1;
+  for (const id of ["#letter-prev", "#letter-page", "#letter-next"]) $(id).hidden = !many;
+  if (!pages) return;
+  $("#letter-page").textContent = pages.page + 1 + " / " + pages.total;
+  $("#letter-prev").disabled = pages.page === 0;
+  $("#letter-next").disabled = pages.page >= pages.total - 1;
+  if (pages.page !== shownPage) {
+    if (shownPage >= 0) {
+      paper.classList.remove("turn");
+      void paper.offsetWidth;
+      paper.classList.add("turn");
+    }
+    shownPage = pages.page;
+  }
+}
+
+// Move between sheets. A running replay pauses first.
+function turnPage(delta) {
+  const pages = letterPages();
+  if (!pages) return;
+  finishTyping();
+  if (frame !== null) stop();
+  letterPage = Math.max(0, Math.min(pages.total - 1, pages.page + delta));
+  redraw();
 }
 
 // Browsers allow real full screen only after a gesture. The sheet already
@@ -249,12 +365,19 @@ function requestLetterScreen() {
 function exitLetter() {
   if (!inLetter()) return;
   linkRoot.classList.remove("letter");
+  delete linkRoot.dataset.overflow;
+  letterOverflow = letterPage = null;
+  shownPage = -1;
+  $("#letter-note").hidden = true;
+  setFormat($("#format").value);
+  update();
   $("#letter-bar").hidden = true;
   text.maxLength = 128;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   const params = new URLSearchParams(location.search);
   params.delete("fullscreen");
   params.delete("autoplay");
+  params.delete("overflow");
   history.replaceState(history.state, "", linkAddress(params, location.hash));
   redraw();
   $("#preview-window").focus({ preventScroll: true });
@@ -281,7 +404,9 @@ function setupLink() {
   };
   $("#copy-link").onclick = () => share({}, tr("link.copied", "Link copied."));
   $("#letter-link").onclick = async () => {
-    const url = await share({ fullscreen: "1", autoplay: "1" }, tr("link.letter.copied", "Full-screen link copied. "));
+    const extra = { fullscreen: "1", autoplay: "1" };
+    if (letterRequested !== "page") extra.overflow = letterRequested;
+    const url = await share(extra, tr("link.letter.copied", "Full-screen link copied. "));
     if (!url) return;
     const open = document.createElement("a");
     open.href = url;
@@ -304,22 +429,50 @@ function setupLink() {
   for (const radio of document.querySelectorAll('input[name="link-mode"]')) radio.onchange = modes;
   modes();
 
-  $("#letter-play").onclick = toggle;
+  $("#letter-play").onclick = () => {
+    letterPage = null;
+    toggle();
+  };
   $("#letter-replay").onclick = () => {
     finishTyping();
     stop();
+    letterPage = null;
     elapsed = 0;
     toggle();
   };
+  $("#letter-prev").onclick = () => turnPage(-1);
+  $("#letter-next").onclick = () => turnPage(1);
+  text.addEventListener("input", () => (letterPage = null));
+  // Swipe between sheets on touch screens.
+  let swipe = null;
+  $("#preview-window").addEventListener("pointerdown", (event) => (swipe = [event.clientX, event.clientY]));
+  $("#preview-window").addEventListener("pointerup", (event) => {
+    if (!swipe || !inLetter()) return;
+    const dx = event.clientX - swipe[0],
+      dy = event.clientY - swipe[1];
+    swipe = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) turnPage(dx < 0 ? 1 : -1);
+  });
+  window.addEventListener("resize", () => {
+    clearTimeout(letterTimer);
+    if (inLetter()) letterTimer = setTimeout(relayoutLetter, 150);
+  });
   $("#letter-full").onclick = requestLetterScreen;
   $("#letter-exit").onclick = exitLetter;
-  $("#preview-window").addEventListener("click", () => inLetter() && focusLetter());
+  $("#preview-window").addEventListener("click", () => inLetter() && letterTyping && focusLetter());
   // Mirror the main play button's label: Play, Pause or Replay.
   const mirror = () => ($("#letter-play").textContent = play.textContent);
   new MutationObserver(mirror).observe(play, { childList: true, characterData: true, subtree: true });
   mirror();
+  const turns = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && inLetter() && !$("#unlock").open) exitLetter();
+    if (!inLetter() || $("#unlock").open) return;
+    if (event.key === "Escape") exitLetter();
+    // Arrows move the caret while typing a blank letter.
+    else if (turns[event.key] && !(letterTyping && document.activeElement === text) && letterPages()) {
+      event.preventDefault();
+      turnPage(turns[event.key]);
+    }
   });
   document.addEventListener("fullscreenchange", () => {
     // Leaving real full screen with Esc also leaves the letter view.
@@ -343,6 +496,7 @@ async function startLink() {
   linkText = sealed === null && params.has("text");
   let value = linkText ? params.get("text") : null;
   const fullscreen = linkFlag(params.get("fullscreen")) === true;
+  if (overflows.includes(params.get("overflow"))) letterRequested = params.get("overflow");
   const limit = fullscreen ? letterLimit : 128;
   if (sealed !== null) {
     // Show nothing of the default text while the link is locked.

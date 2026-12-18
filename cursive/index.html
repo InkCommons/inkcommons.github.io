@@ -10,13 +10,13 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/cursive.js?v=3"></script>
+  <script src="../i18n/cursive.js?v=4"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
-  <link rel="stylesheet" href="cursive.css?v=link1">
+  <link rel="stylesheet" href="cursive.css?v=link2">
   <script defer src="editor.js?v=page13"></script>
-  <script defer src="player.js?v=page16"></script>
+  <script defer src="player.js?v=page17"></script>
   <script defer src="secret.js?v=1"></script>
-  <script defer src="link.js?v=1"></script>
+  <script defer src="link.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -202,6 +202,10 @@
           <p id="link-status" role="status"></p>
         </div>
         <div id="letter-bar" role="group" aria-label="Letter controls" data-i18n-aria-label="cursive.letter.bar" hidden>
+          <span id="letter-note" hidden data-i18n="cursive.letter.fallback">Too long for one screen: shown as pages.</span>
+          <button type="button" id="letter-prev" aria-label="Previous page" data-i18n-aria-label="cursive.letter.prev" hidden>‹</button>
+          <span id="letter-page" aria-live="polite" hidden></span>
+          <button type="button" id="letter-next" aria-label="Next page" data-i18n-aria-label="cursive.letter.next" hidden>›</button>
           <button type="button" id="letter-play">Replay</button>
           <button type="button" id="letter-replay" data-i18n="cursive.letter.replay">From the start</button>
           <button type="button" id="letter-full" data-i18n="cursive.letter.full">Full screen</button>

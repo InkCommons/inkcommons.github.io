@@ -20,9 +20,14 @@ const letter =
     reducedMotion: "no-preference",
     viewport: { width: 1200, height: 800 },
   });
-  async function open(url) {
+  async function open(url, denyFullscreen = false) {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
+    // Without a gesture, browsers refuse real full screen: use the window.
+    if (denyFullscreen)
+      await page.addInitScript(() => {
+        Element.prototype.requestFullscreen = () => Promise.reject(new TypeError("No gesture"));
+      });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(url);
     await page.locator("#play").waitFor();
@@ -125,6 +130,98 @@ const letter =
     await reduced.waitForFunction(() => typeof linkDefaults !== "undefined" && linkDefaults && scene);
     assert.ok(await reduced.evaluate(() => elapsed === scene.end && frame === null));
     await reduced.close();
+
+    // Overflow: a long letter on window-sized sheets, as a roll, or fitted.
+    const paragraph =
+      "Je vous écris depuis la campagne, où il fait très beau et où les oiseaux chantent du matin au soir. ";
+    const long = "Chère amie,\n\n" + paragraph.repeat(6) + "\n\n" + paragraph.repeat(5) + "\n\nAmitiés,\nMarie";
+    const letterURL = (extra) => at("?text=" + encodeURIComponent(long) + "&hand=ecole&paper=seyes&fullscreen=1&autoplay=1" + extra);
+    // The progress letter at the current time.
+    const progress = (page) =>
+      page.evaluate(() => scene.points.filter((p) => p[3] <= elapsed).at(-1)?.[5] ?? 0);
+    page = await open(letterURL(""), true);
+    assert.ok(await page.evaluate(() => $("#letter-full").classList.contains("prompt") && !document.fullscreenElement));
+    const pages = await page.evaluate(() => ({
+      total: Math.round((scene.pixelsHigh + pageGap) / (sheet.height + pageGap)),
+      width: sheet.width, height: sheet.height, rows: scene.rows.length,
+      overflow: letterOverflow,
+    }));
+    assert.equal(pages.overflow, "page");
+    assert.ok(pages.total >= 2, JSON.stringify(pages));
+    // Window-sized sheets with the window's aspect ratio.
+    assert.ok(Math.abs(pages.height / pages.width - 800 / 1200) < 0.01);
+    assert.equal(await page.textContent("#letter-page"), "1 / " + pages.total);
+    // Never scroll sideways.
+    assert.ok(await page.evaluate(() => $("#preview-window").scrollWidth <= $("#preview-window").clientWidth));
+    // Jump the running replay to the second sheet: the page turns.
+    await page.waitForFunction(() => frame !== null);
+    await page.evaluate(() => {
+      const step = sheet.height + pageGap;
+      const row = scene.rows.findIndex((r, i) => scene.baselines[i] >= step);
+      elapsed = scene.rows[row].start - 30;
+    });
+    await page.waitForFunction((n) => $("#letter-page").textContent === "2 / " + n, pages.total);
+    assert.ok(await page.evaluate(() => frame !== null));
+    const top = () => page.evaluate(() => $("#preview-window").scrollTop);
+    assert.ok((await top()) > 100);
+    if (shots) await page.screenshot({ path: path.join(shots, "letter-page-2.png") });
+    // Arrows turn pages and pause the pen.
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.textContent("#letter-page"), "1 / " + pages.total);
+    assert.equal(await page.evaluate(() => frame), null);
+    assert.equal(await top(), 0);
+    await page.keyboard.press("PageDown");
+    assert.equal(await page.textContent("#letter-page"), "2 / " + pages.total);
+    await page.click("#letter-prev");
+    assert.equal(await page.textContent("#letter-page"), "1 / " + pages.total);
+    // A resize or rotation lays the letter out again at the same letter.
+    await page.click("#letter-play");
+    await page.waitForFunction(() => frame !== null);
+    const reached = await progress(page);
+    await page.setViewportSize({ width: 800, height: 1100 });
+    await page.waitForFunction(() => sheet.height > sheet.width);
+    assert.ok(await page.evaluate(() => frame !== null));
+    assert.ok(Math.abs((await progress(page)) - reached) <= 3);
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.close();
+
+    // Scroll keeps the pen's line in the upper third while it writes.
+    page = await open(letterURL("&overflow=scroll"));
+    assert.equal(await page.evaluate(() => [letterOverflow, sheet.height]).then(JSON.stringify), JSON.stringify(["scroll", null]));
+    assert.ok(await page.locator("#letter-page").isHidden());
+    await page.waitForFunction(() => frame !== null);
+    const target = await page.evaluate(() => {
+      const row = scene.rows.findLastIndex((r, i) => r.start !== undefined && i < scene.rows.length - 3);
+      elapsed = scene.rows[row].start;
+      return row;
+    });
+    await page.waitForFunction((row) => activeLine >= row, target);
+    const pen = await page.evaluate(() => {
+      const view = $("#preview-window");
+      const ratio = paper.clientWidth / paper.width;
+      return [scene.baselines[activeLine] * ratio - view.scrollTop, view.clientHeight];
+    });
+    assert.ok(pen[0] > 0 && pen[0] < pen[1] / 2, JSON.stringify(pen));
+    if (shots) await page.screenshot({ path: path.join(shots, "letter-scroll.png") });
+    await page.close();
+
+    // Fit shrinks the writing onto one sheet, or falls back to pages.
+    const pageWidth = pages.width;
+    page = await open(at("?text=" + encodeURIComponent(paragraph.repeat(5)) + "&hand=ecole&fullscreen=1&overflow=fit"));
+    const fitted = await page.evaluate(() => [letterOverflow, sheet.width, scene.pixelsHigh <= sheet.height]);
+    assert.equal(fitted[0], "fit");
+    assert.ok(fitted[1] > pageWidth && fitted[2], JSON.stringify(fitted));
+    assert.ok(await page.locator("#letter-page").isHidden());
+    if (shots) await page.screenshot({ path: path.join(shots, "letter-fit.png") });
+    await page.close();
+    page = await open(at("?text=" + encodeURIComponent(paragraph.repeat(19)) + "&fullscreen=1&overflow=fit"), true);
+    // On a phone, the same letter would need writing below the minimum size.
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.waitForFunction(() => letterOverflow === "page");
+    assert.ok(await page.locator("#letter-note").isVisible());
+    assert.equal((await search(page)).get("overflow"), "fit");
+    if (shots) await page.screenshot({ path: path.join(shots, "letter-fit-fallback.png") });
+    await page.close();
 
     // (a) Encrypted text with the key in the link.
     page = await open(at("?text=" + encodeURIComponent("Secret à garder") + "&hand=ronde"));
