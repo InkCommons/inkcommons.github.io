@@ -42,6 +42,8 @@ window.InkCommonsI18n.add({
     "demo.debug.stage.total": "Total",
     "demo.debug.ms": "{ms} ms",
     "demo.debug.normalLabel": "Normalised ink: {points} points, estimated slant {slant}°",
+    "demo.linkCopied": "Link copied, with the language and settings. Your ink stays here.",
+    "demo.linkManual": "Copy this link: ",
   },
   fr: {
     "demo.title": "Démo de reconnaissance · InkCommons Recognition",
@@ -56,6 +58,9 @@ window.InkCommonsI18n.add({
     "demo.outputType.number": "Nombre",
     "demo.outputType.alphanumeric": "Alphanumérique",
     "demo.outputType.inlineMath": "Maths en ligne",
+    "demo.copyLink": "Copier le lien",
+    "demo.linkCopied": "Lien copié, avec la langue et les réglages. Votre encre reste ici.",
+    "demo.linkManual": "Copiez ce lien : ",
     "demo.sample": "Essayer un exemple",
     "demo.pad": "Zone d’écriture",
     "demo.pad.fallback": "Choisissez Essayer un exemple pour reconnaître un mot type.",

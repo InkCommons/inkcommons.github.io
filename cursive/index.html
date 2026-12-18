@@ -10,11 +10,13 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/cursive.js?v=2"></script>
+  <script src="../i18n/cursive.js?v=4"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
-  <link rel="stylesheet" href="cursive.css?v=erase1">
+  <link rel="stylesheet" href="cursive.css?v=link2">
   <script defer src="editor.js?v=page13"></script>
-  <script defer src="player.js?v=page15"></script>
+  <script defer src="player.js?v=page17"></script>
+  <script defer src="secret.js?v=1"></script>
+  <script defer src="link.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -184,6 +186,42 @@
             <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
           </select>
         </div>
+        <div class="share">
+          <div class="share-actions">
+            <button type="button" id="copy-link" data-i18n="cursive.link.copy">Copy link</button>
+            <button type="button" id="letter-link" data-i18n="cursive.link.letter">Full-screen link</button>
+            <label><input id="link-encrypt" type="checkbox"> <span data-i18n="cursive.link.encrypt">Encrypt the text</span></label>
+          </div>
+          <fieldset id="link-secret" aria-label="Encryption" data-i18n-aria-label="cursive.link.mode" hidden>
+            <label><input type="radio" name="link-mode" value="key" checked> <span data-i18n="cursive.link.key">Key in the link</span></label>
+            <label><input type="radio" name="link-mode" value="passphrase"> <span data-i18n="cursive.link.passphrase">Passphrase</span></label>
+            <input id="link-passphrase" type="password" autocomplete="new-password" aria-label="Passphrase" data-i18n-aria-label="cursive.link.passphrase" hidden>
+            <p class="link-note" data-link-note="key" data-i18n="cursive.link.key.note">The server, history sync and link previews never see the text, but anyone holding the link can read it.</p>
+            <p class="link-note" data-link-note="passphrase" hidden data-i18n="cursive.link.passphrase.note">Only people who know the passphrase can read the text. Share it separately: a weak passphrase can be guessed offline.</p>
+          </fieldset>
+          <p id="link-status" role="status"></p>
+        </div>
+        <div id="letter-bar" role="group" aria-label="Letter controls" data-i18n-aria-label="cursive.letter.bar" hidden>
+          <span id="letter-note" hidden data-i18n="cursive.letter.fallback">Too long for one screen: shown as pages.</span>
+          <button type="button" id="letter-prev" aria-label="Previous page" data-i18n-aria-label="cursive.letter.prev" hidden>‹</button>
+          <span id="letter-page" aria-live="polite" hidden></span>
+          <button type="button" id="letter-next" aria-label="Next page" data-i18n-aria-label="cursive.letter.next" hidden>›</button>
+          <button type="button" id="letter-play">Replay</button>
+          <button type="button" id="letter-replay" data-i18n="cursive.letter.replay">From the start</button>
+          <button type="button" id="letter-full" data-i18n="cursive.letter.full">Full screen</button>
+          <button type="button" id="letter-exit" data-i18n="cursive.letter.exit" data-i18n-title="cursive.letter.exit.title" title="Leave the full-screen letter (Esc)">Exit</button>
+        </div>
+        <dialog id="unlock">
+          <form>
+            <label for="unlock-passphrase" data-i18n="cursive.unlock">This text is encrypted. Passphrase:</label>
+            <input id="unlock-passphrase" type="password" autocomplete="off" required>
+            <p id="unlock-error" role="alert"></p>
+            <div>
+              <button type="submit" data-i18n="cursive.unlock.open">Decrypt</button>
+              <button type="button" id="unlock-cancel" data-i18n="cursive.unlock.cancel">Cancel</button>
+            </div>
+          </form>
+        </dialog>
       </div>
       <div class="notes" aria-live="polite">
         <h2></h2>

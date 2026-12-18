@@ -263,3 +263,50 @@ select option { background: var(--sheet); color: var(--ink) }
 @media (forced-colors: active) {
   #guide input:checked + span { outline: 2px solid Highlight }
 }
+
+/* Deep links: copy a link, optionally with the text encrypted in the fragment. */
+.share { display: grid; gap: 8px; margin-top: 12px; font-size: 14px }
+.share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px }
+.share-actions label, #link-secret label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer }
+#link-secret { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 0; margin: 0; padding: 0 }
+#link-secret[hidden], #link-passphrase[hidden], .link-note[hidden] { display: none }
+.link-note { flex-basis: 100%; margin: 0; color: var(--soft); font-size: 13px }
+#link-status { margin: 0; overflow-wrap: anywhere }
+#link-status a { margin-left: 6px }
+
+/* Full-screen letter: only the sheet and a small bar stay visible. */
+html.letter, html.letter body { overflow: hidden }
+html.letter #preview-window {
+  position: fixed; inset: 0; z-index: 40; margin: 0; height: 100vh !important;
+  background: var(--sheet); outline: none;
+}
+/* Keep typing possible on a blank letter, out of sight. */
+html.letter #text {
+  position: fixed !important; left: 0; bottom: 0; width: 1px !important; height: 1px !important;
+  opacity: 0; pointer-events: none;
+}
+#letter-bar {
+  position: fixed; right: 14px; bottom: 14px; z-index: 41; display: flex; gap: 6px;
+  padding: 6px; border-radius: 8px; background: var(--sheet); border: 1px solid var(--rule);
+  font-size: 13px; opacity: .55; transition: opacity .2s;
+}
+#letter-bar:hover, #letter-bar:focus-within { opacity: 1 }
+#letter-bar[hidden], #letter-bar [hidden] { display: none }
+#letter-full.prompt { border-color: var(--red); font-weight: 650 }
+#unlock { max-width: min(420px, 92vw); border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); color: var(--ink) }
+#unlock form { display: grid; gap: 10px }
+#unlock-error { margin: 0; color: var(--red); font-size: 14px }
+#unlock-error:empty { display: none }
+@media (prefers-reduced-motion: reduce) { #letter-bar { transition: none } }
+/* Letters never scroll sideways. Page and fit modes show one sheet at a time. */
+html.letter #preview-window { overflow-x: hidden }
+html.letter[data-overflow="page"] #preview-window, html.letter[data-overflow="fit"] #preview-window { overflow-y: hidden; touch-action: pan-y }
+#letter-bar { align-items: center }
+#letter-page { padding: 0 4px; font-variant-numeric: tabular-nums }
+#letter-note { padding: 0 6px; color: var(--soft) }
+@keyframes letter-turn { from { opacity: .2; transform: translateX(1.5%) } to { opacity: 1; transform: none } }
+html.letter #preview.turn { animation: letter-turn .35s ease-out }
+@media (prefers-reduced-motion: reduce) { html.letter #preview.turn { animation: none } }
+#letter-bar { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 28px) }
+#letter-bar > * { white-space: nowrap }
+#letter-note { flex-basis: 100%; text-align: right; white-space: normal }

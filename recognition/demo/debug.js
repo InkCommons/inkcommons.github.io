@@ -14,7 +14,9 @@ const STAGES = ["request", "marks", "preprocess", "encode", "decode", "report", 
 const shown = c => (c === " " ? "␣" : c);
 const fixed = (value, digits = 2) => number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-export function createDebugView({ pad, canvas, onToggle }) {
+// `linked` is the debug key of a deep link: true, false or null when absent.
+// It overrides the remembered choice without replacing it.
+export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   const toggle = document.querySelector("#debug-mode");
   const panel = document.querySelector("#debug");
   const overlay = document.querySelector("#debug-overlay");
@@ -35,6 +37,7 @@ export function createDebugView({ pad, canvas, onToggle }) {
   let frame = -1; // selected frame
 
   try { toggle.checked = localStorage.getItem(STORAGE) === "on"; } catch { /* Storage may be disabled. */ }
+  if (linked !== null) toggle.checked = linked;
   panel.hidden = overlay.hidden = !toggle.checked;
   toggle.addEventListener("change", () => {
     try { localStorage.setItem(STORAGE, toggle.checked ? "on" : "off"); } catch { /* Keep it for this page. */ }
