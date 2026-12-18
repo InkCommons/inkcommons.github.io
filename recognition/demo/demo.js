@@ -179,6 +179,15 @@ sample.addEventListener("click", () => {
   undo.focus();
 });
 undo.addEventListener("click", pad.undo);
+// Ctrl+Z or Cmd+Z removes the last stroke, except while typing in a field.
+document.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
+  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (undo.disabled) return;
+  event.preventDefault();
+  undo.click();
+});
+
 clear.addEventListener("click", () => pad.reset());
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {

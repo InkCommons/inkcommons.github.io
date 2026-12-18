@@ -11,7 +11,7 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=1"></script>
+  <script src="../../i18n/recognition-capture.js?v=2"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
@@ -75,8 +75,8 @@
           <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
           <p id="error" role="alert"></p>
           <div class="controls">
-            <button type="button" id="undo" disabled data-i18n="capture.undo">Undo</button>
-            <button type="button" id="clear" disabled data-i18n="capture.clear">Clear</button>
+            <button type="button" id="undo" disabled data-i18n="capture.undo" data-i18n-title="capture.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
+            <button type="button" id="clear" disabled data-i18n="capture.clear">Clear all</button>
             <button type="button" id="skip" data-i18n="capture.skip">Skip</button>
             <button type="button" id="confirm" class="primary" disabled data-i18n="capture.confirm">Confirm</button>
           </div>
