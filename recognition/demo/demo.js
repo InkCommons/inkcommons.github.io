@@ -1,11 +1,13 @@
 import { createPad } from "../pad.js";
 import { createPlayer } from "../school/player.js";
+import { inkmlDocument } from "./collection.mjs";
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?local";
 const pad = createPad(document.querySelector("#pad"), changed);
 const sample = document.querySelector("#sample");
 const clear = document.querySelector("#clear");
+const saveInk = document.querySelector("#save-ink");
 const undo = document.querySelector("#undo");
 const recognise = document.querySelector("#recognise");
 const retry = document.querySelector("#retry");
@@ -75,7 +77,7 @@ function changed() {
   clearTimeout(timer);
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
   sample.hidden = pad.strokes.length > 0;
-  undo.disabled = clear.disabled = !canEdit;
+  undo.disabled = clear.disabled = saveInk.disabled = !canEdit;
   recognise.disabled = !ready || !canEdit;
   if (!ready) return;
   show(pad.strokes.length ? "" : "demo.ready");
@@ -178,6 +180,18 @@ sample.addEventListener("click", () => {
 });
 undo.addEventListener("click", pad.undo);
 clear.addEventListener("click", () => pad.reset());
+// Build the file on click so no blob: link stays in the page.
+saveInk.addEventListener("click", () => {
+  if (!pad.strokes.length || pad.drawing) return;
+  const truth = (result && reference.value.trim()) || "";
+  const xml = inkmlDocument(pad.strokes, escapeXml(truth), language.value || "und");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([xml], { type: "application/inkml+xml" }));
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  link.download = `inkcommons-${stamp}.inkml`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+});
 recognise.addEventListener("click", read);
 retry.addEventListener("click", load);
 language.addEventListener("change", () => {
@@ -191,3 +205,7 @@ window.addEventListener("inkcommons-language", () => {
   load();
 });
 load();
+
+function escapeXml(text) {
+  return text.replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
+}
