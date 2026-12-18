@@ -11,11 +11,12 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
   <script src="../../i18n/recognition-school.js?v=1"></script>
-  <script src="../../i18n/recognition-demo.js?v=5"></script>
+  <script src="../../i18n/recognition-demo.js?v=6"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="debug.css">
   <link rel="stylesheet" href="../school/school.css">
   <script type="module" src="demo.js"></script>
 </head>
@@ -45,6 +46,8 @@
         <option value="inline-math" data-i18n="demo.outputType.inlineMath">Inline maths</option>
       </select>
     </label>
+    <label class="language debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off" aria-describedby="debug-mode-note"><span data-i18n="demo.debug.toggle">Debug mode</span></label>
+    <p id="debug-mode-note" class="debug-mode-note" data-i18n="demo.debug.toggle.note">Shows how the recogniser read your ink: letter boxes, frames and scores.</p>
     <div class="demo">
       <section id="input" aria-labelledby="pad-title">
         <div class="heading">
@@ -53,6 +56,7 @@
         </div>
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="demo.pad" aria-describedby="hint" data-i18n="demo.pad.fallback">Use Try an example to recognise a sample word.</canvas>
+          <canvas id="debug-overlay" aria-hidden="true" hidden></canvas>
         </div>
         <p id="alignment" hidden></p>
         <div class="own-replay" hidden>
@@ -89,6 +93,60 @@
         <button id="back" type="button" data-i18n="demo.back">← Back to results</button>
       </section>
     </div>
+    <section id="debug" aria-labelledby="debug-title" hidden>
+      <div class="heading">
+        <h2 id="debug-title" data-i18n="demo.debug.title">How it was read</h2>
+      </div>
+      <p id="debug-empty" class="debug-note" data-i18n="demo.debug.empty">Write or try the example: details appear with each reading.</p>
+      <div id="debug-content" class="debug-grid" hidden>
+        <div class="debug-side">
+          <section class="debug-block" aria-labelledby="debug-letters-title">
+            <h3 id="debug-letters-title" data-i18n="demo.debug.letters">Letters</h3>
+            <p class="debug-note" data-i18n="demo.debug.letters.note">Each box frames the ink linked to one letter of the best reading. Point at a box or choose a letter to highlight it. A dashed outline marks an accent, dot or bar written later and read with the letter its arrow points to.</p>
+            <div id="debug-chars" class="debug-chars" role="group" aria-label="Letters of the best reading" data-i18n-aria-label="demo.debug.chars"></div>
+            <p id="debug-marks" class="debug-note"></p>
+          </section>
+          <section class="debug-block" aria-labelledby="debug-model-title">
+            <h3 id="debug-model-title" data-i18n="demo.debug.settings">Model and settings</h3>
+            <dl id="debug-model" class="debug-list"></dl>
+            <h3 data-i18n="demo.debug.timings">Time per stage</h3>
+            <dl id="debug-timings" class="debug-list"></dl>
+          </section>
+        </div>
+        <section class="debug-block debug-wide" aria-labelledby="debug-normal-title">
+          <h3 id="debug-normal-title" data-i18n="demo.debug.normal">Normalised ink and frames</h3>
+          <p class="debug-note" data-i18n="demo.debug.normal.note">The recogniser resamples your ink at equal steps and scales it to one line height. Each point becomes one frame. Coloured parts belong to a letter; the rest are blank frames.</p>
+          <canvas id="debug-normal" role="img"></canvas>
+          <p class="debug-note debug-estimate" data-i18n="demo.debug.estimate">Solid line: baseline. Dashed line: x-height. Dotted lines: slant. These are display estimates: the model does not use them.</p>
+          <canvas id="debug-strip" aria-hidden="true"></canvas>
+          <p class="debug-note" data-i18n="demo.debug.strip.note">One column per frame, in writing order. Bar: probability of the most likely character. Grey band: probability of no character (blank). Point at a frame to see its ink.</p>
+          <label class="debug-range"><span data-i18n="demo.debug.frameLabel">Frame</span><input id="debug-frame" type="range" min="0" max="0" value="0" disabled autocomplete="off"></label>
+          <p id="debug-frame-info" class="debug-note" aria-live="polite"></p>
+        </section>
+        <section class="debug-block debug-full" aria-labelledby="debug-candidates-title">
+          <h3 id="debug-candidates-title" data-i18n="demo.debug.candidates">Candidates and their scores</h3>
+          <div class="debug-scroll" tabindex="0" role="region" aria-labelledby="debug-candidates-title">
+            <table id="debug-candidates">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="demo.debug.col.reading">Reading</th>
+                  <th scope="col" data-i18n="demo.debug.col.score">Score</th>
+                  <th scope="col" data-i18n="demo.debug.col.total">Total</th>
+                  <th scope="col" data-i18n="demo.debug.col.optical">Optical</th>
+                  <th scope="col" data-i18n="demo.debug.col.lm">Language model</th>
+                  <th scope="col" data-i18n="demo.debug.col.numeric">Numbers</th>
+                  <th scope="col" data-i18n="demo.debug.col.word">Word bonus</th>
+                  <th scope="col" data-i18n="demo.debug.col.char">Letter bonus</th>
+                  <th scope="col" data-i18n="demo.debug.col.lexicon">Lexicon</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="debug-note" data-i18n="demo.debug.candidates.note">Total = optical + language model + numbers + bonuses + lexicon, in natural log units. Optical is how well the ink matches the reading. The score compares the totals of the candidates shown.</p>
+        </section>
+      </div>
+    </section>
     <p class="notice"><a class="text-link" id="adapt" href="../adapt/" data-i18n="demo.adapt">Adapt to my handwriting →</a></p>
     <p class="notice" data-i18n-html="demo.notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Digits, numbers and the symbols * &lt; = &gt; ^ × ° are now read too, but tested mostly on synthetic ink: choose Number for figures only. Writing with a mouse is harder than using a pen or finger.</p>
     <footer>

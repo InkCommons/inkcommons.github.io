@@ -1,10 +1,13 @@
 import { createPad } from "../pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
+import { createDebugView } from "./debug.js";
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?local";
 const pad = createPad(document.querySelector("#pad"), changed);
+// Debug mode only adds a view: turning it on or off reads the ink again.
+const debugView = createDebugView({ pad, canvas: document.querySelector("#pad"), onToggle: () => changed() });
 const sample = document.querySelector("#sample");
 const clear = document.querySelector("#clear");
 const saveInk = document.querySelector("#save-ink");
@@ -73,6 +76,7 @@ function read() {
   show("demo.recognising");
   worker.postMessage({
     revision, outputType: outputType.value, strokes: pad.strokes.map(stroke => stroke.points),
+    debug: debugView.enabled,
   });
 }
 
@@ -80,6 +84,7 @@ function read() {
 function changed() {
   revision++;
   clearTimeout(timer);
+  debugView.clear();
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
   sample.hidden = pad.strokes.length > 0;
   undo.disabled = clear.disabled = saveInk.disabled = !canEdit;
@@ -106,7 +111,10 @@ function receive({ data }) {
   } else if (data.revision === revision) {
     recognise.disabled = false;
     if (data.error) show("demo.error");
-    else show(data.result.candidates.length ? "" : "demo.empty", data.result);
+    else {
+      show(data.result.candidates.length ? "" : "demo.empty", data.result);
+      debugView.show(data.debug, pad.strokes);
+    }
   }
 }
 
@@ -118,6 +126,7 @@ function highlight(report, index) {
   const linked = row?.status === "compared";
   set(alignment, linked ? "demo.linked" : "demo.unlinked");
   pad.preview(report ? (linked ? row.source : []) : null);
+  debugView.redraw();
 }
 
 // Replay the writer's own strokes at their recorded speed, next to the model.

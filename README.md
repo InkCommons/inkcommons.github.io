@@ -39,6 +39,8 @@ Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local a
 
 The demo loads each language model on first use. The adaptation pilot loads both when you start so you can switch lists offline. Each worker reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader. The demo's **Read as** menu sets the recogniser's `outputType`: Automatic (default), Text, Number, Alphanumeric or Inline maths. Number, Alphanumeric and Inline maths ignore the language model and use the wrapper's defaults without it (beam 16). Changing it rereads the ink.
 
+**Debug mode**, off by default and remembered on this device, asks the recogniser for its [debug output](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0029-recognition-debug-output.md) and shows how the best reading was built. Coloured boxes over the pad frame the ink of each letter. A dashed outline and an arrow show an accent, dot or bar written late and read with another letter. Below the pad, the normalised ink shows baseline, x-height and slant lines, labelled as display estimates the model does not use. A strip shows one column per network frame, with the probability of the most likely character and of blank; pointing at a frame or using its slider highlights its ink. A table breaks each candidate's score into optical and language terms, followed by the model, decoder settings and time per stage. Turning the mode on does not change readings or scores.
+
 ### Adapt to my handwriting
 
 Choose English or French and agree to start. Switching **Prompt list** changes the language model and clears the pad for the first word of the new list. Your adapter, progress and undo history stay in the same run.
@@ -59,11 +61,12 @@ After **Agree and start**, **Rebuild adapter** compares the base with a fresh ad
 
 Use a private browser profile. Other users of the profile and scripts on the same origin can access saved examples and adapters. The browser may evict them. Deleting any example resets adaptation and removes all saved pilot adapters and backups across model revisions because snapshots carry no sample history. **Delete all examples** clears the collection and keeps the retention setting. Turning retention off also stops adaptation across tabs. Original ZIPs and downloads remain under your control.
 
-The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, digits in Number mode, adaptation, adapters for an earlier model, file transfer and IndexedDB across tabs.
+The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, digits in Number mode, the debug panel, adaptation, adapters for an earlier model, file transfer and IndexedDB across tabs.
 
 ```sh
 node recognition/build/check.cjs http://127.0.0.1:8000/
 node recognition/build/digits.cjs http://127.0.0.1:8000/
+DEBUG_SHOTS=/tmp/debug-shots node recognition/build/debug.cjs http://127.0.0.1:8000/
 node recognition/build/adapt.cjs http://127.0.0.1:8000/
 COLLECTION_SHOTS=/tmp/collection-shots node recognition/build/collection.cjs http://127.0.0.1:8000/
 ```
