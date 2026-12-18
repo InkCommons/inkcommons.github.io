@@ -67,3 +67,4 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
 
 .own-replay { display: flex; align-items: center; gap: 14px; margin: 14px 0; color: var(--copy); font-size: 14px }
 .own-replay[hidden] { display: none }
+.share #link-status { font-weight: 400; overflow-wrap: anywhere }

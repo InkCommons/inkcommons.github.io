@@ -2,12 +2,17 @@ import { createPad } from "../pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
 import { createDebugView } from "./debug.js";
+import { linkedSettings, trackLink } from "./link.js";
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?local";
 const pad = createPad(document.querySelector("#pad"), changed);
+// A deep link overrides the saved language, output type and debug mode.
+const deepLink = linkedSettings(document.querySelector("#output-type"));
 // Debug mode only adds a view: turning it on or off reads the ink again.
-const debugView = createDebugView({ pad, canvas: document.querySelector("#pad"), onToggle: () => changed() });
+const debugView = createDebugView({
+  pad, canvas: document.querySelector("#pad"), onToggle: () => changed(), linked: deepLink.debug,
+});
 const sample = document.querySelector("#sample");
 const clear = document.querySelector("#clear");
 const saveInk = document.querySelector("#save-ink");
@@ -40,6 +45,11 @@ try {
     chosen = true;
   }
 } catch { /* Storage may be disabled. */ }
+if (deepLink.lang) {
+  language.value = deepLink.lang;
+  chosen = true;
+}
+if (deepLink.type) outputType.value = deepLink.type;
 
 set(document.querySelector("#pad-title"), "demo.ink");
 
@@ -245,6 +255,7 @@ window.addEventListener("inkcommons-language", () => {
   language.value = window.InkCommonsI18n.lang;
   load();
 });
+trackLink({ language, outputType, chosen: () => chosen });
 load();
 
 function escapeXml(text) {

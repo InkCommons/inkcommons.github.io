@@ -8,7 +8,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. Under **Preview**, choose **Here**, **Separate window** or **Both**. Closing the second window returns the preview to the editor. If a browser blocks pop-ups, the inline preview stays available.
 
-**Page size** offers a continuous view, [A4 portrait](http://127.0.0.1:8000/cursive/#a4) and a [17 × 22 cm notebook](http://127.0.0.1:8000/cursive/#notebook). The two links open a Seyès example. **Fit page** shows the sheet and its margins. **Fit width** enlarges the same writing without rewrapping it. Page sizes are proportional on screen. The fixed formats use an 8 mm Seyès grid with 2 mm subdivisions or 5 mm squares. Writing advances one major Seyès rule or two small squares per line. Keep the original page open to edit the text and control playback. **Animate typing** draws new letters as you type, even in the standard text field. **Animate paste** independently controls whether pasted text appears stroke by stroke or immediately. Switch on **Cursive input** to see the same animation in the field itself. System reduced motion turns off automatic animation.
+**Page size** offers a continuous view, [A4 portrait](http://127.0.0.1:8000/cursive/#a4) and a [17 × 22 cm notebook](http://127.0.0.1:8000/cursive/#notebook). The two links open a Seyès example. **Fit page** shows the sheet and its margins. **Fit width** enlarges the same writing without rewrapping it. Page sizes are proportional on screen. The fixed formats use an 8 mm Seyès grid with 2 mm subdivisions or 5 mm squares. Writing advances one major Seyès rule or two small squares per line. Keep the original page open to edit the text and control playback. **Animate typing** draws new letters as you type, even in the standard text field. **Animate paste** independently controls whether pasted text appears stroke by stroke or immediately. **Animate erasing (eraser)** rubs out deleted letters with an eraser before the text closes up. Switch on **Cursive input** to see the same animation in the field itself. System reduced motion turns off automatic animation.
 
 The header switch offers **System**, **Dark** and **Light**. System follows device appearance. The browser remembers the theme across pages when storage is available. Text and pen settings stay in memory.
 
@@ -21,6 +21,52 @@ The HTML stays in English. Elements carry `data-i18n` keys for their text, `data
 The interface language and the recognition **Language** are separate. The demo, adaptation and capture lists follow the interface language until you choose a list yourself.
 
 The Cursive studies, the atlas and the guides are only in English. They keep `lang="en"` and show a short note when French is selected. Write French with the vouvoiement, curly apostrophes and narrow no-break spaces (U+202F) before `; : ! ? %` and inside « ». Avoid long dashes. `cursive/build/i18n.cjs` checks every page in both languages, missing keys and these typography rules.
+
+## Deep links
+
+The cursive player and the recognition demo read their settings from the query string, for example [this École letter](http://127.0.0.1:8000/cursive/?text=Ch%C3%A8re%20amie%2C%0AJe%20vous%20%C3%A9cris.&hand=ecole&paper=seyes&fullscreen=1&autoplay=1). The query overrides saved choices, hash presets and defaults. Unknown keys and invalid values are ignored. When you change a setting, the page updates the address with `history.replaceState`, without adding history entries. **Copy link** copies the current settings and text. Keys shared with the school replay use the same names.
+
+### Cursive player (`/cursive/`)
+
+| Key | Values |
+| --- | --- |
+| `text` | URL-encoded text, with `%0A` for new lines. Up to 128 characters, or 2000 with `fullscreen=1`. `text=` opens a blank sheet. Without `text`, the page keeps its default text. |
+| `hand` | `everyday`, `connected`, `anglaise`, `ronde`, `manuscript`, `ecole`, `anglaise-1900`, `traditionnelle`, `eduscol-2013-a`, `eduscol-2013-b` (`ecriture-a` and `ecriture-b` also work) |
+| `handedness` | `right`, `left` or `both` for Compare. `view` is an alias. |
+| `position` | `below`, `beside`, `above` |
+| `crossbar` | `auto`, `ltr`, `rtl` |
+| `rotation`, `angle` | Paper rotation from −90 to 90 and pen angle from −180 to 180, in whole degrees |
+| `accents`, `dots`, `tbars` | When marks are added: `letter`, `lift` or `word` |
+| `slant`, `width`, `variation`, `spacing`, `join` | Pen settings within their slider ranges. Each defaults to the hand's preset. |
+| `pressure` | `min,max`, each from 0 to 1, with `min` ≤ `max`. Pressure sets the stroke width. |
+| `capitals` | `sentence`, `word`, `always`, `never` |
+| `lift`, `nib`, `cursive`, `pencursor` | `1` or `0`: lift before round letters, show the pen during replay, Cursive input, pen cursor |
+| `typing`, `paste`, `erase` | `1` or `0`: animate typing, paste and erasing |
+| `paper` | `plain`, `lines`, `seyes`, `squares` |
+| `format`, `zoom` | `continuous`, `a4`, `notebook`. `zoom` is `page` or `width` for page formats. |
+| `speed`, `autoplay` | Replay speed `0.25`, `0.5`, `1` or `2`. `autoplay=1` replays the text once it loads. |
+| `fullscreen` | `1` opens the full-screen letter |
+
+In Compare, the writer keys accept two comma-separated values for the right and left hands, such as `crossbar=ltr,rtl`. A single value applies to both. The address bar only shows the text if the page was opened with a `text` key. **Copy link** always includes it, in clear or encrypted.
+
+**Full-screen letter.** `fullscreen=1` shows only the sheet, with the chosen paper and page size, and a small bar to pause, replay, go full screen or exit. Esc also exits. Browsers allow real full screen only after a tap, so the bar offers **Full screen** when needed. With `autoplay=1` the pen writes the letter line by line and the sheet scrolls or turns pages as it goes. Reduced motion shows the finished letter at once. With `text=` the blank sheet is ready for typing and the pen writes as you type. **Full-screen link** copies such a link for the current text and settings.
+
+**Encrypted text.** Tick **Encrypt the text** before copying a link to move the text into the URL fragment, `#c=…`. Browsers never send the fragment to the server. Settings stay in the query.
+
+- **Key in the link**, `#c=…&k=…`: `k` is a random 256-bit AES key, in base64url. Anyone holding the link can read the text. The server, referrers and analytics never see it.
+- **Passphrase**, `#c=…` only: the page asks for the passphrase. A wrong passphrase shows an error and nothing is drawn. A weak passphrase can be guessed offline, so share it separately.
+
+`c` is base64url without padding of one version byte (1), one flag byte (1: deflate-raw compressed, 2: passphrase), a 16-byte salt, a 12-byte IV and the AES-256-GCM ciphertext with its tag. The first 30 bytes are authenticated as additional data. The text is compressed with `CompressionStream("deflate-raw")` when that is available and shorter. Passphrase keys use PBKDF2-SHA-256 with 600 000 iterations and the salt. Payloads over 16 384 characters, or over 32 KB once decompressed, are rejected. Decrypted text never goes into the query or into storage. The address keeps the encrypted fragment until you edit the text, then drops it. `cursive/secret.js` implements the format, and `cursive/build/secret.cjs` tests it in Node.
+
+### Recognition demo (`/recognition/demo/`)
+
+| Key | Values |
+| --- | --- |
+| `lang` | `en` or `fr`, the recognition language. Without it, the language follows the interface. |
+| `type` | `auto`, `text`, `number`, `alphanumeric`, `inline-math` |
+| `debug` | `1` turns on debug mode where the page offers it |
+
+Your ink is never part of a link.
 
 ## Handwriting recognition demo
 

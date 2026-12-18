@@ -431,11 +431,20 @@ function layout(source, side) {
     for (const ch of source.slice(0, row.offset))
       context = engine.capital_after(context, ch.codePointAt(0));
     if (!row.line.trim()) continue;
+    // The engine shapes at most 128 characters and 512 bytes. A long
+    // letter paragraph starts with a first chunk, which the fit below then
+    // shortens further.
+    let remainder = "";
+    if (row.line.length > 120 || new TextEncoder().encode(row.line).length > 480) {
+      const space = row.line.lastIndexOf(" ", 120);
+      const cut = space > 0 ? space : 120;
+      remainder = row.line.slice(cut);
+      row.line = row.line.slice(0, cut);
+    }
     let path = shape(row.line, i);
     if (!path) return null;
     // Fit by actual pen extent. A very long word can break without losing
     // a character. Recheck the terminal flourish after each split.
-    let remainder = "";
     while (row.line.length > 1) {
       let fit = row.line.length;
       for (let j = 0; j < path.length; j += 6) {
@@ -1018,7 +1027,9 @@ function render(canvas, follow = false) {
   // grows vertically, without changing the horizontal scale or pitch.
   const win = canvas.ownerDocument.defaultView;
   const fit = sheet.height && $("#zoom").value === "page";
-  const pageHeight = win.innerHeight * (canvas === paper ? 0.78 : 0.96);
+  // A full-screen letter uses the whole window for the sheet.
+  const letter = canvas === paper && document.documentElement.classList.contains("letter");
+  const pageHeight = win.innerHeight * (letter ? 1 : canvas === paper ? 0.78 : 0.96);
   const factor = compare && !stacked ? 0.5 : 1;
   roll.style.maxWidth = fit
     ? Math.floor(pageHeight * paper.width / ((sheet.height + header) * factor)) + "px"
@@ -1031,7 +1042,7 @@ function render(canvas, follow = false) {
   // Always allow one complete line in the page preview. The separate
   // writing window can be shorter than a line, even at full height.
   const maxHeight =
-    fit ? pageHeight : canvas === paper
+    fit || letter ? pageHeight : canvas === paper
       ? Math.max(240, lineHeight, win.innerHeight * 0.58)
       : win.innerHeight;
   const visible = fit
@@ -1467,6 +1478,8 @@ async function start() {
       behavior: "instant",
     });
   }
+  // The query and an encrypted fragment override the presets above.
+  startLink().catch((error) => console.error(error));
 }
 start().catch((error) => {
   console.error(error);
