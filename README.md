@@ -1,10 +1,20 @@
 # InkCommons website
 
-Serve the directory over HTTP so that the cursive page can load WebAssembly.
+Serve the directory over HTTP so that the cursive page can load WebAssembly. The tooling needs [just](https://just.systems/) and [Bun](https://bun.sh/), and Node for the checks.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+just install   # once: TypeScript, Playwright and Chromium into node_modules
+just serve     # http://127.0.0.1:8000/, or `just serve 8080`
 ```
+
+| Recipe | Does |
+| --- | --- |
+| `just` | Lists the recipes. |
+| `just serve [port]` | Serves the site on 127.0.0.1 (port 8000 by default). There is no build step. |
+| `just check` | Runs every check that CI runs, in the same order, against its own server on port 8765 (`CHECK_PORT` changes it). |
+| `just test [scripts…]` | Runs the Playwright suites that CI runs, or only the given `*/build/*.cjs` scripts. |
+| `just typecheck` | Type-checks the site's JavaScript with `tsconfig.json`. It reports errors but does not fail CI yet. |
+| `just install [--with-deps]` | Installs the locked tools and Chromium. |
 
 Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. Under **Preview**, choose **Here**, **Separate window** or **Both**. Closing the second window returns the preview to the editor. If a browser blocks pop-ups, the inline preview stays available.
 

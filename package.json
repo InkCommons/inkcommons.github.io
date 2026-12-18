@@ -1,0 +1,8 @@
+{
+  "name": "inkcommons-site",
+  "private": true,
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "typescript": "7.1.2"
+  }
+}
