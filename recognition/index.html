@@ -4,89 +4,92 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Follow the work in progress on InkCommons Recognition: handwriting recognition from InkML that keeps the ink and runs locally.">
+  <meta name="description" content="Follow the work in progress on InkCommons Recognition: handwriting recognition from InkML that keeps the ink and runs locally." data-i18n-content="recognition.meta">
   <title>InkCommons Recognition</title>
   <link rel="icon" href="../assets/inkcommons-avatar.png">
-  <script src="../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../styles.css?v=wide1">
-  <link rel="stylesheet" href="../guide.css?v=wide1">
+  <script src="../theme.js?v=2"></script>
+  <script src="../lang.js?v=1"></script>
+  <script src="../i18n/common.js?v=1"></script>
+  <script src="../i18n/recognition.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=lang1">
+  <link rel="stylesheet" href="../guide.css?v=lang1">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
   <header class="topbar wrap">
     <a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
-    <nav aria-label="Main navigation"><a href="../cursive/">Cursive</a><a href="../obsidian/">Obsidian</a></nav>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../cursive/">Cursive</a><a href="../obsidian/">Obsidian</a></nav>
   </header>
   <main class="wrap" id="main">
-    <a class="eyebrow" href="../#projects">← PROJECTS</a>
-    <h1>InkCommons Recognition<span class="red">.</span></h1>
-    <p class="lead">Turn handwritten strokes into text, starting with French and English. The ink stays the source of truth. Recognition runs on your device and adds its results next to the strokes, never in place of them.</p>
-    <p><strong>Work in progress.</strong> The <a href="https://huggingface.co/InkCommons/inkcommons-recognition-preview">research preview</a> is available to try in your browser. This page tracks the work as of December 2026.</p>
-    <a class="button primary" href="demo/">Open the handwriting demo →</a>
-    <a class="button" href="adapt/">Adapt to my handwriting →</a>
-    <a class="button" href="capture/">Capture handwriting for InkML export →</a>
-    <a class="button" lang="fr" href="school/">Voir le geste modèle →</a>
+    <a class="eyebrow" href="../#projects" data-i18n="common.back.projects">← PROJECTS</a>
+    <h1><span>InkCommons Recognition</span><span class="red">.</span></h1>
+    <p class="lead" data-i18n="recognition.lead">Turn handwritten strokes into text, starting with French and English. The ink stays the source of truth. Recognition runs on your device and adds its results next to the strokes, never in place of them.</p>
+    <p data-i18n-html="recognition.wip"><strong>Work in progress.</strong> The <a href="https://huggingface.co/InkCommons/inkcommons-recognition-preview">research preview</a> is available to try in your browser. This page tracks the work as of December 2026.</p>
+    <a class="button primary" href="demo/" data-i18n="recognition.open">Open the handwriting demo →</a>
+    <a class="button" href="adapt/" data-i18n="recognition.adapt">Adapt to my handwriting →</a>
+    <a class="button" href="capture/" data-i18n="recognition.capture">Capture handwriting for InkML export →</a>
+    <a class="button" href="school/" data-i18n="recognition.school">See the model gesture →</a>
     <div class="reading">
-      <aside aria-label="In this guide"><a href="#goals">Goals</a><a href="#how">How it works</a><a href="#status">Where we are</a><a href="#data">Data and licences</a><a href="#gesture">Gesture and school models</a><a href="#offline">Scanned pages</a><a href="#next">What comes next</a><a href="#contribute">Contribute</a></aside>
+      <aside aria-label="In this guide" data-i18n-aria-label="common.guide"><a href="#goals" data-i18n="recognition.toc.goals">Goals</a><a href="#how" data-i18n="recognition.toc.how">How it works</a><a href="#status" data-i18n="recognition.toc.status">Where we are</a><a href="#data" data-i18n="recognition.toc.data">Data and licences</a><a href="#gesture" data-i18n="recognition.toc.gesture">Gesture and school models</a><a href="#offline" data-i18n="recognition.toc.offline">Scanned pages</a><a href="#next" data-i18n="recognition.toc.next">What comes next</a><a href="#contribute" data-i18n="recognition.toc.contribute">Contribute</a></aside>
       <article>
-        <h2 id="goals">Goals</h2>
-        <p>Recognise text from digital ink captured with a pen or a finger. Read InkML as written by InkCommons Core and the Obsidian plugin, then return a few candidate readings with scores and the strokes behind each word.</p>
+        <h2 id="goals" data-i18n="recognition.toc.goals">Goals</h2>
+        <p data-i18n="recognition.goals.p">Recognise text from digital ink captured with a pen or a finger. Read InkML as written by InkCommons Core and the Obsidian plugin, then return a few candidate readings with scores and the strokes behind each word.</p>
         <ul>
-          <li><strong>Keep the ink.</strong> Recognition never rewrites or drops a trace. Results are separate annotations that point back to the strokes.</li>
-          <li><strong>Run locally.</strong> The recognizer is written in Rust and compiled to WebAssembly, so it runs in a browser or a note-taking app without sending handwriting to a server.</li>
-          <li><strong>Stay open.</strong> Training code, evaluation and data choices are public. Only data with a reviewed licence is used.</li>
+          <li data-i18n-html="recognition.goals.ink"><strong>Keep the ink.</strong> Recognition never rewrites or drops a trace. Results are separate annotations that point back to the strokes.</li>
+          <li data-i18n-html="recognition.goals.local"><strong>Run locally.</strong> The recognizer is written in Rust and compiled to WebAssembly, so it runs in a browser or a note-taking app without sending handwriting to a server.</li>
+          <li data-i18n-html="recognition.goals.open"><strong>Stay open.</strong> Training code, evaluation and data choices are public. Only data with a reviewed licence is used.</li>
         </ul>
 
-        <h2 id="how">How it works</h2>
-        <p>The recognizer works on the pen trajectory, not on an image. It normalizes the strokes, then turns each point into a small set of features: the pen movement since the previous point and whether a new stroke starts.</p>
-        <p>A bidirectional LSTM reads these features and a CTC decoder turns its output into text. A beam search can add a character language model and a word list. A forced alignment step maps each recognised character back to the points that wrote it.</p>
-        <p>The same Rust code runs everywhere. Training and experiments use Julia, which calls the Rust preprocessing so that both sides see identical features. The model file format, the InkML annotation profile and the result format are versioned contracts shared with InkCommons Core.</p>
+        <h2 id="how" data-i18n="recognition.toc.how">How it works</h2>
+        <p data-i18n="recognition.how.1">The recognizer works on the pen trajectory, not on an image. It normalizes the strokes, then turns each point into a small set of features: the pen movement since the previous point and whether a new stroke starts.</p>
+        <p data-i18n="recognition.how.2">A bidirectional LSTM reads these features and a CTC decoder turns its output into text. A beam search can add a character language model and a word list. A forced alignment step maps each recognised character back to the points that wrote it.</p>
+        <p data-i18n="recognition.how.3">The same Rust code runs everywhere. Training and experiments use Julia, which calls the Rust preprocessing so that both sides see identical features. The model file format, the InkML annotation profile and the result format are versioned contracts shared with InkCommons Core.</p>
 
-        <h2 id="status">Where we are</h2>
-        <p>The foundations are in place and the first model works end to end on synthetic ink.</p>
+        <h2 id="status" data-i18n="recognition.toc.status">Where we are</h2>
+        <p data-i18n="recognition.status.p">The foundations are in place and the first model works end to end on synthetic ink.</p>
         <ul>
-          <li><strong>Formats.</strong> InkML reader and writer that keep the original file intact, result format v1 and an InkML annotation profile.</li>
-          <li><strong>Evaluation.</strong> The <code>inkrec</code> command scores character and word error rates (CER and WER), checks the dataset register and runs batch evaluations.</li>
-          <li><strong>Synthetic data.</strong> A generator writes French and English text in several cursive hands with the InkCommons Cursive engine, with random variations in slant, size, speed and pen pressure.</li>
-          <li><strong>First model.</strong> On held-out synthetic text, greedy decoding reaches a CER of 0.84&nbsp;% and a WER of 4.58&nbsp;%. Beam search with a language model lowers them to 0.60&nbsp;% and 3.03&nbsp;%.</li>
-          <li><strong>In the browser.</strong> The WebAssembly module weighs 696&nbsp;KiB, 276&nbsp;KiB compressed. The demo reads a word when you pause. In the optional adaptation pilot, you can compare the original reading with one based on your corrections. You can also keep examples on your device, review them and rebuild your adapter.</li>
+          <li data-i18n-html="recognition.status.formats"><strong>Formats.</strong> InkML reader and writer that keep the original file intact, result format v1 and an InkML annotation profile.</li>
+          <li data-i18n-html="recognition.status.eval"><strong>Evaluation.</strong> The <code>inkrec</code> command scores character and word error rates (CER and WER), checks the dataset register and runs batch evaluations.</li>
+          <li data-i18n-html="recognition.status.synthetic"><strong>Synthetic data.</strong> A generator writes French and English text in several cursive hands with the InkCommons Cursive engine, with random variations in slant, size, speed and pen pressure.</li>
+          <li data-i18n-html="recognition.status.model"><strong>First model.</strong> On held-out synthetic text, greedy decoding reaches a CER of 0.84&nbsp;% and a WER of 4.58&nbsp;%. Beam search with a language model lowers them to 0.60&nbsp;% and 3.03&nbsp;%.</li>
+          <li data-i18n-html="recognition.status.browser"><strong>In the browser.</strong> The WebAssembly module weighs 696&nbsp;KiB, 276&nbsp;KiB compressed. The demo reads a word when you pause. In the optional adaptation pilot, you can compare the original reading with one based on your corrections. You can also keep examples on your device, review them and rebuild your adapter.</li>
         </ul>
-        <p>These numbers measure how well the model reads the engine's own hands. Real handwriting is messier.</p>
-        <h3>First test on real ink</h3>
-        <p>The first test on real handwriting uses PluColl, a collection of isolated words written by 43 people in 1994. Trained on synthetic ink alone, the model reads almost nothing: the character error rate is above 70&nbsp;%. Making the synthetic ink look more like tablet input lowers it by about 10 points, which is not enough.</p>
-        <p>Real ink changes the picture. The full French and English model, pretrained on synthetic ink and then trained on 2,310 real words from other writers mixed with synthetic lines, reaches a character error rate of 14.5&nbsp;% and a word error rate of 67&nbsp;% on English words, averaged over three training runs. Trained on synthetic ink alone, the same model stays above 70&nbsp;%.</p>
-        <p>There is a cost. The real words teach nothing about spaces, accents or punctuation, so the model becomes less accurate on synthetic French and English lines. Replaying synthetic lines during adaptation, with more French than English, recovers part of that loss without hurting the real-ink result. Synthetic ink is a useful start, but the model needs real handwriting, ideally full lines in French.</p>
-        <p>The test covers only three writers and 315 isolated English words, so these figures are a first indication. An earlier, better-looking result was set aside because some test words also appeared in the synthetic training text.</p>
+        <p data-i18n="recognition.status.note">These numbers measure how well the model reads the engine's own hands. Real handwriting is messier.</p>
+        <h3 data-i18n="recognition.real.title">First test on real ink</h3>
+        <p data-i18n-html="recognition.real.1">The first test on real handwriting uses PluColl, a collection of isolated words written by 43 people in 1994. Trained on synthetic ink alone, the model reads almost nothing: the character error rate is above 70&nbsp;%. Making the synthetic ink look more like tablet input lowers it by about 10 points, which is not enough.</p>
+        <p data-i18n-html="recognition.real.2">Real ink changes the picture. The full French and English model, pretrained on synthetic ink and then trained on 2,310 real words from other writers mixed with synthetic lines, reaches a character error rate of 14.5&nbsp;% and a word error rate of 67&nbsp;% on English words, averaged over three training runs. Trained on synthetic ink alone, the same model stays above 70&nbsp;%.</p>
+        <p data-i18n="recognition.real.3">There is a cost. The real words teach nothing about spaces, accents or punctuation, so the model becomes less accurate on synthetic French and English lines. Replaying synthetic lines during adaptation, with more French than English, recovers part of that loss without hurting the real-ink result. Synthetic ink is a useful start, but the model needs real handwriting, ideally full lines in French.</p>
+        <p data-i18n="recognition.real.4">The test covers only three writers and 315 isolated English words, so these figures are a first indication. An earlier, better-looking result was set aside because some test words also appeared in the synthetic training text.</p>
 
-        <h2 id="data">Data and licences</h2>
-        <p>Open collections of online handwriting are rare, and none we found covers French. Every dataset candidate is recorded with its licence, and a maintainer must approve it before anyone downloads it.</p>
+        <h2 id="data" data-i18n="recognition.toc.data">Data and licences</h2>
+        <p data-i18n="recognition.data.p">Open collections of online handwriting are rare, and none we found covers French. Every dataset candidate is recorded with its licence, and a maintainer must approve it before anyone downloads it.</p>
         <ul>
-          <li><strong>InkCommons synthetic ink</strong> is approved. It is generated from public-domain and openly licensed texts.</li>
-          <li><strong>PluColl</strong> is approved under CC BY 4.0. It holds about 9,700 isolated Dutch and English words written by 46 people. It provides the first test of the model on real ink.</li>
-          <li><strong>IRONOFF</strong> is not used. It has no current distribution channel and no verified licence.</li>
+          <li data-i18n-html="recognition.data.synthetic"><strong>InkCommons synthetic ink</strong> is approved. It is generated from public-domain and openly licensed texts.</li>
+          <li data-i18n-html="recognition.data.plucoll"><strong>PluColl</strong> is approved under CC BY 4.0. It holds about 9,700 isolated Dutch and English words written by 46 people. It provides the first test of the model on real ink.</li>
+          <li data-i18n-html="recognition.data.ironoff"><strong>IRONOFF</strong> is not used. It has no current distribution channel and no verified licence.</li>
         </ul>
-        <p>Tests and examples in the repository use synthetic ink only. Handwriting from a real person is never committed without recorded consent.</p>
+        <p data-i18n="recognition.data.consent">Tests and examples in the repository use synthetic ink only. Handwriting from a real person is never committed without recorded consent.</p>
 
-        <h2 id="gesture">Gesture and school models</h2>
-        <p lang="fr"><a href="school/">Observez le geste d’écriture à l’école</a> en choisissant un mot et un modèle. Cette démonstration n’évalue pas votre écriture. Avec une photo ou un scan, on peut seulement montrer le modèle. L’image ne dit ni dans quel ordre ni dans quel sens vous avez tracé les lettres.</p>
-        <p>Because the recognizer aligns letters with strokes, it can compare how a word was written with how a school model writes it. A first comparison tool reports differences in stroke count, order and direction, pen lifts, proportions, slant and letter shape.</p>
-        <p>On synthetic examples the tool abstains when it is unsure rather than report a doubtful difference. This work links recognition with the cursive models and the stroke replay of InkCommons Cursive.</p>
+        <h2 id="gesture" data-i18n="recognition.toc.gesture">Gesture and school models</h2>
+        <p data-i18n-html="recognition.gesture.1"><a href="school/">Watch how a word is written at school</a> by choosing a word and a model. This demonstration does not assess your handwriting. A photo or a scan can only show the model: the image tells neither the order nor the direction in which you drew the letters.</p>
+        <p data-i18n="recognition.gesture.2">Because the recognizer aligns letters with strokes, it can compare how a word was written with how a school model writes it. A first comparison tool reports differences in stroke count, order and direction, pen lifts, proportions, slant and letter shape.</p>
+        <p data-i18n="recognition.gesture.3">On synthetic examples the tool abstains when it is unsure rather than report a doubtful difference. This work links recognition with the cursive models and the stroke replay of InkCommons Cursive.</p>
 
-        <h2 id="offline">Scanned pages</h2>
-        <p>Photos and scans of handwriting are a separate and later track. They need a different model and a result format that can point to image regions instead of strokes. The first study is done. Openly licensed French collections exist for scanned pages, so this track can rely on real data sooner than online ink.</p>
+        <h2 id="offline" data-i18n="recognition.toc.offline">Scanned pages</h2>
+        <p data-i18n="recognition.offline.p">Photos and scans of handwriting are a separate and later track. They need a different model and a result format that can point to image regions instead of strokes. The first study is done. Openly licensed French collections exist for scanned pages, so this track can rely on real data sooner than online ink.</p>
 
-        <h2 id="next">What comes next</h2>
+        <h2 id="next" data-i18n="recognition.toc.next">What comes next</h2>
         <ul>
-          <li>Train on a mix of synthetic and real ink and measure it on more writers.</li>
-          <li>Connect recognition to InkCommons Core and the Obsidian plugin.</li>
-          <li>Invite volunteers to contribute French handwriting, with explicit consent and the right to withdraw it.</li>
+          <li data-i18n="recognition.next.1">Train on a mix of synthetic and real ink and measure it on more writers.</li>
+          <li data-i18n="recognition.next.2">Connect recognition to InkCommons Core and the Obsidian plugin.</li>
+          <li data-i18n="recognition.next.3">Invite volunteers to contribute French handwriting, with explicit consent and the right to withdraw it.</li>
         </ul>
 
-        <h2 id="contribute">Contribute</h2>
-        <p>The roadmap, the architecture decisions and the open tasks are in the repository. Pick a task, comment on its issue and follow the contributor guide. If you know an openly licensed collection of online handwriting, especially in French, please open an issue.</p>
+        <h2 id="contribute" data-i18n="recognition.toc.contribute">Contribute</h2>
+        <p data-i18n="recognition.contribute.p">The roadmap, the architecture decisions and the open tasks are in the repository. Pick a task, comment on its issue and follow the contributor guide. If you know an openly licensed collection of online handwriting, especially in French, please open an issue.</p>
       </article>
     </div>
-    <footer><a href="../#projects">← All projects</a><a href="https://github.com/InkCommons/inkcommons-recognition/issues">Open issues ↗</a><a href="https://github.com/InkCommons/inkcommons-recognition">Source code on GitHub ↗</a></footer>
+    <footer><a href="../#projects" data-i18n="common.all">← All projects</a><a href="https://github.com/InkCommons/inkcommons-recognition/issues" data-i18n="recognition.issues">Open issues ↗</a><a href="https://github.com/InkCommons/inkcommons-recognition" data-i18n="common.source">Source code on GitHub ↗</a></footer>
   </main>
 </body>
 </html>

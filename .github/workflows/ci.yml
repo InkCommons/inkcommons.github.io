@@ -35,7 +35,7 @@ jobs:
           for script in cursive/build/*.cjs recognition/build/capture.cjs recognition/build/school.cjs; do
             name=$(basename "$script" .cjs)
             case "$name" in
-              capture|check|fonts|navigation|opentype-theme|theme-typing|writing-systems) url=http://127.0.0.1:8000/ ;;
+              capture|check|fonts|i18n|navigation|opentype-theme|theme-typing|writing-systems) url=http://127.0.0.1:8000/ ;;
               *) url=http://127.0.0.1:8000/cursive/ ;;
             esac
             echo "::group::$name"

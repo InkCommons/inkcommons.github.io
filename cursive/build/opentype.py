@@ -60,6 +60,7 @@ links = (
 # Embed the site theme so the single-file comparison also works offline.
 site = TARGET.parents[1]
 theme = (site / "theme.js").read_text(encoding="utf-8")
+lang = (site / "lang.js").read_text(encoding="utf-8")
 shared_css = (site / "styles.css").read_text(encoding="utf-8")
 study_css = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
 palette = """
@@ -85,10 +86,12 @@ def replace_once(source, before, after):
 
 
 html = replace_once(html, "</footer>", links + "</footer>")
+# The study stays in English. lang.js shows a note when French is selected.
+html = replace_once(html, '<html lang="en">', '<html lang="en" data-i18n-untranslated>')
 html = replace_once(
     html,
     "<style>",
-    f'<meta name="theme-color" content="#f8f5ed">\n<script>{theme}</script>\n'
+    f'<meta name="theme-color" content="#f8f5ed">\n<script>{theme}</script>\n<script>{lang}</script>\n'
     f"<style>\n@layer site {{\n{shared_css}\n}}\n",
 )
 html = replace_once(

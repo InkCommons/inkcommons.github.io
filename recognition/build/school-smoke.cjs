@@ -54,17 +54,17 @@ async function check(browser) {
     assert.equal(await page.innerText(".letters"), "école");
   }
   await page.selectOption("#hand", "ecole");
-  await page.getByRole("radio", { name: "Dark" }).check();
+  await page.getByRole("radio", { name: "Sombre" }).check();
   await page.setViewportSize({ width: 360, height: 800 });
   await page.click(".step");
   assert(await fits());
   await shot("mobile");
-  await page.getByRole("radio", { name: "Light" }).check();
+  await page.getByRole("radio", { name: "Clair" }).check();
   await page.setViewportSize({ width: 1200, height: 900 });
   await page.context().setOffline(false);
 
   await page.goto(new URL("recognition/demo/?local", root).href);
-  await page.getByText(/Readings update/).waitFor();
+  await page.getByText(/La lecture se met à jour/).waitFor();
   await drawEte(page);
   await page.waitForSelector("#confirm");
   assert.equal(await page.inputValue("#reference"), "été");

@@ -1,53 +1,56 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Observez le geste d’écriture d’un mot, lettre par lettre, avec dix modèles d’écriture. Tout se passe dans votre navigateur.">
-  <title>Le geste modèle — InkCommons Recognition</title>
+  <meta name="description" content="Watch how a word is written, letter by letter, with ten handwriting models. Everything happens in your browser." data-i18n-content="school.meta">
+  <title data-i18n="school.title">The model gesture — InkCommons Recognition</title>
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
-  <script src="../../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../../styles.css?v=wide1">
-  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=1"></script>
+  <script src="../../i18n/recognition-school.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
-  <link rel="stylesheet" href="../prompts.css">
+  <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="school.css">
   <script type="module" src="school.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Aller au contenu</a>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
   <header class="topbar wrap">
-    <a class="brand" href="../../" aria-label="Accueil InkCommons"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
-    <nav aria-label="Navigation principale"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
   </header>
   <main class="wrap" id="main">
     <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
-    <h1>Le geste modèle<span class="red">.</span></h1>
-    <p class="lead">Suivez la pointe du stylo pour voir comment tracer un mot. Cette démonstration n’évalue pas votre écriture.</p>
-    <noscript>Activez JavaScript pour voir le tracé.</noscript>
+    <h1><span data-i18n="school.h1">The model gesture</span><span class="red">.</span></h1>
+    <p class="lead" data-i18n="school.lead">Follow the pen tip to see how a word is written. This demonstration does not assess your handwriting.</p>
+    <noscript data-i18n="school.noscript">Enable JavaScript to see the writing.</noscript>
     <div class="columns">
       <section aria-labelledby="choose">
-        <h2 id="choose">Votre mot</h2>
+        <h2 id="choose" data-i18n="school.word">Your word</h2>
         <form id="choose-word" autocomplete="off">
-          <label for="reference">Tapez un mot</label>
+          <label for="reference" data-i18n="school.type">Type a word</label>
           <input type="text" id="reference" value="été" required maxlength="128" autocapitalize="off" spellcheck="false">
-          <label for="prompt">Ou choisissez un exemple</label>
-          <select id="prompt"><option value="">Liste de mots</option></select>
-          <div class="controls"><button type="submit" class="primary">Tracer le mot</button></div>
+          <label for="prompt" data-i18n="school.choose">Or choose an example</label>
+          <select id="prompt"><option value="" data-i18n="school.list">Word list</option></select>
+          <div class="controls"><button type="submit" class="primary" data-i18n="school.show">Show the gesture</button></div>
         </form>
       </section>
-      <section class="school" aria-label="Démonstration"></section>
+      <section class="school" aria-label="Demonstration" data-i18n-aria-label="school.demo"></section>
       <div class="key">
-        <p>Les points indiquent les départs et les flèches donnent le sens du tracé. Les traits sont numérotés pour chaque lettre, même quand les lettres sont liées.</p>
-        <p>Votre texte reste dans ce navigateur. Le fichier InkML contient le tracé du modèle et ses temps de passage.</p>
+        <p data-i18n="school.key.1">Dots mark where each stroke starts and arrows show its direction. Strokes are numbered within each letter, even when the letters are joined.</p>
+        <p data-i18n="school.key.2">Your text stays in this browser. The InkML file contains the model’s trace and its timing.</p>
       </div>
     </div>
     <footer>
       <a href="../">← InkCommons Recognition</a>
-      <a href="../demo/">Écrire à la main</a>
-      <a href="../demo/notices.txt">Licences et crédits</a>
-      <a href="https://github.com/InkCommons/inkcommons-recognition">Code source sur GitHub ↗</a>
+      <a href="../demo/" data-i18n="common.demo">Handwriting demo</a>
+      <a href="../demo/notices.txt" data-i18n="common.licences">Licences and credits</a>
+      <a href="https://github.com/InkCommons/inkcommons-recognition" data-i18n="common.source">Source code on GitHub ↗</a>
     </footer>
   </main>
 </body>

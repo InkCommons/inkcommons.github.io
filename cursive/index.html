@@ -4,80 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Explore ten French cursive styles, including five school models, with InkCommons. Replay each pen stroke, change the speed and compare the letterforms.">
-  <title>InkCommons Cursive — Ten French handwriting styles</title>
+  <meta name="description" content="Explore ten French cursive styles, including five school models, with InkCommons. Replay each pen stroke, change the speed and compare the letterforms." data-i18n-content="cursive.meta">
+  <title data-i18n="cursive.title">InkCommons Cursive — Ten French handwriting styles</title>
   <link rel="icon" type="image/png" href="../assets/inkcommons-avatar.png">
-  <script src="../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../styles.css?v=fonts2">
-  <link rel="stylesheet" href="cursive.css?v=fonts2">
+  <script src="../theme.js?v=2"></script>
+  <script src="../lang.js?v=1"></script>
+  <script src="../i18n/common.js?v=1"></script>
+  <script src="../i18n/cursive.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=lang1">
+  <link rel="stylesheet" href="cursive.css?v=lang1">
   <script defer src="editor.js?v=page13"></script>
-  <script defer src="player.js?v=page13"></script>
+  <script defer src="player.js?v=page14"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
   <header class="topbar wrap">
-    <a class="brand" href="../" aria-label="InkCommons home"><img src="../assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
-    <nav aria-label="Main navigation"><a href="../#projects">Projects</a><a href="fonts/">Font generator</a><a href="../obsidian/">Obsidian</a><a class="nav-link" href="https://github.com/InkCommons/inkcommons-cursive">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <a class="brand" href="../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../#projects" data-i18n="common.projects">Projects</a><a href="fonts/" data-i18n="common.fonts">Font generator</a><a href="../obsidian/">Obsidian</a><a class="nav-link" href="https://github.com/InkCommons/inkcommons-cursive">GitHub <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main id="main" class="wrap">
     <div class="heading">
       <div>
         <p class="eyebrow"><span></span> INKCOMMONS CURSIVE</p>
-        <h1>Your words, <em>in ink.</em></h1>
+        <h1 data-i18n-html="cursive.h1">Your words, <em>in ink.</em></h1>
       </div>
-      <p>Type a sentence and try ten French cursive styles. Open a second window to show just the handwriting.</p>
+      <p data-i18n="cursive.intro">Type a sentence and try ten French cursive styles. Open a second window to show just the handwriting.</p>
     </div>
-    <section class="explore" aria-label="Explore Cursive">
+    <section class="explore" aria-label="Explore Cursive" data-i18n-aria-label="cursive.explore">
       <a href="fonts/">
-        <strong>Font generator</strong>
-        <span>Design and download a font</span>
+        <strong data-i18n="common.fonts">Font generator</strong>
+        <span data-i18n="cursive.fonts">Design and download a font</span>
       </a>
       <a href="opentype/">
         <strong>OpenType</strong>
-        <span>Compare glyphs and pen strokes</span>
+        <span data-i18n="cursive.opentype">Compare glyphs and pen strokes</span>
       </a>
       <a href="writing-systems/">
-        <strong>Writing systems</strong>
-        <span>Try 16 examples across scripts</span>
+        <strong data-i18n="cursive.systems">Writing systems</strong>
+        <span data-i18n="cursive.systems.p">Try 16 examples across scripts</span>
       </a>
       <a href="atlas/">
-        <strong>Handwriting atlas</strong>
-        <span>Explore 26 scans and photographs</span>
+        <strong data-i18n="cursive.atlas">Handwriting atlas</strong>
+        <span data-i18n="cursive.atlas.p">Explore 26 scans and photographs</span>
       </a>
     </section>
     <div id="fallback">
-      <img src="anglaise.png" width="1120" height="300" alt="InkCommons written in the slanted Anglaise style">
-      <p id="failure" hidden>The interactive pen could not load. Check that WebAssembly is enabled and reload this page.</p>
-      <noscript>Enable JavaScript to compare styles and replay the strokes.</noscript>
+      <img src="anglaise.png" width="1120" height="300" alt="InkCommons written in the slanted Anglaise style" data-i18n-alt="cursive.fallback.alt">
+      <p id="failure" hidden data-i18n="cursive.failure">The interactive pen could not load. Check that WebAssembly is enabled and reload this page.</p>
+      <noscript data-i18n="cursive.noscript">Enable JavaScript to compare styles and replay the strokes.</noscript>
     </div>
-    <section id="player" aria-label="Cursive player" hidden>
-      <div id="hands" role="group" aria-label="Writing style"></div>
+    <section id="player" aria-label="Cursive player" data-i18n-aria-label="cursive.player" hidden>
+      <div id="hands" role="group" aria-label="Writing style" data-i18n-aria-label="cursive.hands"></div>
       <div class="sheet">
         <div class="paper-tools">
           <fieldset id="guide">
-            <legend>Paper</legend>
+            <legend data-i18n="cursive.paper">Paper</legend>
             <div>
-              <label><input type="radio" name="paper" value="" checked><span>Plain</span></label>
-              <label><input type="radio" name="paper" value="lines"><span>Lines</span></label>
+              <label><input type="radio" name="paper" value="" checked><span data-i18n="cursive.paper.plain">Plain</span></label>
+              <label><input type="radio" name="paper" value="lines"><span data-i18n="cursive.paper.lines">Lines</span></label>
               <label><input id="seyes" type="radio" name="paper" value="seyes"><span>Seyès</span></label>
-              <label><input type="radio" name="paper" value="squares"><span>Small squares</span></label>
+              <label><input type="radio" name="paper" value="squares"><span data-i18n="cursive.paper.squares">Small squares</span></label>
             </div>
           </fieldset>
-          <label for="format">Page size</label>
+          <label for="format" data-i18n="cursive.format">Page size</label>
           <select id="format">
-            <option value="">Continuous</option>
-            <option value="a4">A4 · 21 × 29.7 cm</option>
-            <option value="notebook">Notebook · 17 × 22 cm</option>
+            <option value="" data-i18n="cursive.format.continuous">Continuous</option>
+            <option value="a4" data-i18n="cursive.format.a4">A4 · 21 × 29.7 cm</option>
+            <option value="notebook" data-i18n="cursive.format.notebook">Notebook · 17 × 22 cm</option>
           </select>
-          <select id="zoom" aria-label="Page zoom" hidden>
-            <option value="page">Fit page</option>
-            <option value="width">Fit width</option>
+          <select id="zoom" aria-label="Page zoom" data-i18n-aria-label="cursive.zoom" hidden>
+            <option value="page" data-i18n="cursive.zoom.page">Fit page</option>
+            <option value="width" data-i18n="cursive.zoom.width">Fit width</option>
           </select>
         </div>
         <div class="entry">
-          <label for="text">Your text</label>
-          <select id="sample" aria-label="Load an example">
-            <option value="" selected disabled>Examples</option>
+          <label for="text" data-i18n="cursive.text">Your text</label>
+          <select id="sample" aria-label="Load an example" data-i18n-aria-label="cursive.sample">
+            <option value="" selected disabled data-i18n="cursive.examples">Examples</option>
             <option>InkCommons</option>
             <option>ChatGPT answers Alice. André writes.</option>
             <option>2 grants of 2500 € at 5 %</option>
@@ -92,50 +95,50 @@
             <option>Œuvre et æther</option>
             <option>À Noël, ça coûte 12,50 € !</option>
           </select>
-          <label class="mode"><input id="cursive-input" type="checkbox"> Cursive input</label>
-          <label class="mode" id="animate-option"><input id="animate-input" type="checkbox" checked> Animate typing</label>
-          <label class="mode" id="paste-option"><input id="animate-paste" type="checkbox" checked> Animate paste</label>
-          <label class="mode" hidden id="pen-option"><input id="pen-input" type="checkbox"> Pen cursor</label>
+          <label class="mode"><input id="cursive-input" type="checkbox"> <span data-i18n="cursive.mode.cursive">Cursive input</span></label>
+          <label class="mode" id="animate-option"><input id="animate-input" type="checkbox" checked> <span data-i18n="cursive.mode.typing">Animate typing</span></label>
+          <label class="mode" id="paste-option"><input id="animate-paste" type="checkbox" checked> <span data-i18n="cursive.mode.paste">Animate paste</span></label>
+          <label class="mode" hidden id="pen-option"><input id="pen-input" type="checkbox"> <span data-i18n="cursive.mode.pen">Pen cursor</span></label>
           <div id="field">
             <div id="content">
               <canvas id="writing" hidden aria-hidden="true"></canvas>
               <span class="inkcommons-pen" hidden aria-hidden="true"></span>
               <div id="caret" hidden aria-hidden="true"></div>
-              <textarea id="text" rows="1" maxlength="128" placeholder="Type a word or sentence…" aria-describedby="hint message" spellcheck="false">InkCommons</textarea>
+              <textarea id="text" rows="1" maxlength="128" placeholder="Type a word or sentence…" data-i18n-placeholder="cursive.placeholder" aria-describedby="hint message" spellcheck="false">InkCommons</textarea>
             </div>
           </div>
         </div>
-        <div id="hint"><span>Processed in this browser</span><span id="count"></span></div>
+        <div id="hint"><span data-i18n="cursive.local">Processed in this browser</span><span id="count"></span></div>
         <p id="message" role="status"></p>
         <p id="popup-error" role="status"></p>
         <div class="writer-tools">
-          <div id="view" role="group" aria-label="Writing hand">
-            <button type="button" aria-pressed="true" data-view="right">Right-handed</button>
-            <button type="button" aria-pressed="false" data-view="left">Left-handed</button>
-            <button type="button" aria-pressed="false" data-view="both">Compare</button>
+          <div id="view" role="group" aria-label="Writing hand" data-i18n-aria-label="cursive.view">
+            <button type="button" aria-pressed="true" data-view="right" data-i18n="cursive.view.right">Right-handed</button>
+            <button type="button" aria-pressed="false" data-view="left" data-i18n="cursive.view.left">Left-handed</button>
+            <button type="button" aria-pressed="false" data-view="both" data-i18n="cursive.view.both">Compare</button>
           </div>
           <button type="button" id="watch" hidden>Watch a t-bar</button>
         </div>
         <p id="compare-note" hidden>Two possible gestures, with matching letter shapes. Adjust either writer in Pen settings.</p>
         <div class="settings">
           <details>
-            <summary>Pen settings</summary>
+            <summary data-i18n="cursive.settings">Pen settings</summary>
             <div id="writers"></div>
             <template id="writer-options">
               <fieldset>
                 <legend></legend>
                 <label>Hand position
                   <select class="position">
-                    <option value="0">Below the line</option>
-                    <option value="1">Beside the line</option>
-                    <option value="2">Above the line</option>
+                    <option value="0" data-i18n="cursive.position.below">Below the line</option>
+                    <option value="1" data-i18n="cursive.position.beside">Beside the line</option>
+                    <option value="2" data-i18n="cursive.position.above">Above the line</option>
                   </select>
                 </label>
                 <label>Lowercase t bar
                   <select class="bar">
-                    <option value="0">Automatic</option>
-                    <option value="1">Left to right →</option>
-                    <option value="2">Right to left ←</option>
+                    <option value="0" data-i18n="cursive.bar.auto">Automatic</option>
+                    <option value="1" data-i18n="cursive.bar.ltr">Left to right →</option>
+                    <option value="2" data-i18n="cursive.bar.rtl">Right to left ←</option>
                   </select>
                 </label>
                 <label>Paper rotation <span>0°</span><input type="range" class="paper-angle" min="-90" max="90" value="0"></label>
@@ -143,40 +146,40 @@
                 <div class="mark-timing"></div>
               </fieldset>
             </template>
-            <p class="angle-note">The page stays level. Angles change the pen direction and shading. Positive angles turn clockwise.</p>
-            <p class="angle-note">Choose when each hand adds its marks. The next lift can come before the end of a word, for example before a round letter. While typing, a short pause also finishes pending marks.</p>
+            <p class="angle-note" data-i18n="cursive.angles">The page stays level. Angles change the pen direction and shading. Positive angles turn clockwise.</p>
+            <p class="angle-note" data-i18n="cursive.marks">Choose when each hand adds its marks. The next lift can come before the end of a word, for example before a round letter. While typing, a short pause also finishes pending marks.</p>
             <div id="ranges"></div>
             <div class="switches">
-              <label>Ornate capitals
+              <label><span data-i18n="cursive.capitals">Ornate capitals</span>
                 <select id="capitals">
-                  <option value="0">Sentence starts</option>
-                  <option value="1">Word starts</option>
-                  <option value="2">Always</option>
-                  <option value="3">Never</option>
+                  <option value="0" data-i18n="cursive.capitals.sentence">Sentence starts</option>
+                  <option value="1" data-i18n="cursive.capitals.word">Word starts</option>
+                  <option value="2" data-i18n="cursive.capitals.always">Always</option>
+                  <option value="3" data-i18n="cursive.capitals.never">Never</option>
                 </select>
               </label>
-              <label><input id="lift" type="checkbox"> Lift before round letters</label>
-              <label><input id="nib" type="checkbox" checked> Show pen during replay</label>
-              <button id="reset" type="button">Reset pen</button>
+              <label><input id="lift" type="checkbox"> <span data-i18n="cursive.lift">Lift before round letters</span></label>
+              <label><input id="nib" type="checkbox" checked> <span data-i18n="cursive.nib">Show pen during replay</span></label>
+              <button id="reset" type="button" data-i18n="cursive.reset">Reset pen</button>
             </div>
           </details>
         </div>
         <div class="preview-tools">
-          <span>Preview</span>
-          <div id="placement" role="group" aria-label="Preview location">
-            <button type="button" aria-pressed="true" id="here">Here</button>
-            <button type="button" aria-pressed="false" id="separate">Separate window ↗</button>
-            <button type="button" aria-pressed="false" id="project">Both ↗</button>
+          <span data-i18n="cursive.preview">Preview</span>
+          <div id="placement" role="group" aria-label="Preview location" data-i18n-aria-label="cursive.placement">
+            <button type="button" aria-pressed="true" id="here" data-i18n="cursive.here">Here</button>
+            <button type="button" aria-pressed="false" id="separate" data-i18n="cursive.separate">Separate window ↗</button>
+            <button type="button" aria-pressed="false" id="project" data-i18n="cursive.both">Both ↗</button>
           </div>
         </div>
-        <div id="preview-window" tabindex="0" role="region" aria-label="Handwriting preview">
+        <div id="preview-window" tabindex="0" role="region" aria-label="Handwriting preview" data-i18n-aria-label="cursive.window">
           <div><canvas id="preview" width="2400" height="760" role="img"></canvas></div>
         </div>
         <div class="controls">
           <button type="button" id="play">Replay</button>
-          <input id="time" type="range" min="0" max="1000" value="1000" aria-label="Pen position">
+          <input id="time" type="range" min="0" max="1000" value="1000" aria-label="Pen position" data-i18n-aria-label="cursive.time">
           <output aria-live="off"></output>
-          <select id="speed" aria-label="Playback speed">
+          <select id="speed" aria-label="Playback speed" data-i18n-aria-label="cursive.speed">
             <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
           </select>
         </div>
@@ -187,23 +190,23 @@
       </div>
     </section>
     <section class="study">
-      <div class="section-label"><span class="number">01</span> THE ENGINE</div>
+      <div class="section-label" data-i18n-html="cursive.engine"><span class="number">01</span> THE ENGINE</div>
       <div>
-        <h2>Behind the strokes<span class="red">.</span></h2>
-        <p>InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
-        <p>The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. New letters animate on the sheet and in the writing window as you type. Animate paste draws just the inserted text. Turn it off for an instant result. Both automatic animations respect reduced motion. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
-        <p>Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. Matching schedules share one timeline. With different mark settings each hand follows its own stroke order.</p>
-        <p>These ten hands interpret writing styles that have coexisted over time. The second row follows French school models from the steel-nib anglaise to the 2013 and 2020 Éduscol guidance. The dates describe the examples that inspired them.</p>
+        <h2 data-i18n-html="cursive.behind">Behind the strokes<span class="red">.</span></h2>
+        <p data-i18n="cursive.study.1">InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
+        <p data-i18n="cursive.study.2">The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Press Enter to start a new line. New letters animate on the sheet and in the writing window as you type. Animate paste draws just the inserted text. Turn it off for an instant result. Both automatic animations respect reduced motion. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
+        <p data-i18n="cursive.study.3">Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. Matching schedules share one timeline. With different mark settings each hand follows its own stroke order.</p>
+        <p data-i18n="cursive.study.4">These ten hands interpret writing styles that have coexisted over time. The second row follows French school models from the steel-nib anglaise to the 2013 and 2020 Éduscol guidance. The dates describe the examples that inspired them.</p>
         <div class="links">
-          <a class="text-link" href="guides/hands/">Ten French hands and their sources →</a>
-          <a class="text-link" href="guides/local/">Use Rust and Python locally →</a>
-          <a class="text-link" href="guides/opentype/">How OpenType shapes a word →</a>
-          <a class="text-link" href="guides/icgs/">The ICgs gesture table →</a>
-          <a class="text-link" href="guides/atlas/">How to read the atlas →</a>
+          <a class="text-link" href="guides/hands/" data-i18n="cursive.link.hands">Ten French hands and their sources →</a>
+          <a class="text-link" href="guides/local/" data-i18n="cursive.link.local">Use Rust and Python locally →</a>
+          <a class="text-link" href="guides/opentype/" data-i18n="cursive.link.opentype">How OpenType shapes a word →</a>
+          <a class="text-link" href="guides/icgs/" data-i18n="cursive.link.icgs">The ICgs gesture table →</a>
+          <a class="text-link" href="guides/atlas/" data-i18n="cursive.link.atlas">How to read the atlas →</a>
         </div>
       </div>
     </section>
   </main>
-  <footer class="wrap footer"><a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="38" height="38"><span>InkCommons<span class="brand-dot">.</span></span></a><p>Open tools for the way ideas take shape.</p><a href="https://github.com/InkCommons/inkcommons-cursive">GITHUB ↗</a></footer>
+  <footer class="wrap footer"><a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="38" height="38"><span>InkCommons<span class="brand-dot">.</span></span></a><p data-i18n="common.tagline">Open tools for the way ideas take shape.</p><a href="https://github.com/InkCommons/inkcommons-cursive">GITHUB ↗</a></footer>
 </body>
 </html>

@@ -16,7 +16,7 @@ body { max-width: 1800px; padding-inline: clamp(18px, 3vw, 60px) }
 header.topbar { height: auto; border-color: var(--rule) }
 .topbar nav { gap: 20px; flex-wrap: wrap }
 .topbar small { color: var(--copy); font-weight: normal }
-.theme-switch span { width: auto; font-size: 12px; padding: 0 9px; gap: 5px }
+.theme-switch label > span { width: auto; font-size: 12px; padding: 0 9px; gap: 5px }
 p, footer { color: var(--copy) }
 footer a { text-decoration: underline; text-underline-offset: 3px }
 footer a:hover { color: var(--accent) }
@@ -46,6 +46,6 @@ option { background: var(--input); color: var(--ink) }
 @media (max-width: 520px) {
   .topbar nav { width: 100% }
   .theme-switch { width: 100% }
-  .theme-switch label, .theme-switch span { flex: 1 }
-  .theme-switch span { padding: 0 4px }
+  .theme-switch label, .theme-switch label > span { flex: 1 }
+  .theme-switch label > span { padding: 0 4px }
 }

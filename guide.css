@@ -1,5 +1,5 @@
 article > :is(p, ul, ol) { max-width: 78ch }
-.topbar { height: 84px }
+.topbar { min-height: 84px }
 main { padding-top: clamp(32px, 5vw, 64px) }
 main a { color: var(--red) }
 main a:hover, article a { text-decoration: underline; text-underline-offset: .2em }

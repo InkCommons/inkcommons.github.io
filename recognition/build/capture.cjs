@@ -40,6 +40,9 @@ async function check(browser) {
   assert(await page.isDisabled("#export"));
   await reset();
 
+  // Deleting resets the prompt list to the interface language.
+  assert.equal(await page.inputValue("#list"), "en");
+  await page.selectOption("#list", "fr");
   await page.selectOption("#device", "phone");
   await page.click("#start");
   assert(await fits());
@@ -156,6 +159,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   }
 
   await reset();
+  await page.selectOption("#list", "fr");
   await page.click("#start");
   assert(await page.isDisabled("#export"));
   assert.equal(await page.innerText("#counts"), "0 confirmed · 0 skipped");

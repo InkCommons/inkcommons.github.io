@@ -1,5 +1,5 @@
 .wrap { max-width: 1152px }
-.topbar { height: 84px }
+.topbar { min-height: 84px }
 .heading, .row, .actions, .toolbar, .view, button, .toolbar label { display: flex; align-items: center }
 .heading, .row, .toolbar { justify-content: space-between }
 .heading { padding: 34px 0 28px; align-items: end; gap: 20px; flex-wrap: wrap }

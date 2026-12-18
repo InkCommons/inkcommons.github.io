@@ -19,24 +19,34 @@ const replay = document.querySelector("#replay");
 const input = document.querySelector("#input");
 const alignment = document.querySelector("#alignment");
 const player = createPlayer(document.querySelector(".school"), highlight);
+const { t, set, number } = window.InkCommonsI18n;
+// The recognition language picks the model's language model. It follows the
+// interface language until the visitor chooses one for this tab session.
 const languageKey = "inkcommons-recognition-language";
-language.value = navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+let chosen = false;
+language.value = window.InkCommonsI18n.lang;
 try {
   const saved = sessionStorage.getItem(languageKey);
-  if (saved === "en" || saved === "fr") language.value = saved;
+  if (saved === "en" || saved === "fr") {
+    language.value = saved;
+    chosen = true;
+  }
 } catch { /* Storage may be disabled. */ }
+
+set(document.querySelector("#pad-title"), "demo.ink");
 
 let worker, timer, result;
 let ready = false;
 let revision = 0;
 
-function show(text, snapshot) {
+// Pass a dictionary key, or "" for no message.
+function show(key, snapshot) {
   if (!replay.hidden) closeReplay();
   result = snapshot;
   const candidates = result?.candidates ?? [];
   confirm.hidden = !candidates.length;
   reference.value = candidates[0]?.text ?? "";
-  message.textContent = text;
+  set(message, key);
   document.querySelector("#score").hidden = !candidates.length;
   document.querySelector("#explanation").hidden = !candidates.length;
   list.replaceChildren();
@@ -46,7 +56,7 @@ function show(text, snapshot) {
     word.lang = language.value;
     word.textContent = candidate.text;
     const score = document.createElement("span");
-    score.textContent = candidate.score.toFixed(3);
+    set(score, () => number(candidate.score, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
     row.append(word, score);
     list.append(row);
   }
@@ -55,7 +65,7 @@ function show(text, snapshot) {
 function read() {
   clearTimeout(timer);
   recognise.disabled = true;
-  show("Recognising…");
+  show("demo.recognising");
   worker.postMessage({ revision, strokes: pad.strokes.map(stroke => stroke.points) });
 }
 
@@ -68,7 +78,7 @@ function changed() {
   undo.disabled = clear.disabled = !canEdit;
   recognise.disabled = !ready || !canEdit;
   if (!ready) return;
-  show(pad.strokes.length ? "" : "Write a word or try the example. Readings update when you pause.");
+  show(pad.strokes.length ? "" : "demo.ready");
   if (canEdit) timer = setTimeout(read, 320);
 }
 
@@ -76,7 +86,7 @@ function unavailable() {
   ready = false;
   changed();
   language.disabled = false;
-  show("The recognition model couldn’t load. Check your connection and try again. Your ink is still here.");
+  show("demo.unavailable");
   retry.hidden = false;
 }
 
@@ -88,8 +98,8 @@ function receive({ data }) {
     changed();
   } else if (data.revision === revision) {
     recognise.disabled = false;
-    if (data.error) show("Couldn’t read this ink. Try a shorter word.");
-    else show(data.result.candidates.length ? "" : "No reading yet. Add another stroke or try a different word.", data.result);
+    if (data.error) show("demo.error");
+    else show(data.result.candidates.length ? "" : "demo.empty", data.result);
   }
 }
 
@@ -99,15 +109,14 @@ function highlight(report, index) {
   alignment.hidden = !report;
   const row = report?.characters[index];
   const linked = row?.status === "compared";
-  alignment.textContent = linked ? "La partie associée à cette lettre apparaît en rouge."
-    : "Le tracé d’origine est affiché en entier. Le lien avec cette lettre est incertain.";
+  set(alignment, linked ? "demo.linked" : "demo.unlinked");
   pad.preview(report ? (linked ? row.source : []) : null);
 }
 
 function closeReplay() {
   replay.hidden = true;
   results.hidden = false;
-  document.querySelector("#pad-title").textContent = "Your ink";
+  set(document.querySelector("#pad-title"), "demo.ink");
   player.clear();
 }
 
@@ -124,7 +133,7 @@ confirm.addEventListener("submit", event => {
   }
   results.hidden = true;
   replay.hidden = false;
-  document.querySelector("#pad-title").textContent = "Votre geste";
+  set(document.querySelector("#pad-title"), "demo.gesture");
   player.show({ text: reference.value, result, inkml });
   replay.querySelector("#hand").focus();
 });
@@ -138,7 +147,7 @@ function load() {
   changed();
   language.disabled = true;
   retry.hidden = true;
-  show("Loading the recognition model…");
+  show("demo.loading");
   try {
     if (!worker) {
       worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -172,7 +181,13 @@ clear.addEventListener("click", () => pad.reset());
 recognise.addEventListener("click", read);
 retry.addEventListener("click", load);
 language.addEventListener("change", () => {
+  chosen = true;
   try { sessionStorage.setItem(languageKey, language.value); } catch { /* Keep the choice in memory. */ }
+  load();
+});
+window.addEventListener("inkcommons-language", () => {
+  if (chosen || language.disabled || language.value === window.InkCommonsI18n.lang) return;
+  language.value = window.InkCommonsI18n.lang;
   load();
 });
 load();

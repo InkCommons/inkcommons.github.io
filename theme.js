@@ -52,16 +52,20 @@
     group.className = "theme-switch";
     group.setAttribute("role", "radiogroup");
     group.setAttribute("aria-label", "Color theme");
+    // lang.js translates these labels when French is selected.
+    group.dataset.i18nAriaLabel = "theme.group";
     for (const [mode, path] of Object.entries(modes)) {
       const label = document.createElement("label");
       const title = mode[0].toUpperCase() + mode.slice(1);
       label.title = mode === "system" ? "Use system theme" : title + " theme";
+      label.dataset.i18nTitle = "theme." + mode + ".title";
       const radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "theme";
       radio.value = mode;
       radio.checked = mode === preference;
       radio.setAttribute("aria-label", title);
+      radio.dataset.i18nAriaLabel = "theme." + mode;
       choices.set(mode, radio);
       radio.addEventListener("change", () => {
         apply(mode);
@@ -81,7 +85,11 @@
       const lines = document.createElementNS(icon.namespaceURI, "path");
       lines.setAttribute("d", path);
       icon.append(lines);
-      face.append(icon, title);
+      const name = document.createElement("span");
+      name.className = "label";
+      name.textContent = title;
+      name.dataset.i18n = "theme." + mode;
+      face.append(icon, name);
       label.append(radio, face);
       group.append(label);
     }

@@ -100,7 +100,7 @@ async function check(browser) {
   assert(await radio("Dark").isChecked());
   await page.setViewportSize({width: 360, height: 900});
   for (const name of ["System", "Dark", "Light"]) {
-    const label = radio(name).locator("..").locator("span");
+    const label = radio(name).locator("..").locator(":scope > span");
     assert(await label.evaluate(e => parseFloat(getComputedStyle(e).fontSize) >= 12));
   }
   assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));

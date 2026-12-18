@@ -5,59 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Write prompted words with a finger, pen or mouse and export your handwriting as InkML. Everything runs locally.">
-  <title>Capture handwriting — InkCommons Recognition</title>
+  <meta name="description" content="Write prompted words with a finger, pen or mouse and export your handwriting as InkML. Everything runs locally." data-i18n-content="capture.meta">
+  <title data-i18n="capture.title">Capture handwriting — InkCommons Recognition</title>
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
-  <script src="../../theme.js?v=1"></script>
-  <link rel="stylesheet" href="../../styles.css?v=wide1">
-  <link rel="stylesheet" href="../../guide.css?v=wide1">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=1"></script>
+  <script src="../../i18n/recognition-capture.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
-  <link rel="stylesheet" href="../prompts.css">
+  <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="capture.css">
   <script type="module" src="capture.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
   <header class="topbar wrap">
-    <a class="brand" href="../../" aria-label="InkCommons home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
-    <nav aria-label="Main navigation"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
   </header>
   <main class="wrap" id="main">
     <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
-    <h1>Capture handwriting<span class="red">.</span></h1>
-    <p class="lead" id="hint">Copy each word with a pen, finger or mouse. Export your confirmed words as InkML.</p>
-    <noscript>Enable JavaScript to capture handwriting.</noscript>
+    <h1><span data-i18n="capture.h1">Capture handwriting</span><span class="red">.</span></h1>
+    <p class="lead" id="hint" data-i18n="capture.hint">Copy each word with a pen, finger or mouse. Export your confirmed words as InkML.</p>
+    <noscript data-i18n="capture.noscript">Enable JavaScript to capture handwriting.</noscript>
 
     <div class="columns" id="setup">
       <section aria-labelledby="choose">
-        <h2 id="choose">Choose your words</h2>
+        <h2 id="choose" data-i18n="capture.choose">Choose your words</h2>
         <div class="fields">
-          <label>Prompt list
+          <label><span data-i18n="capture.list">Prompt list</span>
             <select id="list" autocomplete="off">
-              <option value="fr">French</option>
-              <option value="en">English</option>
-              <option value="custom">Custom list</option>
+              <option value="fr" data-i18n="capture.list.fr">French</option>
+              <option value="en" data-i18n="capture.list.en">English</option>
+              <option value="custom" data-i18n="capture.list.custom">Custom list</option>
             </select>
           </label>
-          <label>Device
+          <label><span data-i18n="capture.device">Device</span>
             <select id="device" autocomplete="off">
-              <option value="unspecified">Unspecified</option>
-              <option value="phone">Phone</option>
-              <option value="tablet">Tablet</option>
-              <option value="computer">Computer</option>
+              <option value="unspecified" data-i18n="capture.device.unspecified">Unspecified</option>
+              <option value="phone" data-i18n="capture.device.phone">Phone</option>
+              <option value="tablet" data-i18n="capture.device.tablet">Tablet</option>
+              <option value="computer" data-i18n="capture.device.computer">Computer</option>
             </select>
           </label>
         </div>
-        <label id="paste" hidden>Paste words, one per line or separated by commas
+        <label id="paste" hidden><span data-i18n="capture.paste">Paste words, one per line or separated by commas</span>
           <textarea id="custom" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
         </label>
         <p id="preview" role="status"></p>
       </section>
       <section aria-labelledby="privacy">
-        <h2 id="privacy">Privacy and consent</h2>
-        <p>After loading, this page works offline. Nothing is uploaded or tracked. Your session lives only in this tab. Export before closing or reloading it.</p>
-        <p>Handwriting can identify you. Avoid personal details and signatures. By starting, you agree to record your ink, timing, pressure, words, device category and pointer type locally.</p>
-        <button id="start" type="button" class="primary" disabled>Agree and start →</button>
+        <h2 id="privacy" data-i18n="capture.privacy">Privacy and consent</h2>
+        <p data-i18n="capture.privacy.1">After loading, this page works offline. Nothing is uploaded or tracked. Your session lives only in this tab. Export before closing or reloading it.</p>
+        <p data-i18n="capture.privacy.2">Handwriting can identify you. Avoid personal details and signatures. By starting, you agree to record your ink, timing, pressure, words, device category and pointer type locally.</p>
+        <button id="start" type="button" class="primary" disabled data-i18n="capture.start">Agree and start →</button>
       </section>
     </div>
 
@@ -66,33 +69,33 @@
         <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
         <div id="editor">
           <div class="sheet">
-            <canvas id="pad" aria-label="Handwriting pad" aria-describedby="hint task">Drawing requires a pen, finger or mouse.</canvas>
+            <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
           </div>
-          <label for="reference">Reference <span>· Edit if you wrote something else</span></label>
+          <label for="reference"><span data-i18n="capture.reference">Reference</span> <span class="aside" data-i18n="capture.reference.aside">· Edit if you wrote something else</span></label>
           <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
           <p id="error" role="alert"></p>
           <div class="controls">
-            <button type="button" id="undo" disabled>Undo</button>
-            <button type="button" id="clear" disabled>Clear</button>
-            <button type="button" id="skip">Skip</button>
-            <button type="button" id="confirm" class="primary" disabled>Confirm</button>
+            <button type="button" id="undo" disabled data-i18n="capture.undo">Undo</button>
+            <button type="button" id="clear" disabled data-i18n="capture.clear">Clear</button>
+            <button type="button" id="skip" data-i18n="capture.skip">Skip</button>
+            <button type="button" id="confirm" class="primary" disabled data-i18n="capture.confirm">Confirm</button>
           </div>
         </div>
       </section>
       <section aria-labelledby="summary">
-        <h2 id="summary">Your session</h2>
+        <h2 id="summary" data-i18n="capture.summary">Your session</h2>
         <p id="counts" role="status"></p>
-        <p>Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
-        <button type="button" id="export" disabled>Export InkML (.zip)</button>
+        <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
+        <button type="button" id="export" disabled data-i18n="capture.export">Export InkML (.zip)</button>
         <p id="export-error" role="alert"></p>
-        <p>Deleting clears this session and lets you start again. Delete any downloads separately.</p>
-        <button type="button" id="delete">Delete everything on this device</button>
+        <p data-i18n="capture.delete.p">Deleting clears this session and lets you start again. Delete any downloads separately.</p>
+        <button type="button" id="delete" data-i18n="capture.delete.button">Delete everything on this device</button>
       </section>
     </div>
 
     <footer>
-      <a href="../">← About Recognition</a>
-      <a href="../demo/">Handwriting demo</a>
+      <a href="../" data-i18n="common.about">← About Recognition</a>
+      <a href="../demo/" data-i18n="common.demo">Handwriting demo</a>
     </footer>
   </main>
 </body>

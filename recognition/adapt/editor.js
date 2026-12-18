@@ -1,7 +1,9 @@
 import { paths } from "./samples.js";
 
 const get = id => document.getElementById(id);
-export const languages = { en: "English", fr: "French", und: "Custom" };
+const { t, set, translate } = window.InkCommonsI18n;
+// Dictionary keys for the list names.
+export const languages = { en: "editor.en", fr: "editor.fr", und: "editor.und" };
 const pageSize = 10;
 
 function preview(sample) {
@@ -23,19 +25,20 @@ function preview(sample) {
 
 function row(sample, number, change) {
   const item = get("example").content.firstElementChild.cloneNode(true);
+  translate(item);
   const find = selector => item.querySelector(selector);
   find("path").setAttribute("d", preview(sample));
-  find(".meta").textContent = [`#${number}`, languages[sample.language], sample.excluded && "Excluded"]
-    .filter(Boolean).join(" · ");
+  set(find(".meta"), () => [`#${number}`, t(languages[sample.language]), sample.excluded && t("editor.excluded")]
+    .filter(Boolean).join(" · "));
   find(".truth").textContent = sample.text;
   find(".truth").lang = sample.language;
-  find(".base-reading bdi").textContent = sample.base === null ? "Unknown" : sample.base || "No reading";
+  if (sample.base) find(".base-reading bdi").textContent = sample.base;
+  else set(find(".base-reading bdi"), sample.base === null ? "editor.unknown" : "editor.none");
   find(".base-reading bdi").lang = sample.language;
   if (sample.related) {
-    find(".flag").textContent = (sample.conflict ? "Conflicting labels" : "Repeated ink") +
-      ` · group #${sample.related}`;
+    set(find(".flag"), () => t(sample.conflict ? "editor.conflict" : "editor.repeated", { group: sample.related }));
   }
-  item.setAttribute("aria-label", `Example ${number}, ${sample.text}`);
+  set(item, () => t("editor.label", { number, text: sample.text }), "aria-label");
   const edit = find(".edit"), input = find("input");
   find(".rename").onclick = () => {
     input.value = sample.text;
@@ -54,11 +57,11 @@ function row(sample, number, change) {
   };
   find(".apply").onclick = () => {
     if (!input.value.trim() || /[\u0000-\u001f\ud800-\udfff\ufffe\uffff]/u.test(input.value)) {
-      input.setCustomValidity("Enter the word you wrote without tabs or control characters.");
+      input.setCustomValidity(t("editor.invalid"));
     }
     if (input.reportValidity()) change(sample, "rename", input.value);
   };
-  find(".toggle").textContent = sample.excluded ? "Include" : "Exclude";
+  set(find(".toggle"), sample.excluded ? "editor.include" : "editor.exclude");
   find(".toggle").onclick = () => change(sample, "toggle");
   find(".remove").onclick = () => change(sample, "remove");
   return item;
@@ -84,9 +87,8 @@ export function createEditor(change) {
     const visible = matches.slice(start, start + pageSize);
     get("examples").replaceChildren(...visible.map(index => row(samples[index], index + 1, change)));
     get("filters").hidden = !samples.length;
-    get("total").textContent = samples.length ?
-      `${matches.length} of ${samples.length} found · ${included} included · ${samples.length - included} excluded` :
-      "No examples yet. Teach a word with retention on or import a capture ZIP.";
+    const total = { found: matches.length, all: samples.length, included, excluded: samples.length - included };
+    set(get("total"), samples.length ? () => t("editor.total", total) : "editor.empty");
     get("pages").hidden = matches.length <= pageSize;
     get("page").textContent = `${page + 1} / ${Math.ceil(matches.length / pageSize)}`;
     get("previous").disabled = page === 0;

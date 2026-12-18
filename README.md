@@ -12,6 +12,16 @@ Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0
 
 The header switch offers **System**, **Dark** and **Light**. System follows device appearance. The browser remembers the theme across pages when storage is available. Text and pen settings stay in memory.
 
+### English and French
+
+A second switch offers **System**, **EN** and **FR**. System follows the browser languages and selects French for any `fr` locale, English otherwise. The browser remembers the choice across pages, and the page changes language without reloading. `lang.js` loads right after `theme.js` and sets `<html lang>` before the first paint.
+
+The HTML stays in English. Elements carry `data-i18n` keys for their text, `data-i18n-html` for trusted markup and `data-i18n-title`, `-aria-label`, `-placeholder`, `-alt`, `-content` or `-label` for attributes. The French strings live in small files under `i18n/`, one per section, with `common.js` for the shared header and footer. Scripts call `t(key, vars)` for strings in both dictionaries and `set(element, key)` to keep a string current when the language changes. The cursive player keeps its English inline and asks for French with `text(key, english)`.
+
+The interface language and the recognition **Language** are separate. The demo, adaptation and capture lists follow the interface language until you choose a list yourself.
+
+The Cursive studies, the atlas and the guides are only in English. They keep `lang="en"` and show a short note when French is selected. Write French with the vouvoiement, curly apostrophes and narrow no-break spaces (U+202F) before `; : ! ? %` and inside « ». Avoid long dashes. `cursive/build/i18n.cjs` checks every page in both languages, missing keys and these typography rules.
+
 ## Handwriting recognition demo
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
@@ -25,7 +35,7 @@ for f in model.safetensors model.alphabet.txt lm/en-4.lm lm/fr-4.lm; do
 done
 ```
 
-Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local adaptation pilot](http://127.0.0.1:8000/recognition/adapt/?local) with the server running. The `?local` flag uses the ignored directory. The demo defaults to French for French browser locales and English otherwise. Changing **Language** rereads the ink and remembers your choice for the tab session.
+Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local adaptation pilot](http://127.0.0.1:8000/recognition/adapt/?local) with the server running. The `?local` flag uses the ignored directory. The demo starts in the interface language. Changing **Language** rereads the ink and remembers your choice for the tab session.
 
 The demo loads each language model on first use. The adaptation pilot loads both when you start so you can switch lists offline. Each worker reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader.
 
@@ -100,6 +110,7 @@ With Playwright and its Chromium browser installed, run the browser checks again
 node cursive/build/check.cjs http://127.0.0.1:8000/
 node cursive/build/paste.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/theme-typing.cjs http://127.0.0.1:8000/
+node cursive/build/i18n.cjs http://127.0.0.1:8000/
 node cursive/build/capitals.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/marks.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/size.cjs http://127.0.0.1:8000/cursive/
@@ -163,7 +174,7 @@ python3 cursive/build/opentype.py "$ENGINE_DIR"
 node "$ENGINE_DIR/examples/opentype/check.cjs"
 ```
 
-The packaging script embeds the site theme and navigation and assembles license notices from the locked dependency list. Rebuild the comparison after changing `theme.js`, `styles.css`, or `cursive/build/opentype.css`. Review the notices when changing dependencies.
+The packaging script embeds the site theme and navigation and assembles license notices from the locked dependency list. Rebuild the comparison after changing `theme.js`, `lang.js`, `styles.css`, or `cursive/build/opentype.css`. Review the notices when changing dependencies.
 
 With the site running locally, check theme switching, playback, contrast, and the narrow layout.
 
