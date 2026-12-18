@@ -64,3 +64,6 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
   .demo:has(#replay:not([hidden])) { grid-template-columns: minmax(0, 1fr) }
   #input:has(#pad[inert]) .heading { margin-bottom: 6px }
 }
+
+.own-replay { display: flex; align-items: center; gap: 14px; margin: 14px 0; color: var(--copy); font-size: 14px }
+.own-replay[hidden] { display: none }

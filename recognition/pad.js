@@ -4,6 +4,11 @@ export function createPad(pad, changed) {
   let strokes = [];
   let highlighted = null;
   let pointer = null;
+  // Replay of the writer's own ink on its real timeline (ms), or null.
+  let playhead = null;
+  let timeline = null;
+  let frameId = 0;
+  let finish = null;
 
   // Keep the original stroke coordinates on resize. Scale around the baseline.
   let frame;
@@ -37,13 +42,26 @@ export function createPad(pad, changed) {
     ctx.lineWidth = 3 / scale;
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.strokeStyle = getComputedStyle(pad).color;
-    for (const { points } of strokes) {
+    let tip = null;
+    strokes.forEach(({ points }, s) => {
+      const times = playhead === null ? null : timeline[s];
+      if (times && times[0] > playhead) return;
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
-      for (const point of points) ctx.lineTo(point.x, point.y);
+      for (let i = 0; i < points.length; i++) {
+        if (times && times[i] > playhead) break;
+        ctx.lineTo(points[i].x, points[i].y);
+        tip = points[i];
+      }
       ctx.stroke();
+    });
+    if (playhead !== null && tip) {
+      ctx.fillStyle = getComputedStyle(pad).getPropertyValue("--red");
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, 5 / scale, 0, 2 * Math.PI);
+      ctx.fill();
     }
-    if (highlighted?.length) {
+    if (playhead === null && highlighted?.length) {
       ctx.strokeStyle = getComputedStyle(pad).getPropertyValue("--red");
       for (const { stroke, start, end } of highlighted) {
         ctx.beginPath();
@@ -104,8 +122,62 @@ export function createPad(pad, changed) {
     pad.addEventListener(type, endStroke);
   }
 
+  // Real pen timing inside each stroke. Pauses between strokes keep their
+  // length up to MAX_GAP, so a long hesitation does not stall the replay.
+  const MAX_GAP = 700;
+  function buildTimeline() {
+    let clock = 0;
+    return strokes.map(({ points }, s) => {
+      const timed = points.every(p => Number.isFinite(p.t));
+      const start = timed ? points[0].t : 0;
+      if (s > 0) {
+        const prev = strokes[s - 1].points;
+        const gap = timed && Number.isFinite(prev.at(-1).t) ? points[0].t - prev.at(-1).t : 250;
+        clock += Math.min(Math.max(gap, 60), MAX_GAP);
+      }
+      const times = points.map((p, i) => clock + (timed ? Math.max(0, p.t - start) : i * 8));
+      clock = times.at(-1);
+      return times;
+    });
+  }
+  function stopPlayback() {
+    cancelAnimationFrame(frameId);
+    playhead = timeline = null;
+    const done = finish;
+    finish = null;
+    done?.();
+  }
+
   return {
     get strokes() { return strokes; },
+    get playing() { return playhead !== null; },
+    /** Replay the writer's ink at its recorded speed. Resolves when done or stopped. */
+    play(speed = 1) {
+      stopPlayback();
+      if (!strokes.length) return Promise.resolve();
+      timeline = buildTimeline();
+      const end = timeline.at(-1).at(-1);
+      return new Promise(resolve => {
+        finish = resolve;
+        let origin = null;
+        const tick = now => {
+          origin ??= now;
+          playhead = (now - origin) * speed;
+          draw();
+          if (playhead >= end) {
+            stopPlayback();
+            draw();
+            return;
+          }
+          frameId = requestAnimationFrame(tick);
+        };
+        frameId = requestAnimationFrame(tick);
+      });
+    },
+    stop() {
+      stopPlayback();
+      draw();
+    },
     get drawing() { return pointer !== null; },
     preview(ranges) {
       highlighted = ranges;
@@ -113,11 +185,13 @@ export function createPad(pad, changed) {
       draw();
     },
     undo() {
+      stopPlayback();
       strokes.pop();
       draw();
       changed();
     },
     reset(next = [], size) {
+      stopPlayback();
       pointer = null;
       strokes = next;
       frame = size;
