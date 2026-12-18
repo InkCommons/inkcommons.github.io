@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=5"></script>
+  <script src="../../i18n/recognition-capture.js?v=6"></script>
   <script src="../../i18n/recognition-consent.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=1">
-  <link rel="stylesheet" href="capture.css?v=3">
-  <script type="module" src="capture.js"></script>
+  <link rel="stylesheet" href="capture.css?v=4">
+  <script type="module" src="capture.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -42,6 +42,7 @@
               <option value="fr" data-i18n="capture.list.fr">French</option>
               <option value="en" data-i18n="capture.list.en">English</option>
               <option value="custom" data-i18n="capture.list.custom">Custom list</option>
+              <option value="math" data-i18n="capture.list.math">Maths formulas</option>
             </select>
           </label>
           <label><span data-i18n="capture.device">Device</span>
@@ -57,6 +58,10 @@
           <textarea id="custom" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
         </label>
         <p id="preview" role="status"></p>
+        <div id="math-note" hidden>
+          <p data-i18n="capture.math.note.1">Copy each formula as shown, then tick “I wrote this formula as shown”. You can clear and rewrite it, or skip it.</p>
+          <p data-i18n="capture.math.note.2">For now you confirm each whole formula, not each symbol. The 40 formulas cover equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units.</p>
+        </div>
       </section>
       <section aria-labelledby="privacy">
         <h2 id="privacy" data-i18n="capture.privacy">Privacy and consent</h2>
@@ -70,11 +75,19 @@
       <section aria-labelledby="task">
         <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
         <div id="editor">
+          <div id="formula" hidden>
+            <div id="formula-math" class="formula" aria-describedby="formula-latex"></div>
+            <p class="aside"><span data-i18n="capture.math.latex">LaTeX</span> <code id="formula-latex" translate="no"></code></p>
+          </div>
           <div class="sheet">
             <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
           </div>
-          <label for="reference"><span data-i18n="capture.reference">Reference</span> <span class="aside" data-i18n="capture.reference.aside">· Edit if you wrote something else</span></label>
-          <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div id="reference-field">
+            <label for="reference"><span data-i18n="capture.reference">Reference</span> <span class="aside" data-i18n="capture.reference.aside">· Edit if you wrote something else</span></label>
+            <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <label class="check" id="shown-field" hidden><input type="checkbox" id="shown" autocomplete="off">
+            <span data-i18n="capture.math.shown">I wrote this formula as shown</span></label>
           <p id="error" role="alert"></p>
           <div class="controls">
             <button type="button" id="undo" disabled data-i18n="capture.undo" data-i18n-title="capture.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
@@ -89,6 +102,11 @@
         <p id="counts" role="status"></p>
         <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
         <fieldset id="consent"></fieldset>
+        <div id="licence-field" hidden>
+          <label class="check"><input type="checkbox" id="licence" autocomplete="off">
+            <span data-i18n="capture.math.licence">I license my formulas under CC BY 4.0, which allows any use, including commercial, with credit (optional)</span></label>
+          <p data-i18n-html="capture.math.licence.more">Without this licence and evaluation, the ZIP is a personal export and your formulas can’t be published. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+        </div>
         <button type="button" id="export" disabled data-i18n="capture.export">Export InkML (.zip)</button>
         <p id="export-hint" role="status"></p>
         <p id="export-error" role="alert"></p>

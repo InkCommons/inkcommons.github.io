@@ -1,0 +1,156 @@
+// Maths mode of the capture page (M8.14). Synthetic mouse strokes only.
+// Set MATH_CAPTURE_ZIP to keep the publishable download for loader tests.
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const { chromium } = require("playwright");
+
+async function check(browser) {
+  const root = process.argv[2] || "http://127.0.0.1:8000/";
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const context = page.context();
+  await page.goto(new URL("recognition/capture/?lang=en", root).href);
+  const requests = [];
+  context.on("request", request => requests.push(request.url()));
+  await context.setOffline(true);
+
+  const { prompts, list } = await page.evaluate(() => import("./math-prompts.js")
+    .then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(prompts.length, 40);
+  assert.equal(list.list, "inkcommons-math-prompts");
+
+  assert(await page.isHidden("#math-note"));
+  await page.selectOption("#list", "math");
+  assert.equal(await page.innerText("#preview"), "40 formulas");
+  assert(await page.isVisible("#math-note"));
+  await page.click("#start");
+  assert.equal(await page.innerText("#position"), "Formula 1 of 40 · Write");
+  assert.equal(await page.innerText("#formula-latex"), "2 x + 3 = 7");
+  // The prompt renders as native MathML, with no maths library.
+  const box = await page.locator("#formula-math math").boundingBox();
+  assert(box.width > 40 && box.height > 10, JSON.stringify(box));
+  assert(await page.isHidden("#reference"));
+  assert(await page.isVisible("#shown"));
+  assert(await page.isVisible("#licence"));
+
+  const pad = page.locator("#pad");
+  const stroke = async (x0, y0, x1, y1) => {
+    const b = await pad.boundingBox();
+    await page.mouse.move(b.x + x0, b.y + y0);
+    await page.mouse.down();
+    await page.mouse.move(b.x + x1, b.y + y1, { steps: 4 });
+    await page.mouse.up();
+  };
+  // The writer must confirm the formula as shown.
+  await stroke(40, 60, 90, 120);
+  assert(await page.isDisabled("#confirm"));
+  await page.check("#shown");
+  assert(await page.isEnabled("#confirm"));
+  // Redo: clearing removes the ink, so nothing can be confirmed.
+  await page.click("#clear");
+  assert(await page.isDisabled("#confirm"));
+  await stroke(40, 60, 90, 120);
+  await page.click("#confirm");
+  // The next formula starts unticked.
+  assert.equal(await page.innerText("#formula-latex"), "3 ( x - 1 ) = 2 x + 5");
+  assert(!await page.isChecked("#shown"));
+  await page.click("#skip");
+  assert.equal(await page.innerText("#formula-latex"), "y = a x + b");
+  await stroke(30, 50, 60, 100);
+  await stroke(70, 50, 100, 100);
+  await page.check("#shown");
+  await page.click("#confirm");
+  assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
+
+  const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these formulas can’t be published.";
+  assert(!await page.isChecked("#licence"));
+  assert.equal(await page.innerText("#export-hint"), personal);
+  assert(await page.isEnabled("#export"));
+  const exportZip = async () => {
+    const pending = page.waitForEvent("download");
+    await page.click("#export");
+    return pending;
+  };
+  const read = async download => JSON.parse(execFileSync("python3", ["-c", `
+import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    assert all(f.compress_type == zipfile.ZIP_STORED for f in archive.infolist())
+    print(json.dumps({f: archive.read(f).decode() for f in archive.namelist()}))
+`, await download.path()], { encoding: "utf8" }));
+
+  // Without the licence, the export is personal.
+  let download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture.zip");
+  let manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.equal(manifest.publishable, false);
+  assert.equal(manifest.licence.accepted, false);
+
+  // The licence alone is not enough: evaluation is needed too.
+  await page.check("#licence");
+  assert.equal(await page.innerText("#export-hint"), personal);
+  await page.check("#evaluation");
+  assert.equal(await page.innerText("#export-hint"), "");
+  download = await exportZip();
+  if (process.env.MATH_CAPTURE_ZIP) await download.saveAs(process.env.MATH_CAPTURE_ZIP);
+  const files = await read(download);
+  assert.deepEqual(Object.keys(files).sort(), ["formula-0001.inkml", "formula-0002.inkml", "manifest.json", "refs.tsv"]);
+  manifest = JSON.parse(files["manifest.json"]);
+  assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "language", "device", "units",
+    "contributor", "licence", "publishable", "confirmation", "samples"]);
+  assert.equal(manifest.version, 1);
+  assert.equal(manifest.kind, "math");
+  assert.deepEqual(manifest.prompts, list);
+  assert.equal(manifest.language, "und");
+  assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
+  assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
+  assert.equal(manifest.publishable, true);
+  assert.equal(manifest.confirmation, "formula");
+  assert.deepEqual(manifest.samples, [
+    { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"] },
+    { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, pointerTypes: ["mouse", "mouse"] },
+  ]);
+  assert.equal(files["refs.tsv"], "formula-0001\tm01\t2 x + 3 = 7\nformula-0002\tm03\ty = a x + b\n");
+  const doc = await page.evaluate(xml => {
+    const root = new DOMParser().parseFromString(xml, "application/xml").documentElement;
+    const annotation = type => root.querySelector(`annotation[type="${type}"]`)?.textContent;
+    return {
+      namespace: root.namespaceURI, truth: annotation("truth"), prompt: annotation("prompt"),
+      source: annotation("source"), language: annotation("language"),
+      profile: JSON.parse(annotation("inkcommons-profile")),
+      traces: root.querySelectorAll("trace").length,
+    };
+  }, files["formula-0002.inkml"]);
+  assert.deepEqual(doc, {
+    namespace: "http://www.w3.org/2003/InkML", truth: "y = a x + b", prompt: "m03",
+    source: "inkcommons-math-capture", language: "und",
+    profile: { version: 1, traceIds: ["t0", "t1"], truthSpans: [], recognition: null }, traces: 2,
+  });
+
+  // French interface.
+  await page.locator(".lang-switch input[value=fr]").check();
+  assert.equal(await page.innerText("#position"), "Formule 4 sur 40 · Écrivez");
+  assert.match(await page.innerText("#shown-field"), /J’ai écrit cette formule telle qu’affichée/);
+  assert.match(await page.innerText("#licence-field"), /CC BY 4\.0, qui autorise tout usage, y compris commercial/);
+  await page.locator(".lang-switch input[value=en]").check();
+
+  // Deleting returns to the word lists and forgets the licence choice.
+  page.once("dialog", dialog => dialog.accept());
+  await page.click("#delete");
+  assert.equal(await page.inputValue("#list"), "en");
+  assert(await page.isHidden("#math-note"));
+  assert(!await page.isChecked("#licence"));
+  await page.click("#start");
+  assert(await page.isHidden("#licence"));
+  assert(await page.isHidden("#formula"));
+  assert(await page.isVisible("#reference"));
+  assert.deepEqual(requests, []);
+  assert.deepEqual(errors, []);
+  console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try { await check(browser); } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
