@@ -43,9 +43,19 @@ export function createPad(pad, changed) {
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.strokeStyle = getComputedStyle(pad).color;
     let tip = null;
+    let air = null;
     strokes.forEach(({ points }, s) => {
       const times = playhead === null ? null : timeline[s];
-      if (times && times[0] > playhead) return;
+      if (times && times[0] > playhead) {
+        // Pen up between two strokes: move from the lift to the next touch.
+        const prev = timeline[s - 1];
+        if (prev && prev.at(-1) <= playhead && !air) {
+          const from = strokes[s - 1].points.at(-1), to = points[0];
+          const k = Math.min(1, (playhead - prev.at(-1)) / (times[0] - prev.at(-1) || 1));
+          air = { from, x: from.x + k * (to.x - from.x), y: from.y + k * (to.y - from.y) };
+        }
+        return;
+      }
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
       for (let i = 0; i < points.length; i++) {
@@ -55,7 +65,8 @@ export function createPad(pad, changed) {
       }
       ctx.stroke();
     });
-    if (playhead !== null && tip) {
+    if (playhead !== null && air) drawAir(ctx, air, scale, getComputedStyle(pad).getPropertyValue("--red"));
+    else if (playhead !== null && tip) {
       ctx.fillStyle = getComputedStyle(pad).getPropertyValue("--red");
       ctx.beginPath();
       ctx.arc(tip.x, tip.y, 5 / scale, 0, 2 * Math.PI);
@@ -199,4 +210,24 @@ export function createPad(pad, changed) {
       changed();
     },
   };
+}
+
+// The pen in the air: a faint dashed path from the lift point and a hollow
+// dashed circle where the pen is, so pen-up travel reads apart from ink.
+export function drawAir(ctx, { from, x, y }, scale, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.setLineDash([4 / scale, 4 / scale]);
+  ctx.lineWidth = 1.5 / scale;
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 2 / scale;
+  ctx.beginPath();
+  ctx.arc(x, y, 7 / scale, 0, 2 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
 }
