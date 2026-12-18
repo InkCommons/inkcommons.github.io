@@ -29,7 +29,8 @@
 .school canvas { cursor: default; touch-action: auto }
 .school .speed { margin-left: auto }
 .school .play { min-width: 105px }
-.school .download { display: inline-block; margin-top: 22px; font-size: 14px; font-weight: 650 }
+.school .download { display: inline-block; margin-top: 22px; padding: 0; border: 0; background: none; color: var(--red); font-size: 14px; font-weight: 650; cursor: pointer }
+.school .download:hover { text-decoration: underline; text-underline-offset: 3px }
 .school .error { color: var(--red) }
 .school [hidden] { display: none }
 @media (min-width: 761px) {

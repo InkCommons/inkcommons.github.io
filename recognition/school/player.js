@@ -48,7 +48,7 @@ export function createPlayer(root, highlight = () => {}) {
           </select>
         </label>
       </div>
-      <a class="download" download>Télécharger le modèle en InkML ↓</a>
+      <button type="button" class="download">Télécharger le modèle en InkML ↓</button>
     </div>`;
   const find = selector => root.querySelector(selector);
   const hand = find("#hand");
@@ -56,6 +56,15 @@ export function createPlayer(root, highlight = () => {}) {
   const step = find(".step");
   const speed = find(".speed select");
   const download = find(".download");
+  // Build the file on click so the page never keeps a blob: link.
+  download.addEventListener("click", () => {
+    if (!replay) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([replay.inkml], { type: "application/inkml+xml" }));
+    link.download = `modele-${replay.hand}.inkml`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  });
   const letters = find(".letters");
   const viewer = find(".viewer");
   const error = find(".error");
@@ -117,8 +126,6 @@ export function createPlayer(root, highlight = () => {}) {
     viewer.hidden = true;
     error.textContent = "";
     letters.replaceChildren();
-    if (download.href) URL.revokeObjectURL(download.href);
-    download.removeAttribute("href");
     highlight(null);
   }
 
@@ -158,8 +165,6 @@ export function createPlayer(root, highlight = () => {}) {
       span.textContent = character;
       letters.append(span);
     }
-    download.href = URL.createObjectURL(new Blob([replay.inkml], { type: "application/inkml+xml" }));
-    download.download = `modele-${replay.hand}.inkml`;
     viewer.hidden = false;
     drawing.set(replay);
     elapsed = 0;
