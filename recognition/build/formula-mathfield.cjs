@@ -123,6 +123,19 @@ async function check(browser, root, lang, labels) {
   const once = await linked();
   assert.equal(await field.evaluate(element => element.value), "\\frac{a}{b}");
   assert.deepEqual(await linked(), once);
+  // Generated ink is ruled to the pad's paper (paper.js, alignment()): the
+  // main row's baseline on a main line, lowercase the paper's height. On
+  // Seyès, a main line every square, lowercase one interline (a quarter).
+  const lim = "\\lim_{x\\to0}f\\left(x\\right)";
+  for (const [paper, latex] of [["seyes", lim], ["seyes", "\\frac{1}{T}\\int_{0}^{T}\\sin\\omega t\\,\\mathrm{d}t"], ["grid", lim], ["lines", lim], ["fr-seyes-3", lim], ["de-lineatur-1", lim]]) {
+    await page.goto(new URL(`recognition/demo/?local&lang=${lang}&type=formula&latex=${encodeURIComponent(latex)}&hand=ecole&seed=42&paper=${paper}`, root).href);
+    await page.waitForFunction(() => document.querySelector("#formula-edit").dataset.rewritten);
+    const placed = await page.locator("#formula-edit").evaluate(panel => ({ ...panel.dataset }));
+    const lines = (placed.inkBaseline - placed.paperHome) / placed.paperPitch;
+    assert(Math.abs(lines - Math.round(lines)) < 0.02, `${paper}: baseline ${placed.inkBaseline} on a line (${JSON.stringify(placed)})`);
+    if (paper === "seyes") assert(Math.abs(placed.inkXHeight * 4 - placed.paperPitch) < 0.05, `Seyès lowercase one interline: ${JSON.stringify(placed)}`);
+    assert(+placed.inkXHeight <= +placed.paperXHeight + 0.01, `${paper}: never larger than the paper's lowercase`);
+  }
   assert.deepEqual(external, [], "nothing requested outside this site");
   assert.deepEqual(errors, []);
   await context.close();
