@@ -17,6 +17,7 @@ import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-o
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
+import { createSession } from "./session.js?v=1";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -32,6 +33,8 @@ import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } fr
 // each with the worker's multi-line reader, scores it as `inkrec
 // score-lines` does (./lines-score.mjs), has no adapt step and exports the
 // multi-line capture format. Its test texts are never shown here.
+// "Chain another set" keeps a finished run in "My session" (./session.js),
+// saved in this browser until the writer removes it or clears the session.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
 // The buttons' line icons (../icons.js), next to their labels.
@@ -380,6 +383,7 @@ function start() {
   showLast(null);
   get("setup").hidden = true;
   get("results").hidden = true;
+  session.show(false);
   // Formulas are written on the demo's formula pad (formula-pad.js).
   formulaPad.show(running.set === MATHS);
   toolbar.paper.mode = paperMode();
@@ -455,6 +459,8 @@ function finish() {
   get("adaptation").open = adaptLinked;
   if (!maths && !lines) adaptation.show();
   exportState();
+  get("chain").disabled = !samples().length;
+  session.show(true);
   get("results-title").focus();
 }
 
@@ -753,6 +759,69 @@ function download(blob, name) {
 // Drawn prompts follow the run's language: its capture list is that language.
 const list = () => running.lang;
 
+// The finished run as My session keeps it: what its own export needs, minus
+// the contributor, licence, device and input method, asked at export. Each
+// written sample keeps its ink, guides, times, reading, model and decoding,
+// and its reading after adaptation when there is one. Skipped prompts keep
+// no ink: only their number, and the drawn ids in `draw`.
+function sessionRun() {
+  const maths = isMaths(), lines = isLines();
+  return {
+    kind: maths ? "maths" : lines ? "multiline" : "text",
+    set: running.set, lang: running.lang, page: running.page, size: running.size, seed: running.seed,
+    finishedAt, list: maths ? "eval" : list(), draw: maths || lines ? null : drawn(),
+    skipped: records.length - samples().length,
+    samples: samples().map(({ prompt, item, strokes, guides, times, reading, candidates, lines: read, model, decoding }, i) => {
+      const adapted = maths || lines ? null : adaptation.reading(i);
+      return { prompt, item, strokes, guides, times, reading, model, decoding,
+        ...(candidates ? { candidates } : {}), ...(read ? { lines: read } : {}), ...(adapted ? { adapted } : {}) };
+    }),
+  };
+}
+
+// A kept run's score line, as its results screen words it.
+function sessionSummary(run) {
+  const written = run.samples;
+  if (run.set === MULTILINE) {
+    const sum = scoreLines(written.map(r => ({ truth: r.prompt, free: r.item.multiline.free, reading: r.reading })));
+    return [t("evaluate.lines.summary", { found: sum.linesFound, expected: sum.linesExpected, exact: sum.countExact, counted: sum.counted }),
+      t("evaluate.lines.cer.line", { cer: percent(sum.lineCer) }), t("evaluate.lines.cer.breaks", { cer: percent(sum.cerBreaks) }),
+      t("evaluate.lines.cer.flat", { cer: percent(sum.cerNoBreaks) })].join(" · ");
+  }
+  const maths = run.set === MATHS;
+  const { exact, count, cer } = (maths ? scoreMaths : score)(written.map(r => ({ truth: r.prompt, reading: r.reading })));
+  return t(maths ? "evaluate.maths.summary" : "evaluate.summary", { exact, count, cer: percent(cer) });
+}
+
+const session = createSession({
+  panel: get("my-session"), title: get("my-session-title"), total: get("session-total"), runs: get("session-runs"),
+  message: get("session-message"), undo: get("session-undo"), clear: get("session-clear"), dialog: get("session-confirm"),
+  question: get("session-question"), confirm: get("session-ok"), cancel: get("session-cancel"),
+}, {
+  setName: run => choice.querySelector(`option[value="${run.set}"]`)?.textContent ?? run.set,
+  languageName: lang => language.querySelector(`option[value="${lang}"]`)?.textContent ?? lang,
+  // A formula shows as MathML in the run's page language, its LaTeX on hover.
+  prompt(sample, run) {
+    if (run.set !== MATHS || !sample.item.mathml) return null;
+    try {
+      const math = mathml(sample.item.mathml, { lang: run.page, latex: sample.item.latex });
+      if (!math.hasAttribute("alttext")) math.setAttribute("alttext", compactLatex(sample.prompt));
+      const box = document.createElement("span");
+      box.className = "formula-reading";
+      box.title = sample.prompt;
+      box.append(math);
+      return box;
+    } catch {
+      return null;
+    }
+  },
+  summary: sessionSummary,
+  exact: exactOf,
+  sign,
+  reading: sample => sample.lines ? sample.lines.join("\n") : sample.reading,
+});
+session.restore();
+
 get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
@@ -795,7 +864,8 @@ get("export").addEventListener("click", () => {
   }
 });
 
-get("again").addEventListener("click", () => {
+// Back to setup for another run: the finished run is cleared from the tab.
+function setupAgain() {
   if (downloadURL) URL.revokeObjectURL(downloadURL);
   downloadURL = null;
   records = [];
@@ -812,7 +882,14 @@ get("again").addEventListener("click", () => {
   showLines(null);
   pad.reset();
   preview();
+  session.show(true);
   choice.focus();
+}
+get("again").addEventListener("click", setupAgain);
+// Chain another set: keep the finished run in My session, then set up the next.
+get("chain").addEventListener("click", () => {
+  if (samples().length) session.add(sessionRun());
+  setupAgain();
 });
 
 get("start").addEventListener("click", start);

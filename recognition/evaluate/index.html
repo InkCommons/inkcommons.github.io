@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=4"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=13"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=14"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=7">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=8">
-  <script type="module" src="evaluate.js?v=17"></script>
+  <link rel="stylesheet" href="evaluate.css?v=9">
+  <script type="module" src="evaluate.js?v=18"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -74,8 +74,8 @@
       </section>
       <section aria-labelledby="privacy">
         <h2 id="privacy" data-i18n="evaluate.privacy">Privacy</h2>
-        <p data-i18n="evaluate.privacy.1">The model is downloaded once, then reads your ink in this browser. Your ink and the readings never leave this device and are not saved: they live only in this tab until you close or reload it.</p>
-        <p data-i18n="evaluate.privacy.2">Nothing is stored unless you choose to download a ZIP at the end. Handwriting can identify you, so avoid writing personal details.</p>
+        <p data-i18n="evaluate.privacy.1">The model is downloaded once, then reads your ink in this browser. Your ink and the readings never leave this device. A run lives only in this tab, unless you chain it into My session, which this browser keeps until you clear it.</p>
+        <p data-i18n="evaluate.privacy.2">Nothing else is stored unless you choose to download a ZIP at the end. Handwriting can identify you, so avoid writing personal details.</p>
         <button id="start" type="button" class="primary" data-i18n="evaluate.start">Start →</button>
         <p id="start-hint" role="status"></p>
       </section>
@@ -274,10 +274,33 @@
       </details>
 
       <div class="controls again">
+        <button type="button" id="chain" aria-describedby="chain-p"><span data-icon="next"></span><span class="label" data-i18n="evaluate.chain">Chain another set</span></button>
         <button type="button" id="again" class="primary" data-i18n="evaluate.again">Evaluate again</button>
       </div>
+      <p id="chain-p" data-i18n="evaluate.chain.p">Chain another set keeps this run in My session, in this browser, and lets you choose and write another set.</p>
       <p data-i18n="evaluate.again.p">Starting again clears this run from the tab. Delete any downloads separately.</p>
     </div>
+
+    <!-- My session: the runs kept by "Chain another set", saved in this
+         browser until the writer clears them. -->
+    <section id="my-session" class="my-session" aria-labelledby="my-session-title" hidden>
+      <h2 id="my-session-title" tabindex="-1" data-i18n="evaluate.session">My session</h2>
+      <p class="session-notice" data-i18n="evaluate.session.notice">Your session stays in this browser, on this device, until you clear it. Nothing is sent anywhere. Reloading the page brings it back.</p>
+      <p id="session-total" class="session-total"></p>
+      <div id="session-runs" class="session-runs"></div>
+      <div class="session-undo">
+        <p id="session-message" role="status"></p>
+        <button type="button" id="session-undo" hidden data-i18n="evaluate.session.undo">Undo</button>
+      </div>
+      <button type="button" id="session-clear" hidden data-i18n="evaluate.session.clear">Clear session</button>
+      <dialog id="session-confirm" class="session-confirm" aria-labelledby="session-question">
+        <p id="session-question"></p>
+        <div class="controls">
+          <button type="button" id="session-cancel" data-i18n="evaluate.session.cancel">Cancel</button>
+          <button type="button" id="session-ok" class="primary">Remove</button>
+        </div>
+      </dialog>
+    </section>
 
     <footer>
       <a href="../" data-i18n="common.about">← About Recognition</a>
