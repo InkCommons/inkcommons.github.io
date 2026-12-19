@@ -36,6 +36,8 @@ export const SHEET = [
     "\\sigma\\varsigma\\Sigma", "\\pi\\varpi\\Pi", "\\omega\\Omega", "\\delta\\Delta", "\\gamma\\Gamma",
     "\\lambda\\Lambda", "\\psi\\Psi", "\\alpha\\beta\\mu\\tau"]],
   ["integralsContinued", ["\\int_0^{\\infty}\\!x^2\\,\\mathrm{d}x", "\\int_0^{\\infty}x^2\\,\\mathrm{d}x"]],
+  ["derivatives", ["f'(x)", "f''(x)", "y'", "u'v+uv'", "(f\\circ g)'",
+    "f^{\\prime}\\left(x\\right)=\\frac{d}{\\differentialD x}\\sin\\left(x\\right)"]],
 ];
 /** The joined and the detached hand. */
 export const SHEET_HANDS = ["connected", "manuscript"];
