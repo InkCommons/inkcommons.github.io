@@ -134,13 +134,15 @@ const control = page => page.evaluate(() => {
   };
 });
 
-function sameControl(shown, labels, label) {
+// The five papers, then "More rulings…" (the core catalogue), except on the
+// capture pages, which keep the five.
+function sameControl(shown, labels, label, catalogue = true) {
   assert(shown, `${label}: a Paper control`);
   assert.equal(shown.label, labels.label, label);
-  assert.equal(shown.options, labels.papers, `${label}: the same papers`);
+  assert.equal(shown.options, labels.papers + (catalogue ? "|" + labels.more : ""), `${label}: the same papers`);
   assert.equal(shown.margins, labels.margins, `${label}: the same margins`);
   assert(shown.afterClear && shown.sizeNext && shown.visible, `${label}: after Clear, before the size`);
-  assert.equal(shown.margin, shown.value === "seyes", `${label}: a margin for Seyès only`);
+  if (PAPERS.includes(shown.value)) assert.equal(shown.margin, shown.value === "seyes", `${label}: a margin for Seyès only`);
   assert.equal(shown.size, shown.value !== "none", `${label}: a size except for None`);
 }
 
@@ -241,6 +243,32 @@ async function check(browser, root, lang, labels, theme) {
   await page.click("#fullscreen");
   await page.waitForFunction(() => !document.querySelector(".demo").classList.contains("is-fullscreen"));
 
+  // More rulings: the core catalogue, drawn at the size setting with its
+  // baseline on the pad's; manifests get the closest paper and the id.
+  await page.selectOption("#output-type", "text");
+  await page.selectOption("#guide-paper", "more");
+  assert(await page.locator("#guide-paper optgroup").count() >= 9, `${tag}: the catalogue grouped by region`);
+  await page.selectOption("#guide-paper", "de-lineatur-1");
+  const ruled = await page.locator("#input .sheet").evaluate(async sheet => {
+    const { paperOf } = await import("/recognition/paper.js");
+    const svg = sheet.querySelector(":scope > svg.pad-paper");
+    const view = paperOf(sheet);
+    const base = [...svg.querySelectorAll(".ic-ruling-baseline, .ic-ruling-major")].flatMap(p => [...p.getAttribute("d").matchAll(/M[\d.-]+ ([\d.-]+)L/g)].map(m => Number(m[1])));
+    return { id: svg.querySelector(".ic-ruling")?.dataset.ruling, paper: view.paper, ruling: view.ruling, base, height: sheet.querySelector("canvas").clientHeight };
+  });
+  assert.equal(ruled.id, "de-lineatur-1", `${tag}: the chosen ruling is drawn`);
+  assert.deepEqual([ruled.paper, ruled.ruling], ["lines", "de-lineatur-1"], `${tag}: closest paper and ruling id`);
+  assert(ruled.base.some(y => Math.abs(y - ruled.height * 0.7) < 0.6), `${tag}: a baseline of the ruling on the pad's baseline`);
+  await page.goto(url(`recognition/demo/?local&lang=${lang}&type=text`));
+  assert.equal(await page.inputValue("#guide-paper"), "de-lineatur-1", `${tag}: the ruling is kept`);
+  // A page address presets the paper, as the notebook atlas links do.
+  await page.goto(url(`recognition/demo/?local&lang=${lang}&type=text&paper=cn-tianzige-14`));
+  assert.equal(await page.inputValue("#guide-paper"), "cn-tianzige-14", `${tag}: ?paper= presets a ruling`);
+  assert(await page.locator("#input .sheet svg.pad-paper .ic-ruling-cell").count() > 0, `${tag}: character cells`);
+  await page.goto(url(`recognition/demo/?local&lang=${lang}&type=text&paper=nonsense`));
+  assert.equal(await page.inputValue("#guide-paper"), "de-lineatur-1", `${tag}: an unknown ?paper= is ignored`);
+  await page.selectOption("#guide-paper", "seyes");
+
   // Evaluate: the same control; its sets share the demo's choice per mode.
   const startEvaluate = async (set = "") => {
     await page.goto(url(`recognition/evaluate/?local&lang=${lang}${set && "&set=" + set}`));
@@ -281,7 +309,7 @@ async function check(browser, root, lang, labels, theme) {
     await page.locator("#pad").waitFor();
     const capture = "#pad >> xpath=..";
     shown = await control(page);
-    sameControl(shown, labels, `${tag} ${address}`);
+    sameControl(shown, labels, `${tag} ${address}`, false);
     assert.equal(shown.value, i ? "seyes" : "lines", `${tag} ${address}: ${i ? "kept from the first page" : "the earlier guides by default"}`);
     await settled(page, capture);
     if (!i) {
@@ -307,12 +335,12 @@ async function check(browser, root, lang, labels, theme) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const browser = await chromium.launch();
   try {
-    const en = { label: "Paper", papers: "None|Baseline|Writing lines|Grid|Seyès", margins: "No margin|1 square|2 squares|3 squares" };
-    const fr = { label: "Papier", papers: "Aucun|Ligne de base|Lignes d’écriture|Quadrillage|Seyès", margins: "Sans marge|1 carreau|2 carreaux|3 carreaux" };
+    const en = { label: "Paper", papers: "None|Baseline|Writing lines|Grid|Seyès", more: "More rulings…", margins: "No margin|1 square|2 squares|3 squares" };
+    const fr = { label: "Papier", papers: "Aucun|Ligne de base|Lignes d’écriture|Quadrillage|Seyès", more: "Plus de réglures…", margins: "Sans marge|1 carreau|2 carreaux|3 carreaux" };
     for (const theme of ["light", "dark"]) {
       await check(browser, root, "en", en, theme);
       await check(browser, root, "fr", fr, theme);
     }
-    console.log("Paper control: the same control in every Read-as mode of the demo, full screen and Evaluate; every paper drawn at the size setting; defaults, margin and choice kept per mode; Seyès main lines and margin; capture pages with their earlier guides by default; English and French, light and dark.");
+    console.log("Paper control: the same control in every Read-as mode of the demo, full screen and Evaluate; core catalogue rulings under More rulings and from ?paper=; every paper drawn at the size setting; defaults, margin and choice kept per mode; Seyès main lines and margin; capture pages with their earlier guides by default; English and French, light and dark.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
