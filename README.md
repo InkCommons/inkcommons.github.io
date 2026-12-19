@@ -424,3 +424,9 @@ node cursive/build/fonts.cjs http://127.0.0.1:8000/
 ```
 
 Set `ALL_FONTS=1` to test every preset or `FONT_IMAGES=/tmp` to capture desktop light, desktop dark and mobile screenshots.
+
+## How it works
+
+[`/methods/`](http://127.0.0.1:8000/methods/) (« Nos méthodes ») presents the techniques in plain language: capture as gestures, recognition, evaluation discipline and generation, each with a small inline SVG diagram and links to the pages that go further. The home page, the recognition overview and the recognition tools link to it.
+
+Its last section walks through the private intake inbox in six steps (upload, checks, viewer with replay, analysis, routing, registry) with **demonstration data only**: the ink is written in the browser by the formula engine (`cursive/formulas/formula-ink.js`), and the sample IDs, readings and decisions are invented. Formulas use `recognition/math-display.mjs`. The page's Content-Security-Policy keeps every request on the site's origin. `methods/build/methods.cjs` checks both languages, every step, 360 px, that no request leaves the origin, and a denylist (internal names, local hostnames and addresses, private paths, e-mail addresses) over the rendered page and its sources. Keep the inbox generic on this page: no tool, host or machine names.

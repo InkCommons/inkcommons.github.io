@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="How InkCommons works: ink captured as gestures, recognition in your browser, a careful evaluation discipline and handwriting generation, without the details." data-i18n-content="methods.meta">
+  <title data-i18n="methods.title">How it works · InkCommons</title>
+  <link rel="icon" href="../assets/inkcommons-avatar.png">
+  <script src="../theme.js?v=2"></script>
+  <script src="../lang.js?v=1"></script>
+  <script src="../i18n/common.js?v=4"></script>
+  <script src="../i18n/methods.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=lang1">
+  <link rel="stylesheet" href="../guide.css?v=lang1">
+  <link rel="stylesheet" href="methods.css?v=1">
+  <script type="module" src="methods.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../cursive/">Cursive</a><a href="../recognition/" data-i18n="common.recognition">Recognition</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../#projects" data-i18n="common.back.projects">← PROJECTS</a>
+    <h1><span data-i18n="methods.h1">How it works</span><span class="red">.</span></h1>
+    <p class="lead" data-i18n="methods.lead">The techniques behind InkCommons, in plain words and without the details. Each section links to the page or the document that goes further.</p>
+    <div class="reading">
+      <aside aria-label="On this page" data-i18n-aria-label="methods.toc"><a href="#capture" data-i18n="methods.capture.h2">Ink as gestures</a><a href="#recognition" data-i18n="methods.recognition.h2">Recognition</a><a href="#evaluation" data-i18n="methods.evaluation.h2">Evaluation discipline</a><a href="#generation" data-i18n="methods.generation.h2">Generation</a><a href="#intake" data-i18n="methods.intake.h2">The intake inbox</a></aside>
+      <article>
+        <h2 id="capture" data-i18n="methods.capture.h2">Ink as gestures</h2>
+        <figure class="diagram">
+          <svg viewBox="0 0 560 150" role="img" aria-labelledby="fig-capture"><title id="fig-capture" data-i18n="methods.capture.fig">A pen stroke recorded as numbered points in time, saved as an InkML file next to a consent and licence card.</title>
+            <path class="ink" d="M24 104c18-62 46-74 58-40s-8 54 10 52 30-70 50-72 18 60 36 58"/>
+            <g class="dots"><circle cx="24" cy="104" r="4"/><circle cx="58" cy="54" r="4"/><circle cx="92" cy="116" r="4"/><circle cx="142" cy="44" r="4"/><circle cx="178" cy="102" r="4"/></g>
+            <text x="12" y="132" class="small">t = 0</text><text x="150" y="132" class="small">t = 0.9 s</text>
+            <path class="arrow" d="M214 80h46m-8-6 8 6-8 6"/>
+            <rect class="box" x="272" y="34" width="120" height="92" rx="6"/>
+            <text x="286" y="58" class="mono">&lt;trace&gt;</text><text x="286" y="80" class="mono">x y t p</text><text x="286" y="102" class="mono">&lt;/trace&gt;</text>
+            <text x="286" y="148" class="small">InkML</text>
+            <rect class="box" x="414" y="34" width="132" height="92" rx="6"/>
+            <text x="428" y="60" data-i18n="methods.fig.consent">consent</text><text x="428" y="84">CC BY 4.0</text><text x="428" y="108" data-i18n="methods.fig.uses">chosen uses</text>
+          </svg>
+        </figure>
+        <p data-i18n="methods.capture.p1">We record handwriting as it is written, not as a picture of the result. A pen, a finger or a mouse leaves a series of points with their time and, when the device gives it, the pressure. Stroke order and direction are kept, so a replay shows the gesture, not just the shape.</p>
+        <p data-i18n-html="methods.capture.p2">The ink is stored in <a href="https://www.w3.org/TR/InkML/">InkML</a>, an open W3C format. Recognition only adds annotations next to the strokes and never rewrites them.</p>
+        <p data-i18n-html="methods.capture.p3">Every pad has the same <strong>Paper</strong> control: no guide, a baseline, writing lines, a grid or a school ruling with its margin. The paper is recorded with each sample but never sent to the recogniser. The <a href="../papers/">notebook atlas</a> compares the rulings children learn on.</p>
+        <p data-i18n-html="methods.capture.p4">Before writing anything for us, an adult contributor reads a consent notice and chooses how they are credited and what their ink may be used for: evaluation, and training only if they also tick it. Contributions are licensed CC BY 4.0. The prompts we write are dedicated to the public domain under CC0. Models must allow commercial use, so sources that forbid it are left out of training and evaluation.</p>
+        <p data-i18n-html="methods.capture.p5">The site has no server that collects data. The <a href="../recognition/capture/">capture page</a> builds a ZIP in your browser and you send it yourself by e-mail, to the address the page shows. To withdraw, you reply to the same address.</p>
+        <p class="more" data-i18n-html="methods.capture.more">More: <a href="../recognition/capture/">capture page</a> · <a href="../recognition/school/">the model gesture</a> · <a href="../recognition/#data">data and licences</a></p>
+
+        <h2 id="recognition" data-i18n="methods.recognition.h2">Recognition</h2>
+        <figure class="diagram">
+          <svg viewBox="0 0 560 190" role="img" aria-labelledby="fig-recognition"><title id="fig-recognition" data-i18n="methods.recognition.fig">Inside the browser, the ink is split into lines and read by the line model, or read as a whole by the formula model with its LaTeX prior. A personal adapter can refine the line model. Nothing goes to a server.</title>
+            <rect class="frame" x="6" y="6" width="548" height="160" rx="10"/>
+            <text x="20" y="28" class="small" data-i18n="methods.fig.browser">in your browser (WebAssembly)</text>
+            <rect class="box" x="20" y="64" width="78" height="56" rx="6"/><text x="34" y="97" data-i18n="methods.fig.ink">ink</text>
+            <path class="arrow" d="M98 80l36-24m-9-1 9 1-3 9M98 104l36 24m-3-9 3 9-9 1"/>
+            <rect class="box" x="140" y="34" width="120" height="40" rx="6"/><text x="152" y="59" data-i18n="methods.fig.lines">lines</text>
+            <path class="arrow" d="M260 54h26m-8-6 8 6-8 6"/>
+            <rect class="box" x="292" y="34" width="120" height="40" rx="6"/><text x="304" y="59" data-i18n="methods.fig.line">line model</text>
+            <path class="arrow" d="M412 54h26m-8-6 8 6-8 6"/>
+            <text x="446" y="59" data-i18n="methods.fig.text">text</text>
+            <rect class="box" x="140" y="112" width="148" height="40" rx="6"/><text x="152" y="137" data-i18n="methods.fig.formula">formula model</text>
+            <rect class="box dashed" x="296" y="112" width="116" height="40" rx="6"/><text x="306" y="137" data-i18n="methods.fig.prior">LaTeX prior</text>
+            <path class="arrow" d="M412 132h26m-8-6 8 6-8 6"/>
+            <text x="446" y="137">LaTeX</text>
+            <rect class="box accent" x="292" y="84" width="120" height="20" rx="4"/><text x="300" y="98" class="small">.icwa</text>
+            <text x="20" y="184" class="small" data-i18n="methods.fig.noserver">no upload: models are files your browser downloads and checks</text>
+          </svg>
+        </figure>
+        <p data-i18n="methods.recognition.p1">The recogniser reads the pen trajectory. A line model turns the movements along a line into text and links each letter back to the strokes that wrote it. A beam search with a language model chooses between close readings.</p>
+        <p data-i18n="methods.recognition.p2">Formulas are two-dimensional, so a separate formula model finds the symbols and how they sit relative to each other (exponent, index, fraction, root) and writes LaTeX and MathML. A small statistical prior over LaTeX, built from synthetic formulas only, reorders its candidates.</p>
+        <p data-i18n="methods.recognition.p3">For a page with several lines, the ink is first split into lines, which are then read one by one.</p>
+        <p data-i18n="methods.recognition.p4">After an evaluation run you can adapt the reader to your handwriting. The result is a small personal adapter, an .icwa file. It holds no ink and no text, and stays in your browser unless you download it.</p>
+        <p data-i18n="methods.recognition.p5">Everything runs locally: the engine is written in Rust and compiled to WebAssembly. Your browser downloads the published models, checks their fingerprints and reads your ink without sending it anywhere.</p>
+        <p class="more" data-i18n-html="methods.recognition.more">More: <a href="../recognition/demo/">the demo</a> · <a href="../recognition/evaluate/?adapt=1">adapt to my handwriting</a> · <a href="../recognition/#how">how recognition works</a> · <a href="https://huggingface.co/InkCommons/inkcommons-recognition-preview">model cards ↗</a></p>
+
+        <h2 id="evaluation" data-i18n="methods.evaluation.h2">Evaluation discipline</h2>
+        <figure class="diagram">
+          <svg viewBox="0 0 560 150" role="img" aria-labelledby="fig-evaluation"><title id="fig-evaluation" data-i18n="methods.evaluation.fig">Acceptance rules are written first. Synthetic ink and the real development set guide the choices. The real test set stays locked and is read once, at the end. Only aggregates are published.</title>
+            <rect class="box accent" x="10" y="20" width="118" height="54" rx="6"/><text x="22" y="43" class="small" data-i18n="methods.fig.rules1">1. rules</text><text x="22" y="62" class="small" data-i18n="methods.fig.rules2">committed</text>
+            <path class="arrow" d="M128 47h20m-8-6 8 6-8 6"/>
+            <rect class="box" x="152" y="20" width="118" height="54" rx="6"/><text x="164" y="43" class="small" data-i18n="methods.fig.synthetic">synthetic</text><text x="164" y="62" class="small" data-i18n="methods.fig.dev">+ real dev</text>
+            <path class="arrow" d="M270 47h20m-8-6 8 6-8 6"/>
+            <rect class="box" x="294" y="20" width="118" height="54" rx="6"/><text x="306" y="43" class="small" data-i18n="methods.fig.test1">real test</text><text x="306" y="62" class="small" data-i18n="methods.fig.test2">read once</text>
+            <path class="lock" d="M392 30h10v-5a5 5 0 0 0-10 0v5zm-3 0h16v12h-16z"/>
+            <path class="arrow" d="M412 47h20m-8-6 8 6-8 6"/>
+            <rect class="box" x="436" y="20" width="114" height="54" rx="6"/><text x="448" y="43" class="small" data-i18n="methods.fig.report1">report:</text><text x="448" y="62" class="small" data-i18n="methods.fig.report2">aggregates</text>
+            <text x="152" y="104" class="small" data-i18n="methods.fig.many">tuned many times</text>
+            <text x="294" y="104" class="small" data-i18n="methods.fig.once">opened once</text>
+            <path class="rule" d="M152 116h260"/>
+          </svg>
+        </figure>
+        <p data-i18n="methods.evaluation.p1">We measure on synthetic ink and on real ink, and always report them separately, as we do for French and English. A model that reads our own synthetic hands well can still fail on real handwriting.</p>
+        <p data-i18n="methods.evaluation.p2">Real ink is split by writer. The development set is used to choose and tune. The test set is frozen and read once, for the final report: no tuning, no second look.</p>
+        <p data-i18n="methods.evaluation.p3">Before a training run, its acceptance rules are committed to the repository: what is measured and what counts as a success. A result that misses its rules is reported as not accepted, even when some figures improve.</p>
+        <p data-i18n="methods.evaluation.p4">Reports publish aggregates only: error rates and counts, never a contributor’s ink, words or formulas.</p>
+        <p class="more" data-i18n-html="methods.evaluation.more">More: <a href="../recognition/evaluate/">evaluate recognition</a> · <a href="../recognition/#status">where we are</a> · <a href="https://github.com/InkCommons/inkcommons-recognition">evaluation protocol and reports ↗</a></p>
+
+        <h2 id="generation" data-i18n="methods.generation.h2">Generation</h2>
+        <figure class="diagram">
+          <svg viewBox="0 0 560 120" role="img" aria-labelledby="fig-generation"><title id="fig-generation" data-i18n="methods.generation.fig">Typed text or LaTeX goes into the handwriting engine, which writes it stroke by stroke as replayable ink.</title>
+            <rect class="box" x="10" y="30" width="140" height="50" rx="6"/><text x="22" y="60" class="mono">x^{2} + 1</text>
+            <path class="arrow" d="M150 55h30m-8-6 8 6-8 6"/>
+            <rect class="box accent" x="186" y="30" width="120" height="50" rx="6"/><text x="198" y="60" data-i18n="methods.fig.engine">engine</text>
+            <path class="arrow" d="M306 55h30m-8-6 8 6-8 6"/>
+            <path class="ink" d="M352 44c10 2 12 24 0 28M371 44c-10 2-12 24 0 28M412 44c4-8 14-8 14 0s-10 10-14 14h16M446 60h22m-11-11v22M486 44l8-6v36"/>
+            <text x="350" y="104" class="small" data-i18n="methods.fig.strokes">strokes with order and timing</text>
+          </svg>
+        </figure>
+        <p data-i18n-html="methods.generation.p1">Our handwriting engine writes typed text stroke by stroke in ten hands, five of them school models. The <a href="../cursive/">cursive player</a> replays the pen at any speed.</p>
+        <p data-i18n-html="methods.generation.p2">It also writes <a href="../cursive/formulas/">formulas in school cursive</a> from LaTeX, following French classroom conventions, and grows <a href="../initials/">decorated initials</a> from an ink gesture. The <a href="../papers/">notebook atlas</a> draws the paper underneath.</p>
+        <p data-i18n="methods.generation.p3">The same engine produces the synthetic training ink, already labelled letter by letter. It is the starting point for every model before real ink.</p>
+        <p class="more" data-i18n-html="methods.generation.more">More: <a href="../cursive/">cursive player</a> · <a href="../cursive/formulas/">handwritten formulas</a> · <a href="../initials/">initials</a> · <a href="../papers/">notebook atlas</a></p>
+
+        <h2 id="intake" data-i18n="methods.intake.h2">The intake inbox</h2>
+        <p data-i18n="methods.intake.p1">Contributions arrive by e-mail as ZIP files. The maintainer files them with the intake inbox, a private tool that is not part of this site and makes no outbound connection. Here is a walkthrough of what it does, step by step.</p>
+        <p class="demo-badge" data-i18n="methods.demo.badge">Demonstration data</p>
+        <p class="demo-note" data-i18n="methods.demo.note">Everything below is made up for this page: the ink is written by our own engine, the sample IDs, readings and dates are invented, and nothing leaves your browser.</p>
+        <div class="walk" id="walk">
+          <ol class="steps" aria-label="Walkthrough steps" data-i18n-aria-label="methods.walk.steps">
+            <li><button type="button" data-step="0"><span>1</span> <span data-i18n="methods.s1.tab">Upload</span></button></li>
+            <li><button type="button" data-step="1"><span>2</span> <span data-i18n="methods.s2.tab">Checks</span></button></li>
+            <li><button type="button" data-step="2"><span>3</span> <span data-i18n="methods.s3.tab">Viewer</span></button></li>
+            <li><button type="button" data-step="3"><span>4</span> <span data-i18n="methods.s4.tab">Analysis</span></button></li>
+            <li><button type="button" data-step="4"><span>5</span> <span data-i18n="methods.s5.tab">Routing</span></button></li>
+            <li><button type="button" data-step="5"><span>6</span> <span data-i18n="methods.s6.tab">Registry</span></button></li>
+          </ol>
+
+          <section class="panel" data-panel="0" aria-labelledby="s1-title">
+            <h3 id="s1-title" tabindex="-1" data-i18n="methods.s1.h3">1. Upload a ZIP or InkML file</h3>
+            <p data-i18n="methods.s1.p">The maintainer drops the ZIPs received by e-mail, or a single InkML file, onto the private upload page. In this demonstration two ZIPs are ready.</p>
+            <div class="dropzone">
+              <p data-i18n="methods.s1.drop">Drop a ZIP or InkML file here</p>
+              <button type="button" class="button primary" id="upload" data-i18n="methods.s1.button">Add the two demonstration ZIPs</button>
+            </div>
+            <ul class="files" id="files" aria-live="polite"></ul>
+          </section>
+
+          <section class="panel" data-panel="1" aria-labelledby="s2-title" hidden>
+            <h3 id="s2-title" tabindex="-1" data-i18n="methods.s2.h3">2. Checks</h3>
+            <p data-i18n="methods.s2.p">Each ZIP is read without running anything in it. The format, the checksums, the consent and the licence must all pass. A ZIP that fails is not used: an export without a licence is set aside for the maintainer to decide.</p>
+            <div id="checks"></div>
+          </section>
+
+          <section class="panel" data-panel="2" aria-labelledby="s3-title" hidden>
+            <h3 id="s3-title" tabindex="-1" data-i18n="methods.s3.h3">3. Viewer with replay</h3>
+            <p data-i18n="methods.s3.p">The filed capture shows each sample as ink, with its prompt. Replay draws the strokes in their order and at their recorded pace.</p>
+            <div class="samples" id="viewer"></div>
+          </section>
+
+          <section class="panel" data-panel="3" aria-labelledby="s4-title" hidden>
+            <h3 id="s4-title" tabindex="-1" data-i18n="methods.s4.h3">4. Analysis by the published models</h3>
+            <p data-i18n="methods.s4.p">The inbox reads each sample with the published models, on the same machine, and compares the reading with the prompt: errors, error rate and, for several lines, the line boxes found. Here the readings are written in advance.</p>
+            <label class="toggle"><input type="checkbox" id="boxes" checked> <span data-i18n="methods.s4.boxes">Show line boxes</span></label>
+            <div class="samples" id="analysis"></div>
+          </section>
+
+          <section class="panel" data-panel="4" aria-labelledby="s5-title" hidden>
+            <h3 id="s5-title" tabindex="-1" data-i18n="methods.s5.h3">5. Routing decision</h3>
+            <p data-i18n="methods.s5.p">Each sample goes to evaluation, to the pool for the next training run, or is excluded, never two at once. Training is offered only when the contributor ticked it. Samples written on a test list are locked: evaluation only, read once.</p>
+            <div id="routing"></div>
+            <button type="button" class="button primary" id="record" data-i18n="methods.s5.record">Record these decisions</button>
+            <p class="status" id="routed" aria-live="polite"></p>
+          </section>
+
+          <section class="panel" data-panel="5" aria-labelledby="s6-title" hidden>
+            <h3 id="s6-title" tabindex="-1" data-i18n="methods.s6.h3">6. Registry</h3>
+            <p data-i18n="methods.s6.p">Decisions go into a private, append-only registry. Each line is dated in UTC and names the capture and its fingerprint, so a changed file has no route. The latest decision for a sample wins.</p>
+            <div class="table-wrap"><table id="registry">
+              <thead><tr><th data-i18n="methods.s6.at">Date (UTC)</th><th data-i18n="methods.s6.sample">Sample</th><th data-i18n="methods.s6.route">Route</th><th data-i18n="methods.s6.split">Split</th></tr></thead>
+              <tbody></tbody>
+            </table></div>
+          </section>
+
+          <div class="walk-nav">
+            <button type="button" class="button" id="prev" data-i18n="methods.walk.prev">← Previous</button>
+            <span id="position" aria-live="polite"></span>
+            <button type="button" class="button primary" id="next" data-i18n="methods.walk.next">Next →</button>
+          </div>
+          <noscript><p data-i18n="methods.noscript">Enable JavaScript to follow the walkthrough. The sections above read without it.</p></noscript>
+        </div>
+        <p class="more" data-i18n-html="methods.intake.more">More: <a href="../recognition/capture/">how to contribute</a> · <a href="../recognition/#data">data and licences</a></p>
+      </article>
+    </div>
+    <footer><a href="../#projects" data-i18n="common.all">← All projects</a><a href="../recognition/" data-i18n="common.about.recognition">About Recognition</a><a href="https://github.com/InkCommons/inkcommons-recognition" data-i18n="common.source">Source code on GitHub ↗</a></footer>
+  </main>
+</body>
+</html>

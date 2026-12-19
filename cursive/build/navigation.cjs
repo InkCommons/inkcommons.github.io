@@ -14,7 +14,7 @@ async function check(browser) {
   const targets = new Map();
   const links = new Set();
   for (const route of ["", "cursive/", "cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/",
-    "cursive/atlas/", "cursive/formulas/", "core/", "papers/", "recognition/", "recognition/demo/", "recognition/capture/", "recognition/evaluate/", "recognition/school/", "obsidian/", "initials/", "initials/wall/", ...["hands", "local", "atlas", "opentype", "icgs"]
+    "cursive/atlas/", "cursive/formulas/", "core/", "papers/", "recognition/", "recognition/demo/", "recognition/capture/", "recognition/evaluate/", "recognition/school/", "obsidian/", "initials/", "initials/wall/", "methods/", ...["hands", "local", "atlas", "opentype", "icgs"]
       .map(name => "cursive/guides/" + name + "/")]) {
     const url = new URL(route, root);
     await page.goto(url.href);
