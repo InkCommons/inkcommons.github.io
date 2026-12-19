@@ -3,9 +3,11 @@ import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { sets } from "./sets.js";
+import { sets } from "./sets.js?v=2";
 import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
+import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml } from "./maths.mjs";
+import { writeMathZip, zipName } from "../capture/math-export.mjs?v=2";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -13,7 +15,9 @@ import { createAdaptation } from "./adaptation.js";
 // adapts the model to the writer (./adaptation.js, formerly the Adapt page)
 // and shows the readings before and after. Everything stays in this tab.
 // Nothing is saved unless the writer downloads a ZIP, in the capture page's
-// format, or chooses to keep a personal adapter.
+// format, or chooses to keep a personal adapter. The "Math formulas" set
+// (./maths.mjs) reads with the demo's Formula model instead, scores LaTeX
+// tokens, has no adapt step and exports the maths capture format.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
 const params = new URLSearchParams(location.search);
@@ -58,6 +62,8 @@ if (linked.lang === "en" || linked.lang === "fr") {
   language.value = linked.lang;
   chosen = true;
 }
+// set=math is accepted for the maths set too.
+if (linked.set === "math") linked.set = MATHS;
 if (sets[linked.set] && sets[linked.set].available !== false) choice.value = linked.set;
 if (["10", "20", "40"].includes(linked.size)) size.value = linked.size;
 
@@ -68,6 +74,7 @@ let prompts = [];
 let records = [];
 let running = null;
 let worker, ready = false, revision = 0, waiting = null;
+const isMaths = () => running?.set === MATHS;
 
 
 function address() {
@@ -82,10 +89,15 @@ function address() {
 }
 
 const categoryName = category => t("evaluate.category." + category);
+// Count, exact readings and CER (or token error rate) for a list of records.
+const scoreOf = written => (isMaths() ? scoreMaths : score)(written.map(r => ({ truth: r.prompt, reading: r.reading })));
 function preview() {
   const category = choice.value, lang = language.value;
-  const total = (category === mixed ? categories : [category]).reduce((n, c) => n + offered(c, lang).length, 0);
+  const total = category === MATHS ? offeredMaths() :
+    (category === mixed ? categories : [category]).reduce((n, c) => n + offered(c, lang).length, 0);
   set(get("preview"), () => t("evaluate.preview", { count: Number(size.value), total, category: categoryName(category) }));
+  // The maths model is a preview: say so before the run, and that it can't be adapted.
+  get("maths-note").hidden = category !== MATHS;
   startState();
 }
 
@@ -145,8 +157,12 @@ function receive({ data }) {
     changed();
     return;
   }
-  const reading = data.result.candidates[0]?.text ?? "";
-  records.push({ prompt, item, strokes, guides, reading, model: data.model, decoding: data.decoding });
+  // A formula reading (maths result v1) keeps its top candidates: LaTeX, MathML and score.
+  const formula = data.result.kind === "math";
+  const candidates = formula ? data.result.candidates.slice(0, 5)
+    .map(({ latex, mathml, score }) => ({ latex, mathml, score })) : undefined;
+  const reading = formula ? candidates[0]?.latex ?? "" : data.result.candidates[0]?.text ?? "";
+  records.push({ prompt, item, strokes, guides, reading, candidates, model: data.model, decoding: data.decoding });
   set(get("last"), () => t("evaluate.last", { prompt, reading: reading || t("evaluate.nothing") }));
   next();
 }
@@ -170,7 +186,10 @@ function showPrompt() {
   const index = records.length;
   if (index === prompts.length) return finish();
   set(get("position"), () => t("evaluate.position", { number: index + 1, total: prompts.length }));
-  get("word").textContent = prompts[index].text;
+  // A formula shows as MathML, with its LaTeX for assistive technology.
+  const shown = prompts[index].mathml && mathml(prompts[index].mathml);
+  if (shown) shown.setAttribute("alttext", prompts[index].text);
+  get("word").replaceChildren(shown || prompts[index].text);
   get("word").lang = prompts[index].language === "und" ? "und" : running.lang;
   const skipped = records.filter(r => r.skipped).length;
   set(get("counts"), () => t("evaluate.counts", { read: records.length - skipped, skipped }));
@@ -189,7 +208,8 @@ function start() {
   // A linked seed draws the same prompts again; otherwise a new one.
   running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed() };
   linked.seed = null;
-  prompts = draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
+  prompts = running.set === MATHS ? drawMaths({ count: running.size, seed: running.seed }) :
+    draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
   records = [];
   set(get("last"), "");
   get("setup").hidden = true;
@@ -206,7 +226,8 @@ function read() {
   waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: pad.guides };
   set(get("status"), "evaluate.reading");
   changed();
-  // Each prompt is read with its own type: text, number, alphanumeric, inline maths or auto.
+  // Each prompt is read with its own type: text, number, alphanumeric, inline
+  // maths or auto, or "formula" for the maths set (the demo's Formula model).
   worker.postMessage({ revision, outputType: item.outputType, strokes: strokes.map(s => s.points) });
 }
 
@@ -215,13 +236,13 @@ function percent(value) {
   return number(value, { style: "percent", maximumFractionDigits: 1 }).replace("\u00a0%", "\u202f%");
 }
 
-// Count, exact readings and CER per category, in pool order.
+// Count, exact readings and CER per category (topic for maths), in pool order.
 function byCategory(written) {
   const breakdown = {};
-  for (const category of categories) {
+  for (const category of [...new Set([...categories, ...written.map(r => r.item.category)])]) {
     const items = written.filter(r => r.item.category === category);
     if (!items.length) continue;
-    const { count, exact, cer } = score(items.map(r => ({ truth: r.prompt, reading: r.reading })));
+    const { count, exact, cer } = scoreOf(items);
     breakdown[category] = { count, exact, cer };
   }
   return breakdown;
@@ -230,12 +251,13 @@ function byCategory(written) {
 function finish() {
   finishedAt = new Date().toISOString();
   const written = records.filter(r => !r.skipped);
-  result = score(written.map(r => ({ truth: r.prompt, reading: r.reading })));
+  result = scoreOf(written);
   breakdown = byCategory(written);
+  const maths = isMaths();
   get("session").hidden = true;
   get("results").hidden = false;
   const skipped = records.length - written.length;
-  set(get("summary"), !result.count ? "evaluate.none" : () => t("evaluate.summary", {
+  set(get("summary"), !result.count ? "evaluate.none" : () => t(maths ? "evaluate.maths.summary" : "evaluate.summary", {
     exact: result.exact, count: result.count, cer: percent(result.cer),
   }) + (skipped ? " " + t("evaluate.skipped", { skipped }) : ""));
   set(get("verdict"), !result.count ? "" : () => t(result.low ? "evaluate.low" : "evaluate.good") +
@@ -264,7 +286,7 @@ function finish() {
     const truth = document.createElement("bdi");
     truth.lang = record.item.language === "und" ? "und" : running.lang;
     truth.textContent = record.prompt;
-    cells[1].append(truth);
+    cells[1].append(maths ? formula(record.item.mathml, record.prompt) : truth);
     if (record.skipped) {
       tr.className = "skipped";
       set(cells[2], "evaluate.skippedRow");
@@ -272,6 +294,12 @@ function finish() {
       continue;
     }
     const { reading, edits, exact } = result.rows[row++];
+    if (maths) {
+      cells[2].append(formula(record.candidates?.[0]?.mathml, reading, !exact), candidates(record.candidates));
+      if (!exact) tr.className = "differs";
+      cells[3].textContent = number(edits);
+      continue;
+    }
     const shown = document.createElement(exact ? "bdi" : "mark");
     shown.lang = truth.lang;
     shown.dir = "auto";
@@ -282,22 +310,59 @@ function finish() {
     cells[3].textContent = number(edits);
   }
   get("table").hidden = !records.length;
-  get("threshold").hidden = !result.count;
+  get("threshold").hidden = !result.count || maths;
+  get("maths-results").hidden = !maths;
+  set(get("col-errors"), maths ? "evaluate.maths.col.errors" : "evaluate.col.errors");
   // Below the bar, the ways to help come first and open. Otherwise they stay folded.
   get("help").hidden = !result.count;
   get("help").open = result.low;
   get("help").classList.toggle("low", result.low);
   set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
   set(get("export-error"), "");
-  get("adaptation").hidden = !result.count;
+  // The writer adapter (.icwa) only applies to the line model: no adapt step for maths.
+  get("adaptation").hidden = !result.count || maths;
+  get("adapt-maths").hidden = !maths;
   get("adaptation").open = adaptLinked;
-  adaptation.show();
+  if (!maths) adaptation.show();
   exportState();
   get("results-title").focus();
 }
 
 function samples() {
   return records.filter(r => !r.skipped);
+}
+
+// A formula as MathML with its LaTeX, as on the demo; marked when it differs.
+function formula(source, latex, differs = false) {
+  const box = document.createElement(differs ? "mark" : "span");
+  box.className = "formula-reading";
+  const math = mathml(source);
+  if (math) box.append(math);
+  const code = document.createElement("code");
+  if (latex) code.textContent = latex;
+  else set(code, "evaluate.nothing");
+  box.append(code);
+  return box;
+}
+
+// The top candidates of a formula reading, folded, each with its score.
+function candidates(list = []) {
+  const details = document.createElement("details");
+  details.className = "formula-candidates";
+  details.hidden = list.length < 2;
+  const summary = document.createElement("summary");
+  set(summary, () => t("evaluate.maths.candidates", { count: list.length }));
+  const items = document.createElement("ol");
+  for (const candidate of list) {
+    const item = document.createElement("li");
+    const score = document.createElement("span");
+    score.className = "formula-score";
+    set(score, () => number(candidate.score, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+    item.append(formula(candidate.mathml, candidate.latex), score);
+    items.append(item);
+  }
+  details.append(summary, items);
+  return details;
 }
 
 // The same samples with what the model read, and a summary of the run, so
@@ -335,8 +400,10 @@ function exportState() {
     uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "");
   set(get("export-hint"), hint);
   get("export").disabled = !!hint || !samples().length;
-  // Say whether the ZIP will hold the readings after adaptation.
-  set(get("export-adapted"), result && adaptation.reading(0) ? "evaluate.contribute.adapted" : "");
+  // Say whether the ZIP will hold the readings after adaptation, or that a
+  // maths ZIP is in the maths capture format, without readings.
+  set(get("export-adapted"), isMaths() ? "evaluate.maths.zip" :
+    result && adaptation.reading(0) ? "evaluate.contribute.adapted" : "");
   // A changed choice means a new ZIP: export again before sending.
   send.hide();
 }
@@ -358,7 +425,17 @@ get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
-    const contributor = consent.contributor(), written = readSamples();
+    const contributor = consent.contributor();
+    if (isMaths()) {
+      // The maths capture format, on the Evaluate page's own list (split eval-extra).
+      const written = samples().map(({ item, strokes, guides }) => ({ prompt: item.id, strokes, guides, confirmed: true }));
+      const file = zipName("eval");
+      download(writeMathZip({ set: "eval", device: input.device(), input: input.value(), contributor,
+        licenceAccepted: licence.checked, samples: written }), file);
+      send.show({ kind: "evaluate maths", file, count: written.length, contributor, licenceAccepted: licence.checked });
+      return;
+    }
+    const written = readSamples();
     download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(), contributor,
       licenceAccepted: licence.checked, run: run(), samples: written }), "inkcommons-evaluate.zip");
     send.show({ kind: "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
