@@ -68,9 +68,9 @@ if (["10", "20", "40"].includes(params.get("size"))) size.value = params.get("si
 let linkedSeed = parseSeed(params.get("seed"));
 drawLanguage.value = [...drawLanguage.options].some(o => o.value === params.get("lang")) ?
   params.get("lang") : window.InkCommonsI18n.lang;
-// ?set=1, ?set=2 or ?set=3 opens maths mode on that formula set.
+// ?set=1, ?set=2, ?set=3 or ?set=4 opens maths mode on that formula set.
 const deepSet = params.get("set");
-if (deepSet === "1" || deepSet === "2" || deepSet === "3") {
+if (deepSet === "1" || deepSet === "2" || deepSet === "3" || deepSet === "4") {
   list.value = "math";
   formulaSet.value = deepSet;
   chosen = true;
