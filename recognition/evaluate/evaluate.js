@@ -140,7 +140,9 @@ function address() {
   const next = new URLSearchParams(location.search);
   next.set("lang", language.value);
   next.set("set", choice.value);
-  next.set("size", size.value);
+  // A set with a fixed count has no size to choose: no size in the link.
+  if (fixedCount(choice.value, language.value) === null) next.set("size", size.value);
+  else next.delete("size");
   // A changed choice draws new prompts.
   next.delete("seed");
   linked.seed = null;
@@ -150,11 +152,54 @@ function address() {
 const categoryName = category => t("evaluate.category." + category);
 // Count, exact readings and CER (or token error rate) for a list of records.
 const scoreOf = written => (isMaths() ? scoreMaths : score)(written.map(r => ({ truth: r.prompt, reading: r.reading })));
+// The number of prompts of a set that always has the same ones (the dev
+// texts of "Several lines"), or null when "How many" chooses it.
+const fixedCount = (category, lang) => category === MULTILINE ? devLines(lang).length : null;
+
+// "How many" shows the fixed count of such a set, disabled, with the reason
+// as its description; the writer's choice comes back on another set.
+let chosenSize = null;
+function showSize(category, lang) {
+  const count = fixedCount(category, lang);
+  let fixed = size.querySelector("option[data-fixed]");
+  if (count === null) {
+    if (fixed) {
+      fixed.remove();
+      size.value = chosenSize;
+    }
+    size.disabled = false;
+    size.removeAttribute("aria-disabled");
+    size.removeAttribute("aria-describedby");
+    get("size-fixed").hidden = true;
+    return;
+  }
+  if (!fixed) {
+    chosenSize = size.value;
+    fixed = document.createElement("option");
+    fixed.dataset.fixed = "";
+    size.append(fixed);
+  }
+  fixed.value = fixed.textContent = String(count);
+  size.value = fixed.value;
+  size.disabled = true;
+  size.setAttribute("aria-disabled", "true");
+  size.setAttribute("aria-describedby", "size-fixed");
+  const note = get("size-fixed");
+  note.hidden = false;
+  set(note, () => t("evaluate.size.fixed", { count }));
+  // A deep link with a size keeps its seed but loses the size that doesn't apply.
+  const link = new URLSearchParams(location.search);
+  if (link.has("size")) {
+    link.delete("size");
+    history.replaceState(history.state, "", location.pathname + "?" + link + location.hash);
+  }
+}
+
 function preview() {
   const category = choice.value, lang = language.value;
-  // Several lines: always the same dev texts, so "How many" does not apply.
+  // Several lines: always the same dev texts, so "How many" shows their count.
   const lines = category === MULTILINE;
-  size.disabled = lines;
+  showSize(category, lang);
   if (lines) set(get("preview"), () => t("evaluate.lines.preview", { count: devLines(lang).length }));
   else {
     const total = category === MATHS ? offeredMaths() :
@@ -497,6 +542,7 @@ function reportPrompts(skipped) {
     .join(" · "));
   set(get("seed"), () => t("evaluate.seed", { seed: running.seed }));
   const same = new URLSearchParams({ lang: running.lang, set: running.set, size: running.size, seed: running.seed });
+  if (fixedCount(running.set, running.lang) !== null) same.delete("size");
   if (local) same.set("local", "");
   get("same").search = "?" + same;
   const body = get("table").tBodies[0];
@@ -812,8 +858,9 @@ language.addEventListener("change", () => {
 });
 for (const select of [choice, size]) {
   select.addEventListener("change", () => {
-    address();
+    // "How many" first shows the set's count or the writer's choice again.
     preview();
+    address();
     // Switching between formulas and lines loads the other model.
     if (wanted() !== loaded) load();
   });
