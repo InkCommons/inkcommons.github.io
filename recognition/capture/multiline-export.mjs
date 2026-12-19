@@ -4,7 +4,8 @@
 // capture profile as the maths capture (./math-export.mjs); the truth is the
 // prompt's text with its line breaks.
 import * as multiline from "./multiline-prompts.js";
-import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=6";
+import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=7";
+import { timesOf, timestampXml } from "../writing-time.mjs";
 
 export const { list, prompts } = multiline;
 export const zipName = "inkcommons-multiline-capture.zip";
@@ -25,7 +26,7 @@ export const escapeTsv = text => text.replaceAll("\\", "\\\\").replaceAll("\n", 
 
 const escapeXml = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-function documentXml(traceData, truth, language, prompt) {
+function documentXml(traceData, truth, language, prompt, startedAt) {
   const traceIds = traceData.map((_, i) => "t" + i);
   const profile = { version: 1, traceIds, truthSpans: [], recognition: null };
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -36,7 +37,7 @@ function documentXml(traceData, truth, language, prompt) {
       <channel name="Y" type="decimal"/>
       <channel name="T" type="decimal" units="ms"/>
       <channel name="F" type="decimal"/>
-    </traceFormat>
+    </traceFormat>${timestampXml(startedAt)}
   </context>
   <annotation type="truth">${escapeXml(truth)}</annotation>
   <annotation type="source">inkcommons-multiline-capture</annotation>
@@ -51,7 +52,8 @@ ${traceData.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join("\n
 /**
  * Write confirmed multi-line samples as a capture ZIP. `language` is the page
  * language of the session ("fr" or "en"); each sample is
- * `{ prompt, confirmed, strokes, guides? }` with a prompt of that language.
+ * `{ prompt, confirmed, strokes, guides?, startedAt?, endedAt? }` with a prompt of that language;
+ * the times are when it was written, ISO 8601 UTC (../writing-time.mjs), the start also in the InkML.
  * Without `input` the method reads as unknown.
  */
 export function writeMultilineZip({ language, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
@@ -71,11 +73,12 @@ export function writeMultilineZip({ language, device = "unspecified", input, con
   for (const [i, sample] of samples.entries()) {
     const prompt = byId.get(sample.prompt);
     check(prompt && prompt.language === language && sample.confirmed === true, "sample");
+    const times = timesOf(sample, check);
     const id = "lines-" + String(i + 1).padStart(4, "0"), file = id + ".inkml";
-    files.push([file, documentXml(traces(sample.strokes), prompt.truth, language, prompt.id)]);
+    files.push([file, documentXml(traces(sample.strokes), prompt.truth, language, prompt.id, times.startedAt)]);
     refs.push(`${id}\t${prompt.id}\t${escapeTsv(prompt.truth)}\n`);
     manifest.samples.push({ id, file, prompt: prompt.id, text: prompt.truth,
-      lines: prompt.free ? null : prompt.lines.length, lang: language, confirmed: true,
+      lines: prompt.free ? null : prompt.lines.length, lang: language, ...times, confirmed: true,
       pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
       pressure: pressureRange(sample.strokes),
       ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }) });

@@ -6,8 +6,9 @@ import * as set1 from "./math-prompts.js";
 import * as set2 from "./math-prompts-v2.js";
 import * as set3 from "./math-prompts-v3.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
-import { mathReadingFor } from "../demo/collection.mjs?v=3";
+import { mathReadingFor } from "../demo/collection.mjs?v=4";
 import { displayLatex } from "../math-display.mjs";
+import { timesOf, timestampXml } from "../writing-time.mjs";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
@@ -72,7 +73,7 @@ export function zip(files) {
 
 const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-function documentXml(traces, latex, prompt) {
+function documentXml(traces, latex, prompt, startedAt) {
   const traceIds = traces.map((_, i) => "t" + i);
   const profile = { version: 1, traceIds, truthSpans: [], recognition: null };
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -83,7 +84,7 @@ function documentXml(traces, latex, prompt) {
       <channel name="Y" type="decimal"/>
       <channel name="T" type="decimal" units="ms"/>
       <channel name="F" type="decimal"/>
-    </traceFormat>
+    </traceFormat>${timestampXml(startedAt)}
   </context>
   <annotation type="truth">${escape(latex)}</annotation>
   <annotation type="source">inkcommons-math-capture</annotation>
@@ -180,10 +181,11 @@ export function publishable(contributor, accepted) {
 
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
- * `{ prompt, strokes, guides?, lang?, modelShown?, reading? }` with a prompt ID of the chosen set
+ * `{ prompt, strokes, guides?, lang?, modelShown?, startedAt?, endedAt?, reading? }` with a prompt ID of the chosen set
  * (1, 2, 3 or "eval"); the truth is the list's canonical LaTeX as shown in the page language `lang`
  * ("fr" or "en", math-display.mjs), and `modelShown` whether the writer opened the handwritten
- * version (`model_shown` in the manifest). `reading` is what the Evaluate page's maths model read
+ * version (`model_shown` in the manifest). `startedAt` and `endedAt` are when it was written, ISO 8601
+ * UTC (../writing-time.mjs); the InkML context records the start as its timestamp. `reading` is what the Evaluate page's maths model read
  * (mathReadingFor in ../demo/collection.mjs). Without `input` the method reads as unknown.
  */
 export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
@@ -209,13 +211,15 @@ export function writeMathZip({ set = 2, device = "unspecified", input, contribut
     check(sample.lang === undefined || sample.lang === "fr" || sample.lang === "en", "sample language");
     check(sample.modelShown === undefined || typeof sample.modelShown === "boolean", "sample model");
     const latex = displayLatex(prompt.latex, sample.lang);
+    const times = timesOf(sample, check);
     const id = "formula-" + String(i + 1).padStart(4, "0"), file = id + ".inkml";
-    files.push([file, documentXml(traces(sample.strokes), latex, prompt.id)]);
+    files.push([file, documentXml(traces(sample.strokes), latex, prompt.id, times.startedAt)]);
     refs.push(`${id}\t${prompt.id}\t${latex}\n`);
     manifest.samples.push({ id, file, prompt: prompt.id, latex, confirmed: true,
       ...(sample.lang === undefined ? {} : { lang: sample.lang }),
       // Whether the writer opened the handwritten version of the formula.
       ...(sample.modelShown === undefined ? {} : { model_shown: sample.modelShown }),
+      ...times,
       pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
       pressure: pressureRange(sample.strokes),
       ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }),

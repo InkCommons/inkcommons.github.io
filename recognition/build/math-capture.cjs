@@ -19,8 +19,10 @@ function checkGuides(guides, paper = "lines", margin) {
   assert.equal(guides.margin, margin);
 }
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
+const { checkTimes } = require("./writing-times.cjs");
 
 async function check(browser) {
+  const since = new Date().toISOString();
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
   page.setDefaultTimeout(15000);
@@ -161,7 +163,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(manifest.confirmation, "formula");
   checkGuides(manifest.samples[0].guides);
   checkGuides(manifest.samples[1].guides, "seyes", 2);
-  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
+  // When each formula was written, UTC, in the manifest and the InkML.
+  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => checkTimes(sample, files[sample.file], since)), [
     // The page language each prompt was shown in, and whether the writer
     // opened the handwritten version (capture-display.cjs opens it).
     { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, lang: "en",

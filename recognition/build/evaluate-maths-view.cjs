@@ -10,6 +10,7 @@ const assert = require("node:assert/strict");
 const { mkdirSync } = require("node:fs");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
+const { assertMathFont } = require("./math-font.cjs");
 
 // Set EVALUATE_SHOTS to a directory to keep screenshots.
 const shots = process.env.EVALUATE_SHOTS;
@@ -93,6 +94,7 @@ async function check(browser, locale, colorScheme) {
   assert.equal(await last.locator("code").count(), 0, "no raw LaTeX in the sentence");
   assert.deepEqual(await last.locator(".formula-reading").evaluateAll(b => b.map(e => e.title)), [run[0].text, run[0].text]);
   assert.match(await last.innerText(), fr ? /a été lu/ : /was read as/);
+  await assertMathFont(page, `${locale}: prompt and "Your run"`);
 
   // Prompt 2 read as unbalanced LaTeX: tokens in monospace, never thrown.
   await write(page, 30, 2);
@@ -161,6 +163,7 @@ async function check(browser, locale, colorScheme) {
   await page.locator("#results").waitFor();
   assert.equal(await page.locator("#table .unreadable code").first().innerText(), INVALID);
   assert(await page.locator("#table tbody tr").first().locator("math").count() >= 2);
+  await assertMathFont(page, `${locale}: results table`, "#table");
   assert.deepEqual(errors, []);
   await context.close();
 }

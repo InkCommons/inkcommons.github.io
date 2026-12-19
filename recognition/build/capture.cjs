@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
+const { checkTimes } = require("./writing-times.cjs");
 
 // The pad's guides under each sample, in ink coordinates (pad-toolbar.cjs
 // checks the control): default pad, so x-height 26 % and baseline 70 % of it.
@@ -32,6 +33,7 @@ async function settle(page) {
 }
 
 async function check(browser) {
+  const since = new Date().toISOString();
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true });
   page.setDefaultTimeout(15000);
@@ -309,11 +311,13 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   // The site's own reader accepts the ZIP, with each sample's paper.
   const bytes = [...require("node:fs").readFileSync(await download.path())];
   const reread = await page.evaluate(async bytes => {
-    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=3", location.href).href);
-    return (await readCaptureZip(new Uint8Array(bytes))).samples.map(sample => sample.guides?.paper);
+    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=4", location.href).href);
+    return (await readCaptureZip(new Uint8Array(bytes))).samples.map(({ guides, startedAt, endedAt }) => [guides?.paper, startedAt, endedAt]);
   }, bytes);
-  assert.deepEqual(reread, ["lines", "grid"]);
-  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
+  assert.deepEqual(reread, manifest.samples.map(({ guides, startedAt, endedAt }) => [guides.paper, startedAt, endedAt]));
+  assert.deepEqual(reread.map(([paper]) => paper), ["lines", "grid"]);
+  // When each word was written, UTC, in the manifest and the InkML.
+  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => checkTimes(sample, files[sample.file], since)), [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"],
       pressure: { min: 0.25, max: 0.75 }, lang: "en" },
     { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"],
@@ -464,7 +468,7 @@ async function checkDraws(browser, root) {
   assert.match(pool.sha256, /^[0-9a-f]{64}$/);
   const [sample] = manifest.samples;
   assert.deepEqual(Object.keys(sample), ["id", "file", "prompt", "corrected", "pointerTypes", "pressure",
-    "guides", "lang", "promptId", "category", "outputType"]);
+    "guides", "lang", "startedAt", "endedAt", "promptId", "category", "outputType"]);
   checkGuides(sample.guides);
   assert.equal(sample.promptId, expected.letters[0].id);
   assert.equal(sample.category, "letters");

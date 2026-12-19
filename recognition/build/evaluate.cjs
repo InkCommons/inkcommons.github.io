@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
+const { checkTimes } = require("./writing-times.cjs");
 
 // The stand-in reads the run from the height and the prompt index from where
 // the first stroke starts: one stroke reads the prompt, two strokes read "zz"
@@ -92,6 +93,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
 }
 
 async function check(browser) {
+  const since = new Date().toISOString();
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const url = path => new URL(path, root).href;
   const context = await browser.newContext({ viewport: { width: 1152, height: 900 }, locale: "en-US" });
@@ -319,6 +321,8 @@ async function check(browser) {
   const names = Array.from({ length: 9 }, (_, i) => `word-000${i + 1}.inkml`);
   assert.deepEqual(Object.keys(files).sort(), ["manifest.json", "refs.tsv", ...names]);
   const manifest = JSON.parse(files["manifest.json"]);
+  // When each prompt was written, UTC, in the manifest and the InkML.
+  for (const sample of manifest.samples) checkTimes(sample, files[sample.file], since);
   // The structure of a Capture manifest, plus the readings and the run summary.
   const { run, ...withoutRun } = manifest;
   // The guides record the paper behind the pad (paper.js), as in Capture.
