@@ -7,6 +7,7 @@ import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
 import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=7";
 import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=2";
+import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
 import { fillIcons } from "../icons.js";
@@ -24,6 +25,7 @@ const formulaSet = get("set");
 const drawLanguage = get("draw-language");
 const size = get("size");
 const send = createSend(get("send"));
+const heldoutSplit = get("heldout-split");
 const consent = createConsent(get("consent"), exportState);
 // How the writer writes: asked once at setup, summarised before the export.
 const input = createInputMethod(get("input-method"), () => {
@@ -44,6 +46,14 @@ let mathSet = 2;
 // Texts on several lines (multiline-v1), in the page language at start.
 let lines = false;
 let texts = [];
+// Held-out lines (line-heldout-v1): one French line per sample, from the
+// prompts of one split, chosen at start. Read like the multi-line texts:
+// confirmed one by one, no reading.
+let heldout = false;
+let lineTexts = [];
+let lineSplit = "dev";
+// Formulas, texts and held-out lines are confirmed with the "as shown" check.
+const checked = () => maths || lines || heldout;
 // A run drawn from the text prompt pools (../draw.js): its record and the drawn
 // prompts, or null for the fixed lists.
 let drawn = null;
@@ -80,6 +90,13 @@ if (deepSet === "multiline") {
   list.value = "multiline";
   chosen = true;
 }
+// ?set=line-heldout opens the held-out lines on the dev prompts,
+// &split=test on the test prompts.
+if (deepSet === "line-heldout") {
+  list.value = "line-heldout";
+  heldoutSplit.value = params.get("split") === "test" ? "test" : "dev";
+  chosen = true;
+}
 
 // Keep references on a single TSV line and reject characters outside XML 1.0.
 const invalid = /[\u0000-\u001f\ud800-\udfff￾￿]/u;
@@ -89,10 +106,12 @@ function preview() {
   const pasted = list.value === "custom";
   const math = list.value === "math";
   const multiline = list.value === "multiline";
+  const lineList = list.value === "line-heldout";
   const drawing = isDraw(list.value);
   get("paste").hidden = !pasted;
   get("math-note").hidden = !math;
   get("lines-note").hidden = !multiline;
+  get("heldout-note").hidden = !lineList;
   get("draw-options").hidden = !drawing;
   if (drawing) {
     const category = list.value, lang = drawLanguage.value;
@@ -105,7 +124,8 @@ function preview() {
   }
   prompts = pasted ? custom.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean) :
     math ? sets[formulaSet.value].prompts.map(f => f.id) :
-    multiline ? promptsFor(pageLang()).map(p => p.id) : lists[list.value];
+    multiline ? promptsFor(pageLang()).map(p => p.id) :
+    lineList ? heldoutFor(heldoutSplit.value).map(p => p.id) : lists[list.value];
   const count = prompts.length;
   const error = prompts.some(word => invalid.test(word)) ? "capture.invalid" :
     count > 65532 ? "capture.long" : "";
@@ -117,6 +137,10 @@ function preview() {
   }
   if (multiline) {
     set(get("preview"), () => t("capture.texts", { count }));
+    return;
+  }
+  if (lineList) {
+    set(get("preview"), () => t("capture.heldout.count", { count, split: t("capture.heldout.split." + heldoutSplit.value) }));
     return;
   }
   const first = prompts.slice(0, 5).join(" · ");
@@ -134,11 +158,11 @@ function changed() {
   // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
   input.observe([...samples.flatMap(s => s.strokes), ...pad.strokes].map(s => s.pointerType));
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
-  const error = maths || lines ? "" : invalid.test(reference.value) ? "capture.invalid" :
+  const error = checked() ? "" : invalid.test(reference.value) ? "capture.invalid" :
     !reference.value.trim() && canEdit ? "capture.empty" : "";
   set(get("error"), error);
   get("undo").disabled = get("clear").disabled = !canEdit;
-  get("confirm").disabled = !canEdit || !!error || ((maths || lines) && !shown.checked);
+  get("confirm").disabled = !canEdit || !!error || (checked() && !shown.checked);
   get("skip").disabled = pad.drawing;
 }
 
@@ -148,10 +172,10 @@ function changed() {
 // needs the licence: no contribution leaves without it (ADR 0025).
 function exportState() {
   const { uses } = consent.contributor();
-  const unlicensed = !maths && !lines && uses.evaluation && !licence.checked;
+  const unlicensed = !checked() && uses.evaluation && !licence.checked;
   const missing = input.missing || (consent.missing ? "consent.missing" : unlicensed ? "capture.licence.needed" :
-    (maths || lines) && !publishable(consent.contributor(), licence.checked) ?
-      (lines ? "capture.lines.personal" : "capture.math.personal") : "");
+    checked() && !publishable(consent.contributor(), licence.checked) ?
+      (lines || heldout ? "capture.lines.personal" : "capture.math.personal") : "");
   set(get("export-hint"), samples.length ? missing : "");
   get("export").disabled = !samples.length || !!input.missing || consent.missing || unlicensed;
   // A changed choice or a new word means a new ZIP: export again before sending.
@@ -161,9 +185,9 @@ function exportState() {
 // The licence box words its grant for words, formulas or texts, and the
 // check next to Confirm for formulas or texts.
 function licenceMode() {
-  for (const el of document.querySelectorAll(".words-only")) el.hidden = maths || lines;
+  for (const el of document.querySelectorAll(".words-only")) el.hidden = checked();
   for (const el of document.querySelectorAll(".math-only")) el.hidden = !maths;
-  for (const el of document.querySelectorAll(".lines-only")) el.hidden = !lines;
+  for (const el of document.querySelectorAll(".lines-only")) el.hidden = !lines && !heldout;
 }
 
 // A text on several lines, as shown: one line per row, indented rows
@@ -230,7 +254,7 @@ function showPrompt() {
   const done = index === prompts.length;
   get("editor").hidden = done;
   const position = { number: index + 1, total: prompts.length };
-  const key = maths ? "capture.math.position" : lines ? "capture.lines.position" : drawn ? "capture.drawn.position" : "capture.position";
+  const key = maths ? "capture.math.position" : lines || heldout ? "capture.lines.position" : drawn ? "capture.drawn.position" : "capture.position";
   set(get("position"), done ? "" : () => t(key, position));
   const formula = maths && !done ? formulas[index] : null;
   get("formula").hidden = !formula;
@@ -242,18 +266,20 @@ function showPrompt() {
   get("formula-latex").textContent = formula ? compactLatex(displayLatex(formula.latex, lang)) : "";
   showModel(formula);
   const text = lines && !done ? texts[index] : null;
+  const line = heldout && !done ? lineTexts[index] : null;
   get("shown-free").hidden = !text?.free;
-  get("shown-lines").hidden = !text || text.free;
+  get("shown-lines").hidden = !line && (!text || text.free);
   showText(text);
   shown.checked = false;
   if (done) set(get("word"), "capture.complete");
   else {
     set(get("word"), null);
-    get("word").textContent = maths || lines ? "" : prompts[index];
+    // A held-out line shows as the heading's text, like a word.
+    get("word").textContent = line ? line.text : maths || lines ? "" : prompts[index];
   }
   get("word").lang = done ? window.InkCommonsI18n.lang : drawn ? (drawn.items[index].language === "und" ? "und" : drawn.language) :
-    ["custom", "math"].includes(list.value) ? "und" : lines ? sessionLang : list.value;
-  reference.value = maths || lines ? "" : prompts[index] ?? "";
+    ["custom", "math"].includes(list.value) ? "und" : lines ? sessionLang : heldout ? "fr" : list.value;
+  reference.value = checked() ? "" : prompts[index] ?? "";
   pad.reset();
   const counts = { confirmed: samples.length, skipped: index - samples.length };
   set(get("counts"), () => t("capture.counts", counts));
@@ -274,6 +300,7 @@ window.addEventListener("inkcommons-language", () => {
   if (get("word").textContent && get("editor").hidden) get("word").lang = lang;
 });
 custom.addEventListener("input", preview);
+heldoutSplit.addEventListener("change", preview);
 formulaSet.addEventListener("change", preview);
 for (const select of [drawLanguage, size]) {
   select.addEventListener("change", () => {
@@ -305,8 +332,12 @@ get("start").addEventListener("click", () => {
   lines = list.value === "multiline";
   texts = lines ? promptsFor(sessionLang) : [];
   if (lines) prompts = texts.map(p => p.id);
-  get("reference-field").hidden = maths || lines;
-  get("shown-field").hidden = !maths && !lines;
+  heldout = list.value === "line-heldout";
+  lineSplit = heldoutSplit.value;
+  lineTexts = heldout ? heldoutFor(lineSplit) : [];
+  if (heldout) prompts = lineTexts.map(p => p.id);
+  get("reference-field").hidden = checked();
+  get("shown-field").hidden = !checked();
   licenceMode();
   get("setup").hidden = true;
   get("session").hidden = false;
@@ -335,7 +366,7 @@ get("confirm").addEventListener("click", () => {
   const times = writingTimes(pad.strokes);
   samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, lang,
     modelShown: model.shown, ...times } :
-    lines ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, ...times } :
+    lines || heldout ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, ...times } :
     { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides, lang, ...times,
       ...(item && { promptId: item.id, category: item.category, outputType: item.outputType }) });
   index++;
@@ -358,13 +389,15 @@ get("export").addEventListener("click", () => {
       writeMathZip({ set: mathSet, device, input: method, contributor, licenceAccepted: licence.checked, samples }) :
       lines ? writeMultilineZip({ language: sessionLang, device, input: method, contributor,
         licenceAccepted: licence.checked, samples }) :
+      heldout ? writeLineZip({ split: lineSplit, device, input: method, contributor,
+        licenceAccepted: licence.checked, samples }) :
       writeCaptureZip({ list: drawn ? drawn.language : list.value, device, input: method, draw: drawn?.record,
         contributor, licenceAccepted: licence.checked, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
-    link.download = maths ? zipName(mathSet) : lines ? linesZipName : "inkcommons-capture.zip";
+    link.download = maths ? zipName(mathSet) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";
     link.click();
-    send.show({ kind: maths ? "maths" : lines ? "multiline" : "words", file: link.download, count: samples.length, contributor,
+    send.show({ kind: maths ? "maths" : lines ? "multiline" : heldout ? "line-heldout " + lineSplit : "words", file: link.download, count: samples.length, contributor,
       licenceAccepted: licence.checked });
   } catch (error) {
     if (!input.rejected(error) && !consent.rejected(error)) set(get("export-error"), "capture.zip");
@@ -379,6 +412,9 @@ get("delete").addEventListener("click", () => {
   maths = false;
   lines = false;
   texts = [];
+  heldout = false;
+  lineTexts = [];
+  heldoutSplit.value = "dev";
   showText(null);
   get("shown-lines").hidden = get("shown-free").hidden = true;
   custom.value = "";
