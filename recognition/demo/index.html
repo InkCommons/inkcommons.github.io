@@ -11,7 +11,7 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
   <script src="../../i18n/recognition-school.js?v=2"></script>
-  <script src="../../i18n/recognition-demo.js?v=7"></script>
+  <script src="../../i18n/recognition-demo.js?v=8"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
@@ -44,8 +44,10 @@
         <option value="number" data-i18n="demo.outputType.number">Number</option>
         <option value="alphanumeric" data-i18n="demo.outputType.alphanumeric">Alphanumeric</option>
         <option value="inline-math" data-i18n="demo.outputType.inlineMath">Inline maths</option>
+        <option value="formula" data-i18n="demo.outputType.formula">Formula (maths)</option>
       </select>
     </label>
+    <p id="formula-note" class="formula-note" hidden data-i18n-html="demo.formula.note"><strong>Early preview.</strong> Formulas, with exponents, indices and fractions, are read by a separate maths recogniser trained on synthetic ink only. It is often wrong on real handwriting: it read 1 of 40 real formulas exactly in its <a class="text-link" href="https://github.com/InkCommons/inkcommons-recognition/pull/166">first measurement</a>. Help it improve by writing formulas in the <a class="text-link" href="../capture/?list=math">maths capture mode</a>.</p>
     <label class="language debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off" aria-describedby="debug-mode-note"><span data-i18n="demo.debug.toggle">Debug mode</span></label>
     <p id="debug-mode-note" class="debug-mode-note" data-i18n="demo.debug.toggle.note">Shows how the recogniser read your ink: letter boxes, frames and scores.</p>
     <p class="language share"><button type="button" id="copy-link" data-i18n="demo.copyLink">Copy link</button><span id="link-status" aria-live="polite"></span></p>
@@ -78,6 +80,10 @@
         </div>
         <div role="status" aria-atomic="true">
           <p id="message"></p>
+          <div id="formula-best" class="formula-best" hidden>
+            <div id="formula-math" class="formula-math"></div>
+            <p class="formula-latex"><span data-i18n="demo.formula.latex">LaTeX</span> <code id="formula-latex"></code></p>
+          </div>
           <ol id="candidates" aria-label="Candidate words and scores" data-i18n-aria-label="demo.list"></ol>
         </div>
         <button type="button" id="retry" hidden data-i18n="demo.retry">Retry download</button>
@@ -99,6 +105,35 @@
         <h2 id="debug-title" data-i18n="demo.debug.title">How it was read</h2>
       </div>
       <p id="debug-empty" class="debug-note" data-i18n="demo.debug.empty">Write or try the example: details appear with each reading.</p>
+      <div id="debug-math" class="debug-grid" hidden>
+        <section class="debug-block" aria-labelledby="debug-symbols-title">
+          <h3 id="debug-symbols-title" data-i18n="demo.debug.symbols">Symbols</h3>
+          <p class="debug-note" data-i18n="demo.debug.symbols.note">Each box frames the strokes of one symbol of the best reading, with its label. Arrows link a symbol to the one it depends on: superscript, subscript, above, below or inside. Point at a box or choose a symbol to highlight it.</p>
+          <div id="debug-symbol-chips" class="debug-chars" role="group" aria-label="Symbols of the best reading" data-i18n-aria-label="demo.debug.symbolChips"></div>
+          <h3 data-i18n="demo.debug.relations">Relations</h3>
+          <ul id="debug-relations" class="debug-relations"></ul>
+          <h3 data-i18n="demo.debug.settings">Model and settings</h3>
+          <dl id="debug-math-model" class="debug-list"></dl>
+        </section>
+        <section class="debug-block" aria-labelledby="debug-symbol-table-title">
+          <h3 id="debug-symbol-table-title" data-i18n="demo.debug.symbolScores">Symbol scores</h3>
+          <div class="debug-scroll" tabindex="0" role="region" aria-labelledby="debug-symbol-table-title">
+            <table id="debug-symbols">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="demo.debug.col.symbol">Symbol</th>
+                  <th scope="col" data-i18n="demo.debug.col.score">Score</th>
+                  <th scope="col" data-i18n="demo.debug.col.strokes">Strokes</th>
+                  <th scope="col" data-i18n="demo.debug.col.alternatives">Alternatives</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="debug-note" data-i18n="demo.debug.symbols.scores">Score: probability of the symbol in context, from 0 to 1. Unassigned strokes belong to no symbol of the best reading.</p>
+          <p id="debug-unassigned" class="debug-note"></p>
+        </section>
+      </div>
       <div id="debug-content" class="debug-grid" hidden>
         <div class="debug-side">
           <section class="debug-block" aria-labelledby="debug-letters-title">

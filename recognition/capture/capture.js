@@ -23,6 +23,13 @@ let maths = false;
 // The prompt list follows the interface language until the writer picks one.
 let chosen = false;
 list.value = window.InkCommonsI18n.lang;
+// ?list=math (or fr, en, custom) preselects a prompt list, as linked from the
+// demo's Formula type. Invalid values are ignored.
+const linkedList = new URLSearchParams(location.search).get("list");
+if ([...list.options].some(option => option.value === linkedList)) {
+  list.value = linkedList;
+  chosen = true;
+}
 
 // Keep references on a single TSV line and reject characters outside XML 1.0.
 const invalid = /[\u0000-\u001f\ud800-\udfff￾￿]/u;

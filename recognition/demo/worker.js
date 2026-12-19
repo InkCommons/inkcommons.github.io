@@ -1,4 +1,4 @@
-import { loadMathReader, loadRecognizer } from "./model.js";
+import { loadFormulaReader, loadMathReader, loadRecognizer } from "./model.js";
 
 let model, local;
 self.onmessage = async ({ data }) => {
@@ -14,6 +14,7 @@ self.onmessage = async ({ data }) => {
   }
 
   const { revision, strokes, outputType = "auto", debug = false } = data;
+  if (outputType === "formula") return readFormula(revision, strokes);
   try {
     const reader = await readerFor(outputType);
     const result = await reader.recognize(strokes, { ...decoding(model.options, outputType), debug });
@@ -42,4 +43,23 @@ function decoding(options, outputType) {
   if (outputType === "auto" || outputType === "text") return { ...options, outputType };
   const { languages, maxCandidates } = options;
   return { languages, maxCandidates, outputType };
+}
+
+// Formulas use the separate maths module (M8.10), downloaded on first use.
+// It returns a maths result v1 (kind "math"), not a line result.
+async function readFormula(revision, strokes) {
+  let maths;
+  try {
+    maths = await loadFormulaReader(local);
+  } catch {
+    self.postMessage({ revision, error: "formula-unavailable" });
+    return;
+  }
+  try {
+    const start = performance.now();
+    const result = await maths.recognize(strokes, { maxCandidates: 5 });
+    self.postMessage({ revision, result, ms: performance.now() - start });
+  } catch {
+    self.postMessage({ revision, error: true });
+  }
 }

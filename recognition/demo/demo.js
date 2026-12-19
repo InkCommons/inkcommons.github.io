@@ -32,6 +32,12 @@ const alignment = document.querySelector("#alignment");
 const playInk = document.querySelector("#play-ink");
 const ownReplay = document.querySelector(".own-replay");
 const player = createPlayer(document.querySelector(".school"), highlight);
+const formulaNote = document.querySelector("#formula-note");
+const formulaBest = document.querySelector("#formula-best");
+const formulaMath = document.querySelector("#formula-math");
+const formulaLatex = document.querySelector("#formula-latex");
+// Formula reads with the separate maths module (M8.15b), not the line model.
+const isFormula = () => outputType.value === "formula";
 const { t, set, number } = window.InkCommonsI18n;
 // The recognition language picks the model's language model. It follows the
 // interface language until the visitor chooses one for this tab session.
@@ -50,6 +56,7 @@ if (deepLink.lang) {
   chosen = true;
 }
 if (deepLink.type) outputType.value = deepLink.type;
+formulaNote.hidden = !isFormula();
 
 set(document.querySelector("#pad-title"), "demo.ink");
 
@@ -62,6 +69,8 @@ function show(key, snapshot) {
   if (!replay.hidden) closeReplay();
   result = snapshot;
   const candidates = result?.candidates ?? [];
+  if (result?.kind === "math") return showFormula(key, candidates);
+  formulaBest.hidden = true;
   confirm.hidden = !candidates.length;
   reference.value = candidates[0]?.text ?? "";
   set(message, key);
@@ -78,6 +87,46 @@ function show(key, snapshot) {
     row.append(word, score);
     list.append(row);
   }
+}
+
+// A maths result v1: the best reading as native MathML with its LaTeX, then
+// every candidate with its score. The model gesture is for words only.
+function showFormula(key, candidates) {
+  confirm.hidden = true;
+  reference.value = "";
+  set(message, key);
+  document.querySelector("#score").hidden = !candidates.length;
+  document.querySelector("#explanation").hidden = !candidates.length;
+  formulaBest.hidden = !candidates.length;
+  formulaMath.replaceChildren(...[mathml(candidates[0]?.mathml)].filter(Boolean));
+  formulaLatex.textContent = candidates[0]?.latex ?? "";
+  list.replaceChildren();
+  for (const candidate of candidates) {
+    const row = document.createElement("li");
+    row.className = "formula-candidate";
+    const reading = document.createElement("span");
+    reading.className = "formula-reading";
+    const latex = document.createElement("code");
+    latex.textContent = candidate.latex;
+    reading.append(...[mathml(candidate.mathml)].filter(Boolean), latex);
+    const score = document.createElement("span");
+    score.className = "formula-score";
+    set(score, () => number(candidate.score, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+    row.append(reading, score);
+    list.append(row);
+  }
+}
+
+// Keep only MathML elements with the module's own attributes, so a reading
+// can never add script, links or styles to the page.
+const MATHML = "http://www.w3.org/1998/Math/MathML";
+function mathml(source) {
+  if (!source) return null;
+  const root = new DOMParser().parseFromString(source, "application/xml").documentElement;
+  const safe = root.namespaceURI === MATHML && root.localName === "math" &&
+    [root, ...root.querySelectorAll("*")].every(element => element.namespaceURI === MATHML &&
+      [...element.attributes].every(({ name }) => name === "xmlns" || name === "data-symbol"));
+  return safe ? document.importNode(root, true) : null;
 }
 
 function read() {
@@ -100,7 +149,7 @@ function changed() {
   undo.disabled = clear.disabled = saveInk.disabled = !canEdit;
   recognise.disabled = !ready || !canEdit;
   if (!ready) return;
-  show(pad.strokes.length ? "" : "demo.ready");
+  show(pad.strokes.length ? "" : isFormula() ? "demo.formula.ready" : "demo.ready");
   if (canEdit) timer = setTimeout(read, 320);
 }
 
@@ -120,8 +169,12 @@ function receive({ data }) {
     changed();
   } else if (data.revision === revision) {
     recognise.disabled = false;
-    if (data.error) show("demo.error");
-    else {
+    if (data.error === "formula-unavailable") show("demo.formula.unavailable");
+    else if (data.error) show("demo.error");
+    else if (data.result.kind === "math") {
+      show(data.result.candidates.length ? "" : "demo.empty", data.result);
+      debugView.showMath(data.result, pad.strokes, data.ms);
+    } else {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       debugView.show(data.debug, pad.strokes);
     }
@@ -207,6 +260,11 @@ function load() {
 }
 
 sample.addEventListener("click", () => {
+  if (isFormula()) {
+    pad.reset(FORMULA_EXAMPLE.map(stroke => ({ points: stroke.map(([x, y]) => ({ x, y })) })), { width: 216, height: 180 });
+    undo.focus();
+    return;
+  }
   // Synthetic “hi” for visitors using the keyboard.
   const example = [
     [[76, 30], [74, 80], [73, 125], [74, 90], [83, 76], [93, 74], [102, 85], [103, 118], [107, 124], [116, 123], [126, 115]],
@@ -243,7 +301,10 @@ saveInk.addEventListener("click", () => {
 });
 recognise.addEventListener("click", read);
 // The output type only changes decoding: read the same ink again.
-outputType.addEventListener("change", changed);
+outputType.addEventListener("change", () => {
+  formulaNote.hidden = !isFormula();
+  changed();
+});
 retry.addEventListener("click", load);
 language.addEventListener("change", () => {
   chosen = true;
@@ -257,6 +318,11 @@ window.addEventListener("inkcommons-language", () => {
 });
 trackLink({ language, outputType, chosen: () => chosen });
 load();
+
+// Synthetic « x ^ { 2 } + 1 » from the Cursive engine (connected hand, commit
+// d594bb4, seed 7): every fifth sample of the Formula test ink, fitted to the
+// example frame. The M8.8 stroke model never saw this hand in training.
+const FORMULA_EXAMPLE = [[[28,97],[33,90],[38,84],[43,78],[47,74],[50,71],[53,68],[55,68],[56,68],[57,70],[57,73],[57,77],[56,83],[53,90],[49,95],[45,98],[41,98],[38,97],[36,94],[36,93]],[[77,71],[75,68],[71,68],[66,70],[61,74],[57,79],[55,86],[57,93],[61,96],[66,97],[74,95],[77,93]],[[86,51],[87,48],[89,45],[91,43],[93,41],[96,41],[98,40],[101,40],[103,41],[105,41],[106,43],[108,44],[108,46],[108,49],[107,51],[105,54],[103,57],[100,60],[97,63],[94,66],[90,69],[87,72],[85,75],[82,78],[82,79],[87,78],[91,79],[96,79],[100,79],[104,78]],[[116,85],[118,85],[120,85],[122,85],[125,85],[127,85],[130,85],[132,85],[134,85],[136,85],[139,85],[141,85],[143,85],[145,85],[145,85]],[[133,70],[133,72],[133,74],[132,76],[132,79],[131,81],[131,83],[131,86],[130,88],[130,90],[129,93],[129,95],[129,97],[128,99],[128,99]],[[165,59],[169,57],[174,53],[178,50],[183,46],[186,43],[188,40],[187,44],[186,49],[185,54],[184,60],[183,66],[182,72],[181,77],[180,83],[179,88],[178,93],[177,97],[177,98]]];
 
 function escapeXml(text) {
   return text.replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);

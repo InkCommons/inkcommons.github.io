@@ -68,3 +68,11 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
 .own-replay { display: flex; align-items: center; gap: 14px; margin: 14px 0; color: var(--copy); font-size: 14px }
 .own-replay[hidden] { display: none }
 .share #link-status { font-weight: 400; overflow-wrap: anywhere }
+.formula-note { max-width: 80ch; margin: 10px 0 0; padding: 10px 14px; border-left: 4px solid var(--red); color: var(--copy); font-size: 14px; line-height: 1.6 }
+.formula-note strong { color: var(--ink) }
+.formula-best { padding: 16px 0 8px }
+.formula-math math { font-size: 34px; color: var(--red) }
+.formula-latex { margin: 10px 0 0; color: var(--soft); font-size: 13px }
+.formula-latex code, .formula-reading code { color: var(--copy); font-size: 13px; overflow-wrap: anywhere }
+.formula-reading { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.formula-reading math { font-size: 22px }

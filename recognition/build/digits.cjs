@@ -15,7 +15,7 @@ async function check(browser) {
   await page.getByText(/Readings update/).waitFor();
   assert.equal(await page.inputValue("#output-type"), "auto");
   assert.deepEqual(await page.locator("#output-type option").allTextContents(),
-    ["Automatic", "Text", "Number", "Alphanumeric", "Inline maths"]);
+    ["Automatic", "Text", "Number", "Alphanumeric", "Inline maths", "Formula (maths)"]);
   await page.selectOption("#output-type", "number");
 
   // The engine's connected hand is held out from training. No personal ink.
