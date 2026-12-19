@@ -194,15 +194,17 @@ node recognition/build/capture.cjs http://127.0.0.1:8000/
 
 ### Maths formulas
 
-Choose **Maths formulas** in the list to copy the 40 formulas of the M8.14 prompt list: equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units. Each prompt is shown in native MathML with its canonical LaTeX underneath. There is no reference field: the truth is the prompt's canonical LaTeX. Tick **I wrote this formula as shown** to enable **Confirm**, or use **Clear all** to rewrite it, or **Skip**. Confirmation is per formula, not per symbol, for now.
+Choose **Maths formulas** in the list, then a **Formula set**: **Set 2 (dev)**, the default, or **Set 1 (test)**, the held-out list. `?set=2` or `?set=1` opens maths mode on that set. Each set has 40 different formulas over the same families: equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units. Each prompt is shown in native MathML with its canonical LaTeX underneath. There is no reference field: the truth is the prompt's canonical LaTeX. Tick **I wrote this formula as shown** to enable **Confirm**, or use **Clear all** to rewrite it, or **Skip**. Confirmation is per formula, not per symbol, for now.
 
-The export block adds an unticked **CC BY 4.0** box, the licence that allows any use, including commercial. Only a ZIP with this licence and **Use for evaluation** both ticked is marked publishable. Otherwise the page says it is a personal export. Publishable formulas are still published only with the maintainer's explicit go. The ZIP, `inkcommons-math-capture.zip`, holds `formula-0001.inkml` and so on in the same capture profile with `truth` (canonical LaTeX) and `prompt` (prompt ID) annotations, a `refs.tsv` of ID, prompt ID and LaTeX, and a `manifest.json` with the prompt list hash, the `contributor` object, the `licence` choice and the `publishable` flag. The format and the loader are described in [math-capture.md](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/math-capture.md).
+The export block adds an unticked **CC BY 4.0** box, the licence that allows any use, including commercial. Only a ZIP with this licence and **Use for evaluation** both ticked is marked publishable. Otherwise the page says it is a personal export. Publishable formulas are still published only with the maintainer's explicit go. The ZIP, `inkcommons-math-capture-set2-dev.zip` or `inkcommons-math-capture-set1-test.zip`, holds `formula-0001.inkml` and so on in the same capture profile with `truth` (canonical LaTeX) and `prompt` (prompt ID) annotations, a `refs.tsv` of ID, prompt ID and LaTeX, and a `manifest.json` with the prompt list name, version and hash (the loader splits by version: list 1 is test, list 2 is dev), the `contributor` object, the `licence` choice and the `publishable` flag. The format and the loader are described in [math-capture.md](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/math-capture.md).
 
-`recognition/capture/math-prompts.js` is generated in InkCommons Recognition from `data/prompts/math-v1.toml`:
+`recognition/capture/math-prompts.js` (set 1) and `math-prompts-v2.js` (set 2) are generated in InkCommons Recognition from `data/prompts/math-v1.toml` and `math-v2.toml`:
 
 ```sh
 cargo run --locked -p inkcommons-eval -- math-prompts data/prompts/math-v1.toml \
   ../inkcommons.github.io/recognition/capture/math-prompts.js
+cargo run --locked -p inkcommons-eval -- math-prompts data/prompts/math-v2.toml \
+  ../inkcommons.github.io/recognition/capture/math-prompts-v2.js
 ```
 
 Run the check with Playwright and Python 3. Set `MATH_CAPTURE_ZIP=/tmp/math.zip` to keep the publishable synthetic download.
