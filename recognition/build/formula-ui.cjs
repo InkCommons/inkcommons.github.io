@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
-const REPORT = "https://github.com/InkCommons/inkcommons-recognition/pull/166";
+const REPORT = "https://github.com/InkCommons/inkcommons-recognition/pull/178";
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -36,7 +36,7 @@ async function check(browser) {
   assert.equal(await page.inputValue("#output-type"), "formula");
   const note = page.locator("#formula-note");
   assert(await note.isVisible());
-  assert.match(await note.innerText(), /^Early preview\. .*synthetic ink only\. It is often wrong on real handwriting/);
+  assert.match(await note.innerText(), /^Preview\. .*synthetic ink only\. It is still often wrong on real handwriting: on 40 real formulas, it read 4 exactly \(10%\) and 9 with at most two errors \(22\.5%\)\./);
   assert.equal(await note.locator("a").first().getAttribute("href"), REPORT);
   assert.equal(await note.locator("a").nth(1).getAttribute("href"), "../capture/?list=math");
   assert.deepEqual(maths, [], "the maths module loads only for a formula reading");
@@ -56,7 +56,7 @@ async function check(browser) {
   await fr.goto(new URL("recognition/demo/?local&lang=fr&type=formula", root).href);
   // The interface follows the browser language.
   assert.equal(await fr.locator('#output-type option[value="formula"]').innerText(), "Formule (maths)");
-  assert.match(await fr.innerText("#formula-note"), /^Aperçu précoce\. .*encre synthétique\. Il se trompe souvent/);
+  assert.match(await fr.innerText("#formula-note"), /^Aperçu\. .*encre synthétique\. Il se trompe encore souvent .*il en a lu 4 exactement/);
   await fr.close();
   console.log("Formula type: option, deep link, notice and capture link in English and French.");
 }
