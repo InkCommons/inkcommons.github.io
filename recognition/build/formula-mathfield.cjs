@@ -107,10 +107,18 @@ async function check(browser, root, lang, labels) {
   assert(beside >= sample + 3, `${beside} strokes beside ${sample}`);
   await page.check('input[name="rewrite-mode"][value="replace"]');
 
-  // What the pen can't write is explained, and the ink stays.
+  // What the pen can't write is named, and the ink stays.
   await type("x+\\aleph");
   await page.click("#rewrite");
-  assert.equal(await page.innerText("#formula-roundtrip"), labels.unsupported);
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.other("\\aleph"));
+  assert.equal(await count(page), beside);
+  await type("\\vec{u}+\\vec{v}");
+  await page.click("#rewrite");
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.vector("\\vec"));
+  // An empty slot of the editor is a box to fill in, not a command.
+  await type("x^{\\placeholder{}}");
+  await page.click("#rewrite");
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.placeholder);
   assert.equal(await count(page), beside);
 
   // ?latex= from the Formulas page: the formula is written on the pad and
@@ -123,6 +131,19 @@ async function check(browser, root, lang, labels) {
   const once = await linked();
   assert.equal(await field.evaluate(element => element.value), "\\frac{a}{b}");
   assert.deepEqual(await linked(), once);
+  // Generated ink is ruled to the pad's paper (paper.js, alignment()): the
+  // main row's baseline on a main line, lowercase the paper's height. On
+  // Seyès, a main line every square, lowercase one interline (a quarter).
+  const lim = "\\lim_{x\\to0}f\\left(x\\right)";
+  for (const [paper, latex] of [["seyes", lim], ["seyes", "\\frac{1}{T}\\int_{0}^{T}\\sin\\omega t\\,\\mathrm{d}t"], ["grid", lim], ["lines", lim], ["fr-seyes-3", lim], ["de-lineatur-1", lim]]) {
+    await page.goto(new URL(`recognition/demo/?local&lang=${lang}&type=formula&latex=${encodeURIComponent(latex)}&hand=ecole&seed=42&paper=${paper}`, root).href);
+    await page.waitForFunction(() => document.querySelector("#formula-edit").dataset.rewritten);
+    const placed = await page.locator("#formula-edit").evaluate(panel => ({ ...panel.dataset }));
+    const lines = (placed.inkBaseline - placed.paperHome) / placed.paperPitch;
+    assert(Math.abs(lines - Math.round(lines)) < 0.02, `${paper}: baseline ${placed.inkBaseline} on a line (${JSON.stringify(placed)})`);
+    if (paper === "seyes") assert(Math.abs(placed.inkXHeight * 4 - placed.paperPitch) < 0.05, `Seyès lowercase one interline: ${JSON.stringify(placed)}`);
+    assert(+placed.inkXHeight <= +placed.paperXHeight + 0.01, `${paper}: never larger than the paper's lowercase`);
+  }
   assert.deepEqual(external, [], "nothing requested outside this site");
   assert.deepEqual(errors, []);
   await context.close();
@@ -135,12 +156,16 @@ async function check(browser, root, lang, labels) {
     await check(browser, root, "en", {
       edit: "Edit", editLabel: `Edit this reading: ${READ}`, title: "Edit the formula", rewrite: "Rewrite in cursive",
       same: "Read back as the same formula.", different: `Read back differently: ${READ}`,
-      unsupported: "Character 3 is not in the maths vocabulary yet, so it can’t be written.",
+      other: token => `${token} isn’t supported by the formula generator yet: see the symbol coverage.`,
+      vector: token => `${token} (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.`,
+      placeholder: "Fill in the empty box near character 4 first.",
     });
     await check(browser, root, "fr", {
       edit: "Modifier", editLabel: `Modifier cette lecture : ${READ}`, title: "Modifier la formule", rewrite: "Réécrire en cursive",
       same: "Relue comme la même formule.", different: `Relue autrement : ${READ}`,
-      unsupported: "Le caractère 3 n’est pas encore dans le vocabulaire mathématique : il ne peut pas être écrit.",
+      other: token => `${token} n’est pas encore pris en charge par le générateur de formules\u202f: voir la couverture des symboles.`,
+      vector: token => `${token} (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.`,
+      placeholder: "Remplissez d’abord la case vide près du caractère 4.",
     });
     console.log("Formula MathField: readings to the field, rewrite in cursive replacing or beside the ink, read-back status, errors, ?latex= deep link, in English and French.");
   } finally { await browser.close(); }

@@ -3,14 +3,14 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Checks that CI runs, in CI order (globs expand as in a shell).
-checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/multiline-capture.cjs recognition/build/capture-display.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/formula-ui.cjs recognition/build/formula-fullscreen.cjs recognition/build/paper-control.cjs recognition/build/formula-mathfield.cjs recognition/build/vanishing-strokes.cjs recognition/build/evaluate.cjs recognition/build/evaluate-adapt.cjs recognition/build/evaluate-maths.cjs recognition/build/evaluate-maths-view.cjs recognition/build/lines-score.cjs recognition/build/evaluate-multiline.cjs recognition/build/evaluate-fixed-size.cjs recognition/build/evaluate-session.cjs recognition/build/pad-toolbar.cjs recognition/build/pad-layout.cjs recognition/build/pad-icons.cjs recognition/build/ink-paper-frame.cjs recognition/build/guides-frame.cjs papers/build/atlas.cjs initials/build/engine.cjs initials/build/initials.cjs methods/build/methods.cjs vendor/build/vendor.cjs"
+checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/multiline-capture.cjs recognition/build/line-heldout-capture.cjs recognition/build/capture-display.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/formula-ui.cjs recognition/build/formula-fullscreen.cjs recognition/build/paper-control.cjs recognition/build/formula-mathfield.cjs recognition/build/vanishing-strokes.cjs recognition/build/evaluate.cjs recognition/build/evaluate-adapt.cjs recognition/build/evaluate-maths.cjs recognition/build/evaluate-maths-view.cjs recognition/build/lines-score.cjs recognition/build/evaluate-multiline.cjs recognition/build/evaluate-fixed-size.cjs recognition/build/evaluate-session.cjs recognition/build/pad-toolbar.cjs recognition/build/pad-layout.cjs recognition/build/pad-icons.cjs recognition/build/ink-paper-frame.cjs recognition/build/guides-frame.cjs papers/build/atlas.cjs initials/build/engine.cjs initials/build/initials.cjs methods/build/methods.cjs vendor/build/vendor.cjs"
 
 # Checks that read with the pinned preview model in recognition/demo/model/
 # (`just fetch-model`). CI runs them in its model-checks job.
 model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs recognition/build/formula-roundtrip.cjs recognition/build/inkml-open.cjs"
 
 # Checks that open the homepage. The others open the cursive player.
-home_checks := "atlas pad-toolbar pad-layout ink-paper-frame guides-frame pad-icons inkml-open capture math-capture multiline-capture capture-display evaluate evaluate-adapt evaluate-maths evaluate-maths-view evaluate-multiline evaluate-fixed-size evaluate-session evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen paper-control formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials methods"
+home_checks := "atlas pad-toolbar pad-layout ink-paper-frame guides-frame pad-icons inkml-open capture math-capture multiline-capture line-heldout-capture capture-display evaluate evaluate-adapt evaluate-maths evaluate-maths-view evaluate-multiline evaluate-fixed-size evaluate-session evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen paper-control formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials methods"
 
 # Port of the server that `check`, `check-model` and `test` start. Empty (the
 # default) lets the system pick a free port, so parallel runs never collide.
@@ -47,6 +47,10 @@ test *suites:
     @just _run browser {{ if suites == "" { checks } else { suites } }}
 
 # TypeScript 7 is a Go binary: a GODEBUG setting removed from Go makes it abort, so drop it.
+# Redraw papers/world.svg from the pinned Natural Earth land file (checks its SHA-256).
+world-map *source:
+    node papers/build/world-map.mjs {{ source }}
+
 # Type-check the site's JavaScript. Reports errors; CI does not fail on them.
 typecheck:
     env -u GODEBUG node_modules/.bin/tsc -p tsconfig.json --pretty false

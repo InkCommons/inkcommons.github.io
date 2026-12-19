@@ -5,6 +5,7 @@
 import * as set1 from "./math-prompts.js";
 import * as set2 from "./math-prompts-v2.js";
 import * as set3 from "./math-prompts-v3.js";
+import * as set4 from "./math-prompts-v4.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
 import { mathReadingFor } from "../demo/collection.mjs?v=4";
 import { displayLatex } from "../math-display.mjs";
@@ -14,14 +15,15 @@ const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
 const units = { X: "CSS px", Y: "CSS px", T: "ms from first point of sample", F: "PointerEvent.pressure" };
 export const licence = { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en" };
-// Set 1 is the M8.11 test list, set 2 the dev list and set 3 the M8.11b test
-// list. The loader splits by the manifest's prompt list version, so each ZIP
-// holds one set. "eval" is the Evaluate page's own list (math-eval-v1): its
+// Set 1 is the M8.11 test list, set 2 the dev list, set 3 the M8.11b test
+// list and set 4 the M8.11e held-out list, whose prompts each carry their own
+// split (dev or test). The loader splits by the manifest's prompt list
+// version, and for set 4 by each prompt's split, so each ZIP holds one set. "eval" is the Evaluate page's own list (math-eval-v1): its
 // sessions go to the split eval-extra, never test or dev.
-export const sets = { 1: set1, 2: set2, 3: set3, eval: evaluate };
+export const sets = { 1: set1, 2: set2, 3: set3, 4: set4, eval: evaluate };
 /** Download name, e.g. inkcommons-math-capture-set2-dev.zip. */
 export const zipName = set => set === "eval" ? "inkcommons-evaluate-maths.zip" :
-  `inkcommons-math-capture-set${set}-${set === 2 ? "dev" : "test"}.zip`;
+  `inkcommons-math-capture-set${set}-${set === 2 ? "dev" : set === 4 ? "dev-test" : "test"}.zip`;
 const maxName = 64;
 const namePattern = /^[\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*(?: [\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*)*$/u;
 

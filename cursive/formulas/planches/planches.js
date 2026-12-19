@@ -1,0 +1,125 @@
+// Formula review sheets: numbered formulas by category, each with its LaTeX,
+// a typeset reference and the ink of the pinned formula engine (the same as
+// the Formulas page) in the joined and the detached hand, for two seeds. The
+// list follows inkcommons-cursive's review_sheet example, so a number means
+// the same formula on this page and on a local sheet.
+import { HANDS, loadFormulaEngine, writeFormula, placeInk, formulaSvg } from "../formula-ink.js";
+
+const { t, set } = window.InkCommonsI18n;
+
+/** The formulas by category, numbered in this order from 1. */
+export const SHEET = [
+  ["fractions", ["\\frac{a}{b}", "\\frac{3}{4+2}", "\\frac{x^{2}+1}{3}", "\\frac{1}{x}", "\\frac{a+b}{c-d}",
+    "\\frac{\\frac{1}{2}}{3}", "\\frac{1}{1+\\frac{1}{x}}", "\\frac{2x-1}{x+3}=0", "\\frac{a}{b}+\\frac{c}{d}=\\frac{ad+bc}{bd}"]],
+  ["powers", ["x^{2}+1", "x^{2}+y^{2}=1", "a_{n}", "u_{n+1}=2u_{n}", "e^{-x}", "x_{1}^{2}", "2^{10}=1024",
+    "(a+b)^{2}=a^{2}+2ab+b^{2}", "A^{2}+B^{2}"]],
+  ["roots", ["\\sqrt{2}", "\\sqrt{x^{2}+1}>x", "\\sqrt[3]{8}=2", "\\sqrt{a^{2}+b^{2}}", "\\frac{\\sqrt{x^2+1}}{3\\sqrt{x}}",
+    "\\sqrt{\\frac{a}{b}}", "x=\\frac{-b+\\sqrt{\\Delta}}{2a}"]],
+  ["integrals", ["\\int_0^1x\\,\\mathrm{d}x=\\frac{1}{2}", "\\int_0^{\\infty}\\!f\\left(x\\right)\\,\\mathrm{d}x",
+    "\\int_{a}^{b}f(t)\\,\\mathrm{d}t", "\\int_{0}^{1}\\frac{1}{1+x^{2}}\\,\\mathrm{d}x", "\\int x^{2}\\,\\mathrm{d}x=\\frac{x^{3}}{3}",
+    "\\int_{-1}^{1}|x|\\,\\mathrm{d}x=1", "\\frac{\\sqrt{x^2+1}}{3\\sqrt{x}}.\\int_0^{\\infty}\\!f\\left(x\\right)\\,\\mathrm{d}x"]],
+  ["sums", ["\\sum_{i=1}^{n}i=\\frac{n(n+1)}{2}", "\\sum_{k=1}^{n}k^{2}", "\\prod_{i=1}^{n}a_{i}", "\\lim_{x\\to0}\\frac{\\sin x}{x}=1",
+    "\\lim_{n\\to\\infty}u_{n}=0", "\\sum_{n=0}^{\\infty}\\frac{1}{2^{n}}=2", "\\lim_{x\\to+\\infty}e^{-x}=0"]],
+  ["functions", ["\\sin x", "\\cos^{2}x+\\sin^{2}x=1", "\\ln(xy)=\\ln x+\\ln y", "\\exp(x)=e^{x}", "\\log_{10}(100)=2",
+    "\\tan\\theta", "f(x)=3x^{2}-2x+1", "f'(x)=6x-2", "\\cos(2x)"]],
+  ["greek", ["\\alpha+\\beta=\\gamma", "\\Delta=b^{2}-4ac", "2\\pi r", "\\sigma^{2}", "\\omega t+\\phi", "\\epsilon>0", "\\lambda\\mu"]],
+  ["relations", ["a=b", "x\\leq3", "y\\geq0", "x\\neq0", "\\pi\\approx3,14", "a<b", "0\\leq x\\leq1", "|2x+1|\\le5"]],
+  ["brackets", ["(x+1)(x-1)", "[0;1]", "\\{1,2,3\\}", "f\\left(\\frac{1}{x}\\right)", "2(3+(4-1))",
+    "\\left(\\frac{a}{b}\\right)^{2}", "[a,b]"]],
+  ["absolute", ["|x|", "|x-1|<2", "\\left|\\frac{a}{b}\\right|", "|x|=\\sqrt{x^{2}}"]],
+  ["arrows", ["u_{n}\\to0", "x\\to+\\infty", "\\vec{u}"]],
+  ["units", ["3,5\\,\\mathrm{cm}", "g=9,81", "U=RI", "E=mc^{2}", "P=UI", "0,5\\times4=2"]],
+  ["long", ["(a+b)^{3}=a^{3}+3a^{2}b+3ab^{2}+b^{3}", "x^{2}-5x+6=(x-2)(x-3)",
+    "\\frac{1}{2}+\\frac{1}{4}+\\frac{1}{8}+\\frac{1}{16}=\\frac{15}{16}"]],
+];
+/** The joined and the detached hand. */
+export const SHEET_HANDS = ["connected", "manuscript"];
+export const SEEDS = [7, 11];
+// CSS px per engine unit.
+const SIZE = 34;
+
+const sheet = document.getElementById("sheet");
+const status = document.getElementById("status");
+
+/** The ink as SVG markup with its baseline, or null when the engine can't write it. */
+function ink(engine, latex, hand, seed) {
+  const written = writeFormula(engine, latex, { seed, hand: HANDS.indexOf(hand) });
+  if (written.error) return { error: written.error, at: written.at + 1, token: written.token };
+  const placed = placeInk(written.strokes, { size: SIZE, margin: 0.3 * SIZE });
+  const { width, baseline } = placed.frame;
+  const svg = formulaSvg(placed, { width: 1.8 })
+    .replace(/<g /, `<line x1="0" x2="${width}" y1="${baseline}" y2="${baseline}" stroke-width="0.6"/><g `);
+  return { svg, strokes: written.strokes.length };
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+async function build() {
+  const [engine, mathlive] = await Promise.all([
+    loadFormulaEngine(),
+    import(new URL("../../../vendor/mathlive/mathlive.min.mjs", import.meta.url).href),
+  ]);
+  let number = 0;
+  let unsupported = 0;
+  const sections = [];
+  for (const [category, formulas] of SHEET) {
+    const section = element("section", "category");
+    section.dataset.category = category;
+    const heading = element("h2");
+    set(heading, `planches.category.${category}`);
+    section.append(heading);
+    for (const latex of formulas) {
+      number++;
+      const row = element("div", "row");
+      row.id = `f${number}`;
+      row.dataset.latex = latex;
+      row.append(element("span", "number", `#${number}`), element("code", "", latex));
+      const reference = element("div", "reference");
+      try {
+        reference.innerHTML = `<math display="block">${mathlive.convertLatexToMathMl(latex)}</math>`;
+      } catch {
+        reference.textContent = latex;
+      }
+      row.append(reference);
+      const inks = element("div", "inks");
+      for (const hand of SHEET_HANDS) {
+        for (const seed of SEEDS) {
+          const figure = element("figure");
+          figure.dataset.hand = hand;
+          figure.dataset.seed = String(seed);
+          const written = ink(engine, latex, hand, seed);
+          if (written.error) {
+            const error = element("p", "error");
+            set(error, () => t(`formulas.error.${written.error}`, { at: written.at, token: written.token }));
+            figure.append(error);
+          } else {
+            figure.insertAdjacentHTML("afterbegin", written.svg);
+          }
+          const caption = element("figcaption");
+          set(caption, () => `${t(`formulas.hand.${hand}`)} · ${t("planches.seed", { seed })}`);
+          figure.append(caption);
+          inks.append(figure);
+        }
+      }
+      if (inks.querySelector(".error")) unsupported++;
+      row.append(inks);
+      section.append(row);
+    }
+    sections.push(section);
+  }
+  sheet.replaceChildren(...sections);
+  set(status, () => t("planches.written", { count: number, unsupported }));
+  document.documentElement.dataset.planchesReady = String(number);
+  // A link to #f12 lands on its row once the rows exist.
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+
+build().catch(error => {
+  console.error(error);
+  set(status, "formulas.unavailable");
+});
