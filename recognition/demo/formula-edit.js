@@ -65,7 +65,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     await ready();
     const written = writeFormula(engine, latex, pen);
     if (written.error) {
-      set(status, () => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1 }));
+      set(status, () => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1, token: written.token }));
       return false;
     }
     const mode = modes.find(input => input.checked)?.value ?? "replace";

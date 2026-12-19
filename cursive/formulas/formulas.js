@@ -123,7 +123,7 @@ function render(animated = true) {
     draw(null);
     paint();
     for (const button of [replay, svg, inkml]) button.disabled = true;
-    set(status, () => t(`formulas.error.${written.error}`, { at: written.at + 1 }));
+    set(status, () => t(`formulas.error.${written.error}`, { at: written.at + 1, token: written.token }));
     status.classList.add("error");
     return;
   }

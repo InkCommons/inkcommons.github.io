@@ -202,11 +202,11 @@ async function penSettings(browser, root) {
   try {
     await check(browser, root, "en", {
       h1: "Formulas, by hand.", hand: "Connected", written: n => `${n} symbols written.`, demo: "Recognise and edit it in the Formula demo →",
-      unsupported: "Character 3 is not in the maths vocabulary yet: letters, digits, 19 Greek letters, operators, relations, fractions, roots, sums, integrals and limits.",
+      unsupported: "\\aleph (character 3) isn’t supported yet. The maths vocabulary has letters, digits, 19 Greek letters, operators, relations, fractions, roots, sums, integrals and limits.",
     });
     await check(browser, root, "fr", {
       h1: "Des formules, à la main.", hand: "Liée", written: n => `${n} symboles écrits.`, demo: "La reconnaître et la modifier dans la démo Formule →",
-      unsupported: "Le caractère 3 n’est pas encore dans le vocabulaire mathématique : lettres, chiffres, 19 lettres grecques, opérateurs, relations, fractions, racines, sommes, intégrales et limites.",
+      unsupported: "\\aleph (caractère 3) n’est pas encore pris en charge. Le vocabulaire mathématique comprend les lettres, les chiffres, 19 lettres grecques, les opérateurs, les relations, les fractions, les racines, les sommes, les intégrales et les limites.",
     });
     await penSettings(browser, root);
     console.log("Formulas page: MathLive and engine from this site, fixture ink, same seed same ink, errors, SVG and InkML downloads, demo link, in English and French; pen settings: animation (static under reduced motion), paper, weight, capitals, speed, pen tip.");
