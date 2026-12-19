@@ -135,9 +135,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(manifest.confirmation, "formula");
   assert.deepEqual(manifest.samples, [
     { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"],
-      pressure: { min: 0, max: 0.5 } },
+      pressure: { min: 0.5, max: 0.5 } },
     { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, pointerTypes: ["mouse", "mouse"],
-      pressure: { min: 0, max: 0.5 } },
+      pressure: { min: 0.5, max: 0.5 } },
   ]);
   assert.equal(files["refs.tsv"], "formula-0001\tm01\t2 x + 3 = 7\nformula-0002\tm03\ty = a x + b\n");
   const doc = await page.evaluate(xml => {

@@ -286,9 +286,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert(!files["manifest.json"].includes("Zo"));
   assert.deepEqual(manifest.samples, [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"],
-      pressure: { min: 0, max: 0.75 } },
+      pressure: { min: 0.25, max: 0.75 } },
     { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"],
-      pressure: { min: 0, max: 0.5 } },
+      pressure: { min: 0.5, max: 0.5 } },
   ]);
   for (const [i, sample] of manifest.samples.entries()) {
     const doc = await page.evaluate(xml => {

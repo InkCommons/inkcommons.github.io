@@ -2,15 +2,16 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #171 (M1.5 text prompt pools v2:
-# data/prompts/text-v2, generated text-prompts.js, drawn runs and pressure
-# ranges in collection.mjs). It follows #170 (input method and readings),
+# InkCommons Recognition main after #173 (M1.5 pressure range without
+# lift points in collection.mjs). It follows #171 (M1.5 text prompt pools
+# v2: data/prompts/text-v2, generated text-prompts.js, drawn runs and
+# pressure ranges in collection.mjs), #170 (input method and readings),
 # #168 (CC BY 4.0 licence in word capture ZIPs) and #165 (M5.2 whole-formula
 # maths regions), which added the M8.10 maths module (math.wasm, math.mjs,
 # ADR 0033) to #156 (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture
 # settings), #153 (M4.5 debug output, ADR 0029), #146 (M2.7b output types,
 # ADR 0028) and #148.
-revision=7902310665c94bd4e87ea0066c59fda47a9b75af
+revision=826c3ffd6926da003058aff2938365397aa157cb
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The prompt generator (inkrec) embeds files from data, docs and eval.

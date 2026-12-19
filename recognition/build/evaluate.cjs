@@ -347,7 +347,8 @@ async function check(browser) {
     assert.equal(sample.category, "words");
     assert.equal(sample.outputType, bad[i].outputType);
     assert.equal(reading.outputType, bad[i].outputType);
-    assert.deepEqual(sample.pressure, { min: 0, max: 0.5 });
+    // Mouse: 0.5 while pressed; the release point (0) is a lift point, left out.
+    assert.deepEqual(sample.pressure, { min: 0.5, max: 0.5 });
     errorsTotal += reading.errors;
     lengthTotal += [...prompt].length;
   }
@@ -424,9 +425,9 @@ async function check(browser) {
     return [z.samples[0].text, z.contributor.uses.evaluation, z.licenceAccepted, z.publishable, z.input, z.run, v1.input,
       z.draw, v1.draw, z.samples[0].pressure, "promptId" in z.samples[0]];
   }, [[...captureV2], [...captureV1]]);
-  // Pressure is derived from the ink: the old trace has pressures 0.5 and 0.
+  // Pressure is recomputed from the ink without lift points: the old trace has 0.5, then 0 at pen up.
   assert.deepEqual(old, ["ok", true, false, false, { method: "unknown" }, null, { method: "unknown" },
-    null, null, { min: 0, max: 0.5 }, false], "Old ZIPs read as not publishable, with an unknown input method and no draw");
+    null, null, { min: 0.5, max: 0.5 }, false], "Old ZIPs read as not publishable, with an unknown input method and no draw");
   // Adapt's exports carry no licence, so its consent block says they stay personal.
   await checkNoBanner(adapt);
   assert.match(await adapt.innerText("#consent-note"), /^ZIPs from this page carry no licence and stay personal\./);
