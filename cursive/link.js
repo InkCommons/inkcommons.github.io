@@ -38,6 +38,10 @@ let letterRequested = "page",
   letterTimer = 0;
 
 let linkDefaults = null,
+  // True once startLink has applied the whole link (settings, text, unlocked
+  // fragment, letter, autoplay): the page is then as the link asks. The
+  // checks wait for it.
+  linkReady = false,
   linkText = false,
   linkTimer = 0,
   // Text decrypted from the fragment. It never goes into the query.
@@ -522,4 +526,5 @@ async function startLink() {
     if (elapsed < scene.end) toggle();
     else redraw();
   }
+  linkReady = true;
 }
