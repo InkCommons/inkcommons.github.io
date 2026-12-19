@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Explore school notebook rulings from France, Germany, Italy, Spain, Russia, the US, the UK and India: real dimensions, letter zones, sources, a pad to write on and blank sheets to print." data-i18n-content="papers.meta">
+  <title>Notebook atlas · InkCommons</title>
+  <link rel="icon" href="../assets/inkcommons-avatar.png">
+  <script src="../theme.js?v=2"></script>
+  <script src="../lang.js?v=1"></script>
+  <script src="../i18n/common.js?v=1"></script>
+  <script src="../i18n/papers.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=lang1">
+  <link rel="stylesheet" href="../guide.css?v=lang1">
+  <link rel="stylesheet" href="atlas.css?v=1">
+  <script type="module" src="atlas.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../cursive/">Cursive</a><a href="../recognition/">Recognition</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../#projects" data-i18n="common.back.projects">← PROJECTS</a>
+    <h1><span data-i18n="papers.h1">Notebook atlas</span><span class="red">.</span></h1>
+    <p class="lead" data-i18n="papers.lead">Children learn to write between lines. Each country rules its school notebooks in its own way, and the rulings narrow as pupils grow. Explore them at their real dimensions, see where the letters sit, write on them and print blank sheets.</p>
+
+    <section id="ruling" class="ruling" hidden aria-labelledby="ruling-name"></section>
+
+    <div id="catalogue">
+      <nav class="ways" aria-label="Ways in" data-i18n-aria-label="papers.ways">
+        <a href="#by-region" data-i18n="papers.byRegion">By country</a>
+        <a href="#by-script" data-i18n="papers.byScript">By script</a>
+        <a href="#by-level" data-i18n="papers.byLevel">By school level</a>
+        <a href="#compare" data-i18n="papers.compare">Compare</a>
+      </nav>
+
+      <section id="by-region" aria-labelledby="by-region-h">
+        <h2 id="by-region-h" data-i18n="papers.byRegion">By country</h2>
+        <div class="region-map" id="region-map"></div>
+        <div id="regions"></div>
+      </section>
+
+      <section id="by-script" aria-labelledby="by-script-h">
+        <h2 id="by-script-h" data-i18n="papers.byScript">By script</h2>
+        <div id="scripts"></div>
+      </section>
+
+      <section id="by-level" aria-labelledby="by-level-h">
+        <h2 id="by-level-h" data-i18n="papers.byLevel">By school level</h2>
+        <p class="note" data-i18n="papers.levelNote">Each line follows one country’s progression, from the first year of school onwards.</p>
+        <div id="timelines"></div>
+      </section>
+
+      <section id="compare" aria-labelledby="compare-h">
+        <h2 id="compare-h" data-i18n="papers.compare">Compare</h2>
+        <p class="note" data-i18n="papers.compareNote">Two rulings side by side at the same scale. At 100 % zoom, the screen shows them close to real size (96 pixels per inch); a screen may differ slightly.</p>
+        <div class="compare-controls">
+          <label><span data-i18n="papers.left">Left</span> <select id="compare-a"></select></label>
+          <label><span data-i18n="papers.right">Right</span> <select id="compare-b"></select></label>
+        </div>
+        <div class="compare-pair" id="compare-pair"></div>
+        <h3 data-i18n="papers.sameWord">The same word on several rulings</h3>
+        <p class="note" data-i18n="papers.sameWordNote">The cursive font engine writes the word with the École model. Its lowercase height matches each ruling’s x-height. Latin script only.</p>
+        <label class="word"><span data-i18n="papers.word">Word</span> <input id="word" maxlength="24" autocomplete="off" spellcheck="false"></label>
+        <p class="status" id="word-status" aria-live="polite"></p>
+        <div class="word-strip" id="word-strip"></div>
+      </section>
+
+      <section id="sources" aria-labelledby="sources-h">
+        <h2 id="sources-h" data-i18n="papers.sources">Sources and method</h2>
+        <p data-i18n-html="papers.method">Each ruling comes from the catalogue of <a href="https://github.com/InkCommons/inkcommons-core">InkCommons Core</a> (<code>docs/rulings.md</code>), which lists its standard, encyclopaedia or school source. “Approximate” marks the dimensions that no standard fixes; there the catalogue uses a common value. Names are generic and never those of a maker or a commercial method (trademark review in <code>docs/trademarks.md</code>).</p>
+      </section>
+    </div>
+
+    <footer><a href="../#projects" data-i18n="common.all">← All projects</a><a href="https://github.com/InkCommons/inkcommons-core" data-i18n="common.source">Source code on GitHub ↗</a></footer>
+  </main>
+</body>
+</html>
