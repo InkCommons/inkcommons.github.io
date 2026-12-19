@@ -112,7 +112,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
   assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
   assert.equal(manifest.publishable, true);
-  await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture.zip", count: 2,
+  await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set1-test.zip", count: 2,
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.equal(manifest.confirmation, "formula");
   assert.deepEqual(manifest.samples, [
@@ -182,6 +182,17 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v2.list);
   assert.equal(manifest.samples[0].prompt, "d01");
+  // Set 2: personal without uses and licence, then offered by e-mail with both.
+  assert.equal(manifest.publishable, false);
+  await checkPersonal(page);
+  await page.check("#evaluation");
+  await page.check("#licence");
+  assert(await page.isHidden("#send"));
+  download = await exportZip();
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.equal(manifest.publishable, true);
+  await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set2-dev.zip", count: 1,
+    uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }
