@@ -499,8 +499,9 @@ get("redo").addEventListener("click", () => {
 get("finish").addEventListener("click", finish);
 // Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
 // Clear drops this prompt's ink and any reading still pending for it.
+// Evaluate is free writing: it offers Seyès paper, remembered for this page.
 padToolbar(pad, {
-  undo: get("undo"), clear: get("clear"), link: true,
+  undo: get("undo"), clear: get("clear"), link: true, paper: "evaluate",
   onClear() {
     if (waiting) {
       waiting = null;

@@ -299,7 +299,9 @@ sample.addEventListener("click", () => {
 });
 // Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
 // Clearing changes the revision, so a pending reading is dropped.
-padToolbar(pad, { undo, clear, link: true });
+// The demo is free writing: its text types offer Seyès paper (paper.js);
+// the Formula type offers it among its own guides (formula-pad.js).
+padToolbar(pad, { undo, clear, link: true, paper: "demo" });
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {
   if (!pad.strokes.length || pad.drawing) return;

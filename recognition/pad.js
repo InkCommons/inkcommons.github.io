@@ -1,4 +1,5 @@
 import { RATIO, LINE_PER_X, track, createGuideControl, readLink } from "./guides.js";
+import { sheetPaper } from "./paper.js";
 
 // Both the recogniser and capture page use the same canvas and sample order.
 export function createPad(pad, changed) {
@@ -307,11 +308,17 @@ export function createPad(pad, changed) {
  * The same pad toolbar on every pad page: Undo stroke, Clear, the guide size,
  * then the page's own actions. Ctrl+Z or Cmd+Z undoes a stroke outside text
  * fields. `clear` runs the page's own Clear (ink, pending reading, result).
+ * Free-writing pads pass `paper` for Seyès paper (guides.js, paper.js).
  * Pages with deep links pass `link` to read ?xheight=.
  */
-export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClear = () => pad.reset(), link = false }) {
+export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClear = () => pad.reset(), link = false, paper, onPaper }) {
   if (link) readLink();
-  const guides = createGuideControl(clear, pad.canvas);
+  // A free-writing pad passes `paper` (a key per pad type) for the Paper
+  // menu; the pad shows the chosen paper (paper.js) unless `onPaper` does.
+  let shown = onPaper;
+  const sheet = pad.canvas.closest(".sheet");
+  if (paper && !shown && sheet) shown = kind => { sheetPaper(sheet, pad.canvas).text = kind; };
+  const guides = createGuideControl(clear, pad.canvas, { paper, onPaper: shown });
   undo.addEventListener("click", () => onUndo());
   clear.addEventListener("click", () => {
     guides.clearNote();

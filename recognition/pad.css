@@ -61,9 +61,13 @@ button:enabled:hover { background: var(--hover) }
   background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
   background-size: 28px 28px; background-position: 0 calc(62% + 1px);
 }
-.sheet[data-formula="none"]::before { display: none }
+.sheet[data-formula="none"]::before, .sheet[data-formula="seyes"]::before { display: none }
 .formula-guides-note { max-width: 80ch; margin: 6px 0 0; color: var(--copy); font-size: 14px }
 .formula-guides-note[hidden], .formula-guides[hidden] { display: none }
 /* No midline on the formula pad: the lowercase-height control does not apply
    there (a chosen size still sets its height, times 1.5). */
 section:has(> .sheet[data-formula]) :is(.guide-size, .guide-note) { display: none }
+/* Seyès paper (paper.js) replaces the midline and baseline. */
+.sheet > .pad-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden }
+.sheet[data-paper="seyes"]::before { display: none }
+.guide-size select.guide-paper { margin-left: 6px }
