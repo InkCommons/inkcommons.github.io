@@ -48,7 +48,7 @@ const groups = [
     ["s_form", "Shape of s", {closed: "Closed", drop: "Drop final exit", open: "Open", script: "Script"}],
     ["z_form", "Shape of z", {looped: "Looped", script: "Script"}],
     ["lift_before_rounds", "Lift before rounds and x"],
-    ["no_join_after", "Lift after", {"": "None", fgjy: "f g j y", j: "j", q: "q", fgjqy: "f g j q y"}],
+    ["no_join_after", "Lift after", {"": "None", fgjy: "f g j y", gjy: "g j y", j: "j", q: "q", fgjqy: "f g j q y"}],
     ["join_capitals", "Join capitals"],
     ["pressure_model", "Pressure model", {monoline: "Monoline", light: "Light", pointed: "Pointed"}],
     ["marks_after_word", "Mark after the word"],
