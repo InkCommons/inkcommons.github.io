@@ -1,6 +1,7 @@
 import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
 import { createCollection } from "./collection.js";
+import { createInputMethod } from "../input-method.js";
 import { deleteAdapters } from "./store.js";
 
 const get = id => document.getElementById(id);
@@ -8,6 +9,13 @@ const { t, set, number } = window.InkCommonsI18n;
 const local = new URLSearchParams(location.search).has("local");
 if (local) get("demo").search = "?local";
 const pad = createPad(get("pad"), changed);
+// How the writer writes, asked once before starting. Learned examples keep it.
+const input = createInputMethod(get("input-method"), () => {
+  set(get("start-hint"), input.missing);
+  if (!worker) get("start").disabled = !!input.missing || collection.changing;
+});
+input.penHint(get("pen-mouse"));
+set(get("start-hint"), input.missing);
 const reference = get("reference");
 const limit = 28;
 let worker, timer;
@@ -63,7 +71,7 @@ function controls() {
   get("rollback").hidden = !canUndo || pending;
   get("rollback").disabled = locked;
   for (const id of ["save", "export", "load", "import", "reset"]) get(id).disabled = locked;
-  get("start").disabled = !!worker || collection.changing;
+  get("start").disabled = !!worker || collection.changing || !!input.missing;
   if (!step && !source) get("save").disabled = get("export").disabled = true;
 }
 
@@ -153,6 +161,7 @@ function compare(delay = 0) {
 }
 
 function changed() {
+  input.observe(pad.strokes.map(s => s.pointerType));
   if (pad.strokes.length && attempt === "empty") attempt = "writing";
   editing = false;
   reference.value = "";
@@ -254,7 +263,7 @@ async function receive({ data }) {
     if (consent) {
       await collection.learn({
         strokes: pad.strokes, text: data.text, language: get("word").lang,
-        prompt: get("word").textContent, device: "unspecified", created: performance.now(),
+        prompt: get("word").textContent, device: input.device(), input: input.value(), created: performance.now(),
         base: baseReading, model: data.model, decoder: data.decoder, engine: "601d986",
       }, consent);
       if (revision !== data.revision) return;
@@ -313,7 +322,8 @@ function stop() {
   get("session").hidden = get("adapter").hidden = true;
   get("details").open = false;
   get("setup").hidden = false;
-  get("start").disabled = get("list").disabled = false;
+  get("start").disabled = !!input.missing;
+  get("list").disabled = false;
   set(get("loading"), "");
   set(get("storage"), "");
   get("file").value = "";
@@ -327,6 +337,7 @@ function unavailable() {
 }
 
 get("start").addEventListener("click", () => {
+  if (input.missing) return;
   get("start").disabled = get("list").disabled = true;
   set(get("deleted"), "");
   set(get("loading"), "adapt.loading");

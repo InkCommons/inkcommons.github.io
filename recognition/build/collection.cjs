@@ -73,6 +73,7 @@ async function check(browser) {
     tab.on("pageerror", e => errors.push(e.message));
     await tab.goto(new URL("recognition/adapt/?local", root).href);
     assert(!await tab.isChecked("#keep"));
+    await tab.check("#input-confirm");
     await tab.click("#start");
     await tab.waitForSelector("#pad");
   }
@@ -282,7 +283,7 @@ async function check(browser) {
   assert.equal(await page.inputValue("#name"), "Ink Fox 7");
   assert(await page.isChecked("#evaluation"));
   assert(await page.isChecked("#training"));
-  await page.selectOption("#group", "en|phone");
+  await page.selectOption("#group", "en|phone|unknown");
   assert.deepEqual((await readCaptureZip(await download("#export-zip"))).contributor, { version: 1, ...choices });
   assert.equal(await saved(), undefined);
   assert.deepEqual(errors, []);

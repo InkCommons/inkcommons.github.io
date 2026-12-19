@@ -2,16 +2,19 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #168 (M1.5 CC BY 4.0 licence in word
-# capture ZIPs: optional licence and publishable keys in collection.mjs).
-# It follows #165 (M5.2 whole-formula maths regions), which added the M8.10
-# maths module (math.wasm, math.mjs, ADR 0033) to #156
-# (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture settings), #153 (M4.5
-# debug output, ADR 0029), #146 (M2.7b output types, ADR 0028) and #148.
-revision=8a5e5d1adfacc64459cf83ef167553ea9e287810
+# InkCommons Recognition main after #171 (M1.5 text prompt pools v2:
+# data/prompts/text-v2, generated text-prompts.js, drawn runs and pressure
+# ranges in collection.mjs). It follows #170 (input method and readings),
+# #168 (CC BY 4.0 licence in word capture ZIPs) and #165 (M5.2 whole-formula
+# maths regions), which added the M8.10 maths module (math.wasm, math.mjs,
+# ADR 0033) to #156 (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture
+# settings), #153 (M4.5 debug output, ADR 0029), #146 (M2.7b output types,
+# ADR 0028) and #148.
+revision=7902310665c94bd4e87ea0066c59fda47a9b75af
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"
+# The prompt generator (inkrec) embeds files from data, docs and eval.
+git -C "$engine" archive "$revision" crates data docs eval Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"
 tar -xf "$tmp/engine.tar" -C "$tmp"
 (
     cd "$tmp"
@@ -21,6 +24,9 @@ tar -xf "$tmp/engine.tar" -C "$tmp"
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm --example school_replay
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm --example math
+    # The text prompt pools (data/prompts/text-v2), checked against the model alphabet.
+    cargo run --locked --release --quiet --target-dir target-native -p inkcommons-eval -- \
+        text-prompts data/prompts/text-v2 text-prompts.js >/dev/null
 )
 release="$tmp/target/wasm32-unknown-unknown/release"
 cp "$release/inkcommons_wasm.wasm" ../demo/recognizer.wasm
@@ -31,3 +37,4 @@ cp "$tmp/crates/wasm/js/recognizer.mjs" "$tmp/crates/wasm/js/persistence.mjs" "$
 cp "$release/examples/school_replay.wasm" ../school/school-replay.wasm
 chmod 644 ../school/school-replay.wasm
 cp "$tmp/crates/wasm/js/school-replay.mjs" ../school/
+cp "$tmp/text-prompts.js" ../text-prompts.js

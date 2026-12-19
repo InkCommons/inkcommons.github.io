@@ -4,16 +4,20 @@ import { record, append, relabel, review } from "./samples.js";
 import { createEditor, languages } from "./editor.js";
 import { createRebuild } from "./rebuild.js";
 import { createConsent } from "../consent.js";
+import { methodLabel } from "../input-method.js";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
 const temporary = () => ({ samples: [], revision: crypto.randomUUID() });
-// Group exports by a stable value and show a translated name.
-const groupId = ({ language, device }) => language + "|" + device;
+// Group exports by a stable value and show a translated name. The input
+// method uses the same labels as "How are you writing?" on every page, so
+// each exported ZIP has one method.
+const groupId = ({ language, device, input }) => language + "|" + device + "|" + (input?.method ?? "unknown");
 function groupName(id) {
-  const [language, device] = id.split("|");
+  const [language, device, method] = id.split("|");
   const devices = { phone: "collection.phone", tablet: "collection.tablet", computer: "collection.computer" };
-  return t(languages[language]) + (devices[device] ? " · " + t(devices[device]) : "");
+  return t(languages[language]) + (devices[device] ? " · " + t(devices[device]) : "") +
+    (method !== "unknown" ? " · " + methodLabel(method) : "");
 }
 
 export function createCollection({ send, apply, purge, download, controls }) {
@@ -246,9 +250,10 @@ export function createCollection({ send, apply, purge, download, controls }) {
         try {
           const { samples, device, input, contributor } = await readCaptureZip(file);
           const batch = [];
-          // Keep the input method a ZIP records, not what a model read on the evaluate page.
+          // Keep the input method a ZIP records, not what a model read on the
+          // evaluate page nor the drawn prompt ids: Adapt exports carry no draw.
           const method = input.method === "unknown" ? {} : { input };
-          for (const { reading, ...sample } of samples) {
+          for (const { reading, promptId, category, outputType, pressure, ...sample } of samples) {
             if (!valid()) return;
             batch.push(await record({ ...sample, device, ...method }));
           }
@@ -282,9 +287,8 @@ export function createCollection({ send, apply, purge, download, controls }) {
     error("");
     consent.clearError();
     try {
-      // One input method for every sample is kept. Mixed or missing methods are left out (unknown).
-      const methods = new Set(samples.map(s => JSON.stringify(s.input ?? null)));
-      const input = methods.size === 1 ? JSON.parse([...methods][0]) : null;
+      // A group has one method (or none, for older examples): write the first sample's answer.
+      const input = samples[0].input ?? null;
       const zip = writeCaptureZip({ list, device, input, contributor: consent.contributor(), samples });
       download(new File([zip], `inkcommons-${list}-${device}.zip`, { type: zip.type }));
     } catch (reason) {

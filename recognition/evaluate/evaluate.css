@@ -10,6 +10,8 @@
 /* Results */
 #results:not([hidden]) { display: block; margin: 32px 0 44px }
 .summary { font: 30px/1.3 Georgia, serif; color: var(--ink) !important; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.breakdown { font-variant-numeric: tabular-nums; color: var(--ink) !important }
+td.category { font-size: 14px; color: var(--copy) }
 .verdict { font-weight: 650; color: var(--ink) !important }
 .verdict.low { border-left: 3px solid var(--red); padding-left: 10px }
 .table { overflow-x: auto; margin: 20px 0 }

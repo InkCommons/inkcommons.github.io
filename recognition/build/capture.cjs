@@ -4,6 +4,16 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
+// Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
+async function settle(page) {
+  for (let last = null; ;) {
+    const { y } = await page.locator("#pad").boundingBox();
+    if (y === last && y >= 0) return;
+    last = y;
+    await page.waitForTimeout(150);
+  }
+}
+
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true });
@@ -29,6 +39,18 @@ async function check(browser) {
   assert(await pad.isHidden());
   await page.selectOption("#list", "en");
   assert.match(await page.innerText("#preview"), /hello/);
+  // "How are you writing?" is asked once, at setup: Start waits for the answer.
+  const stylus = "Stylus on the screen (tablet, phone, pen display or 2-in-1 laptop)";
+  assert.equal(await page.innerText("#input-method legend"), "How are you writing?");
+  assert(!await page.isChecked("#input-confirm"));
+  assert(await page.isDisabled("#start"));
+  assert.equal(await page.innerText("#start-hint"), "Confirm how you are writing.");
+  // No brand is named anywhere in the choice.
+  assert.doesNotMatch(await page.innerText("#input-method"), /Wacom|Intuos|Cintiq|Apple|Pencil|S Pen|Samsung|Surface|iPad/);
+  // No second device question: the device category comes from the method.
+  assert.equal(await page.locator("#device").count(), 0);
+  await page.check("#input-confirm");
+  assert.equal(await page.innerText("#start-hint"), "");
   await page.selectOption("#list", "custom");
   assert(await page.isDisabled("#start"));
   await page.fill("#custom", "un, deux\ntrois");
@@ -41,11 +63,17 @@ async function check(browser) {
   assert(await page.isDisabled("#export"));
   await reset();
 
-  // Deleting resets the prompt list to the interface language.
+  // Deleting resets the prompt list to the interface language, and the answer.
   assert.equal(await page.inputValue("#list"), "en");
+  assert(!await page.isChecked("#input-confirm"));
   await page.selectOption("#list", "fr");
-  await page.selectOption("#device", "phone");
+  assert(await page.isDisabled("#start"));
+  // Picking a method confirms it.
+  await page.getByRole("radio", { name: stylus }).check();
+  assert(await page.isChecked("#input-confirm"));
   await page.click("#start");
+  // Starting focuses the prompt with a smooth scroll: wait until it ends.
+  await settle(page);
   assert(await fits());
   assert.equal(await page.inputValue("#reference"), "été");
   assert(await page.isDisabled("#confirm"));
@@ -103,11 +131,17 @@ async function check(browser) {
   await page.getByRole("radio", { name: "Light" }).check();
   await page.evaluate(() => { window.traces = []; });
   const box = await pad.boundingBox();
+  // A stylus whose strokes arrive as mouse input: a hint at the first such stroke, not a block.
+  const penMouse = "Your pen strokes are reaching the browser as mouse input, so pressure is lost. " +
+    "Check your tablet driver settings (pen mode, absolute mode), or reconnect the tablet, then reload.";
+  assert.equal(await page.innerText("#pen-mouse"), "");
   await page.mouse.move(box.x + 82, box.y + 44);
   await page.mouse.down();
   await page.mouse.move(box.x + 84, box.y + 130, { steps: 4 });
   await page.mouse.up();
   const second = await recorded();
+  assert.equal(await page.innerText("#pen-mouse"), penMouse);
+  assert.doesNotMatch(await page.innerText("#pen-mouse"), /Wacom|Intuos|Cintiq|Apple|Pencil|S Pen|Samsung|Surface|iPad/);
   await page.fill("#reference", " ");
   assert(await page.isDisabled("#confirm"));
   const correction = "cœur & <l'été> 🖋";
@@ -115,34 +149,35 @@ async function check(browser) {
   await page.click("#confirm");
   assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
 
-  // Input method: guessed from the strokes (mostly pen) on a touch screen,
-  // preselected, and required to be confirmed before any export.
-  const stylus = "Stylus on the screen (tablet, phone, pen display or 2-in-1 laptop)";
-  assert.equal(await page.innerText("#input-method legend"), "How did you write?");
-  assert(await page.isChecked("#input-method input[value=stylus-screen]"));
-  assert.equal(await page.innerText("#input-guess"), `Our guess: ${stylus}.`);
-  assert(!await page.isChecked("#input-confirm"));
-  assert(await page.isDisabled("#export"));
-  assert.equal(await page.innerText("#export-hint"), "Confirm how you wrote to export.");
-  assert.equal(await page.innerText("#input-mismatch"), "");
-  // No brand is named anywhere in the choice.
-  assert.doesNotMatch(await page.innerText("#input-method"), /Wacom|Intuos|Cintiq|Apple|Pencil|S Pen|Samsung|Surface|iPad/);
-  // Picking another method confirms it; a pen majority under "Mouse" shows a hint, not a block.
+  // The export shows the answer on one line; Change reopens the same control
+  // there, not a second one. A pen majority under "Mouse" gives a hint only.
+  assert.equal(await page.innerText("#input-written"), `Written with: s${stylus.slice(1)}`);
+  assert.equal(await page.innerText("#input-summary-hint"), penMouse);
+  assert.equal(await page.locator("#input-summary #input-method").count(), 0);
+  assert.equal(await page.locator("input[name=input-method]").count(), 6);
+  await page.click("#input-change");
+  assert.equal(await page.getAttribute("#input-change", "aria-expanded"), "true");
+  assert.equal(await page.locator("#input-summary #input-method").count(), 1);
+  assert.equal(await page.locator("input[name=input-method]").count(), 6);
   await page.getByRole("radio", { name: "Mouse" }).check();
-  assert(await page.isChecked("#input-confirm"));
-  assert.equal(await page.innerText("#input-mismatch"),
+  assert.equal(await page.innerText("#input-written"), "Written with: mouse");
+  assert.equal(await page.innerText("#input-summary-hint"),
     "Your strokes came from a pen or stylus. Check your choice. You can still export.");
+  assert.equal(await page.innerText("#pen-mouse"), "");
   assert(await page.isEnabled("#export"));
   // "Other" needs a few words, without personal or brand information.
   assert(await page.isHidden("#input-detail"));
   await page.getByRole("radio", { name: "Other" }).check();
   assert(await page.isVisible("#input-detail"));
   assert.equal(await page.innerText("#input-detail-hint"), "No personal or brand information, for example “voice control”.");
-  assert.equal(await page.innerText("#input-mismatch"), "");
+  assert.equal(await page.innerText("#input-summary-hint"), "");
   assert(await page.isDisabled("#export"));
-  assert.equal(await page.innerText("#export-hint"), "Describe the other input method in a few words to export.");
+  assert.equal(await page.innerText("#export-hint"), "Describe the other input method in a few words.");
   await page.fill("#input-detail", " Voice  control ");
   assert(await page.isEnabled("#export"));
+  assert.equal(await page.innerText("#input-written"), "Written with: other (Voice control)");
+  await page.click("#input-change");
+  assert.equal(await page.locator("#input-summary #input-method").count(), 0);
 
   // Consent at export: anonymous preselected, both uses optional and unticked.
   // With none ticked the export is personal. Training needs evaluation.
@@ -224,6 +259,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await page.check("#anonymous");
   await page.uncheck("#evaluation");
   await page.uncheck("#licence");
+  await page.click("#input-change");
   await page.getByRole("radio", { name: stylus }).check();
   assert(await page.isHidden("#input-detail"));
   assert(await page.isHidden("#name"));
@@ -238,7 +274,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(Object.keys(files).sort(), ["manifest.json", "refs.tsv", "word-0001.inkml", "word-0002.inkml"]);
   assert.equal(files["refs.tsv"], `word-0001\tété\nword-0002\t${correction}\n`);
   const manifest = JSON.parse(files["manifest.json"]);
-  assert.equal(manifest.device, "phone");
+  // The device comes from the method and the screen: a stylus on a screen
+  // whose short side is 840 px (the viewport was enlarged above) is a tablet.
+  assert.equal(manifest.device, "tablet");
   assert.deepEqual(manifest.input, { method: "stylus-screen", guessed: "stylus-screen" });
   assert.equal(manifest.language, "fr");
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } });
@@ -247,8 +285,10 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(manifest.publishable, false);
   assert(!files["manifest.json"].includes("Zo"));
   assert.deepEqual(manifest.samples, [
-    { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"] },
-    { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"] },
+    { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"],
+      pressure: { min: 0, max: 0.75 } },
+    { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"],
+      pressure: { min: 0, max: 0.5 } },
   ]);
   for (const [i, sample] of manifest.samples.entries()) {
     const doc = await page.evaluate(xml => {
@@ -275,38 +315,51 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
 
   await reset();
   await page.selectOption("#list", "fr");
+  assert(await page.isDisabled("#start"));
+  await page.check("#input-confirm");
   await page.click("#start");
   assert(await page.isDisabled("#export"));
   assert.equal(await page.innerText("#counts"), "0 confirmed · 0 skipped");
   await defaults();
   assert(!await page.isChecked("#licence"));
   assert.equal(await page.inputValue("#name"), "");
-  assert(!await page.isChecked("#input-confirm"));
+  assert(await page.isChecked("#input-confirm"));
   assert.equal(await page.inputValue("#input-detail"), "");
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
   await checkGuesses(browser, root);
-  console.log("Offline capture, input method, deletion and InkML ZIP passed.");
+  await checkDraws(browser, root);
+  await checkFrench(browser, root);
+  console.log("Offline capture, input method, pen-as-mouse hint, seeded draws, deletion and InkML ZIP passed.");
 }
 
 // Without a touch screen a pen is a graphics tablet; with no stroke yet, a
-// fine pointer suggests a mouse and a coarse one a finger.
+// fine pointer suggests a mouse and a coarse one a finger. Strokes refine the
+// guess shown, but never change a confirmed answer.
 async function checkGuesses(browser, root) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   page.setDefaultTimeout(15000);
   await page.goto(new URL("recognition/capture/?list=custom", root).href);
   const guesses = await page.evaluate(async () => {
-    const { guessMethod } = await import(new URL("../input-method.js", location.href).href);
+    const { guessMethod, deviceFor, penAsMouse } = await import(new URL("../input-method.js", location.href).href);
     return [
       guessMethod(["pen", "pen", "mouse"], { touchScreen: false }), guessMethod(["pen"], { touchScreen: true }),
       guessMethod(["touch", "pen", "touch"]), guessMethod(["mouse"]), guessMethod(["unknown"]),
       guessMethod([], { coarse: true }), guessMethod([], { coarse: false }),
+      ...["pen-tablet", "mouse", "trackpad", "other"].map(m => deviceFor(m, 400)),
+      deviceFor("finger", 400), deviceFor("stylus-screen", 800),
+      penAsMouse("pen-tablet", ["pen", "mouse"]), penAsMouse("stylus-screen", ["mouse"]),
+      penAsMouse("pen-tablet", ["pen"]), penAsMouse("mouse", ["mouse"]),
     ];
   });
-  assert.deepEqual(guesses, ["pen-tablet", "stylus-screen", "finger", "mouse", "other", "finger", "mouse"]);
+  assert.deepEqual(guesses, ["pen-tablet", "stylus-screen", "finger", "mouse", "other", "finger", "mouse",
+    "computer", "computer", "computer", "unspecified", "phone", "tablet", true, true, false, false]);
   assert(await page.isChecked("#input-method input[value=mouse]"));
+  assert.equal(await page.innerText("#input-guess"), "Our guess: Mouse.");
+  await page.check("#input-confirm");
   await page.fill("#custom", "un");
   await page.click("#start");
+  await settle(page);
   const { x, y } = await page.locator("#pad").boundingBox();
   const cdp = await page.context().newCDPSession(page);
   const pen = (type, dx, dy, force) => cdp.send("Input.dispatchMouseEvent", {
@@ -316,11 +369,127 @@ async function checkGuesses(browser, root) {
   await pen("mouseMoved", 70, 90, 0.5);
   await pen("mouseReleased", 90, 100, 0);
   await page.click("#confirm");
-  assert(await page.isChecked("#input-method input[value=pen-tablet]"));
+  assert(await page.isChecked("#input-method input[value=mouse]"));
   assert.equal(await page.innerText("#input-guess"), "Our guess: Graphics tablet without a screen.");
+  assert.equal(await page.innerText("#input-summary-hint"),
+    "Your strokes came from a pen or stylus. Check your choice. You can still export.");
   await page.close();
 }
 
+// A drawn run: the same seed gives the same prompts, and the ZIP records the
+// draw and, per sample, the prompt id, category and reading type.
+async function checkDraws(browser, root) {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const url = new URL("recognition/capture/?list=letters&size=10&seed=4242", root).href;
+  await page.goto(url);
+  assert.equal(await page.inputValue("#list"), "letters");
+  assert(await page.isVisible("#draw-options"));
+  assert.match(await page.innerText("#preview"), /^10 /);
+  const expected = await page.evaluate(async () => {
+    const { draw } = await import(new URL("../draw.js", location.href).href);
+    return {
+      letters: draw({ category: "letters", language: "en", count: 10, seed: 4242 }),
+      mixed: draw({ category: "mixed", language: "fr", count: 20, seed: 7 }),
+      other: draw({ category: "letters", language: "en", count: 10, seed: 4243 }).map(p => p.text),
+    };
+  });
+  assert.equal(new Set(expected.letters.map(p => p.id)).size, 10);
+  assert.notDeepEqual(expected.letters.map(p => p.text), expected.other);
+  // Mixed takes every category in turn, with no repeat.
+  assert.equal(new Set(expected.mixed.map(p => p.id)).size, 20);
+  assert.equal(new Set(expected.mixed.slice(0, 5).map(p => p.category)).size, 5);
+  const words = async () => {
+    const seen = [];
+    for (let i = 0; i < 10; i++) {
+      seen.push(await page.innerText("#word"));
+      await page.click("#skip");
+    }
+    return seen;
+  };
+  await page.check("#input-confirm");
+  await page.click("#start");
+  await settle(page);
+  // The first prompt is written, then the rest is skipped.
+  const box = await page.locator("#pad").boundingBox();
+  assert.equal(await page.innerText("#word"), expected.letters[0].text);
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 90, box.y + 120, { steps: 3 });
+  await page.mouse.up();
+  await page.click("#confirm");
+  const pending = page.waitForEvent("download");
+  await page.click("#export");
+  const download = await pending;
+  const manifest = JSON.parse(execFileSync("unzip", ["-p", await download.path(), "manifest.json"], { encoding: "utf8" }));
+  assert.equal(manifest.list, "en");
+  assert.equal(manifest.device, "computer");
+  assert.deepEqual(Object.keys(manifest).slice(0, 6), ["version", "list", "language", "device", "input", "draw"]);
+  const pool = await page.evaluate(async () => (await import(new URL("../draw.js", location.href).href)).pool);
+  assert.deepEqual(manifest.draw, { pool: pool.pool, version: pool.version, sha256: pool.sha256,
+    category: "letters", seed: 4242, count: 10, ids: expected.letters.map(p => p.id) });
+  assert.equal(pool.pool, "inkcommons-text-prompts");
+  assert.equal(pool.version, 2);
+  assert.match(pool.sha256, /^[0-9a-f]{64}$/);
+  const [sample] = manifest.samples;
+  assert.deepEqual(Object.keys(sample), ["id", "file", "prompt", "corrected", "pointerTypes", "pressure",
+    "promptId", "category", "outputType"]);
+  assert.equal(sample.promptId, expected.letters[0].id);
+  assert.equal(sample.category, "letters");
+  assert.equal(sample.outputType, expected.letters[0].outputType);
+  assert.deepEqual(sample.pointerTypes, ["mouse"]);
+
+  // The same link draws the same prompts again.
+  for (const attempt of [0, 1]) {
+    await page.goto(url);
+    await page.check("#input-confirm");
+    await page.click("#start");
+    assert.deepEqual(await words(), expected.letters.map(p => p.text), `attempt ${attempt}`);
+  }
+  // A mixed run in French, 20 prompts.
+  await page.goto(new URL("recognition/capture/?list=mixed&lang=fr&size=20&seed=7", root).href);
+  assert.equal(await page.inputValue("#draw-language"), "fr");
+  await page.check("#input-confirm");
+  await page.click("#start");
+  const mixed = [];
+  for (let i = 0; i < 20; i++) {
+    mixed.push(await page.innerText("#word"));
+    await page.click("#skip");
+  }
+  assert.deepEqual(mixed, expected.mixed.map(p => p.text));
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
+// The pen-as-mouse hint in French, at the first stroke of a graphics tablet
+// whose pen reaches the browser as a mouse.
+async function checkFrench(browser, root) {
+  const context = await browser.newContext({ locale: "fr-FR", viewport: { width: 1000, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(new URL("recognition/capture/?list=custom", root).href);
+  assert.equal(await page.innerText("#input-method legend"), "Comment écrivez-vous ?");
+  assert.equal(await page.innerText("#start-hint"), "Confirmez comment vous écrivez.");
+  await page.getByRole("radio", { name: "Tablette graphique sans écran" }).check();
+  await page.fill("#custom", "un");
+  await page.click("#start");
+  await settle(page);
+  assert.equal(await page.innerText("#pen-mouse"), "");
+  const box = await page.locator("#pad").boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 70, box.y + 80);
+  await page.mouse.up();
+  assert.equal(await page.innerText("#pen-mouse"), "Vos traits de stylet arrivent au navigateur comme une souris : " +
+    "la pression est perdue. Vérifiez les réglages du pilote de la tablette (mode stylet, mode absolu) " +
+    "ou rebranchez la tablette, puis rechargez la page.");
+  await page.click("#confirm");
+  assert.equal(await page.innerText("#input-written"), "Écrit avec : tablette graphique sans écran");
+  assert.equal(await page.innerText("#input-change"), "Modifier");
+  await context.close();
+}
 (async () => {
   const browser = await chromium.launch();
   try { await check(browser); } finally { await browser.close(); }

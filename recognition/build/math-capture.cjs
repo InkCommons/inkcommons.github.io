@@ -29,6 +29,10 @@ async function check(browser) {
   // Set 2 (dev) is the default; set 1 is the held-out test list.
   assert.equal(await page.inputValue("#set"), "2");
   await page.selectOption("#set", "1");
+  // "How are you writing?" is answered once, at setup: a trackpad, though "Mouse" is guessed.
+  assert(await page.isChecked("#input-method input[value=mouse]"));
+  assert(await page.isDisabled("#start"));
+  await page.getByRole("radio", { name: "Trackpad" }).check();
   await page.click("#start");
   assert.equal(await page.innerText("#position"), "Formula 1 of 40 · Write");
   assert.equal(await page.innerText("#formula-latex"), "2 x + 3 = 7");
@@ -40,8 +44,17 @@ async function check(browser) {
   assert(await page.isVisible("#licence"));
 
   const pad = page.locator("#pad");
+  // Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
+  const settled = async () => {
+    for (let last = null; ;) {
+      const b = await pad.boundingBox();
+      if (b.y === last?.y && b.y >= 0) return b;
+      last = b;
+      await page.waitForTimeout(150);
+    }
+  };
   const stroke = async (x0, y0, x1, y1) => {
-    const b = await pad.boundingBox();
+    const b = await settled();
     await page.mouse.move(b.x + x0, b.y + y0);
     await page.mouse.down();
     await page.mouse.move(b.x + x1, b.y + y1, { steps: 4 });
@@ -70,12 +83,10 @@ async function check(browser) {
 
   const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these formulas can’t be published.";
   assert(!await page.isChecked("#licence"));
-  // Mouse strokes without a touch screen: "Mouse" is guessed, then confirmed as a trackpad.
-  assert(await page.isChecked("#input-method input[value=mouse]"));
-  assert(await page.isDisabled("#export"));
-  assert.equal(await page.innerText("#export-hint"), "Confirm how you wrote to export.");
-  await page.getByRole("radio", { name: "Trackpad" }).check();
-  assert.equal(await page.innerText("#input-mismatch"), "");
+  // The export reuses the setup answer, shown on one line, with no second question.
+  assert.equal(await page.innerText("#input-written"), "Written with: trackpad");
+  assert.equal(await page.innerText("#input-summary-hint"), "");
+  assert.equal(await page.locator("#input-summary #input-method").count(), 0);
   assert.equal(await page.innerText("#export-hint"), personal);
   assert(await page.isEnabled("#export"));
   const exportZip = async () => {
@@ -123,8 +134,10 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.equal(manifest.confirmation, "formula");
   assert.deepEqual(manifest.samples, [
-    { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"] },
-    { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, pointerTypes: ["mouse", "mouse"] },
+    { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"],
+      pressure: { min: 0, max: 0.5 } },
+    { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, pointerTypes: ["mouse", "mouse"],
+      pressure: { min: 0, max: 0.5 } },
   ]);
   assert.equal(files["refs.tsv"], "formula-0001\tm01\t2 x + 3 = 7\nformula-0002\tm03\ty = a x + b\n");
   const doc = await page.evaluate(xml => {
@@ -149,7 +162,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.match(await page.innerText("#set option[value='2']"), /Série 2 \(dev\)/);
   assert.match(await page.innerText("#shown-field"), /J’ai écrit cette formule telle qu’affichée/);
   assert.match(await page.innerText("#licence-field"), /CC BY 4\.0, qui autorise tout usage, y compris commercial/);
-  assert.equal(await page.innerText("#input-method legend"), "Comment avez-vous écrit\u202f?");
+  assert.equal(await page.innerText("#input-written"), "Écrit avec\u202f: pavé tactile");
+  assert.equal(await page.innerText("#input-change"), "Modifier");
+  assert.equal(await page.innerText("#input-method legend"), "Comment écrivez-vous\u202f?");
   assert.match(await page.innerText("#input-method"),
     /Stylet sur l’écran \(tablette, téléphone, écran à stylet ou ordinateur 2-en-1\)/);
   assert.match(await page.innerText("#input-method"), /Tablette graphique sans écran/);
@@ -163,6 +178,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(await page.inputValue("#list"), "en");
   assert(await page.isHidden("#math-note"));
   assert(!await page.isChecked("#licence"));
+  assert(!await page.isChecked("#input-confirm"));
+  await page.check("#input-confirm");
   await page.click("#start");
   // Word lists show their own licence box, unticked.
   assert(await page.isVisible("#licence"));
@@ -185,14 +202,17 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(await page.inputValue("#list"), "math");
   assert.equal(await page.inputValue("#set"), "2");
   assert.equal(await page.innerText("#preview"), "40 formulas");
+  // A new page load asks again; "Other" needs a few words before starting.
+  await page.getByRole("radio", { name: "Other" }).check();
+  assert(await page.isDisabled("#start"));
+  assert.equal(await page.innerText("#start-hint"), "Describe the other input method in a few words.");
+  await page.fill("#input-detail", "Voice control");
   await page.click("#start");
   assert.equal(await page.innerText("#formula-latex"), v2.prompts[0].latex);
   await stroke(40, 60, 90, 120);
   await page.check("#shown");
   await page.click("#confirm");
-  // A new page load asks again; "Other" keeps its few words.
-  await page.getByRole("radio", { name: "Other" }).check();
-  await page.fill("#input-detail", "Voice control");
+  assert.equal(await page.innerText("#input-written"), "Written with: other (Voice control)");
   download = await exportZip();
   assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set2-dev.zip");
   manifest = JSON.parse((await read(download))["manifest.json"]);

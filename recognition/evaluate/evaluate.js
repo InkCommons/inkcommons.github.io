@@ -2,11 +2,13 @@ import { createPad } from "../pad.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
+import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
 import { sets } from "./sets.js";
 import { score, threshold } from "./score.mjs";
 
-// Evaluate recognition: write a short set, let the demo model read each
-// prompt, then see the score. Everything stays in this tab. Nothing is saved
+// Evaluate recognition: write prompts drawn at random from the text prompt
+// pools (../draw.js), let the demo model read each one with its reading
+// type, then see the score, overall and per category. Everything stays in this tab. Nothing is saved
 // unless the writer downloads a ZIP, in the capture page's format.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
@@ -18,14 +20,22 @@ if (local) {
 }
 const language = get("language");
 const choice = get("set");
+const size = get("size");
 const licence = get("licence");
 const pad = createPad(get("pad"), changed);
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
-const input = createInputMethod(get("input-method"), exportState);
+// How the writer writes: asked once at setup, summarised before the exports.
+const input = createInputMethod(get("input-method"), () => {
+  startState();
+  exportState();
+});
+input.summary(get("input-summary"));
+input.penHint(get("pen-mouse"));
 
-// Deep links: ?lang=en|fr and ?set=words|numbers. Invalid values are ignored.
-const linked = { lang: params.get("lang"), set: params.get("set") };
+// Deep links: ?lang=en|fr, ?set=<category>|mixed, ?size=10|20|40 and
+// ?seed=<0…2³²−1> to draw the same prompts again. Invalid values are ignored.
+const linked = { lang: params.get("lang"), set: params.get("set"), size: params.get("size"), seed: parseSeed(params.get("seed")) };
 let chosen = false;
 language.value = window.InkCommonsI18n.lang;
 if (linked.lang === "en" || linked.lang === "fr") {
@@ -33,9 +43,11 @@ if (linked.lang === "en" || linked.lang === "fr") {
   chosen = true;
 }
 if (sets[linked.set] && sets[linked.set].available !== false) choice.value = linked.set;
+if (["10", "20", "40"].includes(linked.size)) size.value = linked.size;
 
-// One record per reached prompt: { prompt, strokes, reading, model, decoding }
-// or { prompt, skipped }. model and decoding say how the worker read it.
+// One record per reached prompt: { prompt, item, strokes, reading, model,
+// decoding } or { prompt, item, skipped }. item is the drawn pool prompt;
+// model and decoding say how the worker read it.
 let prompts = [];
 let records = [];
 let running = null;
@@ -45,13 +57,25 @@ function address() {
   const next = new URLSearchParams(location.search);
   next.set("lang", language.value);
   next.set("set", choice.value);
+  next.set("size", size.value);
+  // A changed choice draws new prompts.
+  next.delete("seed");
+  linked.seed = null;
   history.replaceState(history.state, "", location.pathname + "?" + next + location.hash);
 }
 
+const categoryName = category => t("evaluate.category." + category);
 function preview() {
-  prompts = sets[choice.value].prompts(language.value);
-  set(get("preview"), () => prompts.join(" · "));
-  get("start").disabled = !ready;
+  const category = choice.value, lang = language.value;
+  const total = (category === mixed ? categories : [category]).reduce((n, c) => n + offered(c, lang).length, 0);
+  set(get("preview"), () => t("evaluate.preview", { count: Number(size.value), total, category: categoryName(category) }));
+  startState();
+}
+
+// Start needs the model and the writer's answer to "How are you writing?".
+function startState() {
+  get("start").disabled = !ready || !!input.missing;
+  set(get("start-hint"), ready ? input.missing : "");
 }
 
 // The demo's own worker, model and decoding. Reload it when the language changes.
@@ -97,7 +121,7 @@ function receive({ data }) {
     return;
   }
   if (!waiting || data.revision !== waiting.revision) return;
-  const { prompt, strokes } = waiting;
+  const { prompt, item, strokes } = waiting;
   waiting = null;
   if (data.error) {
     set(get("status"), "evaluate.error");
@@ -105,12 +129,14 @@ function receive({ data }) {
     return;
   }
   const reading = data.result.candidates[0]?.text ?? "";
-  records.push({ prompt, strokes, reading, model: data.model, decoding: data.decoding });
+  records.push({ prompt, item, strokes, reading, model: data.model, decoding: data.decoding });
   set(get("last"), () => t("evaluate.last", { prompt, reading: reading || t("evaluate.nothing") }));
   next();
 }
 
 function changed() {
+  // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
+  input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes].map(s => s.pointerType));
   const canEdit = pad.strokes.length > 0 && !pad.drawing && !waiting;
   get("undo").disabled = get("clear").disabled = !canEdit;
   get("read").disabled = !canEdit || !ready;
@@ -125,8 +151,8 @@ function showPrompt() {
   const index = records.length;
   if (index === prompts.length) return finish();
   set(get("position"), () => t("evaluate.position", { number: index + 1, total: prompts.length }));
-  get("word").textContent = prompts[index];
-  get("word").lang = running.set === "words" ? running.lang : "und";
+  get("word").textContent = prompts[index].text;
+  get("word").lang = prompts[index].language === "und" ? "und" : running.lang;
   const skipped = records.filter(r => r.skipped).length;
   set(get("counts"), () => t("evaluate.counts", { read: records.length - skipped, skipped }));
   pad.reset();
@@ -140,7 +166,11 @@ function next() {
 }
 
 function start() {
-  running = { lang: language.value, set: choice.value, outputType: sets[choice.value].outputType };
+  if (input.missing) return;
+  // A linked seed draws the same prompts again; otherwise a new one.
+  running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed() };
+  linked.seed = null;
+  prompts = draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
   records = [];
   set(get("last"), "");
   get("setup").hidden = true;
@@ -153,10 +183,12 @@ function read() {
   if (!pad.strokes.length || pad.drawing || waiting) return;
   // Keep a copy: the pad replaces its strokes on the next prompt.
   const strokes = pad.strokes.map(({ pointerType, points }) => ({ pointerType, points: points.slice() }));
-  waiting = { revision: ++revision, prompt: prompts[records.length], strokes };
+  const item = prompts[records.length];
+  waiting = { revision: ++revision, prompt: item.text, item, strokes };
   set(get("status"), "evaluate.reading");
   changed();
-  worker.postMessage({ revision, outputType: running.outputType, strokes: strokes.map(s => s.points) });
+  // Each prompt is read with its own type: text, number, alphanumeric, inline maths or auto.
+  worker.postMessage({ revision, outputType: item.outputType, strokes: strokes.map(s => s.points) });
 }
 
 function percent(value) {
@@ -164,11 +196,24 @@ function percent(value) {
   return number(value, { style: "percent", maximumFractionDigits: 1 }).replace("\u00a0%", "\u202f%");
 }
 
-let result, finishedAt;
+// Count, exact readings and CER per category, in pool order.
+function byCategory(written) {
+  const breakdown = {};
+  for (const category of categories) {
+    const items = written.filter(r => r.item.category === category);
+    if (!items.length) continue;
+    const { count, exact, cer } = score(items.map(r => ({ truth: r.prompt, reading: r.reading })));
+    breakdown[category] = { count, exact, cer };
+  }
+  return breakdown;
+}
+
+let result, finishedAt, breakdown;
 function finish() {
   finishedAt = new Date().toISOString();
   const written = records.filter(r => !r.skipped);
   result = score(written.map(r => ({ truth: r.prompt, reading: r.reading })));
+  breakdown = byCategory(written);
   get("session").hidden = true;
   get("results").hidden = false;
   const skipped = records.length - written.length;
@@ -178,18 +223,28 @@ function finish() {
   set(get("verdict"), !result.count ? "" : () => t(result.low ? "evaluate.low" : "evaluate.good") +
     (result.count < 10 ? " " + t("evaluate.few") : ""));
   get("verdict").classList.toggle("low", result.low);
+  set(get("breakdown"), !result.count ? "" : () => Object.entries(breakdown)
+    .map(([category, { exact, count }]) => t("evaluate.breakdown", { category: categoryName(category), exact, count }))
+    .join(" · "));
+  set(get("seed"), () => t("evaluate.seed", { seed: running.seed }));
+  const same = new URLSearchParams({ lang: running.lang, set: running.set, size: running.size, seed: running.seed });
+  if (local) same.set("local", "");
+  get("same").search = "?" + same;
   const body = get("table").tBodies[0];
   body.replaceChildren();
   let row = 0;
   for (const [i, record] of records.entries()) {
     const tr = body.insertRow();
-    const cells = [number(i + 1), "", "", ""].map(text => {
+    const cells = [number(i + 1), "", "", "", ""].map(text => {
       const cell = tr.insertCell();
       cell.textContent = text;
       return cell;
     });
+    cells.shift();
+    set(cells[0], () => categoryName(record.item.category));
+    cells[0].className = "category";
     const truth = document.createElement("bdi");
-    truth.lang = get("word").lang;
+    truth.lang = record.item.language === "und" ? "und" : running.lang;
     truth.textContent = record.prompt;
     cells[1].append(truth);
     if (record.skipped) {
@@ -217,30 +272,31 @@ function finish() {
   set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
   set(get("adapt-error"), "");
   set(get("export-error"), "");
-  input.observe(written.flatMap(r => r.strokes.map(s => s.pointerType)));
   exportState();
   get("results-title").focus();
 }
 
 function samples() {
-  return records.filter(r => !r.skipped).map(({ prompt, strokes }) => ({ prompt, text: prompt, strokes }));
+  return records.filter(r => !r.skipped);
 }
 
 // The same samples with what the model read, and a summary of the run, so
 // that runs can be compared across model versions. Both are optional in the format.
 function readSamples() {
-  return records.filter(r => !r.skipped).map(({ prompt, strokes, model, decoding }, i) => {
+  return records.filter(r => !r.skipped).map(({ prompt, item, strokes, model, decoding }, i) => {
     const { reading, edits } = result.rows[i];
     const length = [...prompt.normalize("NFC")].length;
-    return { prompt, text: prompt, strokes, reading: {
-      text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: running.outputType, decoding,
-    } };
+    return { prompt, text: prompt, strokes, promptId: item.id, category: item.category, outputType: item.outputType,
+      reading: { text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: item.outputType,
+        decoding } };
   });
 }
 function run() {
   return { at: finishedAt, set: running.set, count: result.count, skipped: records.length - result.count,
-    exact: result.exact, cer: result.cer, threshold: { ...threshold }, low: result.low };
+    exact: result.exact, cer: result.cer, threshold: { ...threshold }, low: result.low, categories: breakdown };
 }
+// The drawn run: pool, hash, seed and every drawn prompt id, skipped ones included.
+const drawn = () => drawRecord({ category: running.set, seed: running.seed }, prompts);
 
 // Same rule as Capture: credit and uses from consent.js. A contribution
 // (evaluation ticked) also needs the CC BY 4.0 licence, written to the ZIP.
@@ -267,14 +323,15 @@ function download(blob, name) {
   link.click();
 }
 
-const list = () => sets[running.set].list(running.lang);
+// Drawn prompts follow the run's language: its capture list is that language.
+const list = () => running.lang;
 
 get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
     const contributor = consent.contributor(), written = readSamples();
-    download(writeCaptureZip({ list: list(), device: get("device").value, input: input.value(), contributor,
+    download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(), contributor,
       licenceAccepted: licence.checked, run: run(), samples: written }), "inkcommons-evaluate.zip");
     send.show({ kind: "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
       licenceAccepted: licence.checked });
@@ -287,7 +344,7 @@ get("export").addEventListener("click", () => {
 get("adapt-zip").addEventListener("click", () => {
   set(get("adapt-error"), "");
   try {
-    download(writeCaptureZip({ list: list(), device: get("device").value, input: input.value(),
+    download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(),
       run: run(), samples: readSamples() }), "inkcommons-evaluate-personal.zip");
   } catch (error) {
     if (!input.rejected(error)) set(get("adapt-error"), "evaluate.zip");
@@ -302,8 +359,8 @@ get("again").addEventListener("click", () => {
   running = null;
   licence.checked = false;
   consent.reset();
-  input.reset();
-  get("device").value = "unspecified";
+  // The answer to "How are you writing?" stays for the session.
+  input.home();
   get("results").hidden = true;
   get("setup").hidden = false;
   pad.reset();
@@ -314,7 +371,8 @@ get("again").addEventListener("click", () => {
 get("start").addEventListener("click", start);
 get("read").addEventListener("click", read);
 get("skip").addEventListener("click", () => {
-  records.push({ prompt: prompts[records.length], skipped: true });
+  const item = prompts[records.length];
+  records.push({ prompt: item.text, item, skipped: true });
   set(get("last"), "");
   next();
 });
@@ -342,10 +400,12 @@ language.addEventListener("change", () => {
   address();
   load();
 });
-choice.addEventListener("change", () => {
-  address();
-  preview();
-});
+for (const select of [choice, size]) {
+  select.addEventListener("change", () => {
+    address();
+    preview();
+  });
+}
 // The language follows the interface until the writer picks one.
 window.addEventListener("inkcommons-language", () => {
   const lang = window.InkCommonsI18n.lang;

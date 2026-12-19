@@ -18,8 +18,14 @@ async function check(browser) {
     await tab.goto(new URL("recognition/adapt/?local", root).href);
     assert(await tab.isHidden("#pad"));
     assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    if (tab === other) await tab.selectOption("#list", "fr");
-    else {
+    // "How are you writing?" is answered before starting, as on Capture and Evaluate.
+    assert(await tab.isDisabled("#start"));
+    assert.equal(await tab.innerText("#start-hint"), "Confirm how you are writing.");
+    if (tab === other) {
+      await tab.selectOption("#list", "fr");
+      await tab.getByRole("radio", { name: "Graphics tablet without a screen" }).check();
+    } else {
+      await tab.check("#input-confirm");
       await context.route("**/fr-4.lm", route => route.abort(), { times: 1 });
       await tab.click("#start");
       await tab.getByText(/Couldn’t start/).waitFor();
@@ -56,7 +62,11 @@ async function check(browser) {
   // The actual French reader gets this word right. Advancing must not train.
   await other.setViewportSize({ width: 360, height: 800 });
   await counts(other, 0, "0", 0, "—");
+  assert.equal(await other.innerText("#pen-mouse"), "");
   await drawEte(other);
+  // A graphics tablet whose pen reaches the browser as a mouse: a hint, not a block.
+  assert.equal(await other.innerText("#pen-mouse"), "Your pen strokes are reaching the browser as mouse input, " +
+    "so pressure is lost. Check your tablet driver settings (pen mode, absolute mode), or reconnect the tablet, then reload.");
   await feedback(other, "Read correctly ✓ «été»");
   await counts(other, 1, "1 (100%)", 0, "100%");
   assert(await other.isHidden("#confirm"));
