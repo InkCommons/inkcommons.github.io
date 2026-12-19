@@ -6,11 +6,17 @@ const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
 // The pad's guides under each sample, in ink coordinates (pad-toolbar.cjs
 // checks the control): default pad, so x-height 26 % and baseline 70 % of it.
-function checkGuides(guides) {
-  assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit"]);
+// The paper behind the ink (paper.js) is recorded too: by default the writing
+// lines, the fixed guides of the earlier series, one lowercase height apart.
+function checkGuides(guides, paper = "lines", margin) {
+  assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit", "paper", "paperSize",
+    ...(margin === undefined ? [] : ["margin"])]);
   assert.equal(guides.unit, "CSS px");
   assert(Math.abs(guides.xHeight - guides.lineHeight * 0.26) < 0.02, JSON.stringify(guides));
   assert(Math.abs(guides.baselineY - guides.lineHeight * 0.7) < 0.02, JSON.stringify(guides));
+  assert.equal(guides.paper, paper);
+  assert(Math.abs(guides.paperSize - guides.xHeight) < 0.05, JSON.stringify(guides));
+  assert.equal(guides.margin, margin);
 }
 
 // Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
@@ -141,6 +147,9 @@ async function check(browser) {
   assert(await page.isDisabled("#confirm"));
   await page.getByRole("radio", { name: "Light" }).check();
   await page.evaluate(() => { window.traces = []; });
+  // The writer may change paper mid-series: each sample records its own.
+  assert.equal(await page.inputValue("#guide-paper"), "lines", "the earlier series' guides by default");
+  await page.selectOption("#guide-paper", "grid");
   const box = await pad.boundingBox();
   // A stylus whose strokes arrive as mouse input: a hint at the first such stroke, not a block.
   const penMouse = "Your pen strokes are reaching the browser as mouse input, so pressure is lost. " +
@@ -295,7 +304,15 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal("licence" in manifest, false);
   assert.equal(manifest.publishable, false);
   assert(!files["manifest.json"].includes("Zo"));
-  for (const sample of manifest.samples) checkGuides(sample.guides);
+  checkGuides(manifest.samples[0].guides);
+  checkGuides(manifest.samples[1].guides, "grid");
+  // The site's own reader accepts the ZIP, with each sample's paper.
+  const bytes = [...require("node:fs").readFileSync(await download.path())];
+  const reread = await page.evaluate(async bytes => {
+    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=3", location.href).href);
+    return (await readCaptureZip(new Uint8Array(bytes))).samples.map(sample => sample.guides?.paper);
+  }, bytes);
+  assert.deepEqual(reread, ["lines", "grid"]);
   assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"],
       pressure: { min: 0.25, max: 0.75 } },

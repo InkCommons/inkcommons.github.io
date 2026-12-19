@@ -8,9 +8,10 @@ const { chromium } = require("playwright");
 
 const KEY = "inkcommons-pad-x-height";
 const pages = {
-  demo: { path: "recognition/demo/", actions: ["save-ink", "recognise"] },
-  capture: { path: "recognition/capture/", actions: ["skip", "confirm"] },
-  evaluate: { path: "recognition/evaluate/", actions: ["skip", "read"] },
+  // Every pad has the Paper control (paper.js) before the size.
+  demo: { path: "recognition/demo/", paper: true, actions: ["save-ink", "recognise"] },
+  capture: { path: "recognition/capture/", paper: true, actions: ["skip", "confirm"] },
+  evaluate: { path: "recognition/evaluate/", paper: true, actions: ["skip", "read"] },
 };
 
 // Evaluate's worker: ready at once, every reading held for two seconds.
@@ -42,15 +43,23 @@ async function stroke(page, { x = 60, y = 0.5, width = 120 } = {}) {
   await page.mouse.up();
 }
 
-// Pad height, the guides drawn by .sheet::before and the control's state.
+// Pad height, the guides (.sheet::before, or the writing lines of paper.js
+// once redrawn, a frame later) and the control's state.
 function geometry(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const pad = document.querySelector("#pad");
     const sheet = pad.closest(".sheet");
     const rect = pad.getBoundingClientRect(), outer = sheet.getBoundingClientRect();
     const style = getComputedStyle(sheet, "::before");
-    const midline = outer.top + parseFloat(style.top) - rect.top + 1;
-    const baseline = outer.bottom - parseFloat(style.bottom) - rect.top - 1;
+    let midline = outer.top + parseFloat(style.top) - rect.top + 1;
+    let baseline = outer.bottom - parseFloat(style.bottom) - rect.top - 1;
+    // Free-writing pads draw writing lines (paper.js) instead, in pad px.
+    if (sheet.querySelector(".ic-paper-midline")) {
+      const y = name => Number(sheet.querySelector(".ic-paper-" + name).getAttribute("d").match(/^M0 ([\d.]+)/)[1]);
+      midline = y("midline");
+      baseline = y("baseline");
+    }
     return {
       height: rect.height, midline, baseline,
       value: document.querySelector("#guide-value").textContent,
@@ -96,9 +105,9 @@ async function check(browser) {
   page.on("pageerror", error => errors.push(error.message));
 
   // The same toolbar, in the same order, on every pad page, in English and French.
-  for (const [name, { path, actions }] of Object.entries(pages)) {
+  for (const [name, { path, paper, actions }] of Object.entries(pages)) {
     await page.goto(url(path));
-    assert.deepEqual(await toolbar(page), ["undo", "clear", "guide-size", ...actions], name);
+    assert.deepEqual(await toolbar(page), ["undo", "clear", ...(paper ? ["paper-control"] : []), "guide-size", ...actions], name);
     assert.equal(await page.innerText("#undo"), "Undo stroke", name);
     assert.equal(await page.innerText("#clear"), "Clear", name);
     assert.equal(await page.innerText(".guide-label"), "Lowercase height", name);

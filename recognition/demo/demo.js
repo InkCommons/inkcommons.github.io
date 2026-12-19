@@ -62,15 +62,14 @@ if (deepLink.lang) {
 if (deepLink.type) outputType.value = deepLink.type;
 
 // The Formula type writes on the shared formula pad (formula-pad.js).
-const formulaPad = createFormulaPad(sheet, { after: formulaNote, className: "language" });
+const formulaPad = createFormulaPad(sheet, { after: formulaNote });
 // Full screen (Formula only): the pad and the readings fill the screen, with
-// Undo, Clear, Recognise and the guide choice in the pad's toolbar.
+// the pad's toolbar: Undo, Clear, the Paper control and its size, Recognise.
 const fullscreenButton = document.querySelector("#fullscreen");
 const fullscreen = createFullscreen({
   target: document.querySelector(".demo"),
   button: fullscreenButton,
   toolbar: document.querySelector("#input .controls"),
-  moved: [formulaPad.field],
   label: on => set(fullscreenButton, on ? "demo.fullscreen.exit" : "demo.fullscreen.enter"),
 });
 // MathField round trip (Formula only): a reading goes into a MathLive field,
@@ -316,9 +315,9 @@ sample.addEventListener("click", () => {
 });
 // Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
 // Clearing changes the revision, so a pending reading is dropped.
-// The demo is free writing: its text types offer Seyès paper (paper.js);
-// the Formula type offers it among its own guides (formula-pad.js).
-padToolbar(pad, { undo, clear, link: true, paper: "demo" });
+// The demo is free writing: the Paper control (paper.js) remembers a paper
+// per Read-as type.
+const toolbar = padToolbar(pad, { undo, clear, link: true, paper: outputType.value });
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {
   if (!pad.strokes.length || pad.drawing) return;
@@ -335,6 +334,7 @@ recognise.addEventListener("click", read);
 // The output type only changes decoding: read the same ink again.
 outputType.addEventListener("change", () => {
   showFormulaPad();
+  toolbar.paper.mode = outputType.value;
   changed();
 });
 retry.addEventListener("click", load);

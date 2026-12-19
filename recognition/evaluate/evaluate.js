@@ -1,6 +1,6 @@
 import { createPad, padToolbar } from "../pad.js";
 import { createFormulaPad } from "../formula-pad.js";
-import { writeCaptureZip } from "../demo/collection.mjs?v=2";
+import { writeCaptureZip } from "../demo/collection.mjs?v=3";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
@@ -8,7 +8,7 @@ import { sets } from "./sets.js?v=2";
 import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml } from "./maths.mjs";
-import { writeMathZip, zipName } from "../capture/math-export.mjs?v=3";
+import { writeMathZip, zipName } from "../capture/math-export.mjs?v=4";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -44,8 +44,8 @@ const adaptation = createAdaptation({
   changed: exportState,
 });
 const pad = createPad(get("pad"), changed);
-// The Math formulas set writes on the demo's formula pad: taller, with its own
-// guide choice under the toolbar, and no lowercase-height control.
+// The Math formulas set writes on the demo's formula pad, taller, with its
+// note under the toolbar.
 const formulaPad = createFormulaPad(get("pad").closest(".sheet"), { after: get("pad").closest("section").querySelector(".controls") });
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
@@ -225,6 +225,7 @@ function start() {
   get("results").hidden = true;
   // Formulas are written on the demo's formula pad (formula-pad.js).
   formulaPad.show(running.set === MATHS);
+  toolbar.paper.mode = paperMode();
   get("session").hidden = false;
   next();
 }
@@ -499,9 +500,13 @@ get("redo").addEventListener("click", () => {
 get("finish").addEventListener("click", finish);
 // Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
 // Clear drops this prompt's ink and any reading still pending for it.
-// Evaluate is free writing: it offers Seyès paper, remembered for this page.
-padToolbar(pad, {
-  undo: get("undo"), clear: get("clear"), link: true, paper: "evaluate",
+// Evaluate is free writing: the Paper control (paper.js) remembers a paper
+// per Read-as type, shared with the demo. Each set has one: the Read-as type
+// its prompts are mostly read with, "auto" for the mixed set.
+const PAPER_MODES = { maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
+const paperMode = () => (running && PAPER_MODES[running.set]) || "auto";
+const toolbar = padToolbar(pad, {
+  undo: get("undo"), clear: get("clear"), link: true, paper: "auto",
   onClear() {
     if (waiting) {
       waiting = null;

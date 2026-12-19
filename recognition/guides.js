@@ -36,9 +36,6 @@ window.InkCommonsI18n.add({
     "guides.custom": "Custom",
     "guides.title": "Height of a lowercase x, between the baseline and the dashed line. The pad's height follows.",
     "guides.note": "Your ink stays as written: only the guides moved.",
-    "guides.paper": "Paper",
-    "guides.paper.lines": "Writing lines",
-    "guides.paper.seyes": "Seyès ruling",
   },
   fr: {
     "guides.label": "Hauteur des minuscules",
@@ -53,9 +50,6 @@ window.InkCommonsI18n.add({
     "guides.custom": "Personnalisée",
     "guides.title": "Hauteur d’un x minuscule, entre la ligne de base et la ligne pointillée. La hauteur de la zone d’écriture suit.",
     "guides.note": "Votre encre reste telle que vous l’avez écrite : seuls les guides ont bougé.",
-    "guides.paper": "Papier",
-    "guides.paper.lines": "Lignes d’écriture",
-    "guides.paper.seyes": "Seyès (grands carreaux)",
   },
 });
 
@@ -81,9 +75,13 @@ let current = stored();
 /** The chosen x-height in CSS px, or null for the default responsive pad. */
 export function chosen() { return current; }
 
-/** The x-height of a pad as drawn now, in CSS px. */
+/**
+ * The x-height of a pad as drawn now, in CSS px. A formula pad
+ * (formula-pad.js) is 1.5 times taller for the same lowercase height.
+ */
 export function xHeightOf(canvas) {
-  return canvas.getBoundingClientRect().height * (RATIO.baseline - RATIO.midline);
+  const formula = canvas.closest(".sheet")?.dataset.formula !== undefined;
+  return canvas.getBoundingClientRect().height * (RATIO.baseline - RATIO.midline) / (formula ? 1.5 : 1);
 }
 
 // Resize every pad and tell each one its old height, so its ink stays put.
@@ -140,12 +138,10 @@ if (current !== null) apply(current);
 /**
  * The guide-size control, placed in a pad toolbar right after its Clear
  * button: a preset menu, − and + buttons and a slider, with the value in px.
- * Free-writing pads pass `paper`, a storage key per pad type: a Paper menu
- * then offers the writing lines or Seyès ruling (paper.js), remembered under
- * that key, and calls `onPaper(kind)` on each change. The capture series
- * pass none: their guides stay fixed so that their writing stays comparable.
+ * On free-writing pads the Paper control (paper.js) comes first and this
+ * size scales every paper. `control.group` is the control's element.
  */
-export function createGuideControl(after, canvas, { paper, onPaper = () => {} } = {}) {
+export function createGuideControl(after, canvas) {
   const group = document.createElement("div");
   group.className = "guide-size";
   group.setAttribute("role", "group");
@@ -230,44 +226,15 @@ export function createGuideControl(after, canvas, { paper, onPaper = () => {} } 
       plus.disabled = current !== null && current >= X_HEIGHT.max;
     },
     clearNote() { set(message, ""); },
+    group,
   };
   controls.add(control);
   // The default follows the window: keep the shown value current.
   new ResizeObserver(() => { if (current === null) control.render(); }).observe(canvas);
 
   group.append(label, minus, slider, plus, output, preset);
-  if (paper) group.append(paperMenu(paper, onPaper, control));
   after.after(group);
   after.closest(".controls")?.after(message);
   control.render();
   return control;
-}
-
-const PAPERS = ["lines", "seyes"];
-
-// The Paper menu of a free-writing pad, remembered per pad type.
-function paperMenu(key, onPaper, control) {
-  const menu = document.createElement("select");
-  menu.id = "guide-paper";
-  menu.className = "guide-paper";
-  set(menu, "guides.paper", "aria-label");
-  set(menu, "guides.paper", "title");
-  for (const name of PAPERS) {
-    const option = document.createElement("option");
-    option.value = name;
-    set(option, "guides.paper." + name);
-    menu.append(option);
-  }
-  const storageKey = "inkcommons-pad-paper-" + key;
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (PAPERS.includes(saved)) menu.value = saved;
-  } catch { /* Private mode: the default. */ }
-  menu.addEventListener("change", () => {
-    try { localStorage.setItem(storageKey, menu.value); } catch { /* Keep it for this page. */ }
-    onPaper(menu.value);
-  });
-  control.paper = () => menu.value;
-  queueMicrotask(() => onPaper(menu.value));
-  return menu;
 }
