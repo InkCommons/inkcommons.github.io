@@ -10,7 +10,7 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/recognition.js?v=2"></script>
+  <script src="../i18n/recognition.js?v=3"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
   <link rel="stylesheet" href="../guide.css?v=lang1">
 </head>
@@ -27,7 +27,7 @@
     <p data-i18n-html="recognition.wip"><strong>Work in progress.</strong> The <a href="https://huggingface.co/InkCommons/inkcommons-recognition-preview">research preview</a> is available to try in your browser. This page tracks the work as of December 2026.</p>
     <a class="button primary" href="demo/" data-i18n="recognition.open">Open the handwriting demo →</a>
     <a class="button" href="evaluate/" data-i18n="recognition.evaluate">Evaluate recognition →</a>
-    <a class="button" href="adapt/" data-i18n="recognition.adapt">Adapt to my handwriting →</a>
+    <a class="button" href="evaluate/?adapt=1" data-i18n="recognition.adapt">Adapt to my handwriting →</a>
     <a class="button" href="capture/" data-i18n="recognition.capture">Capture handwriting for InkML export →</a>
     <a class="button" href="school/" data-i18n="recognition.school">See the model gesture →</a>
     <div class="reading">
@@ -53,7 +53,7 @@
           <li data-i18n-html="recognition.status.eval"><strong>Evaluation.</strong> The <code>inkrec</code> command scores character and word error rates (CER and WER), checks the dataset register and runs batch evaluations.</li>
           <li data-i18n-html="recognition.status.synthetic"><strong>Synthetic data.</strong> A generator writes French and English text in several cursive hands with the InkCommons Cursive engine, with random variations in slant, size, speed and pen pressure.</li>
           <li data-i18n-html="recognition.status.model"><strong>First model.</strong> On held-out synthetic text, greedy decoding reaches a CER of 0.84&nbsp;% and a WER of 4.58&nbsp;%. Beam search with a language model lowers them to 0.60&nbsp;% and 3.03&nbsp;%.</li>
-          <li data-i18n-html="recognition.status.browser"><strong>In the browser.</strong> The WebAssembly module weighs 696&nbsp;KiB, 276&nbsp;KiB compressed. The demo reads a word when you pause. In the optional adaptation pilot, you can compare the original reading with one based on your corrections. You can also keep examples on your device, review them and rebuild your adapter.</li>
+          <li data-i18n-html="recognition.status.browser"><strong>In the browser.</strong> The WebAssembly module weighs 696&nbsp;KiB, 276&nbsp;KiB compressed. The demo reads a word when you pause. After an evaluation run, an optional step adapts the model to your handwriting and compares the readings before and after, on prompts held out from training.</li>
         </ul>
         <p data-i18n="recognition.status.note">These numbers measure how well the model reads the engine's own hands. Real handwriting is messier.</p>
         <h3 data-i18n="recognition.real.title">First test on real ink</h3>
