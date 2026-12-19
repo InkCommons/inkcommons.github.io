@@ -96,3 +96,21 @@ button:enabled:hover { background: var(--hover) }
   font-display: swap;
 }
 math { font-family: "InkCommons STIX Two Math", math }
+
+/* Prompt, pad, actions, settings: in the order the hand moves. The actions
+   sit right under the pad, Undo and Clear at its left and the page's own
+   actions at its right edge, the primary one last, where a line of writing
+   ends. */
+.pad-actions { margin-top: 10px }
+.pad-primary { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-left: auto }
+/* The settings (paper, margin, lowercase height, full screen…): a compact
+   secondary row under the actions, never between the ink and them. */
+.pad-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--outline); font-size: 14px }
+.pad-settings:not(:has(> :not([hidden]))) { display: none }
+.pad-settings > button { min-height: 36px; padding: 6px 12px; font-size: 14px }
+.pad-settings .guide-size, .pad-settings .paper-control { font-size: 13px }
+/* The prompt starts where writing starts: after the paper's margin
+   (--writing-start, set by paper.js on the pad's section). */
+#task, #formula, #lines-prompt, #lines-free { padding-inline-start: var(--writing-start, 0px) }
+/* A faint marker on the first writing line, where to start (paper.js). */
+.pad-paper .ic-start-hint { pointer-events: none }

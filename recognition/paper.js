@@ -133,7 +133,22 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
 
   const spacing = () => Math.max(8, chosen() ?? xHeightOf(canvas));
 
+  // Where writing starts, after the margin (Seyès or a catalogue ruling's):
+  // the prompt above the pad lines up with it (--writing-start on the pad's
+  // section), and a faint marker on the first writing line shows it.
   function draw() {
+    const ruled = rule();
+    (sheet.closest("section") ?? sheet.parentElement)?.style.setProperty("--writing-start", `${round(ruled?.start ?? 0)}px`);
+    if (!ruled) return;
+    const { start, baseline, s, theme } = ruled;
+    const size = Math.min(12, Math.max(5, s * 0.35));
+    const x = start + 4, y = baseline - Math.min(s, 3 * size) / 2;
+    const colour = (theme === "dark" ? PAPER_COLOURS_DARK : PAPER_COLOURS).ruled;
+    svg.insertAdjacentHTML("beforeend", `<path class="ic-start-hint" d="M${round(x)} ${round(y - size / 2)}l${round(size * 0.8)} ${round(size / 2)}l${round(-size * 0.8)} ${round(size / 2)}z" fill="${colour}" opacity="0.9"/>`);
+  }
+  // Draw the paper; return where writing starts and the first baseline, or
+  // null without paper.
+  function rule() {
     sheet.dataset.paper = kind;
     const formula = "formula" in sheet.dataset;
     const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -142,7 +157,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     svg.dataset.theme = theme;
     if (kind === "none" || !width || !height || !Number.isFinite(s)) {
       svg.replaceChildren();
-      return;
+      return null;
     }
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     // A multi-line pad stacks `data-lines` writing lines; `baseline` is the first.
@@ -159,7 +174,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
       const side = unit && margin ? { distance: margin * unit } : false;
       svg.innerHTML = R.rulingSvg(ruling, { x: 0, y: 0, width, height },
         { pxPerMm: k, theme, origin: { y: baseline - anchor * k }, margin: side });
-      return;
+      return { start: side ? margin * unit * k : 0, baseline, s, theme };
     }
     const colours = theme === "dark" ? PAPER_COLOURS_DARK : PAPER_COLOURS;
     if (kind === "baseline" || kind === "lines") {
@@ -173,7 +188,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
         rules += (kind === "lines" ? line(y - s, "ic-paper-midline", ' stroke-dasharray="4 4"') : "") + line(y, "ic-paper-baseline");
       }
       svg.innerHTML = `<g class="ic-paper" data-paper="${kind}">` + rules + "</g>";
-      return;
+      return { start: 0, baseline, s, theme };
     }
     // The core anchors the ruling at its origin: shift it so a line lies on
     // the baseline. The Seyès margin is on a vertical line.
@@ -183,6 +198,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
       { kind: "seyes", spacing: s, ...(margin ? { margin: margin * s } : {}) };
     const markup = paperSvg(paper, box, { id, theme }).replace('data-paper="squares"', 'data-paper="grid"');
     svg.innerHTML = `<g transform="translate(0 ${shift.toFixed(3)})">${markup}</g>`;
+    return { start: kind === "seyes" && margin ? margin * s : 0, baseline, s, theme };
   }
 
   new ResizeObserver(draw).observe(canvas);

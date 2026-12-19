@@ -3,7 +3,7 @@
 // reading as MathML inline, the LaTeX on hover; a reading that isn't valid
 // LaTeX shows its tokens with an "unreadable" note, there and in the table;
 // the prompt header never overlaps a tall rendered prompt, in light and dark
-// themes. Full screen, for every set: on and off, a bigger pad, writing,
+// themes. Full screen, for every set: on and off, the pad at its own height, writing,
 // reading and the next prompt inside, "3 / 40", the folding run panel, and
 // the run and ink kept after leaving. Synthetic ink only.
 const assert = require("node:assert/strict");
@@ -123,7 +123,9 @@ async function check(browser, locale, colorScheme) {
   assert.equal(await page.innerText("#fullscreen"), fr ? "Quitter le plein écran" : "Leave full screen");
   await page.waitForTimeout(200);
   const inside = await page.locator("#pad").boundingBox();
-  assert(inside.width * inside.height > 1.3 * before.width * before.height, JSON.stringify([before, inside]));
+  // The pad keeps its own height (it follows its content: pad-layout.cjs)
+  // and is at least as wide.
+  assert(inside.width >= before.width - 1 && Math.abs(inside.height - before.height) < 2, JSON.stringify([before, inside]));
   assert.equal(await page.innerText("#fs-progress"), `${tall + 1} / 40`);
   assert(await page.isHidden("#position"));
   const word = await page.locator("#word").boundingBox();

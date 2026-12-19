@@ -126,7 +126,8 @@ const control = page => page.evaluate(() => {
     options: [...menu.options].map(o => o.textContent).join("|"),
     margins: [...document.querySelector("#guide-margin").options].map(o => o.textContent).join("|"),
     label: group.querySelector("label").textContent,
-    afterClear: group.previousElementSibling?.id === "clear",
+    // First in the settings row under the actions (pad-layout.cjs).
+    afterClear: group.parentElement.id === "pad-settings" && !group.previousElementSibling,
     sizeNext: group.nextElementSibling?.classList.contains("guide-size"),
     visible: !!group.offsetParent,
     margin: !document.querySelector("#guide-margin").hidden,
@@ -141,7 +142,7 @@ function sameControl(shown, labels, label, catalogue = true) {
   assert.equal(shown.label, labels.label, label);
   assert.equal(shown.options, labels.papers + (catalogue ? "|" + labels.more : ""), `${label}: the same papers`);
   assert.equal(shown.margins, labels.margins, `${label}: the same margins`);
-  assert(shown.afterClear && shown.sizeNext && shown.visible, `${label}: after Clear, before the size`);
+  assert(shown.afterClear && shown.sizeNext && shown.visible, `${label}: first in the settings row, before the size`);
   if (PAPERS.includes(shown.value)) assert.equal(shown.margin, shown.value === "seyes", `${label}: a margin for Seyès only`);
   assert.equal(shown.size, shown.value !== "none", `${label}: a size except for None`);
 }

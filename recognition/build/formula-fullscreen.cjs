@@ -43,19 +43,19 @@ async function landscapeAndPortrait(page, lang, labels, portrait = true) {
   await page.waitForFunction(() => document.querySelector(".demo").classList.contains("is-fullscreen"));
   assert.equal(await button.innerText(), labels.exit);
   assert.equal(await button.getAttribute("aria-pressed"), "true");
-  // The Paper control stays in the pad's toolbar and still works.
-  assert(await page.locator("#input .controls #guide-paper").isVisible());
+  // The Paper control stays in the pad's settings row and still works.
+  assert(await page.locator("#input #pad-settings #guide-paper").isVisible());
   await page.selectOption("#guide-paper", "grid");
   assert.equal(await page.locator("#input .sheet").getAttribute("data-paper"), "grid");
   await page.selectOption("#guide-paper", "baseline");
   assert(await page.isEnabled("#undo"));
   assert(await page.isEnabled("#clear"));
 
-  // Landscape: the pad fills most of the screen, the readings beside it.
+  // Landscape: the pad keeps its own height (it follows its content, not
+  // the screen; pad-layout.cjs checks the centring), the readings beside it.
   const pad = await box(page, "#pad");
   const results = await box(page, "#results");
-  assert(pad.height > before.height, `${lang}: the pad grows (${before.height} → ${pad.height} px)`);
-  assert(pad.height > viewport.height * 0.6, `${lang}: the pad fills the height (${pad.height} of ${viewport.height} px)`);
+  assert(Math.abs(pad.height - before.height) < 2, `${lang}: the pad keeps its height (${before.height} → ${pad.height} px)`);
   assert(results.x > pad.x + pad.width - 1, `${lang}: readings beside the pad in landscape`);
   await reachable(page, viewport);
 
@@ -68,7 +68,6 @@ async function landscapeAndPortrait(page, lang, labels, portrait = true) {
   });
   const tall = await box(page, "#pad");
   assert(tall.width > 820 * 0.85, `${lang}: the pad spans the width in portrait (${tall.width} px)`);
-  assert(tall.height > 1180 * 0.35, `${lang}: the pad keeps most of the height in portrait (${tall.height} px)`);
   await reachable(page, { width: 820, height: 1180 });
   // The ink is still drawn, and Clear empties the pad.
   assert.equal(await page.evaluate(() => document.querySelector("#pad").width > 0), true);
@@ -95,7 +94,7 @@ async function check(browser, root, lang, labels) {
   await page.click("#fullscreen");
   await page.waitForFunction(() => !document.fullscreenElement);
   assert.equal(await active(page), false);
-  assert(await page.locator("#input .controls #guide-paper").isVisible(), "the Paper control stays in the toolbar");
+  assert(await page.locator("#input #pad-settings #guide-paper").isVisible(), "the Paper control stays in the settings row");
   // Esc is the browser's own key for the API: it exits full screen, which
   // the page follows (a synthetic key press cannot exit it in a test).
   await page.click("#fullscreen");

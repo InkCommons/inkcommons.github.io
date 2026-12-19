@@ -34,6 +34,7 @@ window.InkCommonsI18n.add({
     "guides.medium": "Medium",
     "guides.large": "Large",
     "guides.custom": "Custom",
+    "pad.settings": "Settings",
     "guides.title": "Height of a lowercase x, between the baseline and the dashed line. The pad's height follows.",
     "guides.note": "Your ink stays as written: only the guides moved.",
   },
@@ -48,6 +49,7 @@ window.InkCommonsI18n.add({
     "guides.medium": "Moyenne",
     "guides.large": "Grande",
     "guides.custom": "Personnalisée",
+    "pad.settings": "Réglages",
     "guides.title": "Hauteur d’un x minuscule, entre la ligne de base et la ligne pointillée. La hauteur de la zone d’écriture suit.",
     "guides.note": "Votre encre reste telle que vous l’avez écrite : seuls les guides ont bougé.",
   },
@@ -237,7 +239,7 @@ export function createGuideControl(after, canvas) {
 
   group.append(label, minus, slider, plus, output, preset);
   after.after(group);
-  after.closest(".controls")?.after(message);
+  after.closest(".controls, .pad-settings")?.after(message);
   control.render();
   return control;
 }
