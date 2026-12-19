@@ -431,7 +431,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
 
   // The best candidate of a maths result v1, in region-local stroke indices
   // (here all pad strokes, in writing order).
-  function fillMath(result, ms) {
+  function fillMath(result, ms, prior) {
     const best = result.candidates[0];
     symbolChips.replaceChildren(...chipsFor(state.letters));
     const label = i => best.symbols[i]?.label ?? "?";
@@ -471,6 +471,8 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     const rows = [
       ["demo.debug.model", () => `${result.model.id} ${result.model.version}`],
       ["demo.math.vocabulary", () => result.vocabulary],
+      // The M8.11c LaTeX prior that rescored the candidates, with its weight.
+      ["demo.math.prior", () => prior == null ? t("demo.math.prior.off") : t("demo.math.prior.on", { weight: fixed(prior, 2) })],
       ["demo.debug.outputType", () => "formula"],
       ["demo.math.candidates", () => number(result.candidates.length)],
       ["demo.debug.stage.total", () => t("demo.debug.ms", { ms: fixed(ms ?? 0) })],
@@ -484,7 +486,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     }));
   }
 
-  function showMath(result, strokes, ms) {
+  function showMath(result, strokes, ms, prior = null) {
     if (!toggle.checked) return;
     const best = result?.candidates[0];
     if (!best) return clear();
@@ -498,7 +500,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     content.hidden = true;
     mathContent.hidden = false;
     range.disabled = true;
-    fillMath(result, ms);
+    fillMath(result, ms, prior);
     redraw();
   }
 

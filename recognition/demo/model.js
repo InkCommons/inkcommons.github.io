@@ -65,11 +65,13 @@ export async function loadMathReader(local) {
 
 // Formulas (M8.15b) read with the M8.10 maths module and the M8.11 stroke
 // model: a pair model and a context model, trained on synthetic engine ink
-// only, under math/ in the same Hub repository (tag m8.11-math-preview).
+// only, under math/ in the same Hub repository (tag m8.11-math-preview), and
+// the M8.11c LaTeX token prior next to them (tag m8.11c-math-prior: the same
+// model files, plus math/latex-prior.tsv, built from synthetic formulas only).
 // Pin the commit, as tools/fetch-model.sh does. Every file must match its
 // SHA-256 before use, so a different upload fails instead of loading other
 // weights.
-const MATH_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/28e3724d979ec36786a3932243dabdf2bb0dfc29/math/";
+const MATH_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/07f9c01ca7fc053c8cab7d34a27f258d58683a3c/math/";
 const MATH_FILES = {
   pairs: ["pairs.safetensors", "a4c94cee3672e9d768202de88d7a187dcdce8eb6d59caee8ab685374fd83c835"],
   pairsAlphabet: ["pairs.alphabet.txt", "548ed5d1cd284e9f3a1cc9ce0e83b2026a62e307a8e77ea069587d5cc4af6fa1"],
@@ -77,6 +79,10 @@ const MATH_FILES = {
   contextAlphabet: ["context.alphabet.txt", "446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2"],
 };
 export const MATH_MODEL = { id: "inkcommons-math-stroke-model", version: "m8.11-2026-12-19" };
+// Readings rescore their candidates with the prior at the weight M8.11c
+// chose on the real dev set.
+const MATH_PRIOR = ["latex-prior.tsv", "8ef33c4a25c53f2e814130323d3a52198dbd597af9a6c2fca18e134bbcac4dd6"];
+export const MATH_PRIOR_WEIGHT = 0.25;
 
 async function checked(url, sha256) {
   const data = await bytes(url);
@@ -91,11 +97,12 @@ export async function loadFormulaReader(local) {
   const base = local ? new URL("./model/math/", import.meta.url) : new URL(MATH_BASE_URL);
   return cached(new URL("pairs.safetensors", base), async () => {
     const names = Object.keys(MATH_FILES);
-    const [wasm, ...files] = await Promise.all([
+    const [wasm, prior, ...files] = await Promise.all([
       bytes(new URL("./math.wasm", import.meta.url)),
+      checked(new URL(MATH_PRIOR[0], base), MATH_PRIOR[1]),
       ...names.map(name => checked(new URL(MATH_FILES[name][0], base), MATH_FILES[name][1])),
     ]);
     const model = Object.fromEntries(names.map((name, i) => [name, files[i]]));
-    return createMathRecognizer(wasm, { ...model, model: MATH_MODEL });
+    return createMathRecognizer(wasm, { ...model, model: MATH_MODEL, prior, priorWeight: MATH_PRIOR_WEIGHT });
   });
 }

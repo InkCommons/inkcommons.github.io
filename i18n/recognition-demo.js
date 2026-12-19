@@ -57,6 +57,9 @@ window.InkCommonsI18n.add({
     "demo.math.unassigned": "Unassigned strokes: {strokes}.",
     "demo.math.allAssigned": "Every stroke belongs to a symbol.",
     "demo.math.vocabulary": "Symbols",
+    "demo.math.prior": "LaTeX prior",
+    "demo.math.prior.on": "on (weight {weight})",
+    "demo.math.prior.off": "off",
     "demo.math.candidates": "Candidates",
   },
   fr: {
@@ -192,6 +195,9 @@ window.InkCommonsI18n.add({
     "demo.math.unassigned": "Traits non attribués : {strokes}.",
     "demo.math.allAssigned": "Chaque trait appartient à un symbole.",
     "demo.math.vocabulary": "Symboles",
+    "demo.math.prior": "A priori LaTeX",
+    "demo.math.prior.on": "activé (poids {weight})",
+    "demo.math.prior.off": "désactivé",
     "demo.math.candidates": "Candidats",
   },
 });

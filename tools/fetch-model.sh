@@ -8,8 +8,9 @@
 set -eu
 
 REVISION=9bb76c002674b0dd09ab7f14e42d3b50bf4daeca
-# The M8.11 maths models under math/ (tag m8.11-math-preview), for the Formula type.
-MATH_REVISION=28e3724d979ec36786a3932243dabdf2bb0dfc29
+# The M8.11 maths models under math/ (tag m8.11-math-preview) and the M8.11c
+# LaTeX prior next to them (tag m8.11c-math-prior), for the Formula type.
+MATH_REVISION=07f9c01ca7fc053c8cab7d34a27f258d58683a3c
 BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$REVISION"
 MATH_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$MATH_REVISION"
 FILES="
@@ -24,6 +25,7 @@ a4c94cee3672e9d768202de88d7a187dcdce8eb6d59caee8ab685374fd83c835 math/pairs.safe
 548ed5d1cd284e9f3a1cc9ce0e83b2026a62e307a8e77ea069587d5cc4af6fa1 math/pairs.alphabet.txt
 11b595ce2f779653f398550ef9be3ef8fc01a90273a6402e58bc802c6964fe8a math/context.safetensors
 446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2 math/context.alphabet.txt
+8ef33c4a25c53f2e814130323d3a52198dbd597af9a6c2fca18e134bbcac4dd6 math/latex-prior.tsv
 "
 
 root=$(cd "$(dirname "$0")/.." && pwd)

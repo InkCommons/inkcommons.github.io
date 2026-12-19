@@ -1,13 +1,14 @@
 // Serve the ignored model directory as described in README.md, with the
 // M8.11 maths models in model/math/ (`just fetch-model`). Synthetic formula
 // ink from the Cursive engine (formulas.json): « x ^ { 2 } + 1 » and « \frac { 1 } { 2 } » are read
-// by the M8 maths module in the Formula type, which downloads math.wasm and
-// its models once, on first use, and rejects a model with the wrong SHA-256.
+// by the M8 maths module in the Formula type, which downloads math.wasm, its
+// models and the M8.11c LaTeX prior once, on first use, rejects a file with
+// the wrong SHA-256, and shows the prior in the debug view.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { formulas } = require("./formulas.json");
 
-const MATH_FILES = ["math.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt"];
+const MATH_FILES = ["math.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt", "latex-prior.tsv"];
 
 // Fit the ink into the pad, keeping its proportions, with y pointing down.
 async function write(page, strokes) {
@@ -76,6 +77,7 @@ async function check(browser) {
   assert(relations.includes("+: right of x"), relations.join(" | "));
   assert.equal(await page.locator("#debug-symbols tbody tr").count(), 4);
   assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.11-2026-12-19/);
+  assert.match(await page.innerText("#debug-math-model"), /LaTeX prior\s+on \(weight 0\.25\)/);
   // The boxes are drawn on the overlay above the pad.
   const painted = await page.evaluate(() => {
     const canvas = document.querySelector("#debug-overlay");
@@ -107,11 +109,12 @@ async function check(browser) {
   // A deep link in French opens the type directly, with the French labels.
   const fr = await browser.newPage({ locale: "fr-FR", viewport: { width: 1152, height: 900 } });
   fr.setDefaultTimeout(20000);
-  await fr.goto(new URL("recognition/demo/?local&lang=fr&type=formula", root).href);
+  await fr.goto(new URL("recognition/demo/?local&lang=fr&type=formula&debug=1", root).href);
   await fr.locator("#message").filter({ hasText: /\S/ }).waitFor();
   await fr.click("#sample");
   await fr.waitForFunction(() => document.querySelector("#formula-latex").textContent !== "");
   assert.equal(await fr.innerText("#formula-latex"), "x ^ { 2 } + 1");
+  assert.match(await fr.innerText("#debug-math-model"), /A priori LaTeX\s+activé \(poids 0,25\)/);
   await fr.close();
 
   // A model that does not match its SHA-256 is refused.
@@ -129,7 +132,20 @@ async function check(browser) {
   await bad.getByText(/formula model couldn’t load/).waitFor();
   assert.equal(await bad.innerText("#formula-latex"), "");
   await bad.close();
-  console.log("Synthetic « x ^ { 2 } + 1 » and « \\frac { 1 } { 2 } » read in Formula with the M8 maths module, downloaded once.");
+
+  // So is a LaTeX prior that does not match its SHA-256.
+  const badPrior = await browser.newPage({ locale: "en-US" });
+  badPrior.setDefaultTimeout(20000);
+  await badPrior.route("**/model/math/latex-prior.tsv", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: Buffer.concat([Buffer.from(await response.body()), Buffer.from("1\tx\n")]) });
+  });
+  await badPrior.goto(new URL("recognition/demo/?local&lang=en&type=formula", root).href);
+  await badPrior.getByText(/Readings update/).waitFor();
+  await badPrior.click("#sample");
+  await badPrior.getByText(/formula model couldn’t load/).waitFor();
+  await badPrior.close();
+  console.log("Synthetic « x ^ { 2 } + 1 » and « \\frac { 1 } { 2 } » read in Formula with the M8 maths module and the M8.11c LaTeX prior, downloaded once.");
 }
 
 (async () => {
