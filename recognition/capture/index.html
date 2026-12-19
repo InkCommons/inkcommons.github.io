@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=6"></script>
+  <script src="../../i18n/recognition-capture.js?v=7"></script>
   <script src="../../i18n/recognition-consent.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=1">
-  <link rel="stylesheet" href="capture.css?v=4">
-  <script type="module" src="capture.js?v=3"></script>
+  <link rel="stylesheet" href="capture.css?v=5">
+  <script type="module" src="capture.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -108,10 +108,12 @@
         <p id="counts" role="status"></p>
         <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
         <fieldset id="consent"></fieldset>
-        <div id="licence-field" hidden>
+        <div id="licence-field">
           <label class="check"><input type="checkbox" id="licence" autocomplete="off">
-            <span data-i18n="capture.math.licence">I license my formulas under CC BY 4.0, which allows any use, including commercial, with credit (optional)</span></label>
-          <p data-i18n-html="capture.math.licence.more">Without this licence and evaluation, the ZIP is a personal export and your formulas can’t be published. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+            <span class="words-only" data-i18n="capture.licence">I license my words under CC BY 4.0, which allows any use, including commercial, with credit</span>
+            <span class="math-only" hidden data-i18n="capture.math.licence">I license my formulas under CC BY 4.0, which allows any use, including commercial, with credit (optional)</span></label>
+          <p class="words-only" data-i18n-html="capture.licence.more">Required as soon as you allow a use: the shared model must allow commercial use. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+          <p class="math-only" hidden data-i18n-html="capture.math.licence.more">Without this licence and evaluation, the ZIP is a personal export and your formulas can’t be published. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
         </div>
         <button type="button" id="export" disabled data-i18n="capture.export">Export InkML (.zip)</button>
         <p id="export-hint" role="status"></p>

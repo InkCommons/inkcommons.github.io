@@ -75,7 +75,7 @@ window.InkCommonsI18n.add({
     "evaluate.device.tablet": "Tablette",
     "evaluate.device.computer": "Ordinateur",
     "evaluate.licence": "J’accorde sur mes échantillons la licence CC BY 4.0, qui permet tout usage, y compris commercial, avec mention",
-    "evaluate.licence.more": "Une contribution exige cette licence, car le modèle commun doit permettre l’usage commercial. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
+    "evaluate.licence.more": "Une contribution exige cette licence, car le modèle commun doit permettre l’usage commercial. Le ZIP enregistre votre choix. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
     "evaluate.export": "Exporter en InkML (.zip)",
     "evaluate.again": "Recommencer l’évaluation",
     "evaluate.again.p": "Recommencer efface cette série de l’onglet. Supprimez vos téléchargements séparément.",

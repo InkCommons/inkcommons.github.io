@@ -21,6 +21,54 @@ self.onmessage = ({ data }) => {
   self.postMessage({ revision, outputType, result: { candidates: [{ text, score: 0.9 }] } });
 };`;
 
+// A synthetic capture written before contributor choices (manifest v1, "hi").
+const captureV1 = Buffer.from(
+  "UEsDBAoAAAAAAAAAIQAvMVFYnwIAAJ8CAAAPAAAAd29yZC0wMDAxLmlua21sPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGlu" +
+  "Zz0iVVRGLTgiPz4KPGluayB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMy9JbmtNTCI+CiAgPGNvbnRleHQ+CiAgICA8" +
+  "dHJhY2VGb3JtYXQ+CiAgICAgIDxjaGFubmVsIG5hbWU9IlgiIHR5cGU9ImRlY2ltYWwiLz4KICAgICAgPGNoYW5uZWwgbmFt" +
+  "ZT0iWSIgdHlwZT0iZGVjaW1hbCIvPgogICAgICA8Y2hhbm5lbCBuYW1lPSJUIiB0eXBlPSJkZWNpbWFsIiB1bml0cz0ibXMi" +
+  "Lz4KICAgICAgPGNoYW5uZWwgbmFtZT0iRiIgdHlwZT0iZGVjaW1hbCIvPgogICAgPC90cmFjZUZvcm1hdD4KICA8L2NvbnRl" +
+  "eHQ+CiAgPGFubm90YXRpb24gdHlwZT0idHJ1dGgiPmhpPC9hbm5vdGF0aW9uPgogIDxhbm5vdGF0aW9uIHR5cGU9InNvdXJj" +
+  "ZSI+aW5rY29tbW9ucy1jYXB0dXJlPC9hbm5vdGF0aW9uPgogIDxhbm5vdGF0aW9uIHR5cGU9Imxhbmd1YWdlIj5lbjwvYW5u" +
+  "b3RhdGlvbj4KICA8YW5ub3RhdGlvbiB0eXBlPSJpbmtjb21tb25zLXByb2ZpbGUiIGVuY29kaW5nPSJhcHBsaWNhdGlvbi9q" +
+  "c29uIj57InZlcnNpb24iOjEsInRyYWNlSWRzIjpbInQwIl0sInRydXRoU3BhbnMiOltdLCJyZWNvZ25pdGlvbiI6bnVsbH08" +
+  "L2Fubm90YXRpb24+CiAgPHRyYWNlIHhtbDppZD0idDAiPjEgMiAwIDAuNSwgMyAxIDQgMDwvdHJhY2U+CjwvaW5rPgpQSwME" +
+  "CgAAAAAAAAAhAL1pekUNAAAADQAAAAgAAAByZWZzLnRzdndvcmQtMDAwMQloaQpQSwMECgAAAAAAAAAhADCvMQ2NAQAAjQEA" +
+  "AA0AAABtYW5pZmVzdC5qc29uewogICJ2ZXJzaW9uIjogMSwKICAibGlzdCI6ICJlbiIsCiAgImxhbmd1YWdlIjogImVuIiwK" +
+  "ICAiZGV2aWNlIjogInVuc3BlY2lmaWVkIiwKICAidW5pdHMiOiB7CiAgICAiWCI6ICJDU1MgcHgiLAogICAgIlkiOiAiQ1NT" +
+  "IHB4IiwKICAgICJUIjogIm1zIGZyb20gZmlyc3QgcG9pbnQgb2Ygc2FtcGxlIiwKICAgICJGIjogIlBvaW50ZXJFdmVudC5w" +
+  "cmVzc3VyZSIKICB9LAogICJzYW1wbGVzIjogWwogICAgewogICAgICAiaWQiOiAid29yZC0wMDAxIiwKICAgICAgImZpbGUi" +
+  "OiAid29yZC0wMDAxLmlua21sIiwKICAgICAgInByb21wdCI6ICJoaSIsCiAgICAgICJjb3JyZWN0ZWQiOiBmYWxzZSwKICAg" +
+  "ICAgInBvaW50ZXJUeXBlcyI6IFsKICAgICAgICAicGVuIgogICAgICBdCiAgICB9CiAgXQp9ClBLAQIKAAoAAAAAAAAAIQAv" +
+  "MVFYnwIAAJ8CAAAPAAAAAAAAAAAAAAAAAAAAAAB3b3JkLTAwMDEuaW5rbWxQSwECCgAKAAAAAAAAACEAvWl6RQ0AAAANAAAA" +
+  "CAAAAAAAAAAAAAAAAADMAgAAcmVmcy50c3ZQSwECCgAKAAAAAAAAACEAMK8xDY0BAACNAQAADQAAAAAAAAAAAAAAAAD/AgAA" +
+  "bWFuaWZlc3QuanNvblBLBQYAAAAAAwADAK4AAAC3BAAAAAA=", "base64");
+// A v2 capture written before the licence field (site main, d3681aa): "ok",
+// evaluation allowed, no licence, so not publishable.
+const captureV2 = Buffer.from(
+  "UEsDBAoAAAAAAAAAIQDDAK5gnwIAAJ8CAAAPAAAAd29yZC0wMDAxLmlua21sPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGlu" +
+  "Zz0iVVRGLTgiPz4KPGluayB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMy9JbmtNTCI+CiAgPGNvbnRleHQ+CiAgICA8" +
+  "dHJhY2VGb3JtYXQ+CiAgICAgIDxjaGFubmVsIG5hbWU9IlgiIHR5cGU9ImRlY2ltYWwiLz4KICAgICAgPGNoYW5uZWwgbmFt" +
+  "ZT0iWSIgdHlwZT0iZGVjaW1hbCIvPgogICAgICA8Y2hhbm5lbCBuYW1lPSJUIiB0eXBlPSJkZWNpbWFsIiB1bml0cz0ibXMi" +
+  "Lz4KICAgICAgPGNoYW5uZWwgbmFtZT0iRiIgdHlwZT0iZGVjaW1hbCIvPgogICAgPC90cmFjZUZvcm1hdD4KICA8L2NvbnRl" +
+  "eHQ+CiAgPGFubm90YXRpb24gdHlwZT0idHJ1dGgiPm9rPC9hbm5vdGF0aW9uPgogIDxhbm5vdGF0aW9uIHR5cGU9InNvdXJj" +
+  "ZSI+aW5rY29tbW9ucy1jYXB0dXJlPC9hbm5vdGF0aW9uPgogIDxhbm5vdGF0aW9uIHR5cGU9Imxhbmd1YWdlIj5lbjwvYW5u" +
+  "b3RhdGlvbj4KICA8YW5ub3RhdGlvbiB0eXBlPSJpbmtjb21tb25zLXByb2ZpbGUiIGVuY29kaW5nPSJhcHBsaWNhdGlvbi9q" +
+  "c29uIj57InZlcnNpb24iOjEsInRyYWNlSWRzIjpbInQwIl0sInRydXRoU3BhbnMiOltdLCJyZWNvZ25pdGlvbiI6bnVsbH08" +
+  "L2Fubm90YXRpb24+CiAgPHRyYWNlIHhtbDppZD0idDAiPjEgMiAwIDAuNSwgMyAxIDQgMDwvdHJhY2U+CjwvaW5rPgpQSwME" +
+  "CgAAAAAAAAAhALodA3INAAAADQAAAAgAAAByZWZzLnRzdndvcmQtMDAwMQlvawpQSwMECgAAAAAAAAAhAI/OTjEYAgAAGAIA" +
+  "AA0AAABtYW5pZmVzdC5qc29uewogICJ2ZXJzaW9uIjogMiwKICAibGlzdCI6ICJlbiIsCiAgImxhbmd1YWdlIjogImVuIiwK" +
+  "ICAiZGV2aWNlIjogInVuc3BlY2lmaWVkIiwKICAidW5pdHMiOiB7CiAgICAiWCI6ICJDU1MgcHgiLAogICAgIlkiOiAiQ1NT" +
+  "IHB4IiwKICAgICJUIjogIm1zIGZyb20gZmlyc3QgcG9pbnQgb2Ygc2FtcGxlIiwKICAgICJGIjogIlBvaW50ZXJFdmVudC5w" +
+  "cmVzc3VyZSIKICB9LAogICJjb250cmlidXRvciI6IHsKICAgICJ2ZXJzaW9uIjogMSwKICAgICJjcmVkaXQiOiAiYW5vbnlt" +
+  "b3VzIiwKICAgICJ1c2VzIjogewogICAgICAiZXZhbHVhdGlvbiI6IHRydWUsCiAgICAgICJ0cmFpbmluZyI6IGZhbHNlCiAg" +
+  "ICB9CiAgfSwKICAic2FtcGxlcyI6IFsKICAgIHsKICAgICAgImlkIjogIndvcmQtMDAwMSIsCiAgICAgICJmaWxlIjogIndv" +
+  "cmQtMDAwMS5pbmttbCIsCiAgICAgICJwcm9tcHQiOiAib2siLAogICAgICAiY29ycmVjdGVkIjogZmFsc2UsCiAgICAgICJw" +
+  "b2ludGVyVHlwZXMiOiBbCiAgICAgICAgInBlbiIKICAgICAgXQogICAgfQogIF0KfQpQSwECCgAKAAAAAAAAACEAwwCuYJ8C" +
+  "AACfAgAADwAAAAAAAAAAAAAAAAAAAAAAd29yZC0wMDAxLmlua21sUEsBAgoACgAAAAAAAAAhALodA3INAAAADQAAAAgAAAAA" +
+  "AAAAAAAAAAAAzAIAAHJlZnMudHN2UEsBAgoACgAAAAAAAAAhAI/OTjEYAgAAGAIAAA0AAAAAAAAAAAAAAAAA/wIAAG1hbmlm" +
+  "ZXN0Lmpzb25QSwUGAAAAAAMAAwCuAAAAQgUAAAAA", "base64");
+
 // The shape of a JSON value: keys and types, not the values.
 function shape(value) {
   if (Array.isArray(value)) return [shape(value[0])];
@@ -77,6 +125,7 @@ async function check(browser) {
   await write(probe, 40);
   await probe.click("#confirm");
   await probe.check("#evaluation");
+  await probe.check("#licence");
   let pending = probe.waitForEvent("download");
   await probe.click("#export");
   const captured = unzip(await (await pending).path());
@@ -188,6 +237,11 @@ async function check(browser) {
   assert.equal(manifest.language, "fr");
   assert.equal(manifest.device, "tablet");
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: true } });
+  // The licence is recorded as in the maths capture (ADR 0025).
+  assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+    accepted: true });
+  assert.equal(manifest.publishable, true);
+  const contribution = require("node:fs").readFileSync(await download.path());
   assert.deepEqual(manifest.samples.map(s => s.prompt), table.fr.slice(0, 9));
   assert(manifest.samples.every(s => !s.corrected && s.pointerTypes.every(p => p === "mouse")));
   assert.equal(files["refs.tsv"], table.fr.slice(0, 9).map((w, i) => `word-000${i + 1}\t${w}\n`).join(""));
@@ -196,9 +250,10 @@ async function check(browser) {
   // Adapt reads it like a Capture ZIP.
   const imported = await page.evaluate(async bytes => {
     const { readCaptureZip } = await import("/recognition/demo/collection.mjs");
-    return (await readCaptureZip(new Uint8Array(bytes))).samples.length;
-  }, [...require("node:fs").readFileSync(await download.path())]);
-  assert.equal(imported, 9);
+    const { samples, licenceAccepted, publishable } = await readCaptureZip(new Uint8Array(bytes));
+    return [samples.length, licenceAccepted, publishable];
+  }, [...contribution]);
+  assert.deepEqual(imported, [9, true, true]);
 
   // Personal ZIP for Adapt: anonymous, no use, whatever is ticked for the contribution.
   pending = page.waitForEvent("download");
@@ -207,6 +262,28 @@ async function check(browser) {
   assert.equal(download.suggestedFilename(), "inkcommons-evaluate-personal.zip");
   const personal = JSON.parse(unzip(await download.path())["manifest.json"]);
   assert.deepEqual(personal.contributor, { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } });
+  assert.equal("licence" in personal, false, "A personal ZIP carries no licence");
+  assert.equal(personal.publishable, false);
+  const forAdapt = require("node:fs").readFileSync(await download.path());
+
+  // Adapt imports old and new ZIPs alike: v1, v2 before the licence field,
+  // a licensed contribution and a personal export. Nothing is rejected: the
+  // personal ZIP repeats the contribution's ink, so its 9 samples are duplicates.
+  const adapt = await context.newPage();
+  adapt.on("pageerror", error => errors.push(error.message));
+  await adapt.goto(url("recognition/adapt/"));
+  adapt.once("dialog", dialog => dialog.accept());
+  await adapt.setInputFiles("#zips", [captureV1, captureV2, contribution, forAdapt].map((buffer, i) => ({
+    name: `zip-${i}.zip`, mimeType: "application/zip", buffer })));
+  await adapt.locator("#changes", { hasText: "ZIPs rejected" }).waitFor();
+  assert.equal(await adapt.innerText("#changes"), "11 added · 9 duplicates · 0 ZIPs rejected. Duplicates kept but excluded.");
+  const old = await adapt.evaluate(async bytes => {
+    const { readCaptureZip } = await import("/recognition/demo/collection.mjs");
+    const z = await readCaptureZip(new Uint8Array(bytes));
+    return [z.samples[0].text, z.contributor.uses.evaluation, z.licenceAccepted, z.publishable];
+  }, [...captureV2]);
+  assert.deepEqual(old, ["ok", true, false, false], "A v2 ZIP without licence reads as not publishable");
+  await adapt.close();
   assert.equal(await page.getAttribute("#adapt-link", "href"), "../adapt/");
 
   // Digits and numbers, by deep link. Export uses the custom list, language und.

@@ -146,7 +146,11 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert(await page.isHidden("#math-note"));
   assert(!await page.isChecked("#licence"));
   await page.click("#start");
-  assert(await page.isHidden("#licence"));
+  // Word lists show their own licence box, unticked.
+  assert(await page.isVisible("#licence"));
+  assert(!await page.isChecked("#licence"));
+  assert.match(await page.innerText("#licence-field"), /I license my words under CC BY 4\.0/);
+  assert.doesNotMatch(await page.innerText("#licence-field"), /formulas/);
   assert(await page.isHidden("#formula"));
   assert(await page.isVisible("#reference"));
   assert.deepEqual(requests, []);

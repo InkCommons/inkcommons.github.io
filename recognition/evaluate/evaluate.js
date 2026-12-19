@@ -221,7 +221,7 @@ function samples() {
 }
 
 // Same rule as Capture: credit and uses from consent.js. A contribution
-// (evaluation ticked) also needs the CC BY 4.0 licence on this page.
+// (evaluation ticked) also needs the CC BY 4.0 licence, written to the ZIP.
 function exportState() {
   const { uses } = consent.contributor();
   const hint = consent.missing ? "consent.missing" : uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "";
@@ -246,13 +246,13 @@ get("export").addEventListener("click", () => {
   consent.clearError();
   try {
     download(writeCaptureZip({ list: list(), device: get("device").value, contributor: consent.contributor(),
-      samples: samples() }), "inkcommons-evaluate.zip");
+      licenceAccepted: licence.checked, samples: samples() }), "inkcommons-evaluate.zip");
   } catch (error) {
     if (!consent.rejected(error)) set(get("export-error"), "evaluate.zip");
   }
 });
 
-// A personal export for Adapt: anonymous, no use allowed.
+// A personal export for Adapt: anonymous, no use, no licence, not publishable.
 get("adapt-zip").addEventListener("click", () => {
   set(get("adapt-error"), "");
   try {
