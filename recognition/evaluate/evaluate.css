@@ -65,3 +65,14 @@ tr.skipped td { color: var(--soft) }
 .personal { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 8px }
 .personal > summary { cursor: pointer; padding: 10px 0 }
 .personal > summary h3 { display: inline; font: 650 17px system-ui, sans-serif; margin: 0 }
+
+/* Math formulas: prompts and readings as MathML with their LaTeX, as on the demo. */
+#word math { font-size: 1.4em }
+.formula-reading { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0 }
+.formula-reading math { font-size: 20px }
+.formula-reading code { color: var(--copy); font-size: 13px; overflow-wrap: anywhere }
+.formula-candidates { margin-top: 6px; font-size: 14px }
+.formula-candidates ol { margin: 4px 0 0; padding-left: 1.4em }
+.formula-candidates li { display: flex; gap: 12px; align-items: baseline; justify-content: space-between }
+.formula-score { color: var(--copy); font-variant-numeric: tabular-nums }
+.maths-note { color: var(--copy) }

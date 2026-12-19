@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=2"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=4"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=6"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=3">
-  <script type="module" src="evaluate.js?v=4"></script>
+  <link rel="stylesheet" href="evaluate.css?v=4">
+  <script type="module" src="evaluate.js?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -52,7 +52,7 @@
               <option value="sentences" data-i18n="evaluate.set.sentences">Short sentences</option>
               <option value="numbers" data-i18n="evaluate.set.numbers">Digits and numbers</option>
               <option value="symbols" data-i18n="evaluate.set.symbols">Symbols and codes</option>
-              <option value="maths" disabled data-i18n="evaluate.set.maths">Maths formulas (coming soon)</option>
+              <option value="maths" data-i18n="evaluate.set.maths">Math formulas</option>
             </select>
           </label>
           <label><span data-i18n="evaluate.size">How many</span>
@@ -64,6 +64,7 @@
           </label>
         </div>
         <p id="preview" role="status"></p>
+        <p id="maths-note" class="maths-note" hidden data-i18n="evaluate.maths.note">Math formulas are read by a separate model, a research preview trained on synthetic ink: it reads about 1 formula in 10 exactly. The score compares LaTeX tokens. Adapting to your handwriting isn’t available for formulas.</p>
         <fieldset id="input-method"></fieldset>
         <p id="model" role="status"></p>
         <button type="button" id="retry" hidden data-i18n="evaluate.retry">Retry download</button>
@@ -118,16 +119,19 @@
                 <th scope="col" data-i18n="evaluate.col.category">Category</th>
                 <th scope="col" data-i18n="evaluate.col.truth">You wrote</th>
                 <th scope="col" data-i18n="evaluate.col.reading">The model read</th>
-                <th scope="col" data-i18n="evaluate.col.errors">Errors</th>
+                <th scope="col" id="col-errors" data-i18n="evaluate.col.errors">Errors</th>
               </tr>
             </thead>
             <tbody></tbody>
           </table>
         </div>
+        <p id="maths-results" class="maths-note" hidden data-i18n="evaluate.maths.results">Exact: the same LaTeX tokens as the prompt, after normalisation. Token error rate: insertions, deletions and substitutions of LaTeX tokens over the prompt’s tokens, the maths analogue of the character error rate. The formula model is a research preview (M8.11) that reads about 1 formula in 10 exactly, so a low score is expected.</p>
         <p><span id="seed"></span> <a id="same" href="./" data-i18n="evaluate.same">Write the same prompts again</a></p>
         <p data-i18n="evaluate.meaning.1">What this means: ten prompts is a small sample. One prompt moves the exact count by 10 points, so two runs can differ a lot. The score says how well this research preview reads this ink, written today on this device. It is not a grade of your handwriting.</p>
         <p data-i18n="evaluate.meaning.2">The model is an early preview trained mostly on synthetic ink. French has been tested only on synthetic ink so far, and a mouse is harder to write with than a pen or a finger.</p>
       </section>
+
+      <p id="adapt-maths" class="maths-note" hidden data-i18n="evaluate.adapt.maths">Adapting to your handwriting works with the line model only. Math formulas use a separate model, so this step isn’t available for them.</p>
 
       <details id="adaptation" class="adaptation" hidden>
         <summary><h2 id="adaptation-title" data-i18n="evaluate.adapt">Adapt to my handwriting</h2></summary>

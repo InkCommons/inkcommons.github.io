@@ -172,7 +172,7 @@ async function check(browser) {
   assert.equal(await page.inputValue("#set"), "mixed");
   assert.equal(await page.inputValue("#size"), "10");
   assert.deepEqual(await page.$$eval("#size option", options => options.map(o => o.value)), ["10", "20", "40"]);
-  assert(await page.$eval("#set option[value=maths]", option => option.disabled));
+  assert.equal(await page.$eval("#set option[value=maths]", option => option.disabled), false);
   assert.equal(await page.innerText("#preview"), `10 prompts drawn at random from ${totals.mixed}: mixed`);
   // "How are you writing?" is asked once, before starting. No device question.
   assert.equal(await page.innerText("#input-method legend"), "How are you writing?");
@@ -459,7 +459,7 @@ async function check(browser) {
   assert.doesNotMatch(page.url(), /seed=/);
   await page.selectOption("#size", "20");
   assert.match(page.url(), /[?&]size=20/);
-  await page.goto(url("recognition/evaluate/?set=maths"));
+  await page.goto(url("recognition/evaluate/?set=algebra"));
   assert.equal(await page.inputValue("#set"), "mixed");
 
   // Nothing but this site was requested, and nothing was stored.
