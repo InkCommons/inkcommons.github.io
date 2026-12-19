@@ -27,6 +27,7 @@ async function check(browser) {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   const context = page.context();
+  const written = latex => page.evaluate(async latex => (await import("/recognition/math-display.mjs")).compactLatex(latex), latex);
   await page.goto(new URL("recognition/capture/?lang=en", root).href);
   const requests = [];
   context.on("request", request => requests.push(request.url()));
@@ -50,7 +51,10 @@ async function check(browser) {
   await page.getByRole("radio", { name: "Trackpad" }).check();
   await page.click("#start");
   assert.equal(await page.innerText("#position"), "Formula 1 of 40 · Write");
-  assert.equal(await page.innerText("#formula-latex"), "2 x + 3 = 7");
+  // The LaTeX code is folded (capture-display.cjs checks it opens), written
+  // as typed: y = -3x + 7, not the tokens.
+  assert(await page.isHidden("#formula-latex"));
+  assert.equal(await page.textContent("#formula-latex"), "2x + 3 = 7");
   // The prompt renders as native MathML, with no maths library.
   const box = await page.locator("#formula-math math").boundingBox();
   assert(box.width > 40 && box.height > 10, JSON.stringify(box));
@@ -89,10 +93,10 @@ async function check(browser) {
   await stroke(40, 60, 90, 120);
   await page.click("#confirm");
   // The next formula starts unticked.
-  assert.equal(await page.innerText("#formula-latex"), "3 ( x - 1 ) = 2 x + 5");
+  assert.equal(await page.textContent("#formula-latex"), "3(x - 1) = 2x + 5");
   assert(!await page.isChecked("#shown"));
   await page.click("#skip");
-  assert.equal(await page.innerText("#formula-latex"), "y = a x + b");
+  assert.equal(await page.textContent("#formula-latex"), "y = ax + b");
   // The writer may change paper mid-series: each sample records its own.
   assert.equal(await page.inputValue("#guide-paper"), "lines", "the earlier series' guides by default");
   await page.selectOption("#guide-paper", "seyes");
@@ -158,10 +162,12 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   checkGuides(manifest.samples[0].guides);
   checkGuides(manifest.samples[1].guides, "seyes", 2);
   assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
-    { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"],
-      pressure: { min: 0.5, max: 0.5 } },
-    { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, pointerTypes: ["mouse", "mouse"],
-      pressure: { min: 0.5, max: 0.5 } },
+    // The page language each prompt was shown in, and whether the writer
+    // opened the handwritten version (capture-display.cjs opens it).
+    { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, lang: "en",
+      model_shown: false, pointerTypes: ["mouse"], pressure: { min: 0.5, max: 0.5 } },
+    { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, lang: "en",
+      model_shown: false, pointerTypes: ["mouse", "mouse"], pressure: { min: 0.5, max: 0.5 } },
   ]);
   assert.equal(files["refs.tsv"], "formula-0001\tm01\t2 x + 3 = 7\nformula-0002\tm03\ty = a x + b\n");
   const doc = await page.evaluate(xml => {
@@ -232,7 +238,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(await page.innerText("#start-hint"), "Describe the other input method in a few words.");
   await page.fill("#input-detail", "Voice control");
   await page.click("#start");
-  assert.equal(await page.innerText("#formula-latex"), v2.prompts[0].latex);
+  assert.equal(await page.textContent("#formula-latex"), await written(v2.prompts[0].latex));
   await stroke(40, 60, 90, 120);
   await page.check("#shown");
   await page.click("#confirm");
@@ -268,7 +274,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await page.getByRole("radio", { name: "Other" }).check();
   await page.fill("#input-detail", "Voice control");
   await page.click("#start");
-  assert.equal(await page.innerText("#formula-latex"), v3.prompts[0].latex);
+  assert.equal(await page.textContent("#formula-latex"), await written(v3.prompts[0].latex));
   await stroke(40, 60, 90, 120);
   await page.check("#shown");
   await page.click("#confirm");

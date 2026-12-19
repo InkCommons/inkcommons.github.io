@@ -76,11 +76,12 @@ export const mathsThreshold = { exact: 0.7, ter: 0.1 };
  * number of truth tokens, the maths analogue of the character error rate.
  */
 export function scoreMaths(items) {
-  let exact = 0, errors = 0, length = 0;
+  let exact = 0, errors = 0, length = 0, loose = 0;
   const rows = items.map(({ truth, reading }) => {
     const t = tokens(truth), r = tokens(reading);
     const edits = distance(r, t);
     exact += edits === 0;
+    loose += oneDecimal(r).join(" ") === oneDecimal(t).join(" ");
     errors += edits;
     length += t.length;
     return { truth: t.join(" "), reading: r.join(" "), edits, exact: edits === 0 };
@@ -89,27 +90,28 @@ export function scoreMaths(items) {
   const cer = length ? errors / length : 0;
   const low = count > 0 && (exact / count < mathsThreshold.exact || cer > mathsThreshold.ter);
   // `cer` holds the token error rate, so the page's run code stays shared.
-  return { count, exact, cer, low, rows };
+  // `separatorFree` counts the exact readings once the decimal comma `{ , }`
+  // (or `,` between digits) and the point are taken as one.
+  return { count, exact, cer, low, rows, separatorFree: loose };
 }
 
-// Keep only MathML elements with the module's own attributes, as the demo
-// does, so a reading can never add script, links or styles to the page.
-// Relations show as in French classrooms: ⩽ and ⩾ (one bar), never ≦ ≧.
-const MATHML = "http://www.w3.org/1998/Math/MathML";
-const shown = { "≤": "⩽", "≥": "⩾" };
-export function mathml(source) {
-  if (!source) return null;
-  const root = new DOMParser().parseFromString(source, "application/xml").documentElement;
-  const safe = root.namespaceURI === MATHML && root.localName === "math" &&
-    [root, ...root.querySelectorAll("*")].every(element => element.namespaceURI === MATHML &&
-      [...element.attributes].every(({ name }) => name === "xmlns" || name === "data-symbol"));
-  if (!safe) return null;
-  const math = document.importNode(root, true);
-  for (const mo of math.getElementsByTagNameNS(MATHML, "mo")) {
-    if (shown[mo.textContent]) mo.textContent = shown[mo.textContent];
+// LaTeX tokens with one decimal separator: `{ , }` and `,` or `.` between
+// digits become `.`.
+function oneDecimal(list) {
+  const out = [];
+  const digit = token => /^[0-9]$/.test(token ?? "");
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === "{" && list[i + 1] === "," && list[i + 2] === "}" && digit(out.at(-1)) && digit(list[i + 3])) {
+      out.push(".");
+      i += 2;
+    } else if (list[i] === "," && digit(out.at(-1)) && digit(list[i + 1])) out.push(".");
+    else out.push(list[i]);
   }
-  return math;
+  return out;
 }
+
+// MathML is shown with math-display.mjs, the same on every page.
+export { mathml } from "../math-display.mjs";
 
 // Whether a LaTeX reading can be rendered: groups { } balanced, and inside
 // a group no parenthesis or bracket closing what the group did not open, as

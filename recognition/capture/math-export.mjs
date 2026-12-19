@@ -7,6 +7,7 @@ import * as set2 from "./math-prompts-v2.js";
 import * as set3 from "./math-prompts-v3.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
 import { mathReadingFor } from "../demo/collection.mjs?v=3";
+import { displayLatex } from "../math-display.mjs";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
@@ -179,8 +180,10 @@ export function publishable(contributor, accepted) {
 
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
- * `{ prompt, strokes, guides?, reading? }` with a prompt ID of the chosen set (1, 2, 3 or "eval"); the
- * truth is the list's canonical LaTeX. `reading` is what the Evaluate page's maths model read
+ * `{ prompt, strokes, guides?, lang?, modelShown?, reading? }` with a prompt ID of the chosen set
+ * (1, 2, 3 or "eval"); the truth is the list's canonical LaTeX as shown in the page language `lang`
+ * ("fr" or "en", math-display.mjs), and `modelShown` whether the writer opened the handwritten
+ * version (`model_shown` in the manifest). `reading` is what the Evaluate page's maths model read
  * (mathReadingFor in ../demo/collection.mjs). Without `input` the method reads as unknown.
  */
 export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
@@ -201,14 +204,22 @@ export function writeMathZip({ set = 2, device = "unspecified", input, contribut
   for (const [i, sample] of samples.entries()) {
     const prompt = byId.get(sample.prompt);
     check(prompt && sample.confirmed === true, "sample");
+    // The truth is the formula as shown, in the page language (`lang`):
+    // a French writer saw 0{,}001 where the prompt stores 0.001.
+    check(sample.lang === undefined || sample.lang === "fr" || sample.lang === "en", "sample language");
+    check(sample.modelShown === undefined || typeof sample.modelShown === "boolean", "sample model");
+    const latex = displayLatex(prompt.latex, sample.lang);
     const id = "formula-" + String(i + 1).padStart(4, "0"), file = id + ".inkml";
-    files.push([file, documentXml(traces(sample.strokes), prompt.latex, prompt.id)]);
-    refs.push(`${id}\t${prompt.id}\t${prompt.latex}\n`);
-    manifest.samples.push({ id, file, prompt: prompt.id, latex: prompt.latex, confirmed: true,
+    files.push([file, documentXml(traces(sample.strokes), latex, prompt.id)]);
+    refs.push(`${id}\t${prompt.id}\t${latex}\n`);
+    manifest.samples.push({ id, file, prompt: prompt.id, latex, confirmed: true,
+      ...(sample.lang === undefined ? {} : { lang: sample.lang }),
+      // Whether the writer opened the handwritten version of the formula.
+      ...(sample.modelShown === undefined ? {} : { model_shown: sample.modelShown }),
       pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
       pressure: pressureRange(sample.strokes),
       ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }),
-      ...(sample.reading == null ? {} : { reading: mathReadingFor(sample.reading, prompt.latex) }) });
+      ...(sample.reading == null ? {} : { reading: mathReadingFor(sample.reading, latex) }) });
   }
   files.push(["refs.tsv", refs.join("")], ["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
   return zip(files);

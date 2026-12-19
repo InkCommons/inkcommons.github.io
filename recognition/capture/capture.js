@@ -4,7 +4,9 @@ import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=4";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=5";
+import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
+import { displayText } from "../locale-numbers.mjs";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -37,6 +39,8 @@ let mathSet = 2;
 // A run drawn from the text prompt pools (../draw.js): its record and the drawn
 // prompts, or null for the fixed lists.
 let drawn = null;
+// The page language when the session started: prompts show in it.
+let sessionLang = "en";
 const isDraw = value => value === mixed || categories.includes(value);
 // The prompt list follows the interface language until the writer picks one.
 let chosen = false;
@@ -137,6 +141,38 @@ function licenceMode() {
   for (const el of document.querySelectorAll(".math-only")) el.hidden = !maths;
 }
 
+// The handwritten version of a formula (inkcommons-cursive, school
+// conventions), folded at each prompt and never remembered. Opening it
+// marks the sample (model_shown). A formula the engine cannot write has no
+// such option.
+const model = { shown: false, formula: null };
+get("formula-model").addEventListener("toggle", () => {
+  if (!get("formula-model").open) return;
+  model.shown = true;
+});
+async function showModel(formula) {
+  const box = get("formula-model");
+  box.open = false;
+  box.hidden = true;
+  model.shown = false;
+  model.formula = formula;
+  get("formula-model-ink").replaceChildren();
+  if (!formula) return;
+  const svg = await handwritten(displayLatex(formula.latex, sessionLang)).catch(() => null);
+  if (model.formula !== formula || !svg) return;
+  get("formula-model-ink").innerHTML = svg;
+  box.hidden = false;
+}
+let cursive = null;
+async function handwritten(latex) {
+  // The page allows no fetch: the engine comes as a module (no network).
+  cursive ??= import("../../cursive/formulas/formula-ink.js").then(async ink => ({ ink, engine: await ink.loadFormulaEngine({ module: true }) }));
+  const { ink, engine } = await cursive;
+  const written = ink.writeFormula(engine, latex, { seed: 7, hand: ink.HANDS.indexOf("ecole") });
+  if (written.error) return null;
+  return ink.formulaSvg(ink.placeInk(written.strokes, { size: 36 }), { colour: "currentColor", width: 2 });
+}
+
 function showPrompt() {
   const done = index === prompts.length;
   get("editor").hidden = done;
@@ -145,8 +181,13 @@ function showPrompt() {
   set(get("position"), done ? "" : () => t(key, position));
   const formula = maths && !done ? formulas[index] : null;
   get("formula").hidden = !formula;
-  get("formula-math").innerHTML = formula?.mathml ?? "";
-  get("formula-latex").textContent = formula?.latex ?? "";
+  // The formula as shown in the page language, set in the maths font, with
+  // its LaTeX as text alternative; the code itself stays folded.
+  const lang = sessionLang;
+  const math = formula && mathml(formula.mathml, { lang, latex: formula.latex, display: true });
+  get("formula-math").replaceChildren(...(math ? [math] : []));
+  get("formula-latex").textContent = formula ? compactLatex(displayLatex(formula.latex, lang)) : "";
+  showModel(formula);
   shown.checked = false;
   if (done) set(get("word"), "capture.complete");
   else {
@@ -188,13 +229,18 @@ get("start").addEventListener("click", () => {
   if (input.missing) return;
   // A linked seed draws the same prompts again; otherwise a new one.
   drawn = null;
+  // Prompts show in the page language at start (numbers, decimal comma),
+  // and every sample records it: a later language switch changes nothing.
+  sessionLang = window.InkCommonsI18n.lang === "fr" ? "fr" : "en";
   if (isDraw(list.value)) {
     const run = { category: list.value, language: drawLanguage.value, count: Number(size.value),
       seed: linkedSeed ?? newSeed() };
     linkedSeed = null;
     const items = draw(run);
     drawn = { ...run, items, record: drawRecord(run, items) };
-    prompts = items.map(p => p.text);
+    // Numbers shown to everyone (language "und") follow the page language:
+    // 3,14 in French, 3.14 in English (locale-numbers.mjs).
+    prompts = items.map(p => displayText(p.text, sessionLang, p.language));
   }
   maths = list.value === "math";
   mathSet = Number(formulaSet.value);
@@ -222,8 +268,12 @@ get("confirm").addEventListener("click", () => {
   const item = drawn?.items[index];
   // The guides under the ink, in its coordinates, for normalisation and analysis.
   const guides = pad.guides;
-  samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides } :
-    { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides,
+  // The page language the prompt was shown in, and for formulas whether the
+  // writer opened the handwritten version.
+  const lang = sessionLang;
+  samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, lang,
+    modelShown: model.shown } :
+    { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides, lang,
       ...(item && { promptId: item.id, category: item.category, outputType: item.outputType }) });
   index++;
   showPrompt();

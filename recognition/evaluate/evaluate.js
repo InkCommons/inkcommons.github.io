@@ -9,6 +9,8 @@ import { sets } from "./sets.js?v=2";
 import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
+import { compactLatex, displayLatex } from "../math-display.mjs";
+import { displayText } from "../locale-numbers.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=4";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 
@@ -227,8 +229,7 @@ function showPrompt() {
   set(get("position"), () => t("evaluate.position", { number: index + 1, total: prompts.length }));
   get("fs-progress").textContent = `${index + 1} / ${prompts.length}`;
   // A formula shows as MathML, with its LaTeX for assistive technology.
-  const shown = prompts[index].mathml && mathml(prompts[index].mathml);
-  if (shown) shown.setAttribute("alttext", prompts[index].text);
+  const shown = prompts[index].mathml && mathml(prompts[index].mathml, { lang: running.page, latex: prompts[index].latex, display: true });
   get("word").replaceChildren(shown || prompts[index].text);
   get("word").lang = prompts[index].language === "und" ? "und" : running.lang;
   const skipped = records.filter(r => r.skipped).length;
@@ -248,10 +249,16 @@ function start() {
   inkmlReplay.close();
   get("inkml").hidden = true;
   // A linked seed draws the same prompts again; otherwise a new one.
-  running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed() };
+  // `page`: the page language at start. Numbers and decimals show in it
+  // (0,25 in French, 0.25 in English), and the truth is the prompt as shown.
+  running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed(),
+    page: window.InkCommonsI18n.lang === "fr" ? "fr" : "en" };
   linked.seed = null;
-  prompts = running.set === MATHS ? drawMaths({ count: running.size, seed: running.seed }) :
+  const drawn = running.set === MATHS ? drawMaths({ count: running.size, seed: running.seed }) :
     draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
+  prompts = drawn.map(item => item.outputType === "formula" ?
+    { ...item, latex: item.text, text: displayLatex(item.text, running.page) } :
+    { ...item, text: displayText(item.text, running.page, item.language) });
   records = [];
   showLast(null);
   get("setup").hidden = true;
@@ -307,7 +314,9 @@ function finish() {
   const skipped = records.length - written.length;
   set(get("summary"), !result.count ? "evaluate.none" : () => t(maths ? "evaluate.maths.summary" : "evaluate.summary", {
     exact: result.exact, count: result.count, cer: percent(result.cer),
-  }) + (skipped ? " " + t("evaluate.skipped", { skipped }) : ""));
+  }) + (skipped ? " " + t("evaluate.skipped", { skipped }) : "") +
+    // A reading with the other decimal separator counts apart.
+    (result.separatorFree !== result.exact ? " " + t("evaluate.separator", { loose: result.separatorFree, count: result.count }) : ""));
   set(get("verdict"), !result.count ? "" : () => t(result.low ? "evaluate.low" : "evaluate.good") +
     (result.count < 10 ? " " + t("evaluate.few") : ""));
   get("verdict").classList.toggle("low", result.low);
@@ -334,7 +343,7 @@ function finish() {
     const truth = document.createElement("bdi");
     truth.lang = record.item.language === "und" ? "und" : running.lang;
     truth.textContent = record.prompt;
-    cells[1].append(maths ? formula(record.item.mathml, record.prompt) : truth);
+    cells[1].append(maths ? formula(record.item.mathml, record.prompt, false, { prompt: record.item.latex }) : truth);
     if (record.skipped) {
       tr.className = "skipped";
       set(cells[2], "evaluate.skippedRow");
@@ -406,21 +415,23 @@ window.addEventListener("inkcommons-language", () => {
 });
 
 // A formula as MathML, as on the demo, with its LaTeX on hover and, in the
-// tables, under it; marked when it differs. A reading that cannot be
+// tables, under it; marked when it differs. A prompt passes its canonical
+// LaTeX (`prompt`): it shows in the run's page language. A reading that cannot be
 // rendered (unbalanced, or no MathML) shows its tokens in monospace with an
 // "unreadable" note. Never throws.
-function formula(source, latex, differs = false, { code: withCode = true } = {}) {
+function formula(source, latex, differs = false, { code: withCode = true, prompt } = {}) {
   const box = document.createElement(differs ? "mark" : "span");
   box.className = "formula-reading";
   let math = null;
   try {
-    math = latex && readable(latex) ? mathml(source) : null;
+    math = latex && readable(latex) ?
+      mathml(source, prompt === undefined ? {} : { lang: running.page, latex: prompt }) : null;
   } catch { /* Shown as tokens below. */ }
   const code = document.createElement("code");
   if (latex) code.textContent = latex;
   else set(code, "evaluate.nothing");
   if (math) {
-    math.setAttribute("alttext", latex);
+    if (!math.hasAttribute("alttext")) math.setAttribute("alttext", compactLatex(latex));
     box.title = latex;
     box.append(math);
     if (withCode) box.append(code);
@@ -460,7 +471,7 @@ function readSamples() {
   return records.filter(r => !r.skipped).map(({ prompt, item, strokes, guides, model, decoding }, i) => {
     const { reading, edits } = result.rows[i];
     const length = [...prompt.normalize("NFC")].length;
-    const sample = { prompt, text: prompt, strokes, guides, promptId: item.id, category: item.category, outputType: item.outputType,
+    const sample = { prompt, text: prompt, strokes, guides, lang: running.page, promptId: item.id, category: item.category, outputType: item.outputType,
       reading: { text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: item.outputType,
         decoding } };
     // After the adapt step: what the adapted model read, the adapter's
@@ -522,7 +533,7 @@ get("export").addEventListener("click", () => {
       const written = samples().map(({ item, strokes, guides, model, decoding }, i) => {
         const { reading, edits, exact } = result.rows[i];
         const truth = result.rows[i].truth.split(" ").length;
-        return { prompt: item.id, strokes, guides, confirmed: true, ...(model && decoding ? {
+        return { prompt: item.id, strokes, guides, lang: running.page, confirmed: true, ...(model && decoding ? {
           reading: { latex: reading, errors: edits, ter: edits / truth, exact, model, outputType: "formula", decoding } } : {}) };
       });
       const file = zipName("eval");

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="theme-color" content="#f8f5ed">
   <meta name="description" content="Write prompted words with a finger, pen or mouse and export your handwriting as InkML. Everything runs locally." data-i18n-content="capture.meta">
   <title data-i18n="capture.title">Capture handwriting — InkCommons Recognition</title>
@@ -11,14 +11,19 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=10"></script>
+  <script src="../../i18n/recognition-capture.js?v=11"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css">
+  <link rel="stylesheet" href="../pad.css?v=4">
+  <!-- Loaded with the page, so a session works offline: the maths font and
+       the handwritten-formula engine (as a module: this page allows no fetch). -->
+  <link rel="preload" href="../../vendor/stix-two-math/STIXTwoMath-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="../../cursive/formulas/formula-ink.js">
+  <link rel="modulepreload" href="../../cursive/formulas/engine/formula-wasm.mjs">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="capture.css?v=5">
+  <link rel="stylesheet" href="capture.css?v=6">
   <script type="module" src="capture.js?v=9"></script>
 </head>
 <body>
@@ -102,8 +107,20 @@
         <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
         <div id="editor">
           <div id="formula" hidden>
-            <div id="formula-math" class="formula" aria-describedby="formula-latex"></div>
-            <p class="aside"><span data-i18n="capture.math.latex">LaTeX</span> <code id="formula-latex" translate="no"></code></p>
+            <div id="formula-math" class="formula"></div>
+            <!-- Closed by default: the writer copies the typeset formula. The
+                 LaTeX stays reachable for reviewers and prompt reports; the
+                 handwritten version is optional and recorded (model_shown). -->
+            <div class="formula-extras">
+              <details id="formula-code" class="aside">
+                <summary data-i18n="capture.math.latex.show">Show LaTeX code</summary>
+                <code id="formula-latex" translate="no"></code>
+              </details>
+              <details id="formula-model" class="aside" hidden>
+                <summary data-i18n="capture.math.model.show">Show handwritten version</summary>
+                <div id="formula-model-ink" class="formula-model-ink"></div>
+              </details>
+            </div>
           </div>
           <div class="sheet">
             <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
@@ -113,14 +130,19 @@
             <label for="reference"><span data-i18n="capture.reference">Reference</span> <span class="aside" data-i18n="capture.reference.aside">· Edit if you wrote something else</span></label>
             <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
           </div>
-          <label class="check" id="shown-field" hidden><input type="checkbox" id="shown" autocomplete="off">
-            <span data-i18n="capture.math.shown">I wrote this formula as shown</span></label>
           <p id="error" role="alert"></p>
           <div class="controls">
             <button type="button" id="undo" disabled data-i18n="capture.undo" data-i18n-title="capture.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
             <button type="button" id="clear" disabled data-i18n="capture.clear">Clear</button>
-            <button type="button" id="skip" data-i18n="capture.skip">Skip</button>
-            <button type="button" id="confirm" class="primary" disabled data-i18n="capture.confirm">Confirm</button>
+            <!-- One place for the hand: the maths check, then Skip and Confirm. -->
+            <div class="capture-actions" id="actions">
+              <label class="check" id="shown-field" hidden><input type="checkbox" id="shown" autocomplete="off">
+                <span data-i18n="capture.math.shown">I wrote this formula as shown</span></label>
+              <span class="capture-buttons">
+                <button type="button" id="skip" data-i18n="capture.skip">Skip</button>
+                <button type="button" id="confirm" class="primary" disabled data-i18n="capture.confirm">Confirm</button>
+              </span>
+            </div>
           </div>
         </div>
       </section>
