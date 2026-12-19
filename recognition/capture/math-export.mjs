@@ -10,7 +10,7 @@ const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
 const units = { X: "CSS px", Y: "CSS px", T: "ms from first point of sample", F: "PointerEvent.pressure" };
 export const licence = { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en" };
-// Set 1 is the M8.11 test list, set 2 the dev list and set 3 the M8.12 test
+// Set 1 is the M8.11 test list, set 2 the dev list and set 3 the M8.11b test
 // list. The loader splits by the manifest's prompt list version, so each ZIP
 // holds one set.
 export const sets = { 1: set1, 2: set2, 3: set3 };

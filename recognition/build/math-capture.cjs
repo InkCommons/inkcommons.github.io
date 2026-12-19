@@ -244,7 +244,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set2-dev.zip", count: 1,
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
 
-  // ?set=3 opens the M8.12 test list, new formulas, and its manifest names list 3.
+  // ?set=3 opens the M8.11b test list, new formulas, and its manifest names list 3.
   await page.goto(new URL("recognition/capture/?lang=en&set=3", root).href);
   const v3 = await page.evaluate(() => import("./math-prompts-v3.js").then(m => ({ prompts: m.prompts, list: m.list })));
   assert.equal(v3.prompts.length, 40);
