@@ -4,16 +4,18 @@
 // the prompt ID, the canonical LaTeX truth and the CC BY 4.0 licence choice.
 import * as set1 from "./math-prompts.js";
 import * as set2 from "./math-prompts-v2.js";
+import * as set3 from "./math-prompts-v3.js";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
 const units = { X: "CSS px", Y: "CSS px", T: "ms from first point of sample", F: "PointerEvent.pressure" };
 export const licence = { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en" };
-// Set 1 is the held-out test list, set 2 the dev list. The loader splits by
-// the manifest's prompt list version, so each ZIP holds one set.
-export const sets = { 1: set1, 2: set2 };
+// Set 1 is the M8.11 test list, set 2 the dev list and set 3 the M8.11b test
+// list. The loader splits by the manifest's prompt list version, so each ZIP
+// holds one set.
+export const sets = { 1: set1, 2: set2, 3: set3 };
 /** Download name, e.g. inkcommons-math-capture-set2-dev.zip. */
-export const zipName = set => `inkcommons-math-capture-set${set}-${set === 1 ? "test" : "dev"}.zip`;
+export const zipName = set => `inkcommons-math-capture-set${set}-${set === 2 ? "dev" : "test"}.zip`;
 const maxName = 64;
 const namePattern = /^[\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*(?: [\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*)*$/u;
 
@@ -162,11 +164,11 @@ export function publishable(contributor, accepted) {
 
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
- * `{ prompt, strokes, guides? }` with a prompt ID of the chosen set (1 or 2); the
+ * `{ prompt, strokes, guides? }` with a prompt ID of the chosen set (1, 2 or 3); the
  * truth is the list's canonical LaTeX. Without `input` the method reads as unknown.
  */
 export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
-  check(set === 1 || set === 2, "set");
+  check(set === 1 || set === 2 || set === 3, "set");
   const { list: promptList, prompts } = sets[set];
   const byId = new Map(prompts.map(p => [p.id, p]));
   check(["unspecified", "computer", "phone", "tablet"].includes(device), "device");
