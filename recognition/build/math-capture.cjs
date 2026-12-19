@@ -110,7 +110,7 @@ async function check(browser) {
   await page.click("#confirm");
   assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
 
-  const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these formulas can’t be published.";
+  const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these formulas are not a contribution.";
   assert(!await page.isChecked("#licence"));
   // The export reuses the setup answer, shown on one line, with no second question.
   assert.equal(await page.innerText("#input-written"), "Written with: trackpad");

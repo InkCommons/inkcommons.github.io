@@ -24,7 +24,7 @@ const markup = `
   <label class="check"><input type="checkbox" id="training" autocomplete="off" disabled>
     <span data-i18n="consent.training">Also allow training models (optional, with evaluation)</span></label>
   <p id="purpose" role="status"></p>
-  <p data-i18n-html="consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Both uses await legal review. Read the draft contribution protocol in <a href="https://github.com/InkCommons/inkcommons-recognition">InkCommons Recognition ↗</a>.</p>`;
+  <p data-i18n-html="consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Read the <a href="https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/consent-en.md">information notice, version 1.0 ↗</a> before you contribute.</p>`;
 
 // Fill an empty <fieldset> and call changed() after every choice. Pages that
 // can't record a licence, like Adapt, pass { contribute: false }.
@@ -112,9 +112,10 @@ const sendMarkup = `
     <ul>
       <li data-i18n="consent.send.who">Who receives it: the InkCommons maintainer, at this address.</li>
       <li data-i18n="consent.send.use">How it is used: only for the uses you ticked, under the CC BY 4.0 licence you granted.</li>
-      <li data-i18n="consent.send.publish">Publishing a dataset is a separate decision, made later after review.</li>
-      <li data-i18n="consent.send.withdraw">To withdraw, reply to the same address. Anything not yet used for training or published is removed.</li>
-      <li data-i18n="consent.send.servers">E-mail passes through your provider’s servers and Gmail’s.</li>
+      <li data-i18n="consent.send.publish">Your ink is never published: only anonymous group statistics.</li>
+      <li data-i18n="consent.send.withdraw">To withdraw or get a copy, reply to the same address. Everything is erased, except what models already learned and statistics already published.</li>
+      <li data-i18n="consent.send.servers">E-mail passes through your provider’s servers and Gmail’s, possibly outside the European Economic Area. We delete it once your ZIP is filed.</li>
+      <li data-i18n="consent.send.adult">By sending, you confirm that you are at least 18 and that this is your own handwriting.</li>
     </ul>
   </div>`;
 

@@ -326,7 +326,7 @@ window.InkCommonsI18n.add({
     "evaluate.contribute.1": "Votre encre peut aider à entraîner et à tester le modèle commun. Le ZIP a le même format que la page Enregistrer : un fichier InkML par consigne écrite, une table de références et un manifeste. Le manifeste garde aussi ce que le modèle a lu, sa version et ses réglages, et votre score. Les consignes passées sont exclues.",
     "evaluate.contribute.upload": "<strong>Ce site n’envoie rien.</strong> Le ZIP est enregistré sur votre appareil. Pour contribuer, c’est vous qui l’envoyez par e-mail.",
     "evaluate.licence": "J’accorde sur mes échantillons la licence CC BY 4.0, qui permet tout usage, y compris commercial, avec mention",
-    "evaluate.licence.more": "Une contribution exige cette licence, car le modèle commun doit permettre l’usage commercial. Le ZIP enregistre votre choix. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
+    "evaluate.licence.more": "Une contribution exige cette licence, car le modèle commun doit permettre l’usage commercial. Vos échantillons eux-mêmes ne sont jamais publiés. Le ZIP enregistre votre choix. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
     "evaluate.export": "Exporter en InkML (.zip)",
     "evaluate.again": "Recommencer l’évaluation",
     "evaluate.again.p": "Recommencer efface cette série de l’onglet. Supprimez vos téléchargements séparément.",
