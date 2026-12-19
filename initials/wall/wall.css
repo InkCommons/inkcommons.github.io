@@ -1,0 +1,20 @@
+/* The endless wall fills the window under the header. */
+.wall-page{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.wall-page .topbar{min-height:72px;flex:none}
+.wall-main{flex:1;display:flex;flex-direction:column;min-height:0}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wall{--cell:176px;--gap:12px;position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab;background:var(--paper);user-select:none;-webkit-user-select:none}
+.wall:active{cursor:grabbing}
+.wall:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.wall-cells{position:absolute;inset:0}
+.cell{position:absolute;left:0;top:0;width:var(--cell);height:var(--cell);border-radius:3px;overflow:hidden;background:var(--field);display:grid;place-items:center;will-change:transform;-webkit-user-drag:none}
+.cell::before{content:attr(data-letter);font-family:Georgia,serif;font-size:calc(var(--cell) * .55);color:var(--letter);opacity:.3}
+.cell img{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;pointer-events:none}
+.cell.ready img{opacity:1}
+.wall:focus .cell.active{outline:3px solid var(--red);outline-offset:3px;overflow:visible}
+@media (prefers-reduced-motion:no-preference){.cell img{transition:opacity .35s ease}}
+.wall-bar{flex:none;display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;padding:12px clamp(18px,3vw,56px);border-top:1px solid var(--rule);font-size:13px;color:var(--soft)}
+.wall-bar p{margin:0;max-width:620px;line-height:1.5}
+.wall-position{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:650}
+.wall-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto}
+@media (max-width:700px){.wall{--cell:132px;--gap:8px}#wall-help{display:none}.wall-actions{margin-left:0}}
