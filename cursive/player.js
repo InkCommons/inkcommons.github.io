@@ -1444,7 +1444,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm?v=eb446c7");
+  const response = await fetch("engine.wasm?v=19a8db9");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),

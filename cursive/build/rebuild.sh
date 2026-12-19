@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-cursive}
-revision=e4f35cc13d0c72b603aba6132c0f72b4d48e6ba5
+revision=19a8db920d65de0a8e381f4a75851b466d1df6de
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The engine now has a crate dependency, so build the bridge with Cargo.
