@@ -2,15 +2,21 @@
 // InkCommons core paper renderer (vendor/inkcommons-core-paper.js), not
 // redrawn here: a main square crossed by three thin lines a quarter apart
 // (8 mm and 2 mm on paper), vertical lines every square and the red margin
-// line. On the pad, one main interline (8 mm) is the pad's current size
-// setting, the lowercase height of the guide-size control, so the ruling
-// grows and shrinks with it. A main line runs along the pad's baseline.
+// line, one main square from the left edge. On the pad, one main interline
+// (8 mm) is the pad's current size setting, the lowercase height of the
+// guide-size control, so the ruling grows and shrinks with it. A main line
+// runs along the pad's baseline. The core's dark palette follows the site
+// theme: the main lines stay clearly stronger than the thin lines, and the
+// ink stays the most contrasted.
 //
 // The paper is presentation only, like the other guides: it is never sent
 // to the recogniser nor saved with the ink. The capture series keep their
 // fixed guides and never show it.
-import { paperSvg, PAPER_MARGIN_STEPS } from "./vendor/inkcommons-core-paper.js";
+import { paperSvg } from "./vendor/inkcommons-core-paper.js";
 import { chosen, xHeightOf } from "./guides.js";
+
+/** The margin, in main squares from the left edge. */
+export const MARGIN_SQUARES = 1;
 
 const SVG = "http://www.w3.org/2000/svg";
 const views = new WeakMap();
@@ -48,15 +54,17 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     }
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     // The core anchors the ruling at its origin: shift it so a main line
-    // lies on the baseline. The margin keeps 3/4 of a narrow pad to write.
+    // lies on the baseline. The margin is on a vertical line.
     const shift = (height * (formula ? 0.62 : 0.7)) % spacing;
-    const steps = Math.max(1, Math.min(PAPER_MARGIN_STEPS, Math.floor(width / spacing / 4)));
     const box = { x: 0, y: -spacing, width, height: height + 2 * spacing };
-    const markup = paperSvg({ kind: "seyes", spacing, margin: steps * spacing }, box, { id });
+    const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    svg.dataset.theme = theme;
+    const markup = paperSvg({ kind: "seyes", spacing, margin: MARGIN_SQUARES * spacing }, box, { id, theme });
     svg.innerHTML = `<g transform="translate(0 ${shift.toFixed(3)})">${markup}</g>`;
   }
 
   new ResizeObserver(draw).observe(canvas);
+  window.addEventListener("inkcommons-theme", draw);
   new MutationObserver(draw).observe(sheet, { attributes: true, attributeFilter: ["data-formula"] });
   view = {
     /** The text pad's paper: "seyes" or "lines". */
