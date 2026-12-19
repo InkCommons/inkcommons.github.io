@@ -23,13 +23,24 @@ const ERRORS = { [-1]: "invalid", [-2]: "syntax", [-3]: "unsupported", [-4]: "la
 
 let loading = null;
 
-/** Load the formula engine once. */
-export function loadFormulaEngine() {
+/**
+ * Load the formula engine once. `{ module: true }` reads it from
+ * engine/formula-wasm.mjs, the same bytes as a module, for pages that allow
+ * no fetch (the capture page's connect-src 'none').
+ */
+export function loadFormulaEngine({ module = false } = {}) {
   loading ??= (async () => {
-    const url = new URL("./engine/formula.wasm", import.meta.url);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`formula engine: HTTP ${response.status}`);
-    const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+    let bytes;
+    if (module) {
+      const { default: base64 } = await import("./engine/formula-wasm.mjs");
+      bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    } else {
+      const url = new URL("./engine/formula.wasm", import.meta.url);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`formula engine: HTTP ${response.status}`);
+      bytes = await response.arrayBuffer();
+    }
+    const { instance } = await WebAssembly.instantiate(bytes, {});
     return instance.exports;
   })();
   loading.catch(() => { loading = null; });

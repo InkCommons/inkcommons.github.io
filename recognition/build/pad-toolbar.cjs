@@ -10,7 +10,8 @@ const KEY = "inkcommons-pad-x-height";
 const pages = {
   // Every pad has the Paper control (paper.js) before the size.
   demo: { path: "recognition/demo/", paper: true, actions: ["save-ink", "open-inkml", "recognise"] },
-  capture: { path: "recognition/capture/", paper: true, actions: ["skip", "confirm"] },
+  // Capture's maths check, Skip and Confirm sit in one group (#actions).
+  capture: { path: "recognition/capture/", paper: true, actions: ["actions"] },
   evaluate: { path: "recognition/evaluate/", paper: true, actions: ["fullscreen", "skip", "read"] },
 };
 

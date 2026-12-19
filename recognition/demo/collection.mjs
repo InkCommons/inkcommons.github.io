@@ -280,6 +280,9 @@ function drawFor(value) {
 }
 
 // The drawn prompt of a sample: its id, category and reading type, all or none.
+// The page languages a prompt can be shown in (`lang` of a sample).
+const pageLanguages = ['fr', 'en'];
+
 function drawnFor(sample, draw) {
     const fields = ['promptId', 'category', 'outputType'];
     const present = fields.filter(k => k in sample);
@@ -572,7 +575,7 @@ export async function readCaptureZip(file) {
     const licenceAccepted = licenceFor(manifest, contributor);
     const input = 'input' in manifest ? inputFor(manifest.input, false) : { method: 'unknown' };
     check(samples.every(s => keys(s, ['id', 'file', 'prompt', 'corrected', 'pointerTypes', 'pressure', 'guides',
-        'promptId', 'category', 'outputType', 'reading', 'adaptedReading'])), 'sample fields');
+        'promptId', 'category', 'outputType', 'reading', 'adaptedReading', 'lang'])), 'sample fields');
     const draw = 'draw' in manifest ? drawFor(manifest.draw) : null;
     const readings = samples.map(s => ('reading' in s ? readingFor(s.reading) : undefined));
     const adapted = adaptedReadings(samples, readings);
@@ -580,8 +583,9 @@ export async function readCaptureZip(file) {
     const run = 'run' in manifest ? runFor(manifest.run, readings.map((reading, i) => ({ reading, drawn: drawn[i] }))) : null;
     return { list, language, device, input, draw, contributor, licenceAccepted,
         publishable: publishable(contributor, licenceAccepted), run,
-        samples: samples.map(({ id, file, prompt, corrected, pointerTypes, pressure, guides }, i) => {
+        samples: samples.map(({ id, file, prompt, corrected, pointerTypes, pressure, guides, lang }, i) => {
         metadata(prompt, pointerTypes);
+        check(lang === undefined || pageLanguages.includes(lang), 'sample language');
         check(id === wordId(i) && file === id + '.inkml' && files.has(file) &&
             refs[i].startsWith(id + '\t'), 'sample');
         const text = refs[i].slice(id.length + 1);
@@ -594,7 +598,7 @@ export async function readCaptureZip(file) {
         check(pressure === undefined || (keys(pressure, ['min', 'max']) &&
             (same(range) || same(pressureOf(ink, true)))), 'pressure');
         return { ink, text, prompt, pointerTypes, pressure: range, ...(guides === undefined ? {} : { guides: guidesFor(guides) }),
-            language, ...drawn[i], ...(readings[i] ? { reading: readings[i] } : {}),
+            language, ...(lang === undefined ? {} : { lang }), ...drawn[i], ...(readings[i] ? { reading: readings[i] } : {}),
             ...(adapted[i] ? { adaptedReading: adapted[i] } : {}) };
     }) };
 }
@@ -648,6 +652,11 @@ export function writeCaptureZip({ list, device = 'unspecified', input, draw, con
         refs.push(id + '\t' + text + '\n');
         const entry = { id, file, prompt, corrected: text !== prompt, pointerTypes, pressure: pressureOf(ink) };
         if (sample.guides !== undefined && sample.guides !== null) entry.guides = guidesFor(sample.guides);
+        // The page language the prompt was shown in (numbers follow it).
+        if (sample.lang !== undefined && sample.lang !== null) {
+            check(pageLanguages.includes(sample.lang), 'sample language');
+            entry.lang = sample.lang;
+        }
         Object.assign(entry, prompts[i]);
         if (readings[i]) entry.reading = readings[i];
         if (adapted[i]) entry.adaptedReading = adapted[i];

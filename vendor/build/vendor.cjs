@@ -1,4 +1,4 @@
-// Check the vendored MathLive and formula engine against their SHA256SUMS,
+// Check the vendored MathLive, STIX Two Math font and formula engine against their SHA256SUMS,
 // their pinned version or revision and a size budget, and that the page
 // code never loads them from elsewhere. Runs without a browser.
 const assert = require("node:assert/strict");
@@ -45,12 +45,23 @@ const engine = join(root, "cursive/formulas/engine");
 const revision = readFileSync(join(root, "cursive/formulas/build/rebuild.sh"), "utf8").match(/^revision=([0-9a-f]{40})$/m)?.[1];
 assert(revision, "No revision in cursive/formulas/build/rebuild.sh");
 assert.equal(readFileSync(join(engine, "REVISION"), "utf8").trim(), revision, "engine/REVISION differs from rebuild.sh");
-const fe = checkSums(engine, 512 * 1024);
+const fe = checkSums(engine, 768 * 1024);
 assert(statSync(join(engine, "formula.wasm")).size > 100_000);
+// formula-wasm.mjs holds the same bytes, for pages that allow no fetch.
+const inline = readFileSync(join(engine, "formula-wasm.mjs"), "utf8").match(/^export default "([A-Za-z0-9+/=]+)";$/m)?.[1];
+assert(inline && Buffer.from(inline, "base64").equals(readFileSync(join(engine, "formula.wasm"))), "engine/formula-wasm.mjs differs from formula.wasm");
 
-// The pages import MathLive and the engine from this site only.
-for (const file of ["cursive/formulas/formula-ink.js", "cursive/formulas/mathfield.js"]) {
+// STIX Two Math (SIL OFL 1.1): the pinned release commit, its font and licence.
+const stix = join(root, "vendor/stix-two-math");
+const pin = readFileSync(join(__dirname, "stix-two-math.sh"), "utf8");
+const stixVersion = `${pin.match(/^release=(\S+)$/m)?.[1]} ${pin.match(/^commit=([0-9a-f]{40})$/m)?.[1]}`;
+assert.equal(readFileSync(join(stix, "VERSION"), "utf8").trim(), stixVersion, "vendor/stix-two-math/VERSION differs from stix-two-math.sh");
+const sx = checkSums(stix, 600 * 1024);
+assert.match(readFileSync(join(stix, "OFL.txt"), "utf8"), /SIL OPEN FONT LICENSE Version 1\.1/);
+
+// The pages import MathLive, the maths font and the engine from this site only.
+for (const file of ["cursive/formulas/formula-ink.js", "cursive/formulas/mathfield.js", "recognition/pad.css", "recognition/math-display.mjs"]) {
   const code = readFileSync(join(root, file), "utf8");
   assert.doesNotMatch(code, /https?:\/\/(?!www\.w3\.org)/, `${file} names an external URL`);
 }
-console.log(`MathLive ${version}: ${ml.count} files, ${ml.size} bytes; formula engine at ${revision.slice(0, 7)}: ${fe.count} files, ${fe.size} bytes. All match SHA256SUMS.`);
+console.log(`MathLive ${version}: ${ml.count} files, ${ml.size} bytes; STIX Two Math ${stixVersion.split(" ")[0]}: ${sx.count} files, ${sx.size} bytes; formula engine at ${revision.slice(0, 7)}: ${fe.count} files, ${fe.size} bytes. All match SHA256SUMS.`);

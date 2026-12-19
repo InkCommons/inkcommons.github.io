@@ -82,3 +82,14 @@ button:enabled:hover { background: var(--hover) }
 .inkml-note { color: var(--soft); font-size: 13px; margin: 4px 0 0 }
 .line-group { list-style: none }
 .line-title { display: block; margin: 10px 0 2px; color: var(--soft); font-size: 13px; font-weight: 600 }
+
+/* Formulas (prompts and readings) on every pad page are set in STIX Two Math
+   (SIL OFL 1.1), vendored in vendor/stix-two-math and served from this site:
+   true minus, operator spacing, fraction bars and scripts from its MATH table.
+   A family name of its own, so an installed copy never replaces it. */
+@font-face {
+  font-family: "InkCommons STIX Two Math";
+  src: url("../vendor/stix-two-math/STIXTwoMath-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+math { font-family: "InkCommons STIX Two Math", math }

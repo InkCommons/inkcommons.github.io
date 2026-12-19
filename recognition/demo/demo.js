@@ -1,4 +1,6 @@
 import { createPad, padToolbar } from "../pad.js";
+// Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
+import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
@@ -217,17 +219,6 @@ function showFormula(key, candidates) {
   }
 }
 
-// Keep only MathML elements with the module's own attributes, so a reading
-// can never add script, links or styles to the page.
-const MATHML = "http://www.w3.org/1998/Math/MathML";
-function mathml(source) {
-  if (!source) return null;
-  const root = new DOMParser().parseFromString(source, "application/xml").documentElement;
-  const safe = root.namespaceURI === MATHML && root.localName === "math" &&
-    [root, ...root.querySelectorAll("*")].every(element => element.namespaceURI === MATHML &&
-      [...element.attributes].every(({ name }) => name === "xmlns" || name === "data-symbol"));
-  return safe ? document.importNode(root, true) : null;
-}
 
 function read() {
   clearTimeout(timer);

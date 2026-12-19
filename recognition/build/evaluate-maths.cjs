@@ -66,8 +66,11 @@ async function check(browser) {
   await probe.goto(url("recognition/capture/"));
   const { runs, list, total } = await probe.evaluate(async () => {
     const maths = await import("/recognition/evaluate/maths.mjs");
+    const { compactLatex, displayLatex } = await import("/recognition/math-display.mjs");
     const { list, prompts } = await import("/recognition/evaluate/math-eval-prompts.js");
-    return { runs: [maths.drawMaths({ count: 10, seed: 5 }), maths.drawMaths({ count: 10, seed: 6 })], list,
+    // The text alternative: the LaTeX as shown, English then French.
+    const alt = lang => p => ({ ...p, alt: compactLatex(displayLatex(p.text, lang)) });
+    return { runs: [maths.drawMaths({ count: 10, seed: 5 }).map(alt("en")), maths.drawMaths({ count: 10, seed: 6 }).map(alt("fr"))], list,
       total: prompts.length };
   });
   // The maths capture writer checks a reading as intake does (mathReadingFor
@@ -150,7 +153,7 @@ async function check(browser) {
   const written = 4, wrong = [1];
   for (let i = 0; i < written; i++) {
     // The prompt shows as MathML, with its LaTeX for assistive technology.
-    assert.equal(await page.getAttribute("#word math", "alttext"), runs[0][i].text);
+    assert.equal(await page.getAttribute("#word math", "alttext"), runs[0][i].alt);
     await write(20 + 10 * i, wrong.includes(i) ? 2 : 1);
     await page.click("#read");
     await page.waitForFunction(n => document.querySelector("#counts").textContent.startsWith(String(n)), i + 1);
@@ -238,7 +241,7 @@ async function check(browser) {
   assert.equal(await page.innerText(".paper-control label"), "Papier");
   assert.match(await page.innerText("#formula-guides-note"), /lit vos traits seuls/);
   for (let i = 0; i < 2; i++) {
-    assert.equal(await page.getAttribute("#word math", "alttext"), runs[1][i].text);
+    assert.equal(await page.getAttribute("#word math", "alttext"), runs[1][i].alt);
     await write(20 + 10 * i, 1);
     await page.click("#read");
     await page.waitForFunction(n => document.querySelector("#counts").textContent.startsWith(String(n)), i + 1);

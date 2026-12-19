@@ -19,14 +19,27 @@ export function distance(a, b) {
   return row[y.length];
 }
 
+/**
+ * The text with one decimal separator (a point) and no thousands grouping:
+ * 0,25 and 0.25 match, as 12 500 and 12500. Only for the separator-free
+ * score, shown next to the score against the truth as shown.
+ */
+export function oneSeparator(text) {
+  return text.replace(/(\d)[.,](?=\d)/g, "$1.").replace(/(\d)[ \u202f\u00a0](?=\d{3}(?!\d))/g, "$1");
+}
+
 // items: [{ truth, reading }] for the written items only (skips excluded).
-// CER is the total edit distance over the total truth length.
+// CER is the total edit distance over the total truth length. The truth is
+// the prompt as shown (locale-numbers.mjs); `separatorFree` counts the exact
+// readings once decimal separators and thousands grouping are set aside, so
+// 0,25 read as 0.25 shows apart from other errors.
 export function score(items) {
-  let exact = 0, errors = 0, length = 0;
+  let exact = 0, errors = 0, length = 0, loose = 0;
   const rows = items.map(({ truth, reading }) => {
     const t = truth.normalize("NFC"), r = (reading ?? "").normalize("NFC");
     const edits = distance(r, t);
     exact += edits === 0;
+    loose += oneSeparator(r) === oneSeparator(t);
     errors += edits;
     length += [...t].length;
     return { truth: t, reading: r, edits, exact: edits === 0 };
@@ -34,5 +47,5 @@ export function score(items) {
   const count = items.length;
   const cer = length ? errors / length : 0;
   const low = count > 0 && (exact / count < threshold.exact || cer > threshold.cer);
-  return { count, exact, cer, low, rows };
+  return { count, exact, cer, low, rows, separatorFree: loose };
 }
