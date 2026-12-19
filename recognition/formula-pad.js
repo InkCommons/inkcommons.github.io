@@ -3,13 +3,15 @@
 // scaled by their median stroke size: guides are never sent to it, so they
 // only shape the writing. The text pad's midline pushes fractions and
 // exponents into one lowercase band, so the formula pad is 1.5 times taller,
-// with a "Pad guides" choice: one faint baseline (default), a light grid or
-// none. The choice is kept in localStorage for every formula pad. The
+// with a "Pad guides" choice: one faint baseline (default), a light grid,
+// none or Seyès paper (paper.js). The choice is kept in localStorage for every formula pad. The
 // lowercase-height control (guides.js) is hidden while the pad is a formula
 // pad (pad.css); a chosen size still sets its height, times 1.5.
 //
 // The maths capture page keeps the text pad, so the dev and test sets keep
 // their conditions.
+
+import { sheetPaper } from "./paper.js";
 
 const { set } = window.InkCommonsI18n;
 window.InkCommonsI18n.add({
@@ -18,6 +20,7 @@ window.InkCommonsI18n.add({
     "formulaPad.guides.baseline": "One faint baseline",
     "formulaPad.guides.grid": "Light grid",
     "formulaPad.guides.none": "No guides",
+    "formulaPad.guides.seyes": "Seyès ruling",
     "formulaPad.guides.note": "The pad is taller for fractions. Guides only help you write: the recogniser reads your strokes alone, at their own size.",
   },
   fr: {
@@ -25,12 +28,13 @@ window.InkCommonsI18n.add({
     "formulaPad.guides.baseline": "Une ligne de base discrète",
     "formulaPad.guides.grid": "Quadrillage léger",
     "formulaPad.guides.none": "Sans guides",
+    "formulaPad.guides.seyes": "Seyès (grands carreaux)",
     "formulaPad.guides.note": "La zone est plus haute pour les fractions. Les guides servent seulement à écrire : le module lit vos traits seuls, à leur propre taille.",
   },
 });
 
 const KEY = "inkcommons-formula-guides";
-export const STYLES = ["baseline", "grid", "none"];
+export const STYLES = ["baseline", "grid", "none", "seyes"];
 
 function stored() {
   try {
@@ -47,6 +51,8 @@ function stored() {
  * pad on, `show(false)` restores the text pad and hides the choice.
  */
 export function createFormulaPad(sheet, { after, className = "" }) {
+  // Seyès paper follows data-formula="seyes" on the sheet.
+  sheetPaper(sheet);
   const field = document.createElement("label");
   field.id = "formula-guides-field";
   field.className = `${className} formula-guides`.trim();

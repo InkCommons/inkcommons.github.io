@@ -1,7 +1,7 @@
 // The demo's Formula type without any model (runs in CI): the option, the
 // type=formula deep link in English and French, the early-preview notice and
 // its links, the Formula pad's guides (taller pad; one faint baseline, a
-// light grid or none, kept for later visits), and the capture page opened on
+// light grid, none or Seyès paper, kept for later visits), and the capture page opened on
 // the maths list. Reading formulas
 // needs the local models: see formula.cjs.
 const assert = require("node:assert/strict");
@@ -54,7 +54,7 @@ async function check(browser) {
   assert(await page.isVisible("#formula-guides-field"));
   assert(await page.isVisible("#formula-guides-note"));
   assert.equal(await page.inputValue("#formula-guides"), "baseline");
-  assert.equal(await page.locator("#formula-guides option").allInnerTexts().then(t => t.join("|")), "One faint baseline|Light grid|No guides");
+  assert.equal(await page.locator("#formula-guides option").allInnerTexts().then(t => t.join("|")), "One faint baseline|Light grid|No guides|Seyès ruling");
   assert.match(await page.innerText("#formula-guides-note"), /reads your strokes alone/);
   const formulaPad = await padHeight(page);
   assert(Math.abs(formulaPad / textPad - 1.5) < 0.02, `formula pad ${formulaPad} px against ${textPad} px`);
@@ -95,7 +95,7 @@ async function check(browser) {
   // The interface follows the browser language.
   assert.equal(await fr.locator('#output-type option[value="formula"]').innerText(), "Formule (maths)");
   assert.match(await fr.innerText("#formula-note"), /^Aperçu\. .*encre synthétique\. Il se trompe encore souvent .*il en a lu 4 exactement/);
-  assert.equal(await fr.locator("#formula-guides option").allInnerTexts().then(t => t.join("|")), "Une ligne de base discrète|Quadrillage léger|Sans guides");
+  assert.equal(await fr.locator("#formula-guides option").allInnerTexts().then(t => t.join("|")), "Une ligne de base discrète|Quadrillage léger|Sans guides|Seyès (grands carreaux)");
   assert.match(await fr.innerText("#formula-guides-field"), /^Guides de la zone d’écriture/);
   assert.match(await fr.innerText("#formula-guides-note"), /lit vos traits seuls/);
   await fr.close();
