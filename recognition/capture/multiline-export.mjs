@@ -6,6 +6,7 @@
 import * as multiline from "./multiline-prompts.js";
 import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=7";
 import { timesOf, timestampXml } from "../writing-time.mjs";
+import { multilineReadingFor } from "../demo/collection.mjs?v=4";
 
 export const { list, prompts } = multiline;
 export const zipName = "inkcommons-multiline-capture.zip";
@@ -52,9 +53,11 @@ ${traceData.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join("\n
 /**
  * Write confirmed multi-line samples as a capture ZIP. `language` is the page
  * language of the session ("fr" or "en"); each sample is
- * `{ prompt, confirmed, strokes, guides?, startedAt?, endedAt? }` with a prompt of that language;
- * the times are when it was written, ISO 8601 UTC (../writing-time.mjs), the start also in the InkML.
- * Without `input` the method reads as unknown.
+ * `{ prompt, confirmed, strokes, guides?, startedAt?, endedAt?, reading? }` with a prompt of that
+ * language; the times are when it was written, ISO 8601 UTC (../writing-time.mjs), the start also
+ * in the InkML. `reading` is what the Evaluate page's model read: `{ text, model, decoding }`, the
+ * lines joined by "\n" (multilineReadingFor in ../demo/collection.mjs). Without `input` the
+ * method reads as unknown.
  */
 export function writeMultilineZip({ language, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
   check(language === "fr" || language === "en", "language");
@@ -81,7 +84,8 @@ export function writeMultilineZip({ language, device = "unspecified", input, con
       lines: prompt.free ? null : prompt.lines.length, lang: language, ...times, confirmed: true,
       pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
       pressure: pressureRange(sample.strokes),
-      ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }) });
+      ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }),
+      ...(sample.reading == null ? {} : { reading: multilineReadingFor(sample.reading) }) });
   }
   files.push(["refs.tsv", refs.join("")], ["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
   return zip(files);

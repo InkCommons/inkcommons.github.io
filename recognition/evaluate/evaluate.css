@@ -16,12 +16,13 @@ td.category { font-size: 14px; color: var(--copy) }
 .verdict.low { border-left: 3px solid var(--red); padding-left: 10px }
 .table { overflow-x: auto; margin: 20px 0 }
 table { border-collapse: collapse; width: auto; min-width: min(100%, 520px); font-size: 16px }
-#table { display: table }
-#table thead { display: table-header-group; position: static; clip-path: none; width: auto; height: auto; overflow: visible }
-#table tbody { display: table-row-group }
-#table tr { display: table-row; margin: 0; padding: 0; background: none; border: 0 }
-#table th, #table td { display: table-cell; min-width: 0; text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline }
-#table td::before { content: none }
+#table, #lines-table { display: table }
+#table[hidden], #lines-table[hidden] { display: none }
+#table thead, #lines-table thead { display: table-header-group; position: static; clip-path: none; width: auto; height: auto; overflow: visible }
+#table tbody, #lines-table tbody { display: table-row-group }
+#table tr, #lines-table tr { display: table-row; margin: 0; padding: 0; background: none; border: 0 }
+#table th, #table td, #lines-table th, #lines-table td { display: table-cell; min-width: 0; text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline }
+#table td::before, #lines-table td::before { content: none }
 th { font-size: 13px; font-weight: 650; color: var(--copy) }
 td:first-child, td:last-child { font-variant-numeric: tabular-nums; color: var(--copy) }
 td bdi, td mark { font: 20px/1.3 Georgia, serif }
@@ -129,3 +130,20 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
   #session.is-fullscreen #run-panel { max-height: 28dvh }
 }
 #session.is-fullscreen #formula-guides-note { display: none }
+
+/* Several lines: the text with its breaks, one row per line, never wrapped
+   (a wrapped row would read as two lines); indented rows indented, as on
+   the capture page. Readings keep their breaks in "Your run" and the table. */
+.lines-prompt:not([hidden]) { display: block; margin-bottom: 12px; font: clamp(17px, 2.4vw, 24px)/1.5 Georgia, serif; overflow-x: auto }
+.lines-prompt .prompt-line { white-space: pre; min-height: 1.5em }
+.lines-prompt .prompt-line.indent { padding-left: 2.5em }
+.lines-prompt.free .prompt-line { white-space: normal; max-width: 60ch }
+.lines-free:not([hidden]) { display: block; margin: 0 0 10px; color: var(--copy) }
+#session.is-fullscreen .lines-prompt { flex: none; margin-bottom: 6px }
+#last .lines-text { font: 18px/1.4 Georgia, serif }
+#lines-report[hidden], #lines-results[hidden] { display: none }
+#lines-table td bdi, #lines-table td mark { white-space: pre-line }
+#lines-table td.count { font-variant-numeric: tabular-nums; color: var(--copy) }
+#lines-table tr.count-differs td.found { color: var(--red); font-weight: 650 }
+.lines-totals { margin: 4px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; color: var(--ink) }
+.lines-totals li { margin: 2px 0 }

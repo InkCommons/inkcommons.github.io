@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=4"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=10"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=11"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=4">
+  <link rel="stylesheet" href="../pad.css?v=5">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=6">
-  <script type="module" src="evaluate.js?v=11"></script>
+  <link rel="stylesheet" href="evaluate.css?v=7">
+  <script type="module" src="evaluate.js?v=12"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -53,6 +53,7 @@
               <option value="numbers" data-i18n="evaluate.set.numbers">Digits and numbers</option>
               <option value="symbols" data-i18n="evaluate.set.symbols">Symbols and codes</option>
               <option value="maths" data-i18n="evaluate.set.maths">Math formulas</option>
+              <option value="multiline" data-i18n="evaluate.set.multiline">Several lines</option>
             </select>
           </label>
           <label><span data-i18n="evaluate.size">How many</span>
@@ -65,6 +66,7 @@
         </div>
         <p id="preview" role="status"></p>
         <p id="maths-note" class="maths-note" hidden data-i18n="evaluate.maths.note">Math formulas are read by a separate model, a research preview trained on synthetic ink: it reads about 1 formula in 10 exactly. The score compares LaTeX tokens. Adapting to your handwriting isn’t available for formulas.</p>
+        <p id="lines-note" class="maths-note" hidden data-i18n="evaluate.lines.note">Copy each text line by line, as shown: two to four lines, with short and long lines, numbers and an indented line. For one text you choose where the lines break. The model finds the lines, then reads each one. Adapting to your handwriting isn’t available for texts on several lines.</p>
         <fieldset id="input-method"></fieldset>
         <p id="model" role="status"></p>
         <button type="button" id="retry" hidden data-i18n="evaluate.retry">Retry download</button>
@@ -81,6 +83,10 @@
     <div class="columns" id="session" hidden>
       <section aria-labelledby="task">
         <h2 id="task" tabindex="-1"><span id="fs-progress" class="fs-progress"></span><span id="position"></span><bdi id="word"></bdi></h2>
+        <!-- Several lines: the text with its line breaks, then the pad with
+             one writing line per text line and a spare one. -->
+        <div id="lines-prompt" class="lines-prompt" hidden></div>
+        <p id="lines-free" class="lines-free" hidden data-i18n="evaluate.lines.free">Write this text over several lines, breaking the lines where you like.</p>
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
         </div>
@@ -152,6 +158,23 @@
             <tbody></tbody>
           </table>
         </div>
+        <div class="table" id="lines-report" hidden>
+          <table id="lines-table">
+            <caption class="visually-hidden" data-i18n="evaluate.lines.table">Each text with the lines the model found and read</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col" data-i18n="evaluate.col.truth">You wrote</th>
+                <th scope="col" data-i18n="evaluate.lines.col.expected">Lines expected</th>
+                <th scope="col" data-i18n="evaluate.lines.col.found">Lines found</th>
+                <th scope="col" data-i18n="evaluate.col.reading">The model read</th>
+                <th scope="col" data-i18n="evaluate.lines.col.errors">Errors with breaks</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="lines-results" class="maths-note" hidden data-i18n="evaluate.lines.results">Lines found: the lines the model found against the lines of the texts. Per-line CER: each line read is paired, in order, with a line of the text; a missed or extra line counts all its characters. CER with breaks: the whole text, where a wrong line break is one error. CER without breaks: the whole text, line breaks counting as spaces. The text with your own line breaks counts only in the last two, and has no expected line count.</p>
         <p id="maths-results" class="maths-note" hidden data-i18n="evaluate.maths.results">Exact: the same LaTeX tokens as the prompt, after normalisation. Token error rate: insertions, deletions and substitutions of LaTeX tokens over the prompt’s tokens, the maths analogue of the character error rate. The formula model is a research preview (M8.11) that reads about 1 formula in 10 exactly, so a low score is expected.</p>
         <p><span id="seed"></span> <a id="same" href="./" data-i18n="evaluate.same">Write the same prompts again</a></p>
         <p data-i18n="evaluate.meaning.1">What this means: ten prompts is a small sample. One prompt moves the exact count by 10 points, so two runs can differ a lot. The score says how well this research preview reads this ink, written today on this device. It is not a grade of your handwriting.</p>
@@ -159,6 +182,8 @@
       </section>
 
       <p id="adapt-maths" class="maths-note" hidden data-i18n="evaluate.adapt.maths">Adapting to your handwriting works with the line model only. Math formulas use a separate model, so this step isn’t available for them.</p>
+
+      <p id="adapt-lines" class="maths-note" hidden data-i18n="evaluate.adapt.lines">Adapting to your handwriting works on prompts of one line only, so this step isn’t available for texts on several lines.</p>
 
       <details id="adaptation" class="adaptation" hidden>
         <summary><h2 id="adaptation-title" data-i18n="evaluate.adapt">Adapt to my handwriting</h2></summary>
