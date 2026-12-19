@@ -11,7 +11,7 @@ const pages = {
   // Every pad has the Paper control (paper.js) before the size.
   demo: { path: "recognition/demo/", paper: true, actions: ["save-ink", "open-inkml", "recognise"] },
   capture: { path: "recognition/capture/", paper: true, actions: ["skip", "confirm"] },
-  evaluate: { path: "recognition/evaluate/", paper: true, actions: ["skip", "read"] },
+  evaluate: { path: "recognition/evaluate/", paper: true, actions: ["fullscreen", "skip", "read"] },
 };
 
 // Evaluate's worker: ready at once, every reading held for two seconds.

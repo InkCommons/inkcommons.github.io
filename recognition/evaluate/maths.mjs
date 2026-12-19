@@ -110,3 +110,23 @@ export function mathml(source) {
   }
   return math;
 }
+
+// Whether a LaTeX reading can be rendered: groups { } balanced, and inside
+// a group no parenthesis or bracket closing what the group did not open, as
+// in "\sqrt { x ) = 0 }", nor left open at its end. Outside groups brackets
+// are free, for intervals such as "[ 0 , 1 )" or "] 0 , 1 [".
+export function readable(latex) {
+  const groups = [];
+  for (const token of String(latex).split(/\s+/u)) {
+    const depth = groups.length;
+    if (token === "{") groups.push(0);
+    else if (token === "}") {
+      if (!depth || groups.pop() !== 0) return false;
+    } else if (depth && (token === "(" || token === "[")) groups[depth - 1]++;
+    else if (depth && (token === ")" || token === "]")) {
+      if (!groups[depth - 1]) return false;
+      groups[depth - 1]--;
+    }
+  }
+  return groups.length === 0;
+}

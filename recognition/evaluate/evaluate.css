@@ -82,3 +82,50 @@ tr.skipped td { color: var(--soft) }
 .inkml-panel[hidden], .inkml-view[hidden] { display: none }
 .inkml-view { max-width: 720px; margin-top: 12px }
 #inkml-lines { text-transform: none; letter-spacing: 0 }
+
+/* A rendered formula prompt needs room above it for superscripts and tall
+   constructs (fractions, roots, sums), clear of "Prompt 3 of 40 · Write". */
+#word:has(math) { line-height: 1.3; padding-top: .35em }
+/* "Your run": formulas inline in the sentence, the LaTeX on hover. */
+#last .formula-reading { display: inline-flex; vertical-align: middle; margin: 0 .15em }
+#last .formula-reading math { font-size: 18px }
+.formula-reading.unreadable { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px }
+.formula-reading.unreadable code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink) }
+.formula-note { color: var(--copy); font-size: 12px; font-style: italic }
+
+/* Full screen (../demo/fullscreen.js), for every set: the prompt on top,
+   the pad filling the space and the toolbar, "Your run" beside it in
+   landscape and under it in portrait, or folded away. */
+.fullscreen-toggle[hidden], .run-toggle[hidden], .fs-progress { display: none }
+#session.is-fullscreen {
+  box-sizing: border-box;
+  height: 100vh; height: 100dvh;
+  width: auto; max-width: none;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  gap: 12px 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+}
+#session.is-fullscreen::backdrop { background: var(--paper) }
+#session.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 1000 }
+html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidden }
+#session.is-fullscreen > section:first-child { display: flex; flex-direction: column; min-height: 0 }
+#session.is-fullscreen #task { flex: none; margin: 0 0 8px }
+#session.is-fullscreen .fs-progress { display: block; font: 650 14px system-ui, sans-serif; letter-spacing: normal; color: var(--copy) }
+#session.is-fullscreen #position { display: none }
+#session.is-fullscreen .sheet { flex: 1 1 auto; min-height: 140px }
+#session.is-fullscreen .sheet #pad { position: absolute; inset: 0; width: 100%; height: 100% }
+#session.is-fullscreen .controls { margin-top: 10px }
+#session.is-fullscreen .formula-guides { margin: 0 }
+#session.is-fullscreen #run-panel { min-height: 0; overflow: auto; overscroll-behavior: contain }
+#session.is-fullscreen.run-folded { grid-template-columns: minmax(0, 1fr) }
+#session.is-fullscreen.run-folded #run-panel { display: none }
+@media (orientation: portrait) {
+  #session.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto }
+  #session.is-fullscreen #run-panel { max-height: 28dvh }
+}
+#session.is-fullscreen #formula-guides-note { display: none }
