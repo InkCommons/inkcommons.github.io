@@ -2,7 +2,8 @@
 // Requires the ignored preview bundle (`just fetch-model`). Synthetic ink only.
 // A rebuild with its held-out split, the readings before and after, the
 // adapter's checksum in the contribution ZIP (never the .icwa itself), the
-// .icwa download, saving, loading and reset.
+// .icwa download, saving, loading and reset, and the refusal of an adapter
+// made for the M2.8 preview.
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
@@ -50,6 +51,29 @@ async function check(browser) {
   }
   await page.click("#finish");
   await page.locator("#results").waitFor();
+  // An adapter bound to the M2.8 preview (ADR 0018: the base weights' SHA-256
+  // at bytes 8–40), saved in this browser or imported as a file, is refused
+  // with an explanation and leaves the base model working.
+  const m28 = "1dba15855c0857e03d73d835f5e6ba1c6c1e04087c786ee0942fd7948860fdd3";
+  const oldAdapter = Buffer.concat([Buffer.from("ICWA"), Buffer.from([1, 0, 0, 0]), Buffer.from(m28, "hex"), Buffer.alloc(64)]);
+  await page.evaluate(async ([baseHash, bytes]) => {
+    const { openAdapterStore } = await import("/recognition/demo/persistence.mjs");
+    const store = await openAdapterStore();
+    try {
+      await store.save("demo", { baseHash, exportBytes: async () => new Uint8Array(bytes) }, null);
+    } finally {
+      store.close();
+    }
+  }, [m28, [...oldAdapter]]);
+  await page.click("#personal > summary");
+  const outdated = "This adapter was made for another model. Adapt again with this run to start fresh.";
+  await page.click("#adapter-load");
+  await page.waitForFunction(text => document.querySelector("#adapter-status").textContent === text, outdated);
+  await page.$eval("#adapter-status", status => { status.textContent = ""; });
+  await page.setInputFiles("#adapter-file", { name: "m28.icwa", mimeType: "application/octet-stream", buffer: oldAdapter });
+  await page.waitForFunction(text => document.querySelector("#adapter-status").textContent === text, outdated);
+  assert(await page.isHidden("#adapt-report"));
+  await page.click("#personal > summary");
   assert.equal(await page.getAttribute("#adaptation", "open"), "");
   assert.equal(await page.innerText("#adapt-plan"), "3 prompts will train your adapter and 2 will be held out to measure it.");
   await page.click("#adapt");
@@ -121,7 +145,7 @@ async function check(browser) {
 
   assert.deepEqual(errors, []);
   await context.close();
-  console.log("Adapt step with the preview model: rebuild, held-out split, .icwa checksum in the ZIP, save, load and reset passed.");
+  console.log("Adapt step with the preview model: M2.8 adapter refused, rebuild, held-out split, .icwa checksum in the ZIP, save, load and reset passed.");
 }
 
 (async () => {

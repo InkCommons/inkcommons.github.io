@@ -16,8 +16,8 @@ The models were trained only on synthetic ink written by InkCommons Cursive
 generator computes itself. No third-party training data. The WebAssembly
 dependency notices below also cover math.wasm.
 
-InkCommons Recognition · M2.8 preview model with the M2.7g maths LM
-https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.8-preview
+InkCommons Recognition · M2.9 preview model with the M2.7g maths LM
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.9-preview
 
 MIT License
 

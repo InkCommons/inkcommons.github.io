@@ -9,7 +9,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto } = require("./send.cjs");
 
-const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "9bb76c002674b0dd09ab7f14e42d3b50bf4daeca" };
+const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "de5948a364cc02f1810d943100232207c6586239" };
 
 // Both stand-ins find the prompt from where the first stroke starts: the
 // run from the height, the prompt from the left edge (as in evaluate.cjs).
@@ -239,7 +239,7 @@ async function check(browser) {
   assert(await page.isHidden("#adapt-train"));
   assert.deepEqual(await page.$$eval("#adapt-table tbody tr", rows => rows.map(r => r.dataset.split)), Array(8).fill("heldout"));
   await page.setInputFiles("#adapter-file", { name: "old.icwa", mimeType: "application/octet-stream", buffer: Buffer.from("OLD") });
-  await page.getByText("This adapter was made for an earlier model. Adapt again with this run instead.").waitFor();
+  await page.getByText("This adapter was made for another model. Adapt again with this run to start fresh.").waitFor();
   await page.setInputFiles("#adapter-file", { name: "mine.icwa", mimeType: "application/octet-stream", buffer: Buffer.from("ICWA") });
   await page.getByText("Adapter imported.").waitFor();
   zip = await exportZip();
