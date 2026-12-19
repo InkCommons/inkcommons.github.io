@@ -18,6 +18,8 @@ export const X_HEIGHT = { min: 16, max: 96, step: 2 };
 export const RATIO = { midline: 0.44, baseline: 0.7 };
 export const LINE_PER_X = 1 / (RATIO.baseline - RATIO.midline);
 export const presets = { small: 32, medium: 56, large: 80 };
+import { icon } from "./icons.js";
+
 const KEY = "inkcommons-pad-x-height";
 const PARAM = "xheight";
 
@@ -168,12 +170,13 @@ export function createGuideControl(after, canvas) {
     preset.append(option);
   }
 
-  const button = (id, text, key, delta) => {
+  // − and + as line icons (icons.js), named by their aria-label.
+  const button = (id, name, key, delta) => {
     const element = document.createElement("button");
     element.type = "button";
     element.id = id;
     element.className = "guide-step";
-    element.textContent = text;
+    element.append(icon(name));
     set(element, key, "aria-label");
     set(element, key, "title");
     element.addEventListener("click", () => {
@@ -182,8 +185,8 @@ export function createGuideControl(after, canvas) {
     });
     return element;
   };
-  const minus = button("guide-smaller", "−", "guides.smaller", -X_HEIGHT.step);
-  const plus = button("guide-larger", "+", "guides.larger", X_HEIGHT.step);
+  const minus = button("guide-smaller", "smaller", "guides.smaller", -X_HEIGHT.step);
+  const plus = button("guide-larger", "larger", "guides.larger", X_HEIGHT.step);
 
   const slider = document.createElement("input");
   slider.type = "range";
@@ -238,7 +241,23 @@ export function createGuideControl(after, canvas) {
   // The default follows the window: keep the shown value current.
   new ResizeObserver(() => { if (current === null) control.render(); }).observe(canvas);
 
-  group.append(label, minus, slider, plus, output, preset);
+  // Decorative icons before the label and the preset menu.
+  const badge = name => {
+    const box = document.createElement("span");
+    box.className = "guide-icon";
+    box.setAttribute("aria-hidden", "true");
+    box.append(icon(name));
+    return box;
+  };
+  group.append(badge("xheight"), label, minus, slider, plus, output, badge("size"), preset);
+  // The Paper control (paper.js) joins this row right after: icons before
+  // its label and its margin menu.
+  queueMicrotask(() => {
+    const paper = group.parentElement?.querySelector(".paper-control");
+    if (!paper || paper.querySelector(".guide-icon")) return;
+    paper.querySelector(".paper-label")?.before(badge("paper"));
+    paper.querySelector("#guide-margin")?.before(badge("margin"));
+  });
   after.after(group);
   after.closest(".controls, .pad-settings")?.after(message);
   control.render();

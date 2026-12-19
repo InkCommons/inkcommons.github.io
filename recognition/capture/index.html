@@ -15,7 +15,7 @@
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=6">
+  <link rel="stylesheet" href="../pad.css?v=7">
   <!-- Loaded with the page, so a session works offline: the maths font and
        the handwritten-formula engine (as a module: this page allows no fetch). -->
   <link rel="preload" href="../../vendor/stix-two-math/STIXTwoMath-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,8 +23,8 @@
   <link rel="modulepreload" href="../../cursive/formulas/engine/formula-wasm.mjs">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="capture.css?v=7">
-  <script type="module" src="capture.js?v=12"></script>
+  <link rel="stylesheet" href="capture.css?v=8">
+  <script type="module" src="capture.js?v=13"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -118,11 +118,11 @@
                  handwritten version is optional and recorded (model_shown). -->
             <div class="formula-extras">
               <details id="formula-code" class="aside">
-                <summary data-i18n="capture.math.latex.show">Show LaTeX code</summary>
+                <summary><span data-icon="code"></span><span class="label" data-i18n="capture.math.latex.show">Show LaTeX code</span></summary>
                 <code id="formula-latex" translate="no"></code>
               </details>
               <details id="formula-model" class="aside" hidden>
-                <summary data-i18n="capture.math.model.show">Show handwritten version</summary>
+                <summary><span data-icon="pen"></span><span class="label" data-i18n="capture.math.model.show">Show handwritten version</span></summary>
                 <div id="formula-model-ink" class="formula-model-ink"></div>
               </details>
             </div>
@@ -142,8 +142,8 @@
           <!-- Prompt, pad, then the actions right under the pad, then the
                settings: the order the hand moves, and the keyboard order. -->
           <div class="controls pad-actions">
-            <button type="button" id="undo" disabled data-i18n="capture.undo" data-i18n-title="capture.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
-            <button type="button" id="clear" disabled data-i18n="capture.clear">Clear</button>
+            <button type="button" id="undo" disabled data-i18n-title="capture.undo.title" title="Remove the last stroke (Ctrl+Z)"><span data-icon="undo"></span><span class="label" data-i18n="capture.undo">Undo stroke</span></button>
+            <button type="button" id="clear" disabled data-i18n-title="capture.clear" title="Clear"><span data-icon="clear"></span><span class="label" data-i18n="capture.clear">Clear</span></button>
             <!-- One place for the hand: the maths check, then Skip and Confirm. -->
             <div class="capture-actions" id="actions">
               <label class="check" id="shown-field" hidden><input type="checkbox" id="shown" autocomplete="off">
@@ -151,8 +151,8 @@
                 <span id="shown-lines" class="lines-only" hidden data-i18n="capture.lines.shown">I wrote this text as shown</span>
                 <span id="shown-free" class="lines-only" hidden data-i18n="capture.lines.shown.free">I wrote this text, with my own line breaks</span></label>
               <span class="capture-buttons">
-                <button type="button" id="skip" data-i18n="capture.skip">Skip</button>
-                <button type="button" id="confirm" class="primary" disabled data-i18n="capture.confirm">Confirm</button>
+                <button type="button" id="skip"><span data-icon="skip"></span><span class="label" data-i18n="capture.skip">Skip</span></button>
+                <button type="button" id="confirm" class="primary" disabled><span data-icon="confirm"></span><span class="label" data-i18n="capture.confirm">Confirm</span></button>
               </span>
             </div>
           </div>

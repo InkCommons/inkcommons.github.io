@@ -9,9 +9,12 @@ import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=7"
 import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=2";
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
+import { fillIcons } from "../icons.js";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
+// The buttons' line icons (../icons.js), next to their labels.
+fillIcons();
 const list = get("list");
 const custom = get("custom");
 const reference = get("reference");

@@ -9,6 +9,10 @@ import { createFullscreen } from "./fullscreen.js";
 import { createFormulaEditor } from "./formula-edit.js";
 import { linkedSettings, trackLink } from "./link.js";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
+import { fillIcons, setIcon } from "../icons.js";
+
+// The buttons' line icons (../icons.js), next to their labels.
+fillIcons();
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?adapt=1&local";
@@ -79,7 +83,12 @@ const fullscreen = createFullscreen({
   target: document.querySelector(".demo"),
   button: fullscreenButton,
   toolbar: document.querySelector("#pad-settings"),
-  label: on => set(fullscreenButton, on ? "demo.fullscreen.exit" : "demo.fullscreen.enter"),
+  label: on => {
+    const key = on ? "demo.fullscreen.exit" : "demo.fullscreen.enter";
+    set(fullscreenButton.querySelector(".label"), key);
+    set(fullscreenButton, key, "title");
+    setIcon(fullscreenButton, on ? "fullscreen-exit" : "fullscreen-enter");
+  },
 });
 // MathField round trip (Formula only): a reading goes into a MathLive field,
 // and "Rewrite in cursive" writes the edited formula back on the pad.

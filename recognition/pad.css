@@ -114,3 +114,34 @@ math { font-family: "InkCommons STIX Two Math", math }
 #task, #formula, #lines-prompt, #lines-free { padding-inline-start: var(--writing-start, 0px) }
 /* A faint marker on the first writing line, where to start (paper.js). */
 .pad-paper .ic-start-hint { pointer-events: none }
+
+/* Line icons (icons.js) before the labels of the pad buttons: 18 px, in the
+   text colour. A label sits in its own span (.label), so lang.js rewrites
+   it and leaves the icon. */
+.icon-slot { display: inline-flex; flex: none }
+.icon-slot .icon, .guide-size .icon { width: 18px; height: 18px; display: block }
+button:has(> .icon-slot):not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 7px }
+.guide-size button.guide-step { display: inline-flex; align-items: center; justify-content: center }
+.guide-size .guide-icon { display: inline-flex; color: var(--copy) }
+/* The Paper control comes from paper.js: guides.js puts an icon before its
+   label and one before the margin menu, hidden with it. */
+.paper-control > .guide-icon { display: inline-flex; color: var(--copy) }
+.paper-control > .guide-icon .icon { width: 18px; height: 18px; display: block }
+.paper-control > .guide-icon:has(+ #guide-margin[hidden]) { display: none }
+/* Narrow screens: the secondary buttons show their icon only; the label
+   stays for screen readers and the title as a tooltip. */
+@media (max-width: 420px) {
+  .pad-actions > :is(#undo, #clear) > .label, .pad-settings > button:has(> .icon-slot) > .label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .pad-actions > :is(#undo, #clear), .pad-settings > button:has(> .icon-slot) { min-width: 44px; padding-inline: 10px }
+}
+
+/* Result marks (icons.js): a check when a reading is exact, a cross
+   otherwise, before the reading, in muted green and red. */
+:root { --mark-ok: #3f7a4a; --mark-error: #a53927 }
+:root[data-theme="dark"] { --mark-ok: #7fbf8c; --mark-error: #e8907c }
+.result-mark { display: inline-flex; vertical-align: -.15em; margin-inline-end: .4em }
+.result-mark .icon { width: 1.05em; height: 1.05em; min-width: 14px; min-height: 14px }
+.result-mark.is-ok { color: var(--mark-ok) }
+.result-mark.is-error { color: var(--mark-error) }
+.result-mark.is-error .icon { stroke-width: 2 }
