@@ -349,6 +349,10 @@ async function check(browser) {
     assert.equal(reading.outputType, bad[i].outputType);
     // Mouse: 0.5 while pressed; the release point (0) is a lift point, left out.
     assert.deepEqual(sample.pressure, { min: 0.5, max: 0.5 });
+    // The pad's guides under the ink, in its coordinates: default pad.
+    assert.equal(sample.guides.unit, "CSS px");
+    assert(Math.abs(sample.guides.xHeight - sample.guides.lineHeight * 0.26) < 0.02);
+    assert(Math.abs(sample.guides.baselineY - sample.guides.lineHeight * 0.7) < 0.02);
     errorsTotal += reading.errors;
     lengthTotal += [...prompt].length;
   }

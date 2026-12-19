@@ -78,7 +78,7 @@ window.InkCommonsI18n.add({
     "demo.sample": "Essayer un exemple",
     "demo.pad": "Zone d’écriture",
     "demo.pad.fallback": "Choisissez Essayer un exemple pour reconnaître un mot type.",
-    "demo.undo": "Retirer le dernier trait",
+    "demo.undo": "Annuler le trait",
     "demo.undo.title": "Retirer le dernier trait (Ctrl+Z)",
     "demo.clear": "Tout effacer",
     "demo.saveInk": "Enregistrer mon tracé",

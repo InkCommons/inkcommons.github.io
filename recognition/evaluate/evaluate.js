@@ -1,4 +1,4 @@
-import { createPad } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
@@ -121,7 +121,7 @@ function receive({ data }) {
     return;
   }
   if (!waiting || data.revision !== waiting.revision) return;
-  const { prompt, item, strokes } = waiting;
+  const { prompt, item, strokes, guides } = waiting;
   waiting = null;
   if (data.error) {
     set(get("status"), "evaluate.error");
@@ -129,7 +129,7 @@ function receive({ data }) {
     return;
   }
   const reading = data.result.candidates[0]?.text ?? "";
-  records.push({ prompt, item, strokes, reading, model: data.model, decoding: data.decoding });
+  records.push({ prompt, item, strokes, guides, reading, model: data.model, decoding: data.decoding });
   set(get("last"), () => t("evaluate.last", { prompt, reading: reading || t("evaluate.nothing") }));
   next();
 }
@@ -138,7 +138,9 @@ function changed() {
   // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
   input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes].map(s => s.pointerType));
   const canEdit = pad.strokes.length > 0 && !pad.drawing && !waiting;
-  get("undo").disabled = get("clear").disabled = !canEdit;
+  get("undo").disabled = !canEdit;
+  // Clear also cancels a pending reading of this prompt.
+  get("clear").disabled = !(pad.strokes.length > 0 && !pad.drawing);
   get("read").disabled = !canEdit || !ready;
   get("skip").disabled = pad.drawing || !!waiting;
   get("redo").disabled = !records.length || !!waiting;
@@ -184,7 +186,7 @@ function read() {
   // Keep a copy: the pad replaces its strokes on the next prompt.
   const strokes = pad.strokes.map(({ pointerType, points }) => ({ pointerType, points: points.slice() }));
   const item = prompts[records.length];
-  waiting = { revision: ++revision, prompt: item.text, item, strokes };
+  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: pad.guides };
   set(get("status"), "evaluate.reading");
   changed();
   // Each prompt is read with its own type: text, number, alphanumeric, inline maths or auto.
@@ -283,10 +285,10 @@ function samples() {
 // The same samples with what the model read, and a summary of the run, so
 // that runs can be compared across model versions. Both are optional in the format.
 function readSamples() {
-  return records.filter(r => !r.skipped).map(({ prompt, item, strokes, model, decoding }, i) => {
+  return records.filter(r => !r.skipped).map(({ prompt, item, strokes, guides, model, decoding }, i) => {
     const { reading, edits } = result.rows[i];
     const length = [...prompt.normalize("NFC")].length;
-    return { prompt, text: prompt, strokes, promptId: item.id, category: item.category, outputType: item.outputType,
+    return { prompt, text: prompt, strokes, guides, promptId: item.id, category: item.category, outputType: item.outputType,
       reading: { text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: item.outputType,
         decoding } };
   });
@@ -382,18 +384,21 @@ get("redo").addEventListener("click", () => {
   next();
 });
 get("finish").addEventListener("click", finish);
-get("undo").addEventListener("click", pad.undo);
-get("clear").addEventListener("click", () => pad.reset());
+// Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
+// Clear drops this prompt's ink and any reading still pending for it.
+padToolbar(pad, {
+  undo: get("undo"), clear: get("clear"), link: true,
+  onClear() {
+    if (waiting) {
+      waiting = null;
+      revision++;
+      set(get("status"), "");
+    }
+    pad.reset();
+  },
+});
 get("retry").addEventListener("click", load);
 licence.addEventListener("change", exportState);
-// Ctrl+Z or Cmd+Z removes the last stroke, except while typing in a field.
-document.addEventListener("keydown", event => {
-  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
-  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
-  if (get("undo").disabled) return;
-  event.preventDefault();
-  get("undo").click();
-});
 
 language.addEventListener("change", () => {
   chosen = true;

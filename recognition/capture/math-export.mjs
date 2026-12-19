@@ -144,6 +144,17 @@ function pressureRange(strokes) {
   return values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 0 };
 }
 
+// The pad's guides under the ink, in its coordinates (CSS px), as in
+// ../demo/collection.mjs: { xHeight, lineHeight, baselineY, unit }. Optional.
+function guidesFor(value) {
+  const fine = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  check(value && typeof value === "object" &&
+    Object.keys(value).every(k => ["xHeight", "lineHeight", "baselineY", "unit"].includes(k)) &&
+    value.unit === "CSS px" && fine(value.xHeight, 1e-3, 1e4) && fine(value.lineHeight, 1e-3, 1e4) &&
+    value.xHeight <= value.lineHeight && fine(value.baselineY, -1e6, 1e6), "guides");
+  return { xHeight: value.xHeight, lineHeight: value.lineHeight, baselineY: value.baselineY, unit: "CSS px" };
+}
+
 /** Publishable only with CC BY 4.0 accepted and evaluation ticked. */
 export function publishable(contributor, accepted) {
   return accepted === true && contributor?.uses?.evaluation === true;
@@ -151,7 +162,7 @@ export function publishable(contributor, accepted) {
 
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
- * `{ prompt, strokes }` with a prompt ID of the chosen set (1 or 2); the
+ * `{ prompt, strokes, guides? }` with a prompt ID of the chosen set (1 or 2); the
  * truth is the list's canonical LaTeX. Without `input` the method reads as unknown.
  */
 export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
@@ -177,7 +188,8 @@ export function writeMathZip({ set = 2, device = "unspecified", input, contribut
     refs.push(`${id}\t${prompt.id}\t${prompt.latex}\n`);
     manifest.samples.push({ id, file, prompt: prompt.id, latex: prompt.latex, confirmed: true,
       pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
-      pressure: pressureRange(sample.strokes) });
+      pressure: pressureRange(sample.strokes),
+      ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }) });
   }
   files.push(["refs.tsv", refs.join("")], ["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
   return zip(files);

@@ -4,6 +4,8 @@
   border: 1px solid var(--outline);
   border-radius: 4px;
 }
+/* Midline at 44 %, baseline at 70 % of the pad: x-height = 26 % of its height
+   (guides.js). A chosen guide size sets --pad-height = x-height / 0.26. */
 .sheet::before {
   content: "";
   position: absolute;
@@ -21,7 +23,18 @@ canvas {
   user-select: none;
   cursor: crosshair;
 }
+#pad { height: var(--pad-height, clamp(190px, 23vw, 350px)) }
 .controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap }
+/* Guide size, after Clear in every pad toolbar (guides.js). */
+.guide-size { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 500 14px system-ui, sans-serif }
+.guide-size .guide-label { font-weight: 650 }
+.guide-size button.guide-step { min-width: 44px; padding-inline: 0; font-size: 18px; line-height: 1 }
+.guide-size input[type="range"] { width: 120px; margin: 0; accent-color: var(--red) }
+.guide-size .guide-value { min-width: 4.5ch; font-variant-numeric: tabular-nums }
+.guide-size select { width: auto; min-height: 44px; margin: 0; font: inherit; color: inherit; background: transparent;
+  border: 1px solid var(--outline); border-radius: 4px; padding: 0 8px }
+.guide-note { margin: 6px 0 0; font-size: 14px; color: var(--copy) }
+.guide-note:empty { display: none }
 button {
   background: transparent;
   color: inherit;

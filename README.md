@@ -100,6 +100,18 @@ Changing a choice on the page writes `lang`, `set` and `size` to the address and
 
 The Capture page accepts the same `lang`, `size` and `seed` keys with `list=<category>` or `list=mixed`.
 
+### Guide size (`xheight`)
+
+The demo, Capture and Evaluate also read `xheight=16` to `96`: the lowercase height of the pad's guides in CSS pixels, for this visit, without changing the remembered choice. See [Pad toolbar and guide size](#pad-toolbar-and-guide-size).
+
+### Pad toolbar and guide size
+
+Every pad page (Demo, Capture words and maths, Evaluate, Adapt) has the same toolbar under the pad: **Undo stroke** (Ctrl+Z or Cmd+Z outside text fields), **Clear**, the guide size, then the page's own actions. **Clear** removes the current sample's ink, drops a reading still pending for it and resets its result.
+
+**Lowercase height** sets the x-height, the distance from the baseline to the dashed midline, from 16 to 96 CSS pixels in steps of 2, with − and +, a slider and the presets Small (32), Medium (56) and Large (80). **Default** keeps the responsive pad: x-height 26 % of `clamp(190px, 23vw, 350px)`, 49 to 91 px. The pad has one line, so there is no separate line height: the pad's height follows the x-height with fixed ratios (midline at 44 %, baseline at 70 %, so 1.69 x-heights of ascender room and 1.15 of descender room). The choice is kept in `localStorage` for every pad page. The guides redraw at once; ink already on the pad is never rescaled, only the guides move under it, and a short note says so.
+
+Each exported sample records the guides it was written on, in the ink's coordinates: `"guides": { "xHeight", "lineHeight", "baselineY", "unit": "CSS px" }` in Capture (words and maths), Evaluate and Adapt ZIP manifests. The field is optional. Recognition normalises from the ink and does not use it.
+
 ## Handwriting recognition demo
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
@@ -237,7 +249,7 @@ node recognition/build/capture.cjs http://127.0.0.1:8000/
 
 ### Maths formulas
 
-Choose **Maths formulas** in the list, then a **Formula set**: **Set 2 (dev)**, the default, or **Set 1 (test)**, the held-out list. `?set=2` or `?set=1` opens maths mode on that set. Each set has 40 different formulas over the same families: equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units. Each prompt is shown in native MathML with its canonical LaTeX underneath. There is no reference field: the truth is the prompt's canonical LaTeX. Tick **I wrote this formula as shown** to enable **Confirm**, or use **Clear all** to rewrite it, or **Skip**. Confirmation is per formula, not per symbol, for now.
+Choose **Maths formulas** in the list, then a **Formula set**: **Set 2 (dev)**, the default, or **Set 1 (test)**, the held-out list. `?set=2` or `?set=1` opens maths mode on that set. Each set has 40 different formulas over the same families: equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units. Each prompt is shown in native MathML with its canonical LaTeX underneath. There is no reference field: the truth is the prompt's canonical LaTeX. Tick **I wrote this formula as shown** to enable **Confirm**, or use **Clear** to rewrite it, or **Skip**. Confirmation is per formula, not per symbol, for now.
 
 The export block adds an unticked **CC BY 4.0** box, the licence that allows any use, including commercial. Only a ZIP with this licence and **Use for evaluation** both ticked is marked publishable. Otherwise the page says it is a personal export. Publishable formulas are still published only with the maintainer's explicit go. The ZIP, `inkcommons-math-capture-set2-dev.zip` or `inkcommons-math-capture-set1-test.zip`, holds `formula-0001.inkml` and so on in the same capture profile with `truth` (canonical LaTeX) and `prompt` (prompt ID) annotations, a `refs.tsv` of ID, prompt ID and LaTeX, and a `manifest.json` with the prompt list name, version and hash (the loader splits by version: list 1 is test, list 2 is dev), the `contributor` object, the `licence` choice and the `publishable` flag. The format and the loader are described in [math-capture.md](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/math-capture.md).
 

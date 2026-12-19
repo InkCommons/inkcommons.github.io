@@ -4,6 +4,15 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
+// The pad's guides under each sample, in ink coordinates (pad-toolbar.cjs
+// checks the control): default pad, so x-height 26 % and baseline 70 % of it.
+function checkGuides(guides) {
+  assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit"]);
+  assert.equal(guides.unit, "CSS px");
+  assert(Math.abs(guides.xHeight - guides.lineHeight * 0.26) < 0.02, JSON.stringify(guides));
+  assert(Math.abs(guides.baselineY - guides.lineHeight * 0.7) < 0.02, JSON.stringify(guides));
+}
+
 // Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
 async function settle(page) {
   for (let last = null; ;) {
@@ -284,7 +293,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal("licence" in manifest, false);
   assert.equal(manifest.publishable, false);
   assert(!files["manifest.json"].includes("Zo"));
-  assert.deepEqual(manifest.samples, [
+  for (const sample of manifest.samples) checkGuides(sample.guides);
+  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"],
       pressure: { min: 0.25, max: 0.75 } },
     { id: "word-0002", file: "word-0002.inkml", prompt: "très", corrected: true, pointerTypes: ["mouse"],
@@ -435,7 +445,8 @@ async function checkDraws(browser, root) {
   assert.match(pool.sha256, /^[0-9a-f]{64}$/);
   const [sample] = manifest.samples;
   assert.deepEqual(Object.keys(sample), ["id", "file", "prompt", "corrected", "pointerTypes", "pressure",
-    "promptId", "category", "outputType"]);
+    "guides", "promptId", "category", "outputType"]);
+  checkGuides(sample.guides);
   assert.equal(sample.promptId, expected.letters[0].id);
   assert.equal(sample.category, "letters");
   assert.equal(sample.outputType, expected.letters[0].outputType);

@@ -1,4 +1,4 @@
-import { createPad } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
@@ -206,17 +206,8 @@ get("start").addEventListener("click", () => {
   get("session").hidden = false;
   showPrompt();
 });
-get("undo").addEventListener("click", pad.undo);
-// Ctrl+Z or Cmd+Z removes the last stroke, except while typing in a field.
-document.addEventListener("keydown", event => {
-  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
-  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
-  if (get("undo").disabled) return;
-  event.preventDefault();
-  get("undo").click();
-});
-
-get("clear").addEventListener("click", () => pad.reset());
+// Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
+padToolbar(pad, { undo: get("undo"), clear: get("clear"), link: true });
 reference.addEventListener("input", changed);
 shown.addEventListener("change", changed);
 licence.addEventListener("change", exportState);
@@ -226,8 +217,10 @@ get("skip").addEventListener("click", () => {
 });
 get("confirm").addEventListener("click", () => {
   const item = drawn?.items[index];
-  samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes } :
-    { prompt: prompts[index], text: reference.value, strokes: pad.strokes,
+  // The guides under the ink, in its coordinates, for normalisation and analysis.
+  const guides = pad.guides;
+  samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides } :
+    { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides,
       ...(item && { promptId: item.id, category: item.category, outputType: item.outputType }) });
   index++;
   showPrompt();

@@ -1,4 +1,4 @@
-import { createPad } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
 import { createDebugView } from "./debug.js";
@@ -276,17 +276,9 @@ sample.addEventListener("click", () => {
   })), { width: 216, height: 180 });
   undo.focus();
 });
-undo.addEventListener("click", pad.undo);
-// Ctrl+Z or Cmd+Z removes the last stroke, except while typing in a field.
-document.addEventListener("keydown", event => {
-  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
-  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
-  if (undo.disabled) return;
-  event.preventDefault();
-  undo.click();
-});
-
-clear.addEventListener("click", () => pad.reset());
+// Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
+// Clearing changes the revision, so a pending reading is dropped.
+padToolbar(pad, { undo, clear, link: true });
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {
   if (!pad.strokes.length || pad.drawing) return;
