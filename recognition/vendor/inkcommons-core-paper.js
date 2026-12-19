@@ -1,7 +1,7 @@
 // Vendored from InkCommons/inkcommons-core (MIT), src/paper.ts at commit
-// 2ef2523 (paper backgrounds, PR #12), with its types stripped by
-// `bun build --no-bundle`; the code is unchanged. Source SHA-256:
-// 1b20daecf184bb3dd42d89ce66ac9f183c125ed73c9aa0aff53ad5e83316eb14
+// 6ec95fc (theme-aware Seyès and margin option, PR #13), with its types
+// stripped by `bun build --no-bundle`; the code is unchanged. Source SHA-256:
+// 185dbc82c1dce6301de589f0a9c6c789d03b96f4c9d48df08a6ca3388859fb3c
 // Update it from the core repo, never by hand (see recognition/paper.js).
 export const PAPER_KINDS = ["blank", "squares", "ruled", "seyes", "dots"];
 export const PAPER_SPACING_MM = { squares: 5, ruled: 8, seyes: 8, dots: 5 };
@@ -15,7 +15,8 @@ export function standardPaper(kind, options = {}) {
     return { kind };
   const mm = Number.isFinite(options.spacingMm) && options.spacingMm > 0 ? options.spacingMm : PAPER_SPACING_MM[kind];
   const spacing = Math.round(mm * UNITS_PER_MM * 1000) / 1000;
-  const margin = options.margin && (kind === "ruled" || kind === "seyes") ? Math.round(PAPER_MARGIN_STEPS * spacing * 1000) / 1000 : undefined;
+  const steps = Number.isInteger(options.marginSteps) && options.marginSteps >= 0 ? options.marginSteps : PAPER_MARGIN_STEPS;
+  const margin = options.margin && steps > 0 && (kind === "ruled" || kind === "seyes") ? Math.round(steps * spacing * 1000) / 1000 : undefined;
   return margin === undefined ? { kind, spacing } : { kind, spacing, margin };
 }
 export function standardPapers(options = {}) {
@@ -48,11 +49,22 @@ export function paperSpacingMm(paper) {
 export const PAPER_COLOURS = {
   squares: "#c8d0da",
   ruled: "#a9bedb",
-  seyesMinor: "#c5d2ec",
-  seyesMajor: "#8f9bd3",
+  seyesMinor: "#ccd6ee",
+  seyesVertical: "#b4bde6",
+  seyesMajor: "#6a70c8",
   dot: "#98a4b3",
-  margin: "#e0848c"
+  margin: "#de6f7b"
 };
+export const PAPER_COLOURS_DARK = {
+  squares: "#424b58",
+  ruled: "#46587a",
+  seyesMinor: "#323c52",
+  seyesVertical: "#3f4a6c",
+  seyesMajor: "#9aa3f5",
+  dot: "#5f6b7a",
+  margin: "#ff7f93"
+};
+export const PAPER_WIDTHS = { squares: 0.5, ruled: 0.6, seyesMinor: 0.5, seyesVertical: 0.5, seyesMajor: 0.75, margin: 0.9 };
 const n = (v) => String(Math.round(v * 1000) / 1000);
 export function paperSvg(paper, box, options = {}) {
   const p = normalizePaper(paper);
@@ -60,28 +72,30 @@ export function paperSvg(paper, box, options = {}) {
     return "";
   const id = options.id && /^[A-Za-z][\w-]*$/.test(options.id) ? options.id : "ic-paper";
   const s = p.spacing;
+  const C = options.theme === "dark" ? PAPER_COLOURS_DARK : PAPER_COLOURS;
+  const W = PAPER_WIDTHS;
   const line = (d, colour, width, cls) => `<path class="${cls}" d="${d}" fill="none" stroke="${colour}" stroke-width="${n(width)}"/>`;
   let tile;
   switch (p.kind) {
     case "squares":
-      tile = line(`M${n(s)} 0H0V${n(s)}`, PAPER_COLOURS.squares, 0.5, "ic-paper-line");
+      tile = line(`M${n(s)} 0H0V${n(s)}`, C.squares, W.squares, "ic-paper-line");
       break;
     case "ruled":
-      tile = line(`M0 0H${n(s)}M0 ${n(s)}H${n(s)}`, PAPER_COLOURS.ruled, 0.6, "ic-paper-line");
+      tile = line(`M0 0H${n(s)}M0 ${n(s)}H${n(s)}`, C.ruled, W.ruled, "ic-paper-line");
       break;
     case "seyes": {
       const q = s / 4;
-      tile = line(`M0 ${n(q)}H${n(s)}M0 ${n(2 * q)}H${n(s)}M0 ${n(3 * q)}H${n(s)}`, PAPER_COLOURS.seyesMinor, 0.4, "ic-paper-line") + line(`M0 0H${n(s)}M0 ${n(s)}H${n(s)}M0 0V${n(s)}M${n(s)} 0V${n(s)}`, PAPER_COLOURS.seyesMajor, 0.6, "ic-paper-major");
+      tile = line(`M0 ${n(q)}H${n(s)}M0 ${n(2 * q)}H${n(s)}M0 ${n(3 * q)}H${n(s)}`, C.seyesMinor, W.seyesMinor, "ic-paper-line") + line(`M0 0V${n(s)}M${n(s)} 0V${n(s)}`, C.seyesVertical, W.seyesVertical, "ic-paper-vertical") + line(`M0 0H${n(s)}M0 ${n(s)}H${n(s)}`, C.seyesMajor, W.seyesMajor, "ic-paper-major");
       break;
     }
     case "dots": {
       const r = n(Math.min(1.2, Math.max(0.6, s / 20)));
       const corners = [[0, 0], [s, 0], [0, s], [s, s]];
-      tile = corners.map(([x, y]) => `<circle class="ic-paper-dot" cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${PAPER_COLOURS.dot}"/>`).join("");
+      tile = corners.map(([x, y]) => `<circle class="ic-paper-dot" cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${C.dot}"/>`).join("");
       break;
     }
   }
   const { x, y, width, height } = box;
-  const margin = p.margin !== undefined && p.margin >= x && p.margin <= x + width ? line(`M${n(p.margin)} ${n(y)}V${n(y + height)}`, PAPER_COLOURS.margin, 0.8, "ic-paper-margin") : "";
+  const margin = p.margin !== undefined && p.margin >= x && p.margin <= x + width ? line(`M${n(p.margin)} ${n(y)}V${n(y + height)}`, C.margin, W.margin, "ic-paper-margin") : "";
   return `<g class="ic-paper" data-paper="${p.kind}" pointer-events="none">` + `<defs><pattern id="${id}" x="0" y="0" width="${n(s)}" height="${n(s)}" patternUnits="userSpaceOnUse">${tile}</pattern></defs>` + `<rect x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" fill="url(#${id})"/>${margin}</g>`;
 }
