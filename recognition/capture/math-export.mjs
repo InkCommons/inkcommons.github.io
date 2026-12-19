@@ -136,9 +136,12 @@ function inputFor(value) {
 // Lowest and highest pressure of the written ink, as in the word capture:
 // equal values flag a device that reported none, such as a pen reaching the
 // browser as a mouse. The loader checks it against the InkML.
+// Lift points, with pressure 0 (a PointerEvent reports 0 when no button is
+// pressed, as at pen up), are left out; only-zero ink gives 0 to 0. Same rule
+// as pressureOf in ../demo/collection.mjs and Ink::pressure_range in Rust.
 function pressureRange(strokes) {
-  const values = strokes.flatMap(s => s.points.map(p => p.pressure));
-  return { min: Math.min(...values), max: Math.max(...values) };
+  const values = strokes.flatMap(s => s.points.map(p => p.pressure)).filter(f => f !== 0);
+  return values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 0 };
 }
 
 /** Publishable only with CC BY 4.0 accepted and evaluation ticked. */
