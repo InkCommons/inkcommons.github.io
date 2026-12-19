@@ -107,9 +107,107 @@ async function check(browser, root, lang, labels) {
   await page.waitForFunction(() => document.querySelector("#status").classList.contains("error"));
   assert.equal(await page.innerText("#status"), labels.unsupported);
   assert(await page.isDisabled("#svg"));
+  // The empty sheet says why, above the ink, and links the symbol coverage.
+  const set = latex => page.locator("math-field").evaluate((field, value) => {
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }, latex);
+  await set("\\overrightarrow{OM}");
+  await page.waitForFunction(() => !document.querySelector("#ink-message").hidden &&
+    document.querySelector("#ink-message").textContent.includes("overrightarrow"));
+  assert.equal(await page.innerText("#ink-message"), labels.vector);
+  const coverage = page.locator("#ink-message a");
+  assert.equal(await coverage.getAttribute("href"),
+    "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/maths-symbol-coverage.md");
+  assert.equal(await coverage.getAttribute("rel"), "noopener");
+  await set("x^2+1");
+  await page.waitForFunction(() => document.querySelector("#ink-message").hidden);
   assert.deepEqual(external, [], "nothing requested outside this site");
   assert.deepEqual(errors, []);
   await context.close();
+}
+
+// The player's pen settings on the formulas page: animation on or off (off
+// under reduced motion), the shared paper choice, stroke weight, ornate
+// capitals, speed and pen tip, in the address with the player's link keys.
+async function penSettings(browser, root) {
+  const errors = [];
+  const open = async (options, address) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, ...options });
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(new URL(address, root).href);
+    await page.locator("html[data-formulas-ready]").waitFor();
+    return { context, page };
+  };
+  const settled = page => page.waitForFunction(() => !document.querySelector("#ink").dataset.playing && Number(document.querySelector("#ink").dataset.drawn) > 0);
+  const formula = `cursive/formulas/?latex=${encodeURIComponent("U=RI")}&hand=connected&seed=7&size=48`;
+
+  // Reduced motion: static at once, and the address says nothing more.
+  let { context, page } = await open({ reducedMotion: "reduce" }, formula);
+  assert.equal(await page.isChecked("#animate"), false);
+  assert.equal(await page.locator("#ink").getAttribute("data-playing"), null, "no animation under reduced motion");
+  assert(Number(await page.locator("#ink").getAttribute("data-drawn")) > 0);
+  assert(!new URL(page.url()).searchParams.has("animate"));
+  // Replay stays an explicit action.
+  await page.click("#replay");
+  await settled(page);
+  await context.close();
+
+  ({ context, page } = await open({}, formula));
+  assert.equal(await page.isChecked("#animate"), true);
+  await settled(page);
+  // Animation off: static, and kept in the address.
+  await page.uncheck("#animate");
+  assert.equal(new URL(page.url()).searchParams.get("animate"), "0");
+  await page.locator("math-field").evaluate(field => {
+    field.value = "x^2+y^2=1";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.waitForFunction(() => document.querySelector("#latex").textContent === "x^2+y^2=1" && new URL(location.href).searchParams.get("latex") === "x^2+y^2=1");
+  assert.equal(await page.locator("#ink").getAttribute("data-playing"), null, "a static rewrite");
+  // The paper: the pads' Paper control in its formula mode, saved for the
+  // Formula demo too, and in the address. Seyès: the main row's baseline on
+  // a main line, lowercase one interline high.
+  assert.equal(await page.inputValue("#guide-paper"), "baseline", "the formula default");
+  await page.selectOption("#guide-paper", "seyes");
+  assert.equal(await page.locator(".page").getAttribute("data-paper"), "seyes");
+  assert.equal(await page.evaluate(() => localStorage.getItem("inkcommons-paper-formula")), "seyes");
+  assert.equal(new URL(page.url()).searchParams.get("paper"), "seyes");
+  const ruled = await page.evaluate(() => {
+    const svg = document.querySelector(".page > .pad-paper");
+    return { lines: svg.querySelectorAll("line, path, rect").length, html: svg.innerHTML.length };
+  });
+  assert(ruled.html > 200, `Seyès drawn: ${JSON.stringify(ruled)}`);
+  // A saved paper comes back; a link's paper applies once.
+  await page.goto(new URL(formula, root).href);
+  await page.locator("html[data-formulas-ready]").waitFor();
+  assert.equal(await page.inputValue("#guide-paper"), "seyes");
+  await page.goto(new URL(`${formula}&paper=grid`, root).href);
+  await page.locator("html[data-formulas-ready]").waitFor();
+  assert.equal(await page.inputValue("#guide-paper"), "grid");
+  await context.close();
+
+  // Weight, capitals, speed and pen tip from the address, kept on rewrite.
+  ({ context, page } = await open({ reducedMotion: "reduce" }, `${formula}&weight=2&capitals=always&speed=0.5&nib=0`));
+  assert.equal(await page.inputValue("#weight"), "2");
+  assert.equal(await page.inputValue("#capitals"), "always");
+  assert.equal(await page.inputValue("#speed"), ".5");
+  assert.equal(await page.isChecked("#nib"), false);
+  const query = new URL(page.url()).searchParams;
+  assert.deepEqual(["weight", "capitals", "speed", "nib"].map(key => query.get(key)), ["2", "always", "0.5", "0"]);
+  const svg = async () => {
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#svg")]);
+    return readFileSync(await download.path(), "utf8");
+  };
+  const ornate = await svg();
+  assert.match(ornate, /stroke-width="4\.4"/);
+  await page.selectOption("#capitals", "never");
+  await settled(page);
+  assert.notEqual(await svg(), ornate, "ornate capitals change the U, R and I");
+  await context.close();
+  assert.deepEqual(errors, []);
 }
 
 (async () => {
@@ -119,12 +217,15 @@ async function check(browser, root, lang, labels) {
   try {
     await check(browser, root, "en", {
       h1: "Formulas, by hand.", hand: "Connected", written: n => `${n} symbols written.`, demo: "Recognise and edit it in the Formula demo →",
-      unsupported: "Character 3 is not in the maths vocabulary yet: letters, digits, 19 Greek letters, operators, relations, fractions, roots, sums, integrals and limits.",
+      vector: "\\overrightarrow (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.",
+      unsupported: "\\aleph (character 3) isn’t supported yet. The maths vocabulary has letters, digits, 19 Greek letters, operators, relations, fractions, roots, sums, integrals and limits.",
     });
     await check(browser, root, "fr", {
       h1: "Des formules, à la main.", hand: "Liée", written: n => `${n} symboles écrits.`, demo: "La reconnaître et la modifier dans la démo Formule →",
-      unsupported: "Le caractère 3 n’est pas encore dans le vocabulaire mathématique : lettres, chiffres, 19 lettres grecques, opérateurs, relations, fractions, racines, sommes, intégrales et limites.",
+      vector: "\\overrightarrow (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.",
+      unsupported: "\\aleph (caractère 3) n’est pas encore pris en charge. Le vocabulaire mathématique comprend les lettres, les chiffres, 19 lettres grecques, les opérateurs, les relations, les fractions, les racines, les sommes, les intégrales et les limites.",
     });
-    console.log("Formulas page: MathLive and engine from this site, fixture ink, same seed same ink, errors, SVG and InkML downloads, demo link, in English and French.");
+    await penSettings(browser, root);
+    console.log("Formulas page: MathLive and engine from this site, fixture ink, same seed same ink, errors, SVG and InkML downloads, demo link, in English and French; pen settings: animation (static under reduced motion), paper, weight, capitals, speed, pen tip.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

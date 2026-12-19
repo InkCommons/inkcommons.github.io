@@ -287,6 +287,31 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v3.list);
   assert.equal(manifest.samples[0].prompt, "t01");
+
+  // ?set=4 opens the M8.11e held-out list: 60 new formulas, each with its own
+  // split (u01 to u20 dev, u21 to u60 test), and its manifest names list 4.
+  await page.goto(new URL("recognition/capture/?lang=en&set=4", root).href);
+  const v4 = await page.evaluate(() => import("./math-prompts-v4.js").then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(v4.prompts.length, 60);
+  assert.equal(v4.list.version, 4);
+  assert(v4.prompts.every((p, i) => p.id === `u${String(i + 1).padStart(2, "0")}`));
+  assert(v4.prompts.every((p, i) => p.split === (i < 20 ? "dev" : "test")));
+  assert(v4.prompts.every(p => !v1.has(p.latex) && ![v2, v3].some(l => l.prompts.some(q => q.latex === p.latex))));
+  assert.equal(await page.inputValue("#list"), "math");
+  assert.equal(await page.inputValue("#set"), "4");
+  assert.equal(await page.innerText("#preview"), "60 formulas");
+  await page.getByRole("radio", { name: "Other" }).check();
+  await page.fill("#input-detail", "Voice control");
+  await page.click("#start");
+  assert.equal(await page.textContent("#formula-latex"), await written(v4.prompts[0].latex));
+  await stroke(40, 60, 90, 120);
+  await page.check("#shown");
+  await page.click("#confirm");
+  download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set4-dev-test.zip");
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.deepEqual(manifest.prompts, v4.list);
+  assert.equal(manifest.samples[0].prompt, "u01");
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }

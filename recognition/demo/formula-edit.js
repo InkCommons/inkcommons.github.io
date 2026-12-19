@@ -5,8 +5,11 @@
 // pad ink: recognition reads it again, and the panel says whether it reads
 // back as the formula in the field. The field and the engine are the shared
 // components of the Formulas page (cursive/formulas/).
-import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk } from "../../cursive/formulas/formula-ink.js";
+import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk, xHeight } from "../../cursive/formulas/formula-ink.js";
+import { paperOf, alignment, paperBaseline } from "../paper.js";
+import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
+import { unsupportedHtml } from "../../cursive/formulas/coverage.js";
 
 const { t, set } = window.InkCommonsI18n;
 
@@ -23,6 +26,12 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     seed: /^\d{1,6}$/.test(params.get("seed") ?? "") ? Number(params.get("seed")) : 7,
     variants: params.get("variants") === "1",
   };
+  // The status is text, except an unsupported command, whose message links
+  // the symbol coverage: one slot at a time follows language changes.
+  const say = (value, slot = "text") => {
+    set(status, "", slot === "text" ? "html" : "text");
+    set(status, value, slot);
+  };
   let field = null, engine = null, expected = null, pending = null, ink = null;
 
   async function ready() {
@@ -36,7 +45,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     });
     pending.catch(() => {
       pending = null;
-      set(status, "demo.formula.fieldUnavailable");
+      say("demo.formula.fieldUnavailable");
     });
     return pending;
   }
@@ -54,7 +63,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     field.value = latex;
     rewrite.disabled = !latex.trim();
     expected = null;
-    set(status, "");
+    say("");
     field.focus();
   }
 
@@ -63,7 +72,10 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     await ready();
     const written = writeFormula(engine, latex, pen);
     if (written.error) {
-      set(status, () => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1 }));
+      // A reading of earlier ink still on its way must not replace the error.
+      expected = ink = null;
+      if (written.error === "unsupported") say(() => unsupportedHtml(t, written.token), "html");
+      else say(() => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1, token: written.token }));
       return false;
     }
     const mode = modes.find(input => input.checked)?.value ?? "replace";
@@ -82,7 +94,8 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
       const { strokes, frame } = frameInk([...kept, ...added], baseline);
       pad.reset(strokes, frame);
     } else {
-      const { strokes, frame } = placeInk(written.strokes);
+      for (const key of ["inkBaseline", "inkXHeight", "paperXHeight", "paperHome", "paperPitch"]) delete panel.dataset[key];
+      const { strokes, frame } = onPaper(written.strokes) ?? placeInk(written.strokes);
       pad.reset(strokes, frame);
     }
     expected = written.canonical;
@@ -90,7 +103,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     panel.dataset.rewritten = written.canonical;
     panel.dataset.strokes = String(pad.strokes.length);
     delete panel.dataset.readBack;
-    set(status, "demo.formula.rewrite.reading");
+    say("demo.formula.rewrite.reading");
     return true;
   }
 
@@ -101,8 +114,52 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     if (expected === null) return;
     const read = canonical(latex);
     panel.dataset.readBack = read;
-    if (read === expected) set(status, "demo.formula.rewrite.same");
-    else set(status, () => t("demo.formula.rewrite.different", { latex: read || "∅" }));
+    if (read === expected) say("demo.formula.rewrite.same");
+    else say(() => t("demo.formula.rewrite.different", { latex: read || "∅" }));
+  }
+
+  /**
+   * Generated ink ruled to the pad's paper (paper.js, alignment()): the
+   * paper's lowercase height, the main row's baseline on the line of the
+   * paper nearest the pad's baseline that leaves room for scripts and
+   * fraction parts above and limits below. In the pad's CSS px, with the
+   * pad's own frame. A formula too wide or too tall for the pad at that
+   * height is written smaller, still on a line. Null without paper: then it
+   * is fitted to the pad as before.
+   */
+  function onPaper(engineStrokes) {
+    const canvas = pad.canvas, sheet = canvas.closest(".sheet");
+    const paper = paperOf(sheet);
+    const { width, height } = canvas.getBoundingClientRect();
+    const rule = paper && height ? alignment(paper.kind, paper.spacing) : null;
+    if (!rule) return null;
+    const ink = bounds(engineStrokes);
+    const room = 0.25 * rule.xHeight;
+    const round = value => Math.round(value * 100) / 100;
+    const home = paperBaseline(sheet, height);
+    const start = (paper.start ?? 0) + 2 * rule.xHeight;
+    const size = Math.min(rule.xHeight / xHeight(1),
+      (width - start - room) / Math.max(ink.x1 - ink.x0, 1e-6), (height - 2 * room) / Math.max(ink.y1 - ink.y0, 1e-6));
+    let baseline = null;
+    for (let step = 0; step * rule.pitch <= height && baseline === null; step++) {
+      for (const k of step ? [-step, step] : [0]) {
+        const y = home + k * rule.pitch;
+        if (y + ink.y0 * size >= room && y + ink.y1 * size <= height - room) { baseline = y; break; }
+      }
+    }
+    if (baseline === null || !(size > 0)) return null;
+    // Where the ink went, for the checks: its baseline and lowercase height, the paper's lines.
+    Object.assign(panel.dataset, { inkBaseline: round(baseline), inkXHeight: round(xHeight(size)), paperXHeight: round(rule.xHeight), paperHome: round(home), paperPitch: round(rule.pitch) });
+    const left = start - ink.x0 * size;
+    const strokes = engineStrokes.map(({ symbol, points }) => ({
+      symbol,
+      points: points.map(({ x, y, t, pressure }) => ({
+        x: round(left + x * size), y: round(baseline + y * size), t: Math.round(t), pressure: round(pressure ?? 0.5),
+      })),
+    }));
+    // The pad's own frame (pad.js): its ink coordinates are its CSS px.
+    const lines = Math.max(1, Number(sheet.dataset.lines) || 1);
+    return { strokes, frame: { width: round(width), height: round(height), baseline: round(height * RATIO.baseline / lines) } };
   }
 
   rewrite.addEventListener("click", () => { write(); });

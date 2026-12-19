@@ -9,11 +9,11 @@
   <link rel="icon" type="image/png" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
-  <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/cursive-formulas.js?v=1"></script>
+  <script src="../../i18n/common.js?v=2"></script>
+  <script src="../../i18n/cursive-formulas.js?v=3"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
-  <link rel="stylesheet" href="formulas.css?v=1">
-  <script type="module" src="formulas.js?v=1"></script>
+  <link rel="stylesheet" href="formulas.css?v=3">
+  <script type="module" src="formulas.js?v=3"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -42,8 +42,18 @@
           <label class="control"><span data-i18n="formulas.hand">Hand</span><select id="hand"></select></label>
           <label class="control"><span data-i18n="formulas.seed">Seed</span><input id="seed" type="number" min="0" max="999999" step="1" value="7" inputmode="numeric"></label>
           <label class="control"><span data-i18n="formulas.size">Size</span><input id="size" type="range" min="20" max="80" step="2" value="48"><output id="size-value" for="size"></output></label>
+          <label class="control"><span data-i18n="formulas.weight">Stroke weight</span><input id="weight" type="range" min="0.5" max="3" step="0.1" value="1"><output id="weight-value" for="weight"></output></label>
+          <label class="control" id="capitals-control"><span data-i18n="formulas.capitals">Ornate capitals</span><select id="capitals">
+            <option value="never" data-i18n="formulas.capitals.never">Never</option>
+            <option value="always" data-i18n="formulas.capitals.always">Always</option>
+          </select></label>
           <label class="check"><input id="variants" type="checkbox"><span data-i18n="formulas.variants">Stroke-order variants from the seed</span></label>
           <label class="check"><input id="live" type="checkbox" checked><span data-i18n="formulas.live">Write as I type</span></label>
+          <label class="check"><input id="animate" type="checkbox" checked><span data-i18n="formulas.animate">Animate the writing</span></label>
+          <label class="check"><input id="nib" type="checkbox" checked><span data-i18n="formulas.nib">Show pen during replay</span></label>
+          <label class="control"><span data-i18n="formulas.speed">Playback speed</span><select id="speed">
+            <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
+          </select></label>
         </div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
       </section>
@@ -55,7 +65,8 @@
             <button type="button" id="replay" disabled data-i18n="formulas.replay">Replay</button>
           </div>
         </div>
-        <div class="sheet"><canvas id="ink" role="img" aria-label="The formula in handwriting" data-i18n-aria-label="formulas.canvas"></canvas></div>
+        <p id="ink-message" class="ink-message" role="status" aria-live="polite" hidden></p>
+        <div class="sheet"><div class="page"><canvas id="ink" role="img" aria-label="The formula in handwriting" data-i18n-aria-label="formulas.canvas"></canvas></div></div>
         <div class="toolbar">
           <div class="actions">
             <button type="button" id="svg" disabled data-i18n="formulas.svg">Download SVG</button>
