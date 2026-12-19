@@ -3,7 +3,8 @@
 window.InkCommonsI18n.add({
   en: {
     "evaluate.inkml.lines": "({count} lines)",
-    "evaluate.lines.preview": "The same {count} texts on several lines every time, in the chosen language. “How many” doesn’t apply to this set.",
+    "evaluate.lines.preview": "The same {count} texts on several lines every time, in the chosen language.",
+    "evaluate.size.fixed": "This set always has the same {count} texts, so their number can’t be changed.",
     "evaluate.lines.last": ({ count }) => (count === 1 ? "Read on 1 line:" : `Read on ${count} lines:`),
     "evaluate.lines.summary": "Lines found: {found} of {expected} · right number of lines: {exact} of {counted} texts",
     "evaluate.lines.cer.line": "Per-line character error rate {cer}",
@@ -106,7 +107,8 @@ window.InkCommonsI18n.add({
     "evaluate.inkml.lines": "({count} lignes)",
     "evaluate.set.multiline": "Plusieurs lignes",
     "evaluate.lines.note": "Recopiez chaque texte ligne par ligne, tel qu’il est affiché : deux à quatre lignes, courtes ou longues, avec des nombres et une ligne en retrait. Pour l’un des textes, vous choisissez où passer à la ligne. Le modèle trouve les lignes, puis lit chacune d’elles. L’adaptation à votre écriture n’est pas disponible pour les textes sur plusieurs lignes.",
-    "evaluate.lines.preview": "Les mêmes {count} textes sur plusieurs lignes à chaque fois, dans la langue choisie. « Combien » ne s’applique pas à cette série.",
+    "evaluate.lines.preview": "Les mêmes {count} textes sur plusieurs lignes à chaque fois, dans la langue choisie.",
+    "evaluate.size.fixed": "Cette série a toujours les mêmes {count} textes, leur nombre ne peut pas changer.",
     "evaluate.lines.free": "Écrivez ce texte sur plusieurs lignes, en passant à la ligne où vous voulez.",
     "evaluate.lines.last": ({ count }) => (count === 1 ? "Lu sur 1 ligne :" : `Lu sur ${count} lignes :`),
     "evaluate.lines.summary": "Lignes trouvées : {found} sur {expected} · bon nombre de lignes : {exact} sur {counted} textes",

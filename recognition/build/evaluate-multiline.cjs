@@ -130,7 +130,8 @@ async function check(browser) {
   await page.getByText("Model ready.").waitFor();
   assert.equal(await page.inputValue("#set"), "multiline");
   assert.equal(await page.innerText("#set option[value=multiline]"), "Several lines");
-  assert.equal(await page.innerText("#preview"), "The same 8 texts on several lines every time, in the chosen language. “How many” doesn’t apply to this set.");
+  assert.equal(await page.innerText("#preview"), "The same 8 texts on several lines every time, in the chosen language.");
+  assert.equal(await page.inputValue("#size"), "8");
   assert(await page.isDisabled("#size"));
   assert.match(await page.innerText("#lines-note"), /^Copy each text line by line/);
   await page.selectOption("#set", "words");
@@ -242,7 +243,7 @@ async function check(browser) {
   await page.getByText("Modèle prêt.").waitFor();
   assert.equal(await page.innerText("#set option[value=multiline]"), "Plusieurs lignes");
   assert.equal(await page.innerText("#preview"),
-    "Les mêmes 8 textes sur plusieurs lignes à chaque fois, dans la langue choisie. « Combien » ne s’applique pas à cette série.");
+    "Les mêmes 8 textes sur plusieurs lignes à chaque fois, dans la langue choisie.");
   await page.check("#input-confirm");
   await page.click("#start");
   assert.equal(await page.innerText("#position"), "Consigne 1 sur 8 · Écrivez");

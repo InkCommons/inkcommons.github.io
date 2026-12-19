@@ -11,7 +11,7 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=4"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=12"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=13"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
   <link rel="stylesheet" href="evaluate.css?v=8">
-  <script type="module" src="evaluate.js?v=15"></script>
+  <script type="module" src="evaluate.js?v=16"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -63,6 +63,7 @@
               <option value="40">40</option>
             </select>
           </label>
+          <span id="size-fixed" class="visually-hidden" hidden data-i18n="evaluate.size.fixed">This set always has the same texts, so their number can’t be changed.</span>
         </div>
         <p id="preview" role="status"></p>
         <p id="maths-note" class="maths-note" hidden data-i18n="evaluate.maths.note">Math formulas are read by a separate model, a research preview trained on synthetic ink: it reads about 1 formula in 10 exactly. The score compares LaTeX tokens. Adapting to your handwriting isn’t available for formulas.</p>
