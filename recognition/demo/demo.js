@@ -348,7 +348,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=m811d", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();

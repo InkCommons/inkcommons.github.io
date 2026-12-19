@@ -70,7 +70,7 @@ async function check(browser) {
   assert.deepEqual(read.decoding, { maxCandidates: 5, latexPrior: true, priorWeight: 0.25 });
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(`Evaluate maths with the M8.11 model: « ${reading} » read, rendered and scored.`);
+  console.log(`Evaluate maths with the M8.11d model: « ${reading} » read, rendered and scored.`);
 }
 
 (async () => {

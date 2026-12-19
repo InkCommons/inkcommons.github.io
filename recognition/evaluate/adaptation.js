@@ -37,7 +37,7 @@ export function createAdaptation({ local, run, changed }) {
 
   function request(action, data = {}) {
     if (!worker) {
-      worker = new Worker(new URL("./adapt-worker.js", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./adapt-worker.js?v=m811d", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => fail("evaluate.adapt.failed");
     }
