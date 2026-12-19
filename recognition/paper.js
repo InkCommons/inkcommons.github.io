@@ -145,7 +145,10 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
       return;
     }
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    const baseline = height * (formula ? 0.62 : 0.7);
+    // A multi-line pad stacks `data-lines` writing lines; `baseline` is the first.
+    const count = Math.max(1, Number(sheet.dataset.lines) || 1);
+    const pitch = height / count;
+    const baseline = pitch * (formula ? 0.62 : 0.7);
     const ruling = rulingOf(kind);
     if (ruling) {
       // A catalogue ruling: its lowercase height (or cell) at the spacing,
@@ -164,9 +167,12 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
       // writing lines the x-height line one lowercase height above, dashed.
       const line = (y, cls, dash = "") =>
         `<path class="${cls}" d="M0 ${round(y)}H${round(width)}" fill="none" stroke="${colours.ruled}" stroke-width="1"${dash}/>`;
-      svg.innerHTML = `<g class="ic-paper" data-paper="${kind}">` +
-        (kind === "lines" ? line(baseline - s, "ic-paper-midline", ' stroke-dasharray="4 4"') : "") +
-        line(baseline, "ic-paper-baseline") + "</g>";
+      let rules = "";
+      for (let i = 0; i < count; i++) {
+        const y = baseline + i * pitch;
+        rules += (kind === "lines" ? line(y - s, "ic-paper-midline", ' stroke-dasharray="4 4"') : "") + line(y, "ic-paper-baseline");
+      }
+      svg.innerHTML = `<g class="ic-paper" data-paper="${kind}">` + rules + "</g>";
       return;
     }
     // The core anchors the ruling at its origin: shift it so a line lies on
@@ -181,7 +187,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
 
   new ResizeObserver(draw).observe(canvas);
   window.addEventListener("inkcommons-theme", draw);
-  new MutationObserver(draw).observe(sheet, { attributes: true, attributeFilter: ["data-formula"] });
+  new MutationObserver(draw).observe(sheet, { attributes: true, attributeFilter: ["data-formula", "data-lines"] });
   view = {
     get kind() { return kind; },
     get margin() { return margin; },

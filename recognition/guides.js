@@ -80,8 +80,11 @@ export function chosen() { return current; }
  * (formula-pad.js) is 1.5 times taller for the same lowercase height.
  */
 export function xHeightOf(canvas) {
-  const formula = canvas.closest(".sheet")?.dataset.formula !== undefined;
-  return canvas.getBoundingClientRect().height * (RATIO.baseline - RATIO.midline) / (formula ? 1.5 : 1);
+  const sheet = canvas.closest(".sheet");
+  const formula = sheet?.dataset.formula !== undefined;
+  // A multi-line pad (capture « Plusieurs lignes ») stacks `data-lines` lines.
+  const lines = Math.max(1, Number(sheet?.dataset.lines) || 1);
+  return canvas.getBoundingClientRect().height * (RATIO.baseline - RATIO.midline) / (formula ? 1.5 : 1) / lines;
 }
 
 // Resize every pad and tell each one its old height, so its ink stays put.

@@ -11,11 +11,11 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=11"></script>
+  <script src="../../i18n/recognition-capture.js?v=12"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=4">
+  <link rel="stylesheet" href="../pad.css?v=5">
   <!-- Loaded with the page, so a session works offline: the maths font and
        the handwritten-formula engine (as a module: this page allows no fetch). -->
   <link rel="preload" href="../../vendor/stix-two-math/STIXTwoMath-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,8 +23,8 @@
   <link rel="modulepreload" href="../../cursive/formulas/engine/formula-wasm.mjs">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="capture.css?v=6">
-  <script type="module" src="capture.js?v=9"></script>
+  <link rel="stylesheet" href="capture.css?v=7">
+  <script type="module" src="capture.js?v=10"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -57,6 +57,7 @@
                 <option value="en" data-i18n="capture.list.en">English</option>
                 <option value="custom" data-i18n="capture.list.custom">Custom list</option>
                 <option value="math" data-i18n="capture.list.math">Maths formulas</option>
+                <option value="multiline" data-i18n="capture.list.multiline">Several lines</option>
               </optgroup>
             </select>
           </label>
@@ -91,6 +92,10 @@
           <p data-i18n="capture.math.note.1">Copy each formula as shown, then tick “I wrote this formula as shown”. You can clear and rewrite it, or skip it.</p>
           <p data-i18n="capture.math.note.2">For now you confirm each whole formula, not each symbol. The 40 formulas cover equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units.</p>
         </div>
+        <div id="lines-note" hidden>
+          <p data-i18n="capture.lines.note.1">Copy each text line by line, as shown, then tick “I wrote this text as shown”. You can clear and rewrite it, or skip it.</p>
+          <p data-i18n="capture.lines.note.2">The texts have two to four lines: short and long lines, numbers, an indented line. For one of them you choose where the lines break. The texts are in the page language.</p>
+        </div>
       </section>
       <section aria-labelledby="privacy">
         <h2 id="privacy" data-i18n="capture.privacy">Privacy and consent</h2>
@@ -122,6 +127,10 @@
               </details>
             </div>
           </div>
+          <!-- Multi-line mode: the text with its line breaks, then the pad
+               with one writing line per text line and a spare one. -->
+          <div id="lines-prompt" class="lines-prompt" hidden></div>
+          <p id="lines-free" class="aside" hidden data-i18n="capture.lines.free">Write this text over several lines, breaking the lines where you like.</p>
           <div class="sheet">
             <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
           </div>
@@ -137,7 +146,9 @@
             <!-- One place for the hand: the maths check, then Skip and Confirm. -->
             <div class="capture-actions" id="actions">
               <label class="check" id="shown-field" hidden><input type="checkbox" id="shown" autocomplete="off">
-                <span data-i18n="capture.math.shown">I wrote this formula as shown</span></label>
+                <span class="math-only" data-i18n="capture.math.shown">I wrote this formula as shown</span>
+                <span id="shown-lines" class="lines-only" hidden data-i18n="capture.lines.shown">I wrote this text as shown</span>
+                <span id="shown-free" class="lines-only" hidden data-i18n="capture.lines.shown.free">I wrote this text, with my own line breaks</span></label>
               <span class="capture-buttons">
                 <button type="button" id="skip" data-i18n="capture.skip">Skip</button>
                 <button type="button" id="confirm" class="primary" disabled data-i18n="capture.confirm">Confirm</button>
@@ -155,8 +166,10 @@
         <div id="licence-field">
           <label class="check"><input type="checkbox" id="licence" autocomplete="off">
             <span class="words-only" data-i18n="capture.licence">I license my words under CC BY 4.0, which allows any use, including commercial, with credit</span>
-            <span class="math-only" hidden data-i18n="capture.math.licence">I license my formulas under CC BY 4.0, which allows any use, including commercial, with credit (optional)</span></label>
+            <span class="math-only" hidden data-i18n="capture.math.licence">I license my formulas under CC BY 4.0, which allows any use, including commercial, with credit (optional)</span>
+            <span class="lines-only" hidden data-i18n="capture.lines.licence">I license my texts under CC BY 4.0, which allows any use, including commercial, with credit (optional)</span></label>
           <p class="words-only" data-i18n-html="capture.licence.more">Required as soon as you allow a use: the shared model must allow commercial use. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+          <p class="lines-only" hidden data-i18n-html="capture.lines.licence.more">Without this licence and evaluation, the ZIP is a personal export and your texts can’t be published. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
           <p class="math-only" hidden data-i18n-html="capture.math.licence.more">Without this licence and evaluation, the ZIP is a personal export and your formulas can’t be published. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
         </div>
         <button type="button" id="export" disabled data-i18n="capture.export">Export InkML (.zip)</button>
