@@ -243,6 +243,29 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(manifest.publishable, true);
   await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set2-dev.zip", count: 1,
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
+
+  // ?set=3 opens the M8.12 test list, new formulas, and its manifest names list 3.
+  await page.goto(new URL("recognition/capture/?lang=en&set=3", root).href);
+  const v3 = await page.evaluate(() => import("./math-prompts-v3.js").then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(v3.prompts.length, 40);
+  assert.equal(v3.list.version, 3);
+  assert(v3.prompts.every(p => /^t\d\d$/.test(p.id)));
+  assert(v3.prompts.every(p => !v1.has(p.latex) && !v2.prompts.some(q => q.latex === p.latex)));
+  assert.equal(await page.inputValue("#list"), "math");
+  assert.equal(await page.inputValue("#set"), "3");
+  assert.equal(await page.innerText("#preview"), "40 formulas");
+  await page.getByRole("radio", { name: "Other" }).check();
+  await page.fill("#input-detail", "Voice control");
+  await page.click("#start");
+  assert.equal(await page.innerText("#formula-latex"), v3.prompts[0].latex);
+  await stroke(40, 60, 90, 120);
+  await page.check("#shown");
+  await page.click("#confirm");
+  download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set3-test.zip");
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.deepEqual(manifest.prompts, v3.list);
+  assert.equal(manifest.samples[0].prompt, "t01");
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }
