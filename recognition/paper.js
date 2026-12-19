@@ -34,6 +34,14 @@
 // ?paper=<value>. Manifests record the closest of the five papers in
 // `paper` and the catalogue id in `ruling`. The capture pages keep the five
 // papers only, so their series stay comparable.
+//
+// How ink lines up with a paper is a property of the paper, as data
+// (ALIGNMENT below, `alignment()`): the lowercase height it rules, and the
+// lines a baseline may sit on. A catalogue ruling carries it in its own
+// data, so a ruling of another culture brings its own convention: its zones
+// (baseline and lowercase height, in mm, repeating every `period`), else its
+// cells or its period. Generated ink (cursive/formulas/, the formula handed
+// over to the demo) is drawn to it; the writer's own ink is never rescaled.
 import { paperSvg, PAPER_COLOURS, PAPER_COLOURS_DARK } from "./vendor/inkcommons-core-paper.js";
 import * as R from "./vendor/inkcommons-core-rulings.js";
 import { chosen, xHeightOf } from "./guides.js";
@@ -46,8 +54,50 @@ export const DEFAULT_MARGIN = 1;
 /** The default paper of a Read-as mode. */
 export const defaultPaper = mode => mode === "formula" ? "baseline" : "lines";
 
+/**
+ * How ink lines up with each of the five papers. `xHeight`: the lowercase
+ * height in paper spacings. `lines`: the lines a baseline sits on, as a
+ * step in spacings from the paper's baseline (null: wherever the pad puts
+ * it, no snapping). The French Seyès convention: the baseline on a main
+ * (thick) line, every main square, and lowercase letters one interline
+ * high, a quarter of the square. Writing lines and the baseline paper: on
+ * the line. Grid: on a grid line, lowercase one square high.
+ */
+export const ALIGNMENT = {
+  none: null,
+  baseline: { xHeight: 1, lines: 1 },
+  lines: { xHeight: 1, lines: 1 },
+  grid: { xHeight: 1, lines: 1 },
+  seyes: { xHeight: 1 / 4, lines: 1 },
+};
+
 /** The core catalogue ruling of a paper value, or undefined for the five papers. */
 export const rulingOf = kind => PAPERS.includes(kind) ? undefined : R.getRuling(kind);
+/**
+ * The alignment of a paper drawn at `spacing` (CSS px, as sheetPaper draws
+ * it): `xHeight`, the lowercase height it rules, and `pitch`, the distance
+ * between the lines a baseline may sit on (one of them is the paper's
+ * baseline), both in CSS px. Null for no paper. A catalogue ruling's comes
+ * from its data: its zones' lowercase height and period (Seyès: main lines
+ * every period, lowercase one interline), else its cell or period.
+ */
+export function alignment(kind, spacing) {
+  const ruling = rulingOf(kind);
+  if (ruling) {
+    const k = R.pxPerMmForXHeight(ruling, spacing);
+    const xHeight = ruling.zones ? ruling.zones.xHeight : ruling.cells ? ruling.cells.height : ruling.period;
+    return { xHeight: xHeight * k, pitch: ruling.period * k };
+  }
+  const rule = ALIGNMENT[kind];
+  return rule ? { xHeight: rule.xHeight * spacing, pitch: rule.lines * spacing } : null;
+}
+/** The spacing to draw a paper at so that it rules a lowercase height of `xHeight` px. */
+export function spacingFor(kind, xHeight) {
+  if (rulingOf(kind)) return xHeight;
+  const rule = ALIGNMENT[kind];
+  return rule ? xHeight / rule.xHeight : xHeight;
+}
+
 /** Whether a value names a paper: one of the five, or a catalogue ruling id. */
 const known = kind => PAPERS.includes(kind) || !!rulingOf(kind);
 /** The closest of the five papers to a catalogue ruling, for manifests. */
@@ -130,14 +180,19 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
   svg.setAttribute("focusable", "false");
   sheet.prepend(svg);
   let kind = "lines", margin = DEFAULT_MARGIN;
+  // A page that draws generated ink (cursive/formulas/) places the paper
+  // under it: the ink's baseline and lowercase height, in CSS px.
+  let placed = null, writingStart = 0;
 
-  const spacing = () => Math.max(8, chosen() ?? xHeightOf(canvas));
+  const spacing = () => placed ? Math.max(2, spacingFor(kind, placed.xHeight))
+    : Math.max(8, chosen() ?? xHeightOf(canvas));
 
   // Where writing starts, after the margin (Seyès or a catalogue ruling's):
   // the prompt above the pad lines up with it (--writing-start on the pad's
   // section), and a faint marker on the first writing line shows it.
   function draw() {
     const ruled = rule();
+    writingStart = ruled?.start ?? 0;
     (sheet.closest("section") ?? sheet.parentElement)?.style.setProperty("--writing-start", `${round(ruled?.start ?? 0)}px`);
     if (!ruled) return;
     const { start, baseline, s, theme } = ruled;
@@ -163,7 +218,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     // A multi-line pad stacks `data-lines` writing lines; `baseline` is the first.
     const count = Math.max(1, Number(sheet.dataset.lines) || 1);
     const pitch = height / count;
-    const baseline = pitch * (formula ? 0.62 : 0.7);
+    const baseline = placed ? placed.baseline : pitch * (formula ? 0.62 : 0.7);
     const ruling = rulingOf(kind);
     if (ruling) {
       // A catalogue ruling: its lowercase height (or cell) at the spacing,
@@ -212,6 +267,26 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     /** The closest of the five papers, and the catalogue ruling id if any: for manifests. */
     get paper() { return closestPaper(kind); },
     get ruling() { return rulingOf(kind)?.id ?? null; },
+    /** Where writing starts after the margin, in CSS px, as last drawn. */
+    get start() { return writingStart; },
+    /**
+     * Rule the paper under generated ink: `baseline` (px from the top) on a
+     * line of the paper (alignment()), lowercase `xHeight` px high. Null
+     * returns to the pad's own geometry.
+     */
+    place(geometry) {
+      placed = geometry && Number.isFinite(geometry.baseline) && geometry.xHeight > 0 ? { ...geometry } : null;
+      draw();
+    },
+    /** The start after the margin for the current paper, without drawing. */
+    startFor() {
+      const ruling = rulingOf(kind), s = spacing();
+      if (ruling) {
+        const unit = marginUnit(ruling);
+        return unit && margin ? margin * unit * R.pxPerMmForXHeight(ruling, s) : 0;
+      }
+      return kind === "seyes" && margin ? margin * s : 0;
+    },
     show(next, nextMargin = margin) {
       kind = known(next) ? next : kind;
       margin = MARGINS.includes(nextMargin) ? nextMargin : margin;
