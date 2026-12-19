@@ -92,3 +92,34 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
 /* No midline on the Formula pad: the lowercase-height control does not apply
    there (a chosen size still sets its height, times 1.5). */
 #input:has(.sheet[data-formula]) .guide-size, #input:has(.sheet[data-formula]) .guide-note { display: none }
+
+/* Full screen (fullscreen.js): the pad and the readings fill the screen,
+   side by side in landscape, stacked in portrait. The fallback, for browsers
+   without the Fullscreen API, fixes the same layout over the page. */
+.fullscreen-toggle[hidden] { display: none }
+.demo.is-fullscreen {
+  box-sizing: border-box;
+  height: 100vh; height: 100dvh;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  gap: 12px 24px;
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+}
+.demo.is-fullscreen::backdrop { background: var(--paper) }
+.demo.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 1000; width: auto; max-width: none }
+html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidden }
+.demo.is-fullscreen #input { display: flex; flex-direction: column; min-height: 0 }
+.demo.is-fullscreen #input .heading { margin-bottom: 6px }
+.demo.is-fullscreen h2 { font-size: 22px }
+.demo.is-fullscreen #input .sheet { flex: 1 1 auto; min-height: 120px }
+.demo.is-fullscreen #input .sheet #pad { position: absolute; inset: 0; width: 100%; height: 100% }
+.demo.is-fullscreen #input .controls { margin-top: 10px }
+.demo.is-fullscreen .formula-guides { margin: 0 }
+.demo.is-fullscreen #results { min-height: 0; overflow: auto; overscroll-behavior: contain }
+@media (orientation: portrait) {
+  .demo.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) }
+  .demo.is-fullscreen .formula-math math { font-size: 28px }
+}

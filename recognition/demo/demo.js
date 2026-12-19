@@ -2,6 +2,7 @@ import { createPad, padToolbar } from "../pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
 import { createDebugView } from "./debug.js";
+import { createFullscreen } from "./fullscreen.js";
 import { linkedSettings, trackLink } from "./link.js";
 
 const local = new URLSearchParams(location.search).has("local");
@@ -72,8 +73,19 @@ try {
   const stored = localStorage.getItem(guidesKey);
   if ([...formulaGuides.options].some(option => option.value === stored)) formulaGuides.value = stored;
 } catch { /* Private mode: the default. */ }
+// Full screen (Formula only): the pad and the readings fill the screen, with
+// Undo, Clear, Recognise and the guide choice in the pad's toolbar.
+const fullscreenButton = document.querySelector("#fullscreen");
+const fullscreen = createFullscreen({
+  target: document.querySelector(".demo"),
+  button: fullscreenButton,
+  toolbar: document.querySelector("#input .controls"),
+  moved: [formulaGuidesField],
+  label: on => set(fullscreenButton, on ? "demo.fullscreen.exit" : "demo.fullscreen.enter"),
+});
 function showFormulaPad() {
-  formulaNote.hidden = formulaGuidesField.hidden = formulaGuidesNote.hidden = !isFormula();
+  formulaNote.hidden = formulaGuidesField.hidden = formulaGuidesNote.hidden = fullscreenButton.hidden = !isFormula();
+  if (!isFormula()) fullscreen.exit();
   if (isFormula()) sheet.dataset.formula = formulaGuides.value;
   else delete sheet.dataset.formula;
 }
