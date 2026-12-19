@@ -1,0 +1,337 @@
+// "My session" on Evaluate recognition, in English and French, with
+// synthetic mouse ink and a stand-in for the demo worker, so the check runs
+// offline and in CI: three runs of different kinds (numbers, maths, several
+// lines) chained with "Chain another set", the panel (each sample with its
+// ink, reading, mark and time; per-run and session summaries), removing a
+// sample and a run after a keyboard-usable confirmation, Undo, a reload that
+// restores the session from IndexedDB without the removed items, "Clear
+// session" that deletes the database, and no horizontal scroll at 360 px.
+// The single-run export is checked by the other evaluate checks.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "local" };
+
+// The stand-in finds the prompt from where the first stroke starts. Text
+// prompts: one stroke reads the prompt, two read "zz". Formulas: "z z z",
+// never exact. Several lines: the text as given, over its lines.
+const fakeWorker = ({ texts, mathml, lines }) => `
+const texts = ${JSON.stringify(texts)}, mathml = ${JSON.stringify(mathml)};
+const lines = ${JSON.stringify(lines)};
+const model = ${JSON.stringify(model)};
+let lang;
+self.onmessage = ({ data }) => {
+  if ("local" in data) { lang = data.language; self.postMessage({ ready: true }); return; }
+  const { revision, strokes, outputType, multiline } = data;
+  const i = Math.round((strokes[0][0].x - 20) / 10);
+  if (outputType === "formula") {
+    self.postMessage({ revision, result: { kind: "math", version: 1, candidates: [{ latex: "z z z", mathml: mathml[i], score: 0.9 }] },
+      model, decoding: { maxCandidates: 5, latexPrior: true, priorWeight: 0.25 } });
+    return;
+  }
+  const decoding = { languages: [lang], maxCandidates: 4, outputType, languageModel: null };
+  if (multiline) {
+    const text = lines[i];
+    self.postMessage({ revision, result: { candidates: [{ text, score: 1 }], multiline: true }, text, model, decoding,
+      lines: text.split("\\n").map((line, n) => ({ strokes: [n], box: [0, n * 40, 100, n * 40 + 30], slope: 0,
+        candidates: [{ text: line, score: 0.9 }] })) });
+    return;
+  }
+  const text = strokes.length === 1 ? texts[i] : "zz";
+  self.postMessage({ revision, outputType, result: { candidates: [{ text, score: 0.9 }] }, model, decoding });
+};`;
+
+const words = {
+  en: {
+    ready: "Model ready.", title: "My session", chain: "Chain another set", clear: "Clear session", undo: "Undo",
+    added: n => `Run ${n} added to My session.`, sampleRemoved: "Sample removed.", runRemoved: "Run removed.",
+    restored: "Removal undone.", cleared: "Your session was cleared from this browser.", remove: "Remove", clearButton: "Clear",
+    cancel: "Cancel", sets: { numbers: "Digits and numbers", maths: "Math formulas", multiline: "Several lines" }, language: "English",
+    total: (runs, samples, exact) => `${runs} run${runs === 1 ? "" : "s"} · ${samples} sample${samples === 1 ? "" : "s"} · ${exact} read exactly`,
+    removed: (runs, samples) => ` · removed: ${runs} run${runs === 1 ? "" : "s"}, ${samples} sample${samples === 1 ? "" : "s"}`,
+    summary: (exact, count) => new RegExp(`^${exact} of ${count} read exactly · character error rate `),
+    maths: count => new RegExp(`^0 of ${count} read exactly · token error rate `),
+    lines: /^Lines found: \d+ of \d+ · right number of lines: \d+ of \d+ texts · Per-line character error rate /,
+  },
+  fr: {
+    ready: "Modèle prêt.", title: "Ma session", chain: "Enchaîner une autre série", clear: "Vider la session", undo: "Annuler la suppression",
+    added: n => `Série ${n} ajoutée à « Ma session ».`, sampleRemoved: "Échantillon supprimé.", runRemoved: "Série supprimée.",
+    restored: "Suppression annulée.", cleared: "Votre session a été effacée de ce navigateur.", remove: "Supprimer", clearButton: "Vider",
+    cancel: "Annuler", sets: { numbers: "Chiffres et nombres", maths: "Formules mathématiques", multiline: "Plusieurs lignes" },
+    language: "Français",
+    total: (runs, samples, exact) => `${runs} série${runs === 1 ? "" : "s"} · ${samples} échantillon${samples === 1 ? "" : "s"} · ` +
+      `${exact} lu${exact > 1 ? "s" : ""} exactement`,
+    removed: (runs, samples) => ` · supprimés : ${runs} série${runs === 1 ? "" : "s"}, ${samples} échantillon${samples === 1 ? "" : "s"}`,
+    summary: (exact, count) => new RegExp(`^${exact} sur ${count} lues exactement · taux d’erreur par caractère `),
+    maths: count => new RegExp(`^0 sur ${count} lues exactement · taux d’erreur par jeton `),
+    lines: /^Lignes trouvées : \d+ sur \d+ · bon nombre de lignes : \d+ sur \d+ textes · Taux d’erreur/,
+  },
+};
+
+async function check(browser, lang) {
+  const w = words[lang];
+  const root = process.argv[2] || "http://127.0.0.1:8000/";
+  const url = path => new URL(path, root).href;
+  const context = await browser.newContext({ viewport: { width: 1152, height: 900 }, locale: lang === "fr" ? "fr-FR" : "en-US" });
+  context.setDefaultTimeout(15000);
+  const errors = [], requests = [];
+  context.on("request", request => requests.push(request.url()));
+
+  // The prompts as the page shows them: numbers drawn with seed 7, the maths
+  // list, and the dev texts on several lines.
+  const probe = await context.newPage();
+  await probe.goto(url("recognition/capture/"));
+  const data = await probe.evaluate(async lang => {
+    const { draw } = await import("/recognition/draw.js");
+    const { displayText } = await import("/recognition/locale-numbers.mjs");
+    const { prompts } = await import("/recognition/evaluate/math-eval-prompts.js");
+    const { prompts: texts } = await import("/recognition/capture/multiline-prompts.js");
+    const numbers = draw({ category: "numbers", language: lang, count: 10, seed: 7 });
+    const dev = texts.filter(p => p.language === lang && p.split === "dev");
+    return {
+      texts: numbers.map(p => displayText(p.text, lang, p.language)),
+      mathml: prompts.map(p => p.mathml),
+      // The first text read as written, the second on one line.
+      lines: dev.map((p, i) => (i === 1 ? p.truth.replace(/\n/g, " ") : p.truth)),
+    };
+  }, lang);
+  await probe.close();
+  await context.route(/\/recognition\/demo\/worker\.js/, r => r.fulfill({ contentType: "text/javascript", body: fakeWorker(data) }));
+
+  const page = await context.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  const write = async (x, strokes, ys = [40]) => {
+    let box;
+    for (let last = null; ; last = box.y) {
+      box = await page.locator("#pad").boundingBox();
+      if (box.y === last && box.y >= 0) break;
+      if (box.y === last) await page.locator("#pad").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(150);
+    }
+    for (const y of ys) {
+      for (let s = 0; s < strokes; s++) {
+        await page.mouse.move(box.x + x + 30 * s, box.y + y);
+        await page.mouse.down();
+        await page.mouse.move(box.x + x + 30 * s + 8, box.y + y + 30, { steps: 4 });
+        await page.mouse.up();
+      }
+    }
+  };
+  // Write prompt i of the run and wait until it is read.
+  const step = async (i, strokes, ys) => {
+    await write(20 + 10 * i, strokes, ys);
+    await page.click("#read");
+    await page.waitForFunction(n => {
+      const [read, skipped] = document.querySelector("#counts").textContent.match(/\d+/g).map(Number);
+      return read + skipped === n;
+    }, i + 1);
+  };
+  const stopAndChain = async number => {
+    await page.click("#finish");
+    await page.locator("#results").waitFor();
+    assert(await page.isEnabled("#chain"));
+    assert.equal(await page.locator("#chain .label").innerText(), w.chain);
+    await page.click("#chain");
+    await page.locator("#setup").waitFor();
+    assert.equal(await page.innerText("#session-message"), w.added(number));
+    assert(await page.isHidden("#session-undo"));
+  };
+  const total = () => page.innerText("#session-total");
+  const runs = () => page.locator("#session-runs .session-run");
+  const stored = () => page.evaluate(async () => {
+    if (!(await indexedDB.databases()).some(db => db.name === "inkcommons-evaluate-session")) return null;
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("inkcommons-evaluate-session");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const value = await new Promise((resolve, reject) => {
+      const request = db.transaction("session").objectStore("session").get("current");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return value;
+  });
+
+  // Run 1: numbers, seed 7. Prompts 1 and 3 read exactly, prompt 2 not.
+  await page.goto(url(`recognition/evaluate/?lang=${lang}&set=numbers&size=10&seed=7`));
+  await page.getByText(w.ready).waitFor();
+  assert(await page.isHidden("#my-session"));
+  await page.check("#input-confirm");
+  await page.click("#start");
+  assert(await page.isHidden("#my-session"));
+  await step(0, 1);
+  await step(1, 2);
+  await step(2, 1);
+  await stopAndChain(1);
+  assert(await page.isVisible("#my-session"));
+  assert.equal(await page.innerText("#my-session-title"), w.title);
+  assert.equal(await total(), w.total(1, 3, 2));
+
+  // Run 2: maths, chosen at setup. Two formulas, both read wrong.
+  await page.selectOption("#set", "maths");
+  await page.getByText(w.ready).waitFor();
+  await page.click("#start");
+  assert(await page.isHidden("#my-session"));
+  await step(0, 1);
+  await step(1, 1);
+  await stopAndChain(2);
+
+  // Run 3: several lines. The first text read as written, the second on one
+  // line, the third as written.
+  await page.selectOption("#set", "multiline");
+  await page.getByText(w.ready).waitFor();
+  await page.click("#start");
+  await step(0, 1, [40, 200]);
+  await step(1, 1, [40, 200]);
+  await step(2, 1, [40, 200]);
+  await stopAndChain(3);
+  assert.equal(await total(), w.total(3, 8, 4));
+
+  // The panel: each run with its set and language, its summary, its samples.
+  assert.equal(await runs().count(), 3);
+  const headings = await page.locator("#session-runs h3").allInnerTexts();
+  assert.deepEqual(headings, [1, 2, 3].map((n, i) =>
+    `${lang === "fr" ? "Série" : "Run"} ${n} · ${Object.values(w.sets)[i]} · ${w.language}`));
+  const summaries = await page.locator("#session-runs .session-summary").allInnerTexts();
+  assert.match(summaries[0], w.summary(2, 3));
+  assert.match(summaries[1], w.maths(2));
+  assert.match(summaries[2], w.lines);
+  const first = runs().nth(0).locator(".session-sample");
+  assert.equal(await first.count(), 3);
+  assert.deepEqual(await first.locator(".session-prompt").allInnerTexts(), data.texts.slice(0, 3));
+  assert.equal(await first.nth(1).locator(".session-reading bdi").innerText(), "zz");
+  assert.deepEqual(await first.locator(".result-mark").evaluateAll(marks => marks.map(m => m.classList.contains("is-ok"))), [true, false, true]);
+  // A thumbnail of the ink: one line per stroke, and the time written.
+  assert.deepEqual(await first.locator("svg.session-ink").evaluateAll(s => s.map(svg => svg.querySelectorAll("polyline").length)), [1, 2, 1]);
+  assert(await first.locator("time").evaluateAll(t => t.every(e => /^\d{4}-\d\d-\d\dT.*Z$/.test(e.dateTime) && e.textContent)));
+  // Formulas: the prompt as MathML.
+  assert.equal(await runs().nth(1).locator(".session-prompt math").count(), 2);
+  // Several lines: the reading line by line.
+  assert.equal(await runs().nth(2).locator(".session-reading bdi").first().innerText(), data.lines[0]);
+
+  // Stored: the session id, each run's export metadata, the samples' ink.
+  let saved = await stored();
+  assert.match(saved.session, /^[0-9a-f]{16}$/);
+  assert.deepEqual(saved.runs.map(r => [r.kind, r.set, r.lang, r.page, r.samples.length]),
+    [["text", "numbers", lang, lang, 3], ["maths", "maths", lang, lang, 2], ["multiline", "multiline", lang, lang, 3]]);
+  assert.equal(saved.runs[0].seed, 7);
+  assert.equal(saved.runs[0].draw.ids.length, 10);
+  assert.equal(saved.runs[0].list, lang);
+  assert.equal(saved.runs[1].list, "eval");
+  assert(saved.runs.every(r => r.samples.every(s => s.strokes.length && s.times.startedAt && s.model.id && s.decoding)));
+  assert(saved.runs[0].samples.every(s => s.guides && s.item.id));
+  assert.deepEqual(saved.removed, { runs: 0, samples: 0 });
+
+  // Remove the second sample of run 1: Escape cancels and gives focus back.
+  const target = first.nth(1).locator(".session-remove");
+  assert.equal(await target.innerText(), w.remove);
+  assert.match(await target.getAttribute("aria-label"), new RegExp(data.texts[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+  await target.focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#session-confirm[open]").waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.id), "session-cancel");
+  assert.equal(await page.innerText("#session-cancel"), w.cancel);
+  assert.equal(await page.innerText("#session-ok"), w.remove);
+  await page.keyboard.press("Escape");
+  await page.locator("#session-confirm").waitFor({ state: "hidden" });
+  assert.equal(await page.evaluate(() => document.activeElement.className), "session-remove");
+  assert.equal(await total(), w.total(3, 8, 4));
+  // Confirm with the keyboard: Tab to Remove, then Enter.
+  await page.keyboard.press("Enter");
+  await page.locator("#session-confirm[open]").waitFor();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "session-ok");
+  await page.keyboard.press("Enter");
+  await page.locator("#session-confirm").waitFor({ state: "hidden" });
+  assert.equal(await page.innerText("#session-message"), w.sampleRemoved);
+  assert.equal(await page.innerText("#session-undo"), w.undo);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "session-undo");
+  assert.equal(await page.getAttribute("#session-message", "role"), "status");
+  assert.equal(await total(), w.total(3, 7, 4) + w.removed(0, 1));
+  assert.deepEqual(await first.locator(".session-prompt").allInnerTexts(), [data.texts[0], data.texts[2]]);
+  // The removed ink is already gone from the database.
+  saved = await stored();
+  assert.deepEqual(saved.removed, { runs: 0, samples: 1 });
+  assert.equal(saved.runs[0].removed, 1);
+  assert.deepEqual(saved.runs[0].samples.map(s => s.prompt), [data.texts[0], data.texts[2]]);
+
+  // Remove run 3, then undo it.
+  await runs().nth(2).locator(".session-remove-run").click();
+  await page.click("#session-ok");
+  assert.equal(await page.innerText("#session-message"), w.runRemoved);
+  assert.equal(await runs().count(), 2);
+  assert.equal(await total(), w.total(2, 4, 2) + w.removed(1, 1));
+  assert.equal((await stored()).runs.length, 2);
+  await page.click("#session-undo");
+  assert.equal(await page.innerText("#session-message"), w.restored);
+  assert(await page.isHidden("#session-undo"));
+  assert.equal(await runs().count(), 3);
+  assert.equal(await total(), w.total(3, 7, 4) + w.removed(0, 1));
+  saved = await stored();
+  assert.deepEqual([saved.runs.length, saved.removed], [3, { runs: 0, samples: 1 }]);
+
+  // Remove run 2 for good.
+  await runs().nth(1).locator(".session-remove-run").click();
+  await page.click("#session-ok");
+  assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 1));
+
+  // A reload restores the session without the removed sample and run, at 360 px.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.reload();
+  await page.locator("#my-session").waitFor();
+  assert.equal(await page.innerText("#session-message"), "");
+  assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 1));
+  assert.deepEqual(await page.locator("#session-runs h3").allInnerTexts(), [
+    `${lang === "fr" ? "Série" : "Run"} 1 · ${w.sets.numbers} · ${w.language}`,
+    `${lang === "fr" ? "Série" : "Run"} 3 · ${w.sets.multiline} · ${w.language}`]);
+  assert.deepEqual(await runs().nth(0).locator(".session-prompt").allInnerTexts(), [data.texts[0], data.texts[2]]);
+  saved = await stored();
+  assert.equal(JSON.stringify(saved).includes('"zz"'), false, "the removed sample's reading is gone");
+  const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  assert(await noScroll(), "no horizontal scroll at 360 px");
+  await runs().nth(0).locator(".session-remove").first().click();
+  assert(await noScroll(), "no horizontal scroll with the dialog open");
+  await page.click("#session-cancel");
+
+  // A new run chained after the reload joins the same session (one wrong reading).
+  await page.selectOption("#set", "numbers");
+  await page.getByText(w.ready).waitFor();
+  await page.check("#input-confirm");
+  await page.click("#start");
+  await step(0, 2);
+  await stopAndChain(4);
+  assert.equal(await total(), w.total(3, 6, 4) + w.removed(1, 1));
+  assert.equal((await stored()).session, saved.session);
+  assert(await noScroll());
+
+  // Clear session: confirmed, the database is deleted.
+  await page.click("#session-clear");
+  assert.equal(await page.innerText("#session-ok"), w.clearButton);
+  assert.equal(await page.innerText("#session-clear"), w.clear);
+  await page.click("#session-ok");
+  assert.equal(await page.innerText("#session-message"), w.cleared);
+  assert.equal(await runs().count(), 0);
+  assert(await page.isHidden("#session-clear"));
+  assert.equal(await page.evaluate(() => document.activeElement.id), "my-session-title");
+  await page.waitForFunction(async () => !(await indexedDB.databases()).some(db => db.name === "inkcommons-evaluate-session"));
+  await page.reload();
+  await page.getByText(w.ready).waitFor();
+  assert(await page.isHidden("#my-session"));
+  assert.equal(await stored(), null);
+
+  assert.deepEqual(requests.filter(r => !r.startsWith(new URL(root).origin) && !r.startsWith("data:")), []);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const lang of ["en", "fr"]) await check(browser, lang);
+  } finally {
+    await browser.close();
+  }
+  console.log("Evaluate session: chained runs of three kinds, the panel, removal with confirmation and undo, IndexedDB restore, clearing and 360 px layout passed in English and French.");
+})().catch(error => { console.error(error); process.exitCode = 1; });
