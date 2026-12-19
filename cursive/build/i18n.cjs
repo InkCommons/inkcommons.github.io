@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const { chromium } = require("playwright");
 
 const site = join(__dirname, "../..");
-const pages = ["", "core/", "obsidian/", "cursive/", "recognition/", "recognition/demo/", "recognition/adapt/",
+const pages = ["", "core/", "obsidian/", "cursive/", "recognition/", "recognition/demo/",
   "recognition/capture/", "recognition/evaluate/", "recognition/school/"];
 const english = ["cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/", "cursive/atlas/",
   ...["hands", "local", "atlas", "opentype", "icgs"].map(name => "cursive/guides/" + name + "/")];
@@ -121,7 +121,6 @@ async function check(browser) {
         assert.equal(await page.inputValue("#language"), lang);
       }
       if (route === "recognition/capture/") assert.equal(await page.inputValue("#list"), lang);
-      if (route === "recognition/adapt/") assert.equal(await page.inputValue("#list"), lang);
     }
     await page.close();
   }

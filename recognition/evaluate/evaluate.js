@@ -4,24 +4,40 @@ import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
 import { sets } from "./sets.js";
-import { score, threshold } from "./score.mjs";
+import { score, threshold, distance } from "./score.mjs";
+import { createAdaptation } from "./adaptation.js";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
-// type, then see the score, overall and per category. Everything stays in this tab. Nothing is saved
-// unless the writer downloads a ZIP, in the capture page's format.
+// type, then see the score, overall and per category. An optional step then
+// adapts the model to the writer (./adaptation.js, formerly the Adapt page)
+// and shows the readings before and after. Everything stays in this tab.
+// Nothing is saved unless the writer downloads a ZIP, in the capture page's
+// format, or chooses to keep a personal adapter.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
 const params = new URLSearchParams(location.search);
 const local = params.has("local");
-if (local) {
-  get("adapt-link").search = "?local";
-  get("demo-link").search = "?local";
-}
+if (local) get("demo-link").search = "?local";
+// ?adapt=1 (and the former /recognition/adapt/ page) opens the adapt step.
+const adaptLinked = params.get("adapt") === "1";
+get("adapt-intro").hidden = !adaptLinked;
 const language = get("language");
 const choice = get("set");
 const size = get("size");
 const licence = get("licence");
+// The finished run's score, its time and per-category breakdown.
+let result, finishedAt, breakdown;
+// The written samples of the finished run, for the adapt step.
+const adaptation = createAdaptation({
+  local,
+  run: () => ({
+    lang: running.lang,
+    samples: samples().map((record, i) => ({ prompt: record.prompt, strokes: record.strokes,
+      outputType: record.item.outputType, reading: result.rows[i].reading, language: record.item.language })),
+  }),
+  changed: exportState,
+});
 const pad = createPad(get("pad"), changed);
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
@@ -52,6 +68,7 @@ let prompts = [];
 let records = [];
 let running = null;
 let worker, ready = false, revision = 0, waiting = null;
+
 
 function address() {
   const next = new URLSearchParams(location.search);
@@ -210,7 +227,6 @@ function byCategory(written) {
   return breakdown;
 }
 
-let result, finishedAt, breakdown;
 function finish() {
   finishedAt = new Date().toISOString();
   const written = records.filter(r => !r.skipped);
@@ -272,8 +288,10 @@ function finish() {
   get("help").open = result.low;
   get("help").classList.toggle("low", result.low);
   set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
-  set(get("adapt-error"), "");
   set(get("export-error"), "");
+  get("adaptation").hidden = !result.count;
+  get("adaptation").open = adaptLinked;
+  adaptation.show();
   exportState();
   get("results-title").focus();
 }
@@ -288,9 +306,18 @@ function readSamples() {
   return records.filter(r => !r.skipped).map(({ prompt, item, strokes, guides, model, decoding }, i) => {
     const { reading, edits } = result.rows[i];
     const length = [...prompt.normalize("NFC")].length;
-    return { prompt, text: prompt, strokes, guides, promptId: item.id, category: item.category, outputType: item.outputType,
+    const sample = { prompt, text: prompt, strokes, guides, promptId: item.id, category: item.category, outputType: item.outputType,
       reading: { text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: item.outputType,
         decoding } };
+    // After the adapt step: what the adapted model read, the adapter's
+    // SHA-256 (never the .icwa itself) and whether this sample trained it.
+    const adapted = adaptation.reading(i);
+    if (adapted) {
+      const text = adapted.text.normalize("NFC"), errors = distance(text, prompt.normalize("NFC"));
+      sample.adaptedReading = { text, errors, cer: length ? errors / length : 0, model: adapted.model,
+        outputType: item.outputType, decoding: adapted.decoding, adapter: adapted.adapter, split: adapted.split };
+    }
+    return sample;
   });
 }
 function run() {
@@ -308,9 +335,8 @@ function exportState() {
     uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "");
   set(get("export-hint"), hint);
   get("export").disabled = !!hint || !samples().length;
-  // The personal ZIP for Adapt also records the input method.
-  get("adapt-zip").disabled = !!input.missing || !samples().length;
-  set(get("adapt-hint"), input.missing);
+  // Say whether the ZIP will hold the readings after adaptation.
+  set(get("export-adapted"), result && adaptation.reading(0) ? "evaluate.contribute.adapted" : "");
   // A changed choice means a new ZIP: export again before sending.
   send.hide();
 }
@@ -342,17 +368,6 @@ get("export").addEventListener("click", () => {
   }
 });
 
-// A personal export for Adapt: anonymous, no use, no licence, not publishable.
-get("adapt-zip").addEventListener("click", () => {
-  set(get("adapt-error"), "");
-  try {
-    download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(),
-      run: run(), samples: readSamples() }), "inkcommons-evaluate-personal.zip");
-  } catch (error) {
-    if (!input.rejected(error)) set(get("adapt-error"), "evaluate.zip");
-  }
-});
-
 get("again").addEventListener("click", () => {
   if (downloadURL) URL.revokeObjectURL(downloadURL);
   downloadURL = null;
@@ -361,6 +376,7 @@ get("again").addEventListener("click", () => {
   running = null;
   licence.checked = false;
   consent.reset();
+  adaptation.stop();
   // The answer to "How are you writing?" stays for the session.
   input.home();
   get("results").hidden = true;

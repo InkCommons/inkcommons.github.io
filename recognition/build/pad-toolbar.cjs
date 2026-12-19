@@ -2,7 +2,7 @@
 // size, then the page's own actions. Guide size: default, presets, − and +,
 // slider, persistence in localStorage across pages, ?xheight= deep links,
 // guides redrawn with fixed ratios, ink not rescaled. Clear while a reading
-// is pending (Evaluate and Adapt, with stand-in workers). Synthetic ink only.
+// is pending (Evaluate, with a stand-in worker). Synthetic ink only.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
@@ -11,7 +11,6 @@ const pages = {
   demo: { path: "recognition/demo/", actions: ["save-ink", "recognise"] },
   capture: { path: "recognition/capture/", actions: ["skip", "confirm"] },
   evaluate: { path: "recognition/evaluate/", actions: ["skip", "read"] },
-  adapt: { path: "recognition/adapt/", actions: ["skip"] },
 };
 
 // Evaluate's worker: ready at once, every reading held for two seconds.
@@ -22,16 +21,6 @@ self.onmessage = ({ data }) => {
   setTimeout(() => self.postMessage({ revision, outputType, result: { candidates: [{ text: "late", score: 0.9 }] },
     model: { id: "InkCommons/inkcommons-recognition-preview", revision: "local" }, decoding: {} }), 2000);
 };`;
-// Adapt's worker: starts at once, every comparison held for two seconds.
-const slowAdapt = `
-self.onmessage = ({ data }) => {
-  const { action, revision } = data;
-  if (action === "compare") {
-    const reading = { text: "late", score: -1 };
-    setTimeout(() => self.postMessage({ action, revision, base: reading, adapted: reading }), 2000);
-  } else self.postMessage({ action, revision });
-};`;
-
 async function settle(page) {
   for (let last = null; ;) {
     const { y } = await page.locator("#pad").boundingBox();
@@ -101,8 +90,6 @@ async function check(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await context.route(/\/recognition\/demo\/worker\.js/, route =>
     route.fulfill({ contentType: "text/javascript", body: slowEvaluate }));
-  await context.route(/\/recognition\/adapt\/worker\.js/, route =>
-    route.fulfill({ contentType: "text/javascript", body: slowAdapt }));
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -119,7 +106,7 @@ async function check(browser) {
     // Default: the responsive pad, x-height 26 % of its height.
     const g = await geometry(page);
     assert.equal(g.preset, "default", name);
-    // Capture, Evaluate and Adapt show the pad after their setup step.
+    // Capture and Evaluate show the pad after their setup step.
     if (g.height) {
       assert.equal(g.value, `${Math.round(g.height * 0.26)} px`, name);
       assert(Math.abs(g.baseline - g.midline - g.height * 0.26) < 2, `${name}: guides at 44 % and 70 %`);
@@ -263,31 +250,6 @@ async function check(browser) {
   await stroke(page);
   await page.click("#read");
   await page.locator("#last", { hasText: "was read as “late”" }).waitFor();
-
-  // Adapt: Clear while the comparison is pending drops it and resets the result.
-  await page.goto(url("recognition/adapt/"));
-  await page.check("#input-confirm");
-  await page.click("#start");
-  await page.locator("#session").waitFor();
-  await stroke(page);
-  await stroke(page, { x: 220 });
-  assert(await page.isEnabled("#clear"));
-  await page.keyboard.press("Control+z");
-  assert(await page.isEnabled("#undo"), "Ctrl+Z removes one stroke");
-  await page.locator("#result", { hasText: "Reading" }).waitFor();
-  await page.click("#clear");
-  assert(await page.isDisabled("#clear"));
-  assert.equal(await page.innerText("#result"), "");
-  await page.waitForTimeout(2300);
-  assert.equal(await page.innerText("#result"), "", "the late reading is ignored");
-  assert.equal(await page.innerText("#tried"), "0");
-  // After a reading, Clear stays next to Undo, as before it.
-  await stroke(page);
-  await page.locator("#result", { hasText: "late" }).waitFor();
-  assert.deepEqual(await toolbar(page), ["undo", "clear", "guide-size", "skip"]);
-  await page.click("#clear");
-  assert.equal(await page.innerText("#result"), "");
-  assert(await page.locator("#actions").isHidden());
 
   await page.screenshot({ path: process.env.PAD_SCREENSHOT || "/dev/null" }).catch(() => {});
   assert.deepEqual(errors, []);

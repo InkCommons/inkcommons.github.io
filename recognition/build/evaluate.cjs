@@ -222,6 +222,9 @@ async function check(browser) {
   assert.equal(await page.getAttribute("#help", "open"), null, "Help is folded when the score is good");
   assert(await page.isVisible("#help > summary"));
   assert.equal(await page.innerText("#help-lead"), "");
+  // The adapt step is offered, folded unless the address asks for it.
+  assert(await page.isVisible("#adaptation > summary"));
+  assert.equal(await page.getAttribute("#adaptation", "open"), null);
   // The seed link draws the same prompts again; a new page load asks how you are writing again.
   assert.equal(await page.innerText("#seed"), "Seed 101.");
   assert.equal(await page.$eval("#same", a => a.search), "?lang=en&set=mixed&size=10&seed=101");
@@ -266,7 +269,7 @@ async function check(browser) {
   assert.equal(await page.locator("#table tbody tr.differs").count(), 5);
   assert.equal(await page.locator("#table tbody tr.skipped").count(), 1);
   assert.equal(await page.getAttribute("#help", "open"), "", "Help is open when the score is low");
-  assert.match(await page.innerText("#help-lead"), /^Two ways to help/);
+  assert.match(await page.innerText("#help-lead"), /^The ink you just wrote can help the shared model\./);
   assert.match(await page.innerText("#help"), /This site uploads nothing\./);
 
   // French interface for the threshold message and the breakdown.
@@ -286,14 +289,12 @@ async function check(browser) {
   assert.equal(await page.innerText("#input-summary-hint"), "");
   assert.equal(await page.locator("input[name=input-method]").count(), 6);
   assert(await page.isEnabled("#export"));
-  assert(await page.isEnabled("#adapt-zip"));
   await page.click("#input-change");
   assert.equal(await page.locator("#input-summary #input-method").count(), 1);
   await page.getByRole("radio", { name: "Finger on a touch screen" }).check();
   assert.equal(await page.innerText("#input-written"), "Written with: finger on a touch screen");
   assert.equal(await page.innerText("#input-summary-hint"),
     "Your strokes came from a mouse or trackpad. Check your choice. You can still export.");
-  assert(await page.isEnabled("#adapt-zip"));
   await page.getByRole("radio", { name: "Mouse" }).check();
   assert.equal(await page.innerText("#input-summary-hint"), "");
   await page.click("#input-change");
@@ -389,42 +390,20 @@ async function check(browser) {
   assert.equal(files["refs.tsv"], texts.map((w, i) => `word-000${i + 1}\t${w}\n`).join(""));
   assert(files["word-0001.inkml"].includes(`<annotation type="truth">${bad[0].text}</annotation>`));
   assert.match(files["word-0001.inkml"], /<annotation type="source">inkcommons-capture<\/annotation>/);
-  // Adapt reads it like a Capture ZIP, with the draw.
+  // It reads back like a Capture ZIP, with the draw. Without the adapt step
+  // no sample has a reading after adaptation.
   const imported = await page.evaluate(async bytes => {
     const { readCaptureZip } = await import("/recognition/demo/collection.mjs");
     const { samples, licenceAccepted, publishable, input, run, draw } = await readCaptureZip(new Uint8Array(bytes));
     return [samples.length, licenceAccepted, publishable, input.method, run.exact, samples[8].reading.text,
-      draw.seed, samples[0].category, run.categories.words.count];
+      draw.seed, samples[0].category, run.categories.words.count, samples.some(s => "adaptedReading" in s)];
   }, [...contribution]);
-  assert.deepEqual(imported, [9, true, true, "mouse", 4, "zz", 202, "words", 9]);
+  assert.deepEqual(imported, [9, true, true, "mouse", 4, "zz", 202, "words", 9, false]);
+  assert(manifest.samples.every(s => !("adaptedReading" in s)));
+  assert.equal(await page.innerText("#export-adapted"), "");
 
-  // Personal ZIP for Adapt: anonymous, no use, whatever is ticked for the contribution.
-  pending = page.waitForEvent("download");
-  await page.click("#adapt-zip");
-  download = await pending;
-  assert.equal(download.suggestedFilename(), "inkcommons-evaluate-personal.zip");
-  const personal = JSON.parse(unzip(await download.path())["manifest.json"]);
-  assert.deepEqual(personal.contributor, { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } });
-  assert.equal("licence" in personal, false, "A personal ZIP carries no licence");
-  assert.equal(personal.publishable, false);
-  assert.deepEqual(personal.input, { method: "mouse", guessed: "mouse" });
-  assert.deepEqual(personal.draw, manifest.draw);
-  assert.deepEqual(personal.run, manifest.run);
-  assert.deepEqual(personal.samples.map(s => s.reading), manifest.samples.map(s => s.reading));
-  const forAdapt = require("node:fs").readFileSync(await download.path());
-
-  // Adapt imports old and new ZIPs alike: v1, v2 before the licence field,
-  // a licensed contribution and a personal export. Nothing is rejected: the
-  // personal ZIP repeats the contribution's ink, so its 9 samples are duplicates.
-  const adapt = await context.newPage();
-  adapt.on("pageerror", error => errors.push(error.message));
-  await adapt.goto(url("recognition/adapt/"));
-  adapt.once("dialog", dialog => dialog.accept());
-  await adapt.setInputFiles("#zips", [captureV1, captureV2, contribution, forAdapt].map((buffer, i) => ({
-    name: `zip-${i}.zip`, mimeType: "application/zip", buffer })));
-  await adapt.locator("#changes", { hasText: "ZIPs rejected" }).waitFor();
-  assert.equal(await adapt.innerText("#changes"), "11 added · 9 duplicates · 0 ZIPs rejected. Duplicates kept but excluded.");
-  const old = await adapt.evaluate(async ([v2bytes, v1bytes]) => {
+  // Older ZIPs still read: v1, and v2 before the licence field.
+  const old = await page.evaluate(async ([v2bytes, v1bytes]) => {
     const { readCaptureZip } = await import("/recognition/demo/collection.mjs");
     const z = await readCaptureZip(new Uint8Array(v2bytes));
     const v1 = await readCaptureZip(new Uint8Array(v1bytes));
@@ -434,51 +413,6 @@ async function check(browser) {
   // Pressure is recomputed from the ink without lift points: the old trace has 0.5, then 0 at pen up.
   assert.deepEqual(old, ["ok", true, false, false, { method: "unknown" }, null, { method: "unknown" },
     null, null, { min: 0.5, max: 0.5 }, false], "Old ZIPs read as not publishable, with an unknown input method and no draw");
-  // Adapt's exports carry no licence, so its consent block says they stay personal.
-  await checkNoBanner(adapt);
-  assert.match(await adapt.innerText("#consent-note"), /^ZIPs from this page carry no licence and stay personal\./);
-  assert.equal(await adapt.locator("#send").count(), 0);
-  await adapt.close();
-
-  // Adapt keeps a group's input method when every sample shares it, and
-  // drops readings. A fresh profile: the v1 and v2 inks above share a shape.
-  const fresh = await browser.newContext({ viewport: { width: 1152, height: 900 }, locale: "en-US" });
-  const kept = await fresh.newPage();
-  kept.on("pageerror", error => errors.push(error.message));
-  await kept.goto(url("recognition/adapt/"));
-  const adaptExport = async (zips, group) => {
-    kept.once("dialog", dialog => dialog.accept());
-    await kept.setInputFiles("#zips", zips.map((buffer, i) => ({ name: `zip-${i}.zip`, mimeType: "application/zip", buffer })));
-    await kept.locator("#changes", { hasText: "ZIPs rejected" }).waitFor();
-    if (group) await kept.selectOption("#group", group);
-    const pending = kept.waitForEvent("download");
-    await kept.click("#export-zip");
-    return JSON.parse(unzip(await (await pending).path())["manifest.json"]);
-  };
-  // The evaluate ink above repeats one shape, which Adapt flags: write two distinct words.
-  const withInput = Buffer.from(await kept.evaluate(async model => {
-    const { writeCaptureZip } = await import("/recognition/demo/collection.mjs");
-    const stroke = (pointerType, points) => ({ pointerType, points: points.map(([x, y], t) => ({ x, y, t, pressure: 0.5 })) });
-    const reading = text => ({ text, errors: 0, cer: 0, model, outputType: "text", decoding: { beamWidth: 4 } });
-    const samples = [
-      { prompt: "hi", text: "hi", strokes: [stroke("pen", [[0, 0], [5, 9], [9, 2]])], reading: reading("hi") },
-      { prompt: "ok", text: "ok", strokes: [stroke("pen", [[0, 0], [12, 3]]), stroke("pen", [[3, 8], [4, 20]])], reading: reading("ok") },
-    ];
-    const zip = writeCaptureZip({ list: "en", device: "computer", samples,
-      input: { method: "pen-tablet", guessed: "stylus-screen" },
-      run: { at: "2026-12-19T10:00:00.000Z", set: "words", count: 2, skipped: 0, exact: 2, cer: 0,
-        threshold: { exact: 0.7, cer: 0.1 }, low: false } });
-    return [...new Uint8Array(await zip.arrayBuffer())];
-  }, model));
-  const fromEvaluate = await adaptExport([withInput]);
-  assert.deepEqual(fromEvaluate.input, { method: "pen-tablet", guessed: "stylus-screen" });
-  assert.equal("run" in fromEvaluate, false);
-  assert(fromEvaluate.samples.every(s => !("reading" in s)));
-  const fromV1 = await adaptExport([captureV1], "en|unspecified|unknown");
-  assert.equal("input" in fromV1, false, "An old ZIP stays without an input method");
-  await fresh.close();
-  assert.equal(await page.getAttribute("#adapt-link", "href"), "../adapt/");
-
 
   // Numbers, by deep link: each prompt read with its own type, scored per category.
   await ready("recognition/evaluate/?lang=en&set=numbers&seed=303");

@@ -49,3 +49,19 @@ tr.skipped td { color: var(--soft) }
   .columns:not([hidden]) { grid-template-columns: minmax(0, 1fr) }
   .fields { grid-template-columns: minmax(0, 1fr) }
 }
+/* Adapt step: optional, folded unless opened from ?adapt=1 or the former Adapt page. */
+.adapt-intro { border-left: 3px solid var(--red); padding-left: 12px }
+.adaptation { margin-top: 36px; border-top: 1px solid var(--rule) }
+.adaptation > summary { cursor: pointer; padding: 18px 0; list-style-position: outside }
+.adaptation > summary h2 { display: inline; font-size: 24px; margin: 0 }
+.adaptation progress { width: min(100%, 360px) }
+.before-after { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 12px 0 }
+.before-after dt { font-weight: 650 }
+.before-after dd { margin: 4px 0 0; font-variant-numeric: tabular-nums }
+.before-after dd > span:first-child { display: inline-block; min-width: 7ch; color: var(--copy) }
+.split-note { font-weight: 650 }
+#adapt-table tr[data-split="train"] { color: var(--copy) }
+#adapt-table .split { white-space: nowrap }
+.personal { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 8px }
+.personal > summary { cursor: pointer; padding: 10px 0 }
+.personal > summary h3 { display: inline; font: 650 17px system-ui, sans-serif; margin: 0 }

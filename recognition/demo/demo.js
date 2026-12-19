@@ -5,7 +5,7 @@ import { createDebugView } from "./debug.js";
 import { linkedSettings, trackLink } from "./link.js";
 
 const local = new URLSearchParams(location.search).has("local");
-if (local) document.querySelector("#adapt").search = "?local";
+if (local) document.querySelector("#adapt").search = "?adapt=1&local";
 const pad = createPad(document.querySelector("#pad"), changed);
 // A deep link overrides the saved language, output type and debug mode.
 const deepLink = linkedSettings(document.querySelector("#output-type"));

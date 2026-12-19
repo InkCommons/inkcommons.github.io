@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=2"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=3"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=4"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=2">
-  <script type="module" src="evaluate.js?v=3"></script>
+  <link rel="stylesheet" href="evaluate.css?v=3">
+  <script type="module" src="evaluate.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -32,6 +32,7 @@
     <h1><span data-i18n="evaluate.h1">Evaluate recognition</span><span class="red">.</span></h1>
     <p class="lead" id="hint" data-i18n="evaluate.hint">Write short prompts drawn at random: letters, words, sentences, numbers or symbols. The demo model reads each one, then you see how many it got right.</p>
     <noscript data-i18n="evaluate.noscript">Enable JavaScript to evaluate recognition.</noscript>
+    <p id="adapt-intro" class="adapt-intro" hidden data-i18n="evaluate.adapt.intro">Adapt is now part of this page. Write a few prompts first: after the score, choose Adapt to my handwriting to compare the readings before and after.</p>
 
     <div class="columns" id="setup">
       <section aria-labelledby="choose">
@@ -128,39 +129,84 @@
         <p data-i18n="evaluate.meaning.2">The model is an early preview trained mostly on synthetic ink. French has been tested only on synthetic ink so far, and a mouse is harder to write with than a pen or a finger.</p>
       </section>
 
+      <details id="adaptation" class="adaptation" hidden>
+        <summary><h2 id="adaptation-title" data-i18n="evaluate.adapt">Adapt to my handwriting</h2></summary>
+        <p data-i18n="evaluate.adapt.1">Optional. A private copy of the model learns from the prompts you just wrote, in this browser: only its last layer changes, your personal adapter. Then every prompt is read again, and you see the readings and scores before and after side by side.</p>
+        <p data-i18n="evaluate.adapt.2">To measure it fairly, about a quarter of your prompts are held out: the adapter never trains on them, and only they count in the “after” score. The others train it; their readings are shown for information.</p>
+        <p id="adapt-plan" role="status"></p>
+        <div class="controls">
+          <button type="button" id="adapt" class="primary" data-i18n="evaluate.adapt.button">Adapt to my handwriting</button>
+          <button type="button" id="adapt-cancel" hidden data-i18n="evaluate.adapt.cancel">Cancel</button>
+        </div>
+        <progress id="adapt-progress" hidden></progress>
+        <p id="adapt-status" role="status"></p>
+        <div id="adapt-report" hidden>
+          <p id="adapt-split" class="split-note"></p>
+          <dl class="before-after">
+            <div id="adapt-heldout">
+              <dt data-i18n="evaluate.adapt.heldout">Held-out prompts (the measure)</dt>
+              <dd><span data-i18n="evaluate.adapt.before">Before</span> <span id="adapt-heldout-before"></span></dd>
+              <dd><span data-i18n="evaluate.adapt.after">After</span> <span id="adapt-heldout-after"></span></dd>
+            </div>
+            <div id="adapt-train">
+              <dt data-i18n="evaluate.adapt.trained">Training prompts (for information)</dt>
+              <dd><span data-i18n="evaluate.adapt.before">Before</span> <span id="adapt-train-before"></span></dd>
+              <dd><span data-i18n="evaluate.adapt.after">After</span> <span id="adapt-train-after"></span></dd>
+            </div>
+          </dl>
+          <p id="adapt-verdict" class="verdict"></p>
+          <div class="table">
+            <table id="adapt-table">
+              <caption class="visually-hidden" data-i18n="evaluate.adapt.table">Each prompt read before and after adaptation</caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col" data-i18n="evaluate.col.truth">You wrote</th>
+                  <th scope="col" data-i18n="evaluate.adapt.col.before">Before adaptation</th>
+                  <th scope="col" data-i18n="evaluate.adapt.col.after">After adaptation</th>
+                  <th scope="col" data-i18n="evaluate.adapt.col.split">Used to</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <details id="personal" class="personal">
+          <summary><h3 data-i18n="evaluate.adapter">Personal adapter</h3></summary>
+          <p data-i18n="evaluate.adapter.1">The adapter is the part of the model fitted to your handwriting. It is personal: it holds no ink and no text, so it is not contribution data and is never put in the contribution ZIP. Keep it private, and only load files you trust.</p>
+          <div class="controls">
+            <button type="button" id="adapter-export" data-i18n="evaluate.adapter.export">Download my personal adapter (.icwa)</button>
+            <button type="button" id="adapter-save" data-i18n="evaluate.adapter.save">Save in this browser</button>
+            <button type="button" id="adapter-load" data-i18n="evaluate.adapter.load">Load the saved adapter</button>
+            <button type="button" id="adapter-import" data-i18n="evaluate.adapter.import">Import an .icwa file</button>
+            <input id="adapter-file" type="file" accept=".icwa" hidden>
+            <button type="button" id="adapter-reset" data-i18n="evaluate.adapter.reset">Reset to the base model</button>
+          </div>
+          <p data-i18n="evaluate.adapter.2">A loaded or imported adapter was not trained on this run: all your prompts are then held out. Saving keeps one previous copy. People using this browser profile can access saved adapters.</p>
+          <button type="button" id="adapter-delete" data-i18n="evaluate.adapter.delete">Delete my saved adapters and kept examples</button>
+          <p id="adapter-status" role="status"></p>
+        </details>
+      </details>
+
       <details id="help" class="help">
-        <summary><h2 id="help-title" data-i18n="evaluate.help">Help improve the model</h2></summary>
+        <summary><h2 id="help-title" data-i18n="evaluate.contribute">Contribute these samples</h2></summary>
         <p id="help-lead"></p>
         <div id="input-summary" class="input-summary"></div>
-        <div class="columns">
-          <section aria-labelledby="adapt-title">
-            <h3 id="adapt-title" data-i18n="evaluate.adapt">Adapt the model on this device</h3>
-            <p data-i18n="evaluate.adapt.1">Adapt teaches a private copy of the reader your handwriting, in this browser. This page can’t hand your ink to Adapt directly without saving it in the browser, and it saves nothing.</p>
-            <p data-i18n-html="evaluate.adapt.2">Instead, download these prompts as a personal ZIP, open Adapt, and choose <strong>Import ZIPs</strong> under <strong>Your examples</strong>. Then agree and start, and choose <strong>Rebuild adapter</strong>.</p>
-            <div class="controls">
-              <button type="button" id="adapt-zip" data-i18n="evaluate.adapt.zip">Download for Adapt (.zip)</button>
-              <a class="button" id="adapt-link" href="../adapt/" data-i18n="evaluate.adapt.open">Open Adapt →</a>
-            </div>
-            <p data-i18n="evaluate.adapt.personal">This ZIP is anonymous, allows no use and is not a contribution. Keep it private.</p>
-            <p id="adapt-hint" role="status"></p>
-            <p id="adapt-error" role="alert"></p>
-          </section>
-          <section aria-labelledby="contribute-title">
-            <h3 id="contribute-title" data-i18n="evaluate.contribute">Contribute these samples</h3>
-            <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. The manifest also keeps what the model read, its version and settings, and your score. Skipped prompts are left out.</p>
-            <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
-            <fieldset id="consent"></fieldset>
-            <div id="licence-field">
-              <label class="check"><input type="checkbox" id="licence" autocomplete="off">
-                <span data-i18n="evaluate.licence">I license my samples under CC BY 4.0, which allows any use, including commercial, with credit</span></label>
-              <p data-i18n-html="evaluate.licence.more">A contribution needs this licence, because the shared model must allow commercial use. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
-            </div>
-            <button type="button" id="export" data-i18n="evaluate.export">Export InkML (.zip)</button>
-            <p id="export-hint" role="status"></p>
-            <p id="export-error" role="alert"></p>
-            <div id="send" class="send" hidden></div>
-          </section>
-        </div>
+        <section aria-labelledby="help-title">
+          <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. The manifest also keeps what the model read, its version and settings, and your score. Skipped prompts are left out.</p>
+          <p id="export-adapted" role="status"></p>
+          <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
+          <fieldset id="consent"></fieldset>
+          <div id="licence-field">
+            <label class="check"><input type="checkbox" id="licence" autocomplete="off">
+              <span data-i18n="evaluate.licence">I license my samples under CC BY 4.0, which allows any use, including commercial, with credit</span></label>
+            <p data-i18n-html="evaluate.licence.more">A contribution needs this licence, because the shared model must allow commercial use. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+          </div>
+          <button type="button" id="export" data-i18n="evaluate.export">Export InkML (.zip)</button>
+          <p id="export-hint" role="status"></p>
+          <p id="export-error" role="alert"></p>
+          <div id="send" class="send" hidden></div>
+        </section>
       </details>
 
       <div class="controls again">
