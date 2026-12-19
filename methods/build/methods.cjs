@@ -110,7 +110,6 @@ async function check(browser) {
     // Step 6: an append-only registry in UTC; the latest decision wins.
     await page.click("#next");
     assert.equal(await current(), "5");
-    assert(await page.locator("#next").isDisabled());
     assert.equal(await page.locator("#registry tbody tr").count(), 4);
     await page.click("#prev");
     await page.selectOption("#route-demo-w-0002", "train");
@@ -123,9 +122,16 @@ async function check(browser) {
     const splits = await rows.evaluateAll(nodes => nodes.map(n => n.cells[3].textContent));
     assert.deepEqual(splits.slice(4), ["eval-private", "—", "test", "eval-private"]);
 
+    // Step 7: erasure, the last step; its proof lines carry no ink, name or address.
+    await page.click("#next");
+    assert.equal(await current(), "6");
+    assert(await page.locator("#next").isDisabled());
+    assert.equal(await page.locator("#erasures tbody tr").count(), 2);
+    for (const time of await page.locator("#erasures time").all()) assert.match(await time.getAttribute("datetime"), UTC);
+
     // No horizontal scroll at 360 px, on every step.
     await page.setViewportSize({ width: 360, height: 740 });
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 7; step++) {
       await page.click(`#walk .steps button[data-step="${step}"]`);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang} step ${step + 1} overflows at 360 px`);
     }
@@ -137,7 +143,7 @@ async function check(browser) {
     await context.close();
   }
   assert.deepEqual(errors, []);
-  console.log("How it works: English and French, six walkthrough steps, 360 px and denylist checked.");
+  console.log("How it works: English and French, seven walkthrough steps, 360 px and denylist checked.");
 }
 
 (async () => {
