@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
-const CARD = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/blob/m8.11-math-preview/math/README.md";
+const REPORT = "https://github.com/InkCommons/inkcommons-recognition/pull/178";
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -37,7 +37,7 @@ async function check(browser) {
   const note = page.locator("#formula-note");
   assert(await note.isVisible());
   assert.match(await note.innerText(), /^Preview\. .*synthetic ink only\. It is still often wrong on real handwriting: on 40 real formulas, it read 4 exactly \(10%\) and 9 with at most two errors \(22\.5%\)\./);
-  assert.equal(await note.locator("a").first().getAttribute("href"), CARD);
+  assert.equal(await note.locator("a").first().getAttribute("href"), REPORT);
   assert.equal(await note.locator("a").nth(1).getAttribute("href"), "../capture/?list=math");
   assert.deepEqual(maths, [], "the maths module loads only for a formula reading");
 
