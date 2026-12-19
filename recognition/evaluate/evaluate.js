@@ -1,6 +1,6 @@
 import { createPad } from "../pad.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
-import { createConsent } from "../consent.js";
+import { createConsent, createSend } from "../consent.js";
 import { sets } from "./sets.js";
 import { score } from "./score.mjs";
 
@@ -19,6 +19,7 @@ const language = get("language");
 const choice = get("set");
 const licence = get("licence");
 const pad = createPad(get("pad"), changed);
+const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
 
 // Deep links: ?lang=en|fr and ?set=words|numbers. Invalid values are ignored.
@@ -227,6 +228,8 @@ function exportState() {
   const hint = consent.missing ? "consent.missing" : uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "";
   set(get("export-hint"), hint);
   get("export").disabled = !!hint || !samples().length;
+  // A changed choice means a new ZIP: export again before sending.
+  send.hide();
 }
 
 let downloadURL;
@@ -245,8 +248,11 @@ get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
-    download(writeCaptureZip({ list: list(), device: get("device").value, contributor: consent.contributor(),
-      licenceAccepted: licence.checked, samples: samples() }), "inkcommons-evaluate.zip");
+    const contributor = consent.contributor(), written = samples();
+    download(writeCaptureZip({ list: list(), device: get("device").value, contributor,
+      licenceAccepted: licence.checked, samples: written }), "inkcommons-evaluate.zip");
+    send.show({ kind: "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
+      licenceAccepted: licence.checked });
   } catch (error) {
     if (!consent.rejected(error)) set(get("export-error"), "evaluate.zip");
   }

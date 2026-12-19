@@ -1,14 +1,19 @@
-// Credit and uses, shared by the capture and adapt pages (recognition/consent.js).
+// Credit, uses and e-mail sending, shared by the capture, evaluate and adapt pages (recognition/consent.js).
 // English page text stays in the markup. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
     "consent.personal": "Personal export: these words are not a contribution.",
     "consent.missing": "Enter a name or pseudonym, or choose Anonymous.",
     "consent.name.invalid": "Use at most 64 letters, numbers, punctuation marks or symbols, with single spaces between words.",
+    "consent.send.body": "Hello,\n\nHere is my InkCommons contribution: {file}, {count} samples.\nReminder: attach the ZIP you downloaded. An e-mail link can’t attach it for you.\n\nLicence: CC BY 4.0, any use including commercial, with credit\nUses: {uses}\nCredit: {credit}\n\nI can withdraw by replying to this address.\n",
+    "consent.send.uses.evaluation": "evaluation",
+    "consent.send.uses.both": "evaluation and training",
+    "consent.send.anonymous": "anonymous (InkCommons volunteers)",
   },
   fr: {
     "consent.legend": "Mention et utilisations",
-    "consent.closed": "La collecte n’est pas encore ouverte. Ces choix sont enregistrés dans le ZIP pour une future contribution. Gardez le fichier pour l’instant et ne l’envoyez à personne.",
+    "consent.open": "Pour contribuer, cochez au moins une utilisation et la licence CC BY 4.0, exportez le ZIP, puis envoyez-le par e-mail avec le bouton qui apparaît. Sans utilisation cochée, le ZIP est un export personnel : gardez-le.",
+    "consent.adapt": "Les ZIP de cette page n’ont pas de licence et restent personnels. Pour contribuer avec votre encre, utilisez la page Enregistrer ou Évaluer.",
     "consent.credit": "Quelle mention souhaitez-vous ?",
     "consent.anonymous": "Anonyme, sous « InkCommons volunteers ». Aucun nom n’est enregistré.",
     "consent.named": "Avec le nom ou le pseudonyme de mon choix",
@@ -19,6 +24,20 @@ window.InkCommonsI18n.add({
     "consent.more": "Vous pourrez modifier ou retirer ces choix plus tard. Un entraînement déjà effectué ne peut pas être annulé. Les deux utilisations attendent un examen juridique. Lisez le projet de protocole de contribution dans <a href=\"https://github.com/InkCommons/inkcommons-recognition\">InkCommons Recognition ↗</a>.",
     "consent.personal": "Export personnel : ces mots ne sont pas une contribution.",
     "consent.missing": "Saisissez un nom ou un pseudonyme, ou choisissez Anonyme.",
+    "consent.send.title": "Envoyer votre contribution",
+    "consent.send.personal": "Ce ZIP est un export personnel : gardez-le. Pour contribuer, cochez au moins une utilisation et la licence CC BY 4.0, puis exportez de nouveau.",
+    "consent.send.attach": "<strong>Joignez le ZIP que vous venez de télécharger</strong> à l’e-mail : un lien e-mail ne peut pas joindre de fichier à votre place.",
+    "consent.send.button": "Envoyer par e-mail",
+    "consent.send.address": "Pas de logiciel de messagerie ? Écrivez à",
+    "consent.send.who": "Qui le reçoit : le responsable d’InkCommons, à cette adresse.",
+    "consent.send.use": "Comment il est utilisé : uniquement pour les utilisations cochées, sous la licence CC BY 4.0 que vous accordez.",
+    "consent.send.publish": "La publication d’un jeu de données est une décision distincte, prise plus tard après examen.",
+    "consent.send.withdraw": "Pour vous retirer, répondez à la même adresse. Tout ce qui n’a pas encore servi à un entraînement ou n’a pas été publié est supprimé.",
+    "consent.send.servers": "L’e-mail passe par les serveurs de votre fournisseur et par ceux de Gmail.",
+    "consent.send.body": "Bonjour,\n\nVoici ma contribution à InkCommons : {file}, {count} échantillons.\nRappel : joignez le ZIP téléchargé. Un lien e-mail ne peut pas le joindre à votre place.\n\nLicence : CC BY 4.0, tout usage, y compris commercial, avec mention\nUtilisations : {uses}\nMention : {credit}\n\nJe peux me retirer en répondant à cette adresse.\n",
+    "consent.send.uses.evaluation": "évaluation",
+    "consent.send.uses.both": "évaluation et entraînement",
+    "consent.send.anonymous": "anonyme (InkCommons volunteers)",
     "consent.name.invalid": "Utilisez au plus 64 lettres, chiffres, signes de ponctuation ou symboles, avec une seule espace entre les mots.",
   },
 });

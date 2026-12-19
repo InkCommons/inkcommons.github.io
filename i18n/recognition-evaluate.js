@@ -68,7 +68,7 @@ window.InkCommonsI18n.add({
     "evaluate.adapt.personal": "Ce ZIP est anonyme, n’autorise aucun usage et n’est pas une contribution. Gardez-le pour vous.",
     "evaluate.contribute": "Contribuer avec ces échantillons",
     "evaluate.contribute.1": "Votre encre peut aider à entraîner et à tester le modèle commun. Le ZIP a le même format que la page Enregistrer : un fichier InkML par consigne écrite, une table de références et un manifeste. Les consignes passées sont exclues.",
-    "evaluate.contribute.upload": "<strong>Ce site n’envoie rien.</strong> Le ZIP est enregistré sur votre appareil. Si vous décidez de contribuer, c’est vous qui l’envoyez, une fois la collecte ouverte.",
+    "evaluate.contribute.upload": "<strong>Ce site n’envoie rien.</strong> Le ZIP est enregistré sur votre appareil. Pour contribuer, c’est vous qui l’envoyez par e-mail.",
     "evaluate.device": "Appareil",
     "evaluate.device.unspecified": "Non précisé",
     "evaluate.device.phone": "Téléphone",

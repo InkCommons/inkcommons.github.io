@@ -1,7 +1,7 @@
 import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
-import { createConsent } from "../consent.js";
+import { createConsent, createSend } from "../consent.js";
 import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs";
 
 const get = id => document.getElementById(id);
@@ -12,6 +12,7 @@ const reference = get("reference");
 const shown = get("shown");
 const licence = get("licence");
 const formulaSet = get("set");
+const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
 const pad = createPad(get("pad"), changed);
 let prompts = [];
@@ -83,6 +84,8 @@ function exportState() {
     maths && !publishable(consent.contributor(), licence.checked) ? "capture.math.personal" : "";
   set(get("export-hint"), samples.length ? missing : "");
   get("export").disabled = !samples.length || consent.missing || unlicensed;
+  // A changed choice or a new word means a new ZIP: export again before sending.
+  send.hide();
 }
 
 // The licence box words its grant for words or formulas.
@@ -185,6 +188,8 @@ get("export").addEventListener("click", () => {
     link.href = downloadURL;
     link.download = maths ? zipName(mathSet) : "inkcommons-capture.zip";
     link.click();
+    send.show({ kind: maths ? "maths" : "words", file: link.download, count: samples.length, contributor,
+      licenceAccepted: licence.checked });
   } catch (error) {
     if (!consent.rejected(error)) set(get("export-error"), "capture.zip");
   }

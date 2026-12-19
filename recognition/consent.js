@@ -1,10 +1,12 @@
-// Credit and uses for exported ZIPs (ADR 0025), shared by the capture and
-// adapt pages. Anonymous by default. Neither use is required: with none
-// ticked the ZIP is a personal export. Training is an extra on top of
-// evaluation, never on its own. collection.mjs writes and checks the result.
+// Credit and uses for exported ZIPs (ADR 0025), shared by the capture,
+// evaluate and adapt pages. Anonymous by default. Neither use is required:
+// with none ticked the ZIP is a personal export. Training is an extra on top
+// of evaluation, never on its own. collection.mjs writes and checks the result.
+// Contributions are sent by e-mail (createSend below): the site has no server.
 const markup = `
   <legend data-i18n="consent.legend">Credit and uses</legend>
-  <p id="consent-note" data-i18n="consent.closed">Collection is not open yet. These choices are saved in the ZIP for a future contribution. Keep the file for now and don’t send it to anyone.</p>
+  <p id="consent-note" class="contribute-only" data-i18n="consent.open">To contribute, tick at least one use and the CC BY 4.0 licence, export the ZIP, then send it by e-mail with the button that appears. With no use ticked, the ZIP is a personal export: keep it.</p>
+  <p id="consent-note-personal" class="personal-only" data-i18n="consent.adapt">ZIPs from this page carry no licence and stay personal. To contribute your ink, use the Capture or Evaluate page.</p>
   <p id="credit" data-i18n="consent.credit">How should we credit you?</p>
   <div role="radiogroup" aria-labelledby="credit">
     <label class="check"><input type="radio" name="credit" id="anonymous" value="anonymous" autocomplete="off" checked>
@@ -24,11 +26,14 @@ const markup = `
   <p id="purpose" role="status"></p>
   <p data-i18n-html="consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Both uses await legal review. Read the draft contribution protocol in <a href="https://github.com/InkCommons/inkcommons-recognition">InkCommons Recognition ↗</a>.</p>`;
 
-// Fill an empty <fieldset> and call changed() after every choice.
-export function createConsent(fieldset, changed = () => {}) {
+// Fill an empty <fieldset> and call changed() after every choice. Pages that
+// can't record a licence, like Adapt, pass { contribute: false }.
+export function createConsent(fieldset, changed = () => {}, { contribute = true } = {}) {
   const { set, translate } = window.InkCommonsI18n;
-  fieldset.setAttribute("aria-describedby", "consent-note");
   fieldset.innerHTML = markup;
+  fieldset.querySelector(contribute ? "#consent-note-personal" : "#consent-note").remove();
+  fieldset.querySelector(contribute ? "#consent-note" : "#consent-note-personal").id = "consent-note";
+  fieldset.setAttribute("aria-describedby", "consent-note");
   translate(fieldset);
   const get = id => fieldset.querySelector("#" + id);
   const anonymous = get("anonymous"), named = get("named"), name = get("name");
@@ -91,4 +96,68 @@ export function createConsent(fieldset, changed = () => {}) {
   };
   render();
   return consent;
+}
+
+// Contributions go by e-mail to the maintainer, an address the maintainer
+// chose to publish. A mailto link can't attach the ZIP, so the body asks for it.
+export const contributionAddress = "s.celles+inkcommons@gmail.com";
+
+const sendMarkup = `
+  <h3 data-i18n="consent.send.title">Send your contribution</h3>
+  <p id="send-personal" data-i18n="consent.send.personal">This ZIP is a personal export: keep it. To contribute, tick at least one use and the CC BY 4.0 licence, then export again.</p>
+  <div id="send-ready">
+    <p data-i18n-html="consent.send.attach"><strong>Attach the ZIP you just downloaded</strong> to the e-mail: an e-mail link can’t attach files for you.</p>
+    <a class="button primary" id="send-mail" data-i18n="consent.send.button">Send by e-mail</a>
+    <p><span data-i18n="consent.send.address">No mail app? Write to</span> <a id="send-address" class="address" translate="no"></a></p>
+    <ul>
+      <li data-i18n="consent.send.who">Who receives it: the InkCommons maintainer, at this address.</li>
+      <li data-i18n="consent.send.use">How it is used: only for the uses you ticked, under the CC BY 4.0 licence you granted.</li>
+      <li data-i18n="consent.send.publish">Publishing a dataset is a separate decision, made later after review.</li>
+      <li data-i18n="consent.send.withdraw">To withdraw, reply to the same address. Anything not yet used for training or published is removed.</li>
+      <li data-i18n="consent.send.servers">E-mail passes through your provider’s servers and Gmail’s.</li>
+    </ul>
+  </div>`;
+
+function localDate(date) {
+  const pad = n => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** The subject line, the same in every language so the maintainer can filter it. */
+export function contributionSubject(kind, date = new Date()) {
+  return `[InkCommons] Contribution – ${kind} – ${localDate(date)}`;
+}
+
+// Fill an empty element with the e-mail step. Call show() after a successful
+// export and hide() when a choice changes, so the e-mail matches the ZIP.
+export function createSend(element) {
+  const { t, set, translate } = window.InkCommonsI18n;
+  element.innerHTML = sendMarkup;
+  translate(element);
+  const get = id => element.querySelector("#" + id);
+  const address = get("send-address");
+  address.textContent = contributionAddress;
+  address.href = "mailto:" + contributionAddress;
+  element.hidden = true;
+  return {
+    // kind names the set in the subject. contributor and licenceAccepted are
+    // those written to the ZIP. Sending needs a use and the licence.
+    show({ kind, file, count, contributor, licenceAccepted }) {
+      const ready = licenceAccepted === true && contributor.uses.evaluation === true;
+      get("send-personal").hidden = ready;
+      get("send-ready").hidden = !ready;
+      element.hidden = false;
+      if (!ready) return;
+      const body = () => t("consent.send.body", {
+        file, count,
+        uses: t(contributor.uses.training ? "consent.send.uses.both" : "consent.send.uses.evaluation"),
+        credit: contributor.credit === "named" ? contributor.name.normalize("NFC") : t("consent.send.anonymous"),
+      });
+      set(get("send-mail"), () => "mailto:" + contributionAddress + "?subject=" +
+        encodeURIComponent(contributionSubject(kind)) + "&body=" + encodeURIComponent(body()), "href");
+    },
+    hide() {
+      element.hidden = true;
+    },
+  };
 }

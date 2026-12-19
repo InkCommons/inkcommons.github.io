@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
+const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -89,6 +90,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   let manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.equal(manifest.publishable, false);
   assert.equal(manifest.licence.accepted, false);
+  await checkNoBanner(page);
+  await checkPersonal(page);
 
   // The licence alone is not enough: evaluation is needed too.
   await page.check("#licence");
@@ -109,6 +112,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
   assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
   assert.equal(manifest.publishable, true);
+  await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture.zip", count: 2,
+    uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.equal(manifest.confirmation, "formula");
   assert.deepEqual(manifest.samples, [
     { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"] },

@@ -5,6 +5,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
+const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
 // The stand-in reads the prompt index from where the first stroke starts:
 // one stroke reads the prompt, two strokes read "zz" (wrong ink) and three
@@ -241,6 +242,18 @@ async function check(browser) {
   assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en",
     accepted: true });
   assert.equal(manifest.publishable, true);
+  await checkNoBanner(page);
+  await checkMailto(page, { kind: "evaluate words", file: "inkcommons-evaluate.zip", count: 9,
+    uses: "evaluation and training", credit: "anonymous (InkCommons volunteers)" });
+  // The body follows the interface language. The subject stays the same.
+  await page.getByRole("radio", { name: "Français" }).check();
+  await page.waitForFunction(() => document.documentElement.lang === "fr");
+  const french = await checkMailto(page, { kind: "evaluate words" });
+  assert.match(french.body, /^Bonjour,\n\nVoici ma contribution à InkCommons\u202f: inkcommons-evaluate\.zip, 9 échantillons\./);
+  assert.match(french.body, /Utilisations\u202f: évaluation et entraînement/);
+  assert.match(await page.innerText("#send"), /Envoyer par e-mail/);
+  await page.getByRole("radio", { name: "English" }).check();
+  await page.waitForFunction(() => document.documentElement.lang === "en");
   const contribution = require("node:fs").readFileSync(await download.path());
   assert.deepEqual(manifest.samples.map(s => s.prompt), table.fr.slice(0, 9));
   assert(manifest.samples.every(s => !s.corrected && s.pointerTypes.every(p => p === "mouse")));
@@ -283,6 +296,10 @@ async function check(browser) {
     return [z.samples[0].text, z.contributor.uses.evaluation, z.licenceAccepted, z.publishable];
   }, [...captureV2]);
   assert.deepEqual(old, ["ok", true, false, false], "A v2 ZIP without licence reads as not publishable");
+  // Adapt's exports carry no licence, so its consent block says they stay personal.
+  await checkNoBanner(adapt);
+  assert.match(await adapt.innerText("#consent-note"), /^ZIPs from this page carry no licence and stay personal\./);
+  assert.equal(await adapt.locator("#send").count(), 0);
   await adapt.close();
   assert.equal(await page.getAttribute("#adapt-link", "href"), "../adapt/");
 
@@ -306,6 +323,7 @@ async function check(browser) {
   pending = page.waitForEvent("download");
   await page.click("#export");
   const numbers = JSON.parse(unzip(await (await pending).path())["manifest.json"]);
+  await checkPersonal(page);
   assert.equal(numbers.list, "custom");
   assert.equal(numbers.language, "und");
   // Choosing on the page keeps the address current. An invalid set is ignored.

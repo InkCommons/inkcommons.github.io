@@ -22,7 +22,7 @@ export function createCollection({ send, apply, purge, download, controls }) {
   const show = createEditor(edit);
   // Credit and uses written into exported ZIPs. Anonymous with no use ticked
   // by default, which keeps an export personal. Only this tab remembers them.
-  const consent = createConsent(get("consent"), exportState);
+  const consent = createConsent(get("consent"), exportState, { contribute: false });
   let current = temporary();
   let changing = false, locked = false;
   let generation = 0;
