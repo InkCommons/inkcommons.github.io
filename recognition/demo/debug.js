@@ -3,7 +3,8 @@
 // marks over the pad, the normalised ink with its frames, the candidates'
 // score terms, the timings and the model. Off by default; the choice is
 // remembered in localStorage. Indices in the debug object refer to the
-// original strokes, so boxes are drawn on the visitor's own ink.
+// original strokes, so boxes are drawn on the visitor's own ink. A formula
+// (maths result v1) shows its symbols, their relations and scores instead.
 
 const { t, set, number } = window.InkCommonsI18n;
 const STORAGE = "inkcommons-recognition-debug";
@@ -31,8 +32,14 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   const timings = document.querySelector("#debug-timings");
   const empty = document.querySelector("#debug-empty");
   const content = document.querySelector("#debug-content");
+  const mathContent = document.querySelector("#debug-math");
+  const symbolChips = document.querySelector("#debug-symbol-chips");
+  const relationList = document.querySelector("#debug-relations");
+  const mathModel = document.querySelector("#debug-math-model");
+  const symbolTable = document.querySelector("#debug-symbols tbody");
+  const unassigned = document.querySelector("#debug-unassigned");
 
-  let state = null; // { debug, strokes, letters, owner }
+  let state = null; // { debug, strokes, letters, owner } or { math, strokes, letters, marks, relations }
   let active = -1; // highlighted letter
   let frame = -1; // selected frame
 
@@ -126,6 +133,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
       ctx.fillText(char, x0 - pad8, y0 - pad8 - 2);
     });
     ctx.globalAlpha = 1;
+    if (state.math) drawRelations(ctx, at, pad8);
     for (const mark of state.marks) {
       if (!mark.box) continue;
       const [x0, y0] = at(mark.box.x0, mark.box.y0);
@@ -158,6 +166,42 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+  }
+
+  // An arrow from each parent box to its child. Right relations, the most
+  // common, are a faint dotted line without a label.
+  function drawRelations(ctx, at, pad8) {
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    for (const { parent, child, relation } of state.relations) {
+      const from = state.letters[parent]?.box, to = state.letters[child]?.box;
+      if (!from || !to) continue;
+      const centre = box => {
+        const [x0, y0] = at(box.x0, box.y0);
+        const [x1, y1] = at(box.x1, box.y1);
+        return [(x0 + x1) / 2, (y0 + y1) / 2];
+      };
+      const [a, b] = [centre(from), centre(to)];
+      const dimmed = active >= 0 && active !== parent && active !== child;
+      ctx.globalAlpha = dimmed ? 0.25 : 1;
+      ctx.strokeStyle = ctx.fillStyle = colour(child);
+      ctx.lineWidth = 1.5;
+      if (relation === "Right") {
+        ctx.globalAlpha *= 0.5;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(...a);
+        ctx.lineTo(...b);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        continue;
+      }
+      arrow(ctx, a, b);
+      ctx.fillText(t("demo.math.rel." + relation), (a[0] + b[0]) / 2 + pad8, (a[1] + b[1]) / 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.textBaseline = "bottom";
   }
 
   function arrow(ctx, [x0, y0], [x1, y1]) {
@@ -287,9 +331,12 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   function redraw() {
     drawOverlay();
     if (panel.hidden) return;
+    for (const chip of [...chips.children, ...symbolChips.children]) {
+      chip.setAttribute("aria-pressed", String(Number(chip.dataset.index) === active));
+    }
+    if (state?.math) return;
     drawNormal();
     drawStrip();
-    for (const chip of chips.children) chip.setAttribute("aria-pressed", String(Number(chip.dataset.index) === active));
   }
 
   function select(index) {
@@ -299,15 +346,15 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   }
 
   function pick(index) {
+    if (state?.math) return;
     frame = state ? Math.min(Math.max(index, -1), state.debug.frames.count - 1) : -1;
     if (frame >= 0) range.value = String(frame);
     describeFrame();
     redraw();
   }
 
-  function fill() {
-    const { debug, letters, marks } = state;
-    chips.replaceChildren(...letters.map(({ char }, i) => {
+  function chipsFor(letters) {
+    return letters.map(({ char }, i) => {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "debug-chip";
@@ -320,7 +367,12 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
       chip.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") select(i); });
       chip.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") select(-1); });
       return chip;
-    }));
+    });
+  }
+
+  function fill() {
+    const { debug, letters, marks } = state;
+    chips.replaceChildren(...chipsFor(letters));
     set(marksText, () => marks.length
       ? marks.map(m => t("demo.debug.mark", { stroke: m.stroke + 1, host: (m.host ?? 0) + 1 })).join(" ")
       : t("demo.debug.noMarks"));
@@ -377,6 +429,79 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     }), "aria-label");
   }
 
+  // The best candidate of a maths result v1, in region-local stroke indices
+  // (here all pad strokes, in writing order).
+  function fillMath(result, ms) {
+    const best = result.candidates[0];
+    symbolChips.replaceChildren(...chipsFor(state.letters));
+    const label = i => best.symbols[i]?.label ?? "?";
+    relationList.replaceChildren(...best.relations.map(({ parent, child, relation }) => {
+      const item = document.createElement("li");
+      set(item, () => t("demo.math.relation", {
+        child: label(child), parent: label(parent), relation: t("demo.math.rel." + relation),
+      }));
+      item.style.setProperty("--chip", colour(child));
+      return item;
+    }));
+    if (!best.relations.length) {
+      const item = document.createElement("li");
+      set(item, "demo.math.noRelations");
+      relationList.append(item);
+    }
+    symbolTable.replaceChildren(...best.symbols.map((symbol, i) => {
+      const row = document.createElement("tr");
+      const head = document.createElement("th");
+      head.scope = "row";
+      const code = document.createElement("code");
+      code.textContent = symbol.label;
+      code.style.setProperty("--chip", colour(i));
+      head.append(code);
+      const score = document.createElement("td");
+      set(score, () => fixed(symbol.score, 3));
+      const strokes = document.createElement("td");
+      strokes.textContent = [...new Set(symbol.ink.map(r => r.stroke + 1))].join(", ");
+      const others = document.createElement("td");
+      set(others, () => symbol.alternatives.map(a => `${a.label} ${fixed(a.score, 3)}`).join(" · ") || "–");
+      row.append(head, score, strokes, others);
+      return row;
+    }));
+    set(unassigned, () => best.unassigned.length
+      ? t("demo.math.unassigned", { strokes: [...new Set(best.unassigned.map(r => r.stroke + 1))].join(", ") })
+      : t("demo.math.allAssigned"));
+    const rows = [
+      ["demo.debug.model", () => `${result.model.id} ${result.model.version}`],
+      ["demo.math.vocabulary", () => result.vocabulary],
+      ["demo.debug.outputType", () => "formula"],
+      ["demo.math.candidates", () => number(result.candidates.length)],
+      ["demo.debug.stage.total", () => t("demo.debug.ms", { ms: fixed(ms ?? 0) })],
+    ];
+    mathModel.replaceChildren(...rows.flatMap(([key, value]) => {
+      const term = document.createElement("dt");
+      set(term, key);
+      const detail = document.createElement("dd");
+      set(detail, value);
+      return [term, detail];
+    }));
+  }
+
+  function showMath(result, strokes, ms) {
+    if (!toggle.checked) return;
+    const best = result?.candidates[0];
+    if (!best) return clear();
+    state = {
+      math: true, strokes, marks: [], relations: best.relations,
+      letters: best.symbols.map(({ label, ink }) => ({ char: label, box: bounds(strokes, ink) })),
+    };
+    active = -1;
+    frame = -1;
+    empty.hidden = true;
+    content.hidden = true;
+    mathContent.hidden = false;
+    range.disabled = true;
+    fillMath(result, ms);
+    redraw();
+  }
+
   function show(debug, strokes) {
     if (!toggle.checked) return;
     if (!debug) return clear();
@@ -384,6 +509,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     active = -1;
     frame = -1;
     empty.hidden = true;
+    mathContent.hidden = true;
     content.hidden = false;
     fill();
     describeFrame();
@@ -395,6 +521,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     active = frame = -1;
     empty.hidden = false;
     content.hidden = true;
+    mathContent.hidden = true;
     range.disabled = true;
     drawOverlay();
   }
@@ -412,7 +539,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   });
   canvas.addEventListener("pointerleave", () => select(-1));
   strip.addEventListener("pointermove", event => {
-    if (!state) return;
+    if (!state || state.math) return;
     const rect = strip.getBoundingClientRect();
     pick(Math.floor((event.clientX - rect.left) / rect.width * state.debug.frames.count));
   });
@@ -427,6 +554,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   return {
     get enabled() { return toggle.checked; },
     show,
+    showMath,
     clear,
     redraw,
   };

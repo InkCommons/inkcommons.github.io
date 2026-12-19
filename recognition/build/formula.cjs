@@ -1,0 +1,138 @@
+// Serve the ignored model directory as described in README.md, with the
+// M8.8 maths models in model/math/. Synthetic formula ink from the Cursive
+// engine (formulas.json): « x ^ { 2 } + 1 » and « \frac { 1 } { 2 } » are read
+// by the M8 maths module in the Formula type, which downloads math.wasm and
+// its models once, on first use, and rejects a model with the wrong SHA-256.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { formulas } = require("./formulas.json");
+
+const MATH_FILES = ["math.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt"];
+
+// Fit the ink into the pad, keeping its proportions, with y pointing down.
+async function write(page, strokes) {
+  const pad = page.locator("#pad");
+  await pad.scrollIntoViewIfNeeded();
+  const box = await pad.boundingBox();
+  const all = strokes.flat();
+  const [minX, maxX] = [Math.min(...all.map(p => p[0])), Math.max(...all.map(p => p[0]))];
+  const [minY, maxY] = [Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[1]))];
+  const scale = Math.min(0.6 * box.width / (maxX - minX), 0.6 * box.height / (maxY - minY));
+  const at = ([x, y]) => [box.x + 0.15 * box.width + (x - minX) * scale, box.y + 0.2 * box.height + (y - minY) * scale];
+  for (const stroke of strokes) {
+    const [first, ...rest] = stroke.map(at);
+    await page.mouse.move(...first);
+    await page.mouse.down();
+    for (const point of rest) await page.mouse.move(...point);
+    await page.mouse.up();
+  }
+}
+
+async function check(browser) {
+  const root = process.argv[2] || "http://127.0.0.1:8000/";
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const downloads = [];
+  page.context().on("request", request => {
+    const name = new URL(request.url()).pathname.split("/").pop();
+    if (MATH_FILES.includes(name)) downloads.push(name);
+  });
+
+  await page.goto(new URL("recognition/demo/?local&lang=en&debug=1", root).href);
+  await page.getByText(/Readings update/).waitFor();
+  assert(await page.isHidden("#formula-note"));
+  // Other types never download the maths module.
+  await write(page, formulas[0].strokes);
+  await page.locator("#candidates bdi").first().waitFor();
+  assert.deepEqual(downloads, []);
+
+  await page.selectOption("#output-type", "formula");
+  assert(await page.isVisible("#formula-note"));
+  assert.match(page.url(), /[?&]type=formula\b/);
+  const latex = page.locator("#formula-latex");
+  await page.waitForFunction(() => document.querySelector("#formula-latex").textContent !== "");
+  assert.equal(await latex.innerText(), "x ^ { 2 } + 1");
+  // The best reading is native MathML: x with a superscript 2.
+  assert.equal(await page.locator("#formula-math math msup mi").textContent(), "x");
+  assert.equal(await page.locator("#formula-math math msup mn").textContent(), "2");
+  const box = await page.locator("#formula-math math").boundingBox();
+  assert(box.width > 40 && box.height > 20, JSON.stringify(box));
+  // n best, each with LaTeX and a score, best first.
+  const rows = page.locator("#candidates li");
+  assert(await rows.count() >= 2);
+  assert.equal(await rows.first().locator("code").innerText(), "x ^ { 2 } + 1");
+  const scores = (await rows.locator(".formula-score").allInnerTexts()).map(Number);
+  assert(scores.every((s, i) => s >= 0 && s <= 1 && (i === 0 || s <= scores[i - 1])), `${scores}`);
+  assert(await page.isHidden("#confirm"));
+
+  // Debug: symbols with their boxes and relations instead of the line view.
+  assert(await page.isVisible("#debug-math"));
+  assert(await page.isHidden("#debug-content"));
+  assert.deepEqual(await page.locator("#debug-symbol-chips button").allInnerTexts(), ["x", "2", "+", "1"]);
+  const relations = await page.locator("#debug-relations li").allInnerTexts();
+  assert(relations.includes("2: superscript of x"), relations.join(" | "));
+  assert(relations.includes("+: right of x"), relations.join(" | "));
+  assert.equal(await page.locator("#debug-symbols tbody tr").count(), 4);
+  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.8-2026-12-18/);
+  // The boxes are drawn on the overlay above the pad.
+  const painted = await page.evaluate(() => {
+    const canvas = document.querySelector("#debug-overlay");
+    const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    let n = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) n++;
+    return n;
+  });
+  assert(painted > 500, `overlay pixels ${painted}`);
+  // As for letters, a mouse previews on hover; a key press toggles.
+  await page.locator("#debug-symbol-chips button").nth(1).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.getAttribute("#debug-symbol-chips button >> nth=1", "aria-pressed"), "true");
+
+  // A stacked fraction.
+  await page.click("#clear");
+  await write(page, formulas[1].strokes);
+  await page.waitForFunction(() => document.querySelector("#formula-latex").textContent === "\\frac { 1 } { 2 }");
+  assert.equal(await page.locator("#formula-math math mfrac mn").count(), 2);
+  const fraction = await page.locator("#debug-relations li").allInnerTexts();
+  assert(fraction.includes("1: above -"), fraction.join(" | "));
+  assert(fraction.includes("2: below -"), fraction.join(" | "));
+
+  // The module and each model downloaded once.
+  assert.deepEqual([...downloads].sort(), [...MATH_FILES].sort());
+  assert.deepEqual(errors, []);
+  await page.close();
+
+  // A deep link in French opens the type directly, with the French labels.
+  const fr = await browser.newPage({ locale: "fr-FR", viewport: { width: 1152, height: 900 } });
+  fr.setDefaultTimeout(20000);
+  await fr.goto(new URL("recognition/demo/?local&lang=fr&type=formula", root).href);
+  await fr.locator("#message").filter({ hasText: /\S/ }).waitFor();
+  await fr.click("#sample");
+  await fr.waitForFunction(() => document.querySelector("#formula-latex").textContent !== "");
+  assert.equal(await fr.innerText("#formula-latex"), "x ^ { 2 } + 1");
+  await fr.close();
+
+  // A model that does not match its SHA-256 is refused.
+  const bad = await browser.newPage({ locale: "en-US" });
+  bad.setDefaultTimeout(20000);
+  await bad.route("**/model/math/context.safetensors", async route => {
+    const response = await route.fetch();
+    const body = Buffer.from(await response.body());
+    body[body.length - 1] ^= 1;
+    await route.fulfill({ response, body });
+  });
+  await bad.goto(new URL("recognition/demo/?local&lang=en&type=formula", root).href);
+  await bad.getByText(/Readings update/).waitFor();
+  await bad.click("#sample");
+  await bad.getByText(/formula model couldn’t load/).waitFor();
+  assert.equal(await bad.innerText("#formula-latex"), "");
+  await bad.close();
+  console.log("Synthetic « x ^ { 2 } + 1 » and « \\frac { 1 } { 2 } » read in Formula with the M8 maths module, downloaded once.");
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try { await check(browser); } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

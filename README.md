@@ -82,7 +82,7 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 | Key | Values |
 | --- | --- |
 | `lang` | `en` or `fr`, the recognition language. Without it, the language follows the interface. The address keeps `lang` only when the page was opened with it. A language chosen on the page lasts for the tab session. |
-| `type` | `auto`, `text`, `number`, `alphanumeric`, `inline-math` |
+| `type` | `auto`, `text`, `number`, `alphanumeric`, `inline-math`, `formula` |
 | `debug` | `1` or `0` shows or hides the debug panel for this visit, without changing the remembered choice |
 
 **Copy link** always includes the language. Your ink is never part of a link.
@@ -100,9 +100,19 @@ for f in model.safetensors model.alphabet.txt lm/en-4.lm lm/fr-4.lm lm/math-5.lm
 done
 ```
 
+For the **Formula (maths)** type, also put the M8.8 maths models in `recognition/demo/model/math/`: `pairs.safetensors`, `pairs.alphabet.txt`, `context.safetensors` and `context.alphabet.txt`. Their SHA-256 values are in `recognition/demo/model.js`. Until they are published on the Hub (see [Formula (maths)](#formula-maths)), copy them from a local InkCommons Recognition checkout (`models/m8.8-pairs/` and `models/m8.8-context/`).
+
 Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local adaptation pilot](http://127.0.0.1:8000/recognition/adapt/?local) with the server running. The `?local` flag uses the ignored directory. The demo starts in the interface language. Changing **Language** rereads the ink and remembers your choice for the tab session.
 
 The demo loads each language model on first use. The adaptation pilot loads both when you start so you can switch lists offline. Each worker reuses the weights, alphabet and compiled WebAssembly across languages. Both workers explicitly set beam width 4, language model order 4, weight 0.35, word bonus 1.5 and character bonus 1.0. Scores are relative to the candidates returned by each reader. The demo's **Read as** menu sets the recogniser's `outputType`: Automatic (default), Text, Number, Alphanumeric or Inline maths. Number ignores the language model and uses the wrapper's defaults without it (beam 16). Alphanumeric and Inline maths use the maths language model `lm/math-5.lm` (2.8 MB) with the wrapper's defaults for it (beam 16, order 5, weight 0.35, character bonus 0.5). The demo downloads it the first time you pick one of them, and one reader serves both languages. If it cannot load, they read without a language model. Changing it rereads the ink.
+
+### Formula (maths)
+
+**Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.8 stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
+
+The demo downloads `math.wasm` (about 740 kB) and the two models (about 850 kB) the first time a formula is read, and checks the SHA-256 of each model against `recognition/demo/model.js` before use. The published page loads them from `math/` in the Hub repository at tag `m8.10-math-preview`. That revision is not published yet, so the published Formula type shows a loading error until it is; the local bundle works. The models were trained on synthetic engine ink only, and an early-preview notice says so next to the type, with a link to the [first measurement on real formulas](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.14-first-real-formulas.md) and to the [maths capture mode](http://127.0.0.1:8000/recognition/capture/?list=math), which collects real formulas for evaluation.
+
+In debug mode, a formula shows a box and its label for each symbol of the best reading, with arrows for superscript, subscript, above, below and inside, and a dotted line between symbols on the same baseline. Below the pad, the panel lists the relations, the score and alternatives of each symbol, unassigned strokes, the model and the reading time.
 
 **Debug mode**, off by default and remembered on this device, asks the recogniser for its [debug output](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0029-recognition-debug-output.md) and shows how the best reading was built. Coloured boxes over the pad frame the ink of each letter. A dashed outline and an arrow show an accent, dot or bar written late and read with another letter. Below the pad, the normalised ink shows baseline, x-height and slant lines, labelled as display estimates the model does not use. A strip shows one column per network frame, with the probability of the most likely character and of blank; pointing at a frame or using its slider highlights its ink. A table breaks each candidate's score into optical and language terms, followed by the model, decoder settings and time per stage. Turning the mode on does not change readings or scores.
 
@@ -132,6 +142,7 @@ The following Playwright checks use synthetic ink and require the local bundle. 
 node recognition/build/check.cjs http://127.0.0.1:8000/
 node recognition/build/digits.cjs http://127.0.0.1:8000/
 node recognition/build/maths.cjs http://127.0.0.1:8000/
+node recognition/build/formula.cjs http://127.0.0.1:8000/
 DEBUG_SHOTS=/tmp/debug-shots node recognition/build/debug.cjs http://127.0.0.1:8000/
 node recognition/build/adapt.cjs http://127.0.0.1:8000/
 COLLECTION_SHOTS=/tmp/collection-shots node recognition/build/collection.cjs http://127.0.0.1:8000/
@@ -156,11 +167,11 @@ The page also accepts a link with the word and settings, for example [`?text=pet
 | `paper` | Clockwise degrees from −90 to 90, positive to the right |
 | `speed` | `0.25`, `0.5`, `1`, `2` |
 
-`recognition/build/school.cjs` checks the replay module in Node. `recognition/build/gesture-settings.cjs` checks the panel, links and storage in a browser without a model. Both run in CI.
+`recognition/build/formula-ui.cjs` checks the Formula option, its deep link, notice and capture link without a model, and runs in CI. `recognition/build/school.cjs` checks the replay module in Node. `recognition/build/gesture-settings.cjs` checks the panel, links and storage in a browser without a model. Both run in CI.
 
 ### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The script builds a temporary archive of that commit. The script also builds `recognition/school/school-replay.wasm` and copies `school-replay.mjs`. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The script builds a temporary archive of that commit. The script also builds `recognition/school/school-replay.wasm` and copies `school-replay.mjs`. It builds the maths module `recognition/demo/math.wasm` and copies `math.mjs` too. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
 rustup target add wasm32-unknown-unknown

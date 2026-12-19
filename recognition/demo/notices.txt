@@ -6,6 +6,16 @@ Both projects use the MIT licence in ../school/LICENSE. The WebAssembly
 dependency notices below cover the reader and the school player. The
 standalone player uses no recognition model or training data.
 
+InkCommons Recognition · math.mjs, math.wasm and the M8.8 maths stroke model
+https://github.com/InkCommons/inkcommons-recognition/tree/2779fcd39fd1a5ea0e7153295dfba46903cb92a8
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m8.10-math-preview/math
+
+The maths module and its pair and context models use the MIT licence below.
+The models were trained only on synthetic ink written by InkCommons Cursive
+(MIT) at d594bb49aa94a91e0290432362c2fd064c145ea8, from formulas the
+generator computes itself. No third-party training data. The WebAssembly
+dependency notices below also cover math.wasm.
+
 InkCommons Recognition · M2.8 preview model with the M2.7g maths LM
 https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.8-preview
 

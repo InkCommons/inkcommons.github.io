@@ -2,11 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #156 (M2.7g maths LM for inline-math and
-# alphanumeric, optional mathLm, ADR 0032). It follows #154 (M5.3f gesture
-# settings, report v3), #153 (M4.5 recognition debug output, a30502a, ADR 0029), #146
-# (M2.7b output types, 133-class alphabet, ADR 0028) and #148.
-revision=a5406ee693672a4168d35a3b7006bda85bf76cbc
+# InkCommons Recognition main after #165 (M5.2 whole-formula maths regions).
+# It adds the M8.10 maths module (math.wasm, math.mjs, ADR 0033) to #156
+# (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture settings), #153 (M4.5
+# debug output, ADR 0029), #146 (M2.7b output types, ADR 0028) and #148.
+revision=2779fcd39fd1a5ea0e7153295dfba46903cb92a8
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"
@@ -18,10 +18,14 @@ tar -xf "$tmp/engine.tar" -C "$tmp"
     export RUSTFLAGS="--remap-path-prefix=$tmp=engine --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=registry"
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm --example school_replay
+    cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm --example math
 )
-cp "$tmp/target/wasm32-unknown-unknown/release/inkcommons_wasm.wasm" ../demo/recognizer.wasm
-chmod 644 ../demo/recognizer.wasm
-cp "$tmp/crates/wasm/js/recognizer.mjs" "$tmp/crates/wasm/js/persistence.mjs" "$tmp/crates/wasm/js/collection.mjs" "$tmp/LICENSE" ../demo/
-cp "$tmp/target/wasm32-unknown-unknown/release/examples/school_replay.wasm" ../school/school-replay.wasm
+release="$tmp/target/wasm32-unknown-unknown/release"
+cp "$release/inkcommons_wasm.wasm" ../demo/recognizer.wasm
+cp "$release/examples/math.wasm" ../demo/math.wasm
+chmod 644 ../demo/recognizer.wasm ../demo/math.wasm
+cp "$tmp/crates/wasm/js/recognizer.mjs" "$tmp/crates/wasm/js/persistence.mjs" "$tmp/crates/wasm/js/collection.mjs" \
+    "$tmp/crates/wasm/js/math.mjs" "$tmp/LICENSE" ../demo/
+cp "$release/examples/school_replay.wasm" ../school/school-replay.wasm
 chmod 644 ../school/school-replay.wasm
 cp "$tmp/crates/wasm/js/school-replay.mjs" ../school/
