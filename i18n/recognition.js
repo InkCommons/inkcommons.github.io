@@ -7,6 +7,7 @@ window.InkCommonsI18n.add({
     "recognition.lead": "Transformer des traits manuscrits en texte, en commençant par le français et l’anglais. L’encre reste la référence. La reconnaissance fonctionne sur votre appareil et ajoute ses résultats à côté des traits, jamais à leur place.",
     "recognition.wip": "<strong>Travail en cours.</strong> La <a href=\"https://huggingface.co/InkCommons/inkcommons-recognition-preview\">préversion de recherche</a> peut être essayée dans votre navigateur. Cette page fait le point sur les travaux en décembre 2026.",
     "recognition.open": "Ouvrir la démo de reconnaissance →",
+    "recognition.evaluate": "Évaluer la reconnaissance →",
     "recognition.adapt": "Adapter à mon écriture →",
     "recognition.capture": "Enregistrer votre écriture en InkML →",
     "recognition.school": "Voir le geste modèle →",

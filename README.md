@@ -87,6 +87,15 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 
 **Copy link** always includes the language. Your ink is never part of a link.
 
+### Evaluate recognition (`/recognition/evaluate/`)
+
+| Key | Values |
+| --- | --- |
+| `lang` | `en` or `fr`, the recognition language and word list. Without it, the language follows the interface until you choose one. |
+| `set` | `words` or `numbers`. `maths` is reserved for the formula reader and ignored for now. |
+
+Changing either on the page writes both keys to the address. `?local` uses the local bundle, as on the demo.
+
 ## Handwriting recognition demo
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
@@ -176,6 +185,25 @@ To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a ch
 ```sh
 rustup target add wasm32-unknown-unknown
 ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild.sh
+```
+
+## Evaluate recognition
+
+Open [Evaluate recognition](http://127.0.0.1:8000/recognition/evaluate/), choose a language and a set, and write each prompt. **10 words** takes every fifth word of the capture list for that language, so runs are comparable. **Digits and numbers** uses ten fixed numbers. The page loads the demo's own worker (`recognition/demo/worker.js`), so it reads with the current demo model and decoding: **Text** for words and **Number** for numbers. **Read and continue** reads the ink and records the best candidate. **Skip** leaves a prompt out of the score and the export, and **Redo the previous prompt** writes the last one again. **Stop and see results** scores what is written so far.
+
+Results show the number of prompts read exactly, after Unicode NFC normalisation and with case and accents, and the character error rate: total edit distance over total prompt length. The table lists each prompt next to its reading and marks those that differ. The score is called low below either bar in `recognition/evaluate/score.mjs`: fewer than 70% exact, that is 7 in 10, or a character error rate above 10%. Ten prompts is a small sample, so the page says the score is rough, depends on the device and the day, and does not grade the handwriting.
+
+**Help improve the model** opens when the score is low and stays folded otherwise. It offers two ways to help with the same ink:
+
+- **Adapt the model on this device.** The page saves nothing, so it can't preload Adapt, whose examples live in IndexedDB only when retention is on. **Download for Adapt** writes a personal capture ZIP (anonymous, no use) to import with **Import ZIPs** on Adapt.
+- **Contribute these samples.** **Export InkML** writes a ZIP with `writeCaptureZip` from `recognition/demo/collection.mjs`, the Capture page's writer, with the same **Credit and uses** block from `recognition/consent.js` and a device category. Words use the language's list. Numbers use the `custom` list with language `und`. Ticking **Use for evaluation** also requires the **CC BY 4.0** box, the licence that allows commercial use. The word capture manifest has no licence field yet, so the box gates the export and is not written to the ZIP. The page uploads nothing: the writer sends the ZIP once collection opens.
+
+Ink and readings stay in the tab and nothing is stored until a download. A maths set is reserved in `recognition/evaluate/sets.js` for the demo's formula reader. It will also need the maths capture export.
+
+The check replaces the demo worker with a stand-in, so it runs offline and in CI. It covers a good run, a bad run with wrong ink, the threshold message in both languages, deep links, and ZIPs whose manifest has the same structure as a Capture export and that Adapt can read.
+
+```sh
+node recognition/build/evaluate.cjs http://127.0.0.1:8000/
 ```
 
 ## Offline handwriting capture
