@@ -141,6 +141,75 @@ async function check(browser) {
   await page.click("#reset");
   await ready();
   assert.equal(await page.inputValue("#capitals"), "plain");
+  // Author metadata: form fields, link, JSON and the downloaded name table.
+  function names(bytes) {
+    const count = bytes.readUInt16BE(4);
+    let name;
+    for (let i = 0; i < count; i++) {
+      if (bytes.toString("latin1", 12 + 16 * i, 16 + 16 * i) === "name") name = bytes.readUInt32BE(20 + 16 * i);
+    }
+    const records = bytes.readUInt16BE(name + 2), strings = name + bytes.readUInt16BE(name + 4);
+    const out = {};
+    for (let i = 0; i < records; i++) {
+      const r = name + 6 + 12 * i;
+      const length = bytes.readUInt16BE(r + 8), offset = strings + bytes.readUInt16BE(r + 10);
+      out[bytes.readUInt16BE(r + 6)] = bytes.subarray(offset, offset + length).swap16().toString("utf16le");
+    }
+    return out;
+  }
+  const base = names(original);
+  assert.equal(base[0], "Copyright (c) 2026 Sébastien Celles");
+  assert.equal(base[9], undefined);
+  assert.ok(!page.url().includes("copyright_mode"));
+  await page.click("#metadata summary");
+  await page.fill("#designer", "Ada Example");
+  await page.fill("#vendor_id", "EXa");
+  await page.fill("#copyright", "© 2027 Ada & co");
+  await page.fill("#version", "1.002");
+  await page.fill("#created", "2027-01-02");
+  await ready();
+  assert.ok(await page.isHidden("#license"));
+  let meta = names(await download());
+  assert.equal(meta[0], base[0] + "; © 2027 Ada & co");
+  assert.equal(meta[9], "Ada Example");
+  assert.equal(meta[5], "Version 1.002");
+  assert.match(meta[3], /^1\.002;EXa;/);
+  assert.match(page.url(), /designer=Ada\+Example/);
+  // Changing the preset keeps the author; the link restores it.
+  await page.selectOption("#preset", "anglaise");
+  await ready();
+  assert.equal(await page.inputValue("#designer"), "Ada Example");
+  await page.reload();
+  await ready();
+  assert.equal(await page.inputValue("#vendor_id"), "EXa");
+  assert.ok(await page.locator("#metadata").evaluate(d => d.open));
+  // Invalid values report the engine's message.
+  await page.fill("#vendor_id", "EX!");
+  await page.waitForSelector("#status.error");
+  assert.match(await page.locator("#status").textContent(), /Vendor ID/);
+  // JSON in, JSON out, and replace mode unlocks the license fields.
+  await page.click("#metadata-show");
+  assert.equal(JSON.parse(await page.inputValue("#metadata-json")).vendor_id, "EX!");
+  await page.fill("#metadata-json", JSON.stringify({designer: "Bea", copyright: "© 2027 Bea", copyright_mode: "replace",
+    license: "All rights reserved.", license_url: "https://example.org/license"}));
+  await page.click("#metadata-apply");
+  await ready();
+  assert.ok(await page.isVisible("#license"));
+  meta = names(await download());
+  assert.equal(meta[0], "© 2027 Bea");
+  assert.equal(meta[13], "All rights reserved.");
+  assert.equal(meta[14], "https://example.org/license");
+  assert.equal(meta[8], undefined);
+  assert.deepEqual(await page.evaluate(() => InkFontGenerator.getMetadata().designer), "Bea");
+  // A JSON parameter in the link expands to fields.
+  await page.goto(new URL("cursive/fonts/#v=1&preset=ecole&metadata=" +
+    encodeURIComponent(JSON.stringify({designer: "Cy", version: "3.1"})), root).href);
+  await ready();
+  assert.equal(await page.inputValue("#designer"), "Cy");
+  meta = names(await download());
+  assert.equal(meta[5], "Version 3.1");
+  assert.match(page.url(), /designer=Cy&version=3.1|version=3.1/);
+  assert.ok(!page.url().includes("metadata="));
   await page.setViewportSize({width: 360, height: 800});
   await page.evaluate(() => document.querySelectorAll("details").forEach(d => d.open = true));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

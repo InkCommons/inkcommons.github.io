@@ -4,7 +4,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 async function start() {
-  const response = await fetch("engine.wasm?v=4a22591");
+  const response = await fetch("engine.wasm?v=543d294");
   if (!response.ok) throw new Error("Could not load the font engine.");
   const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
   const api = instance.exports;
