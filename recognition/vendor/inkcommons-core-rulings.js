@@ -1,6 +1,6 @@
 // Vendored from InkCommons/inkcommons-core (MIT), dist/rulings.js at commit
-// 9971fbfc955879a70c86abae3d3673d3c17d526c (notebook rulings). The code below this header is
-// unchanged. SHA-256 of that code: 6ee8eb71617dcef7712e585ea74a46effdda5b63d1f627c6f9b27630bf32b9b0
+// 519a15adac5a9232f39b0653c02a7ca47c52f320 (notebook rulings). The code below this header is
+// unchanged. SHA-256 of that code: 7c421b1cafe5acbfa883f62f9297bf80fc40c4a479c8e4c3dc29974c729fbf6e
 // Update it from the core repo, never by hand (papers/build/atlas.cjs checks it).
 // src/rulings/catalog/latin.ts
 var W = { thin: 0.13, main: 0.2, rule: 0.16, guide: 0.16, margin: 0.24 };
@@ -790,6 +790,236 @@ var pedagogy = [
 ];
 var LATIN_RULINGS = [...france, ...germany, ...italy, ...spain, ...russia, ...english, ...india, ...pedagogy];
 
+// src/rulings/catalog/calligraphy.ts
+var W2 = { thin: 0.13, main: 0.2, guide: 0.16, slant: 0.12 };
+var L2 = (fr, en) => ({ fr, en });
+var line2 = (y, role, colour, weight, dash) => dash ? { y, role, colour, weight, dash } : { y, role, colour, weight };
+var fmt = (v) => String(Math.round(v * 100) / 100);
+var fmtFr = (v) => fmt(v).replace(".", ",");
+var S2 = {
+  slant: { title: "Slant (handwriting), Wikipedia (en): slant table", url: "https://en.wikipedia.org/wiki/Slant_(handwriting)", note: "Roundhand about 55\xB0." },
+  tugboat: { title: "TUGboat 4 (1983), article on pointed-pen script geometry", url: "https://tug.org/TUGboat/tb04-1/tb07tobin.pdf", note: "A slant of about 54\xB0." },
+  spencerKey: { title: "P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt", url: "https://history.hanover.edu/courses/excerpts/234spencer.html", note: "52\xB0 with the horizontal line, the regular slant for all written letters." },
+  spencer1873: { title: "Payson, Dunton and Scribner manual of penmanship (1873), p. 43\u201344: the scale of thirds", url: "https://archive.org/details/paysonduntonscri00paysrich", note: "One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below." },
+  italic: { title: "Society for Italic Handwriting, history of italic", url: "https://italic-handwriting.org/history", note: "x-height about 5 pen widths, ascenders and descenders of a similar height, pen angle about 45\xB0." },
+  italicSlant: { title: "Society for Italic Handwriting, simple geometric aspects of italic", url: "https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic", note: "Slope not more than 10\xB0 from the vertical." },
+  johnston: { title: "E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50", url: "https://archive.org/details/writingilluminat00john_0", note: "o about four thick strokes high; lines about three times the o height apart." },
+  bookhands: { title: "bookhands package documentation (CTAN): proportions measured from manuscripts", url: "https://tug.ctan.org/fonts/bookhands/uncial/uncial.dtx", note: "Textura 3\u20135 nib widths, pen angle 30\u201345\xB0." },
+  copybook: { title: "Copybook (education), Wikipedia (en)", url: "https://en.wikipedia.org/wiki/Copybook_(education)", note: "A model at the top of the page, then lines the pupil fills by copying it." },
+  seyesHistory: { title: "Guichet du savoir (Lyon municipal library): history of the Sey\xE8s ruling", url: "https://www.guichetdusavoir.org/question/voir/8503" },
+  graphisme: { title: "Eduscol, Graphisme et \xE9criture : rep\xE8res", url: "https://eduscol.education.fr/document/13549/download", note: "Large spaces first, then reduced spaces." },
+  colmar: { title: "Circonscription de Colmar, progressivit\xE9 du geste d\u2019\xE9criture en maternelle (2018)", url: "https://circ-ien-colmar.site.ac-strasbourg.fr/wpi/wp-content/uploads/2018/10/Proposition_progressivite_geste_d_ecriture_EM.pdf" }
+};
+function pointedPen(x, ratio, slant) {
+  const up = x * ratio[0], down = x * ratio[1];
+  return {
+    period: up + x + down,
+    // The descender line of a row is the ascender line of the next.
+    lines: [line2(0, "ascender", "guide", W2.guide), line2(up, "midline", "minor", W2.thin), line2(up + x, "baseline", "major", W2.main)],
+    zones: { baseline: up + x, xHeight: x, ascender: up + x, descender: down }
+  };
+}
+function broadPen(nib, nibs) {
+  const x = nibs.x * nib, up = nibs.up * nib, down = nibs.down * nib, gap = nibs.gap * nib;
+  return {
+    period: up + x + down + gap,
+    lines: [
+      line2(0, "ascender", "guide", W2.thin, [1, 1]),
+      line2(up, "midline", "minor", W2.guide),
+      line2(up + x, "baseline", "major", W2.main),
+      line2(up + x + down, "descender", "guide", W2.thin, [1, 1])
+    ],
+    zones: {
+      baseline: up + x,
+      xHeight: x,
+      ascender: up + x,
+      descender: down,
+      unit: { mm: nib, name: L2("largeur de bec", "nib width"), xHeight: nibs.x, ascender: nibs.x + nibs.up, descender: nibs.down }
+    }
+  };
+}
+var base = { region: "CAL", countries: [], script: "latin", direction: "ltr", phase: 2 };
+var adult = { fr: "Calligraphie, adolescents et adultes", en: "Calligraphy, teenagers and adults", ages: [12, 99] };
+function copperplate(x) {
+  return {
+    ...base,
+    id: `cal-copperplate-${fmt(x)}`,
+    family: "cal-copperplate",
+    variant: L2(`hauteur d\u2019x ${fmtFr(x)} mm`, `${fmt(x)} mm x-height`),
+    names: { fr: `Anglaise (copperplate), x = ${fmtFr(x)} mm`, en: `Copperplate (English roundhand), x = ${fmt(x)} mm` },
+    level: adult,
+    progression: { id: "cal-copperplate", step: x },
+    ...pointedPen(x, [1.5, 1.5], 55),
+    slant: [{ angle: 55, spacing: x, colour: "slant", weight: W2.slant }],
+    layout: { top: 15, bottom: 10 },
+    description: L2(
+      `Plume pointue : hampes, corps et jambages dans le rapport 3 : 2 : 3, obliques \xE0 55\xB0 (r\xE9glables). Corps de ${fmtFr(x)} mm.`,
+      `Pointed pen: ascenders, body and descenders in the ratio 3 : 2 : 3, slant guides at 55\xB0 (adjustable). ${fmt(x)} mm body.`
+    ),
+    history: L2("L\u2019anglaise des ma\xEEtres d\u2019\xE9criture anglais du XVIIIe si\xE8cle, grav\xE9e sur cuivre dans les manuels d\u2019alors, d\u2019o\xF9 son nom anglais.", "The roundhand of 18th-century English writing masters, engraved on copper plates in their copybooks, hence its name."),
+    sources: [S2.slant, S2.tugboat],
+    approximate: ["ratio 3 : 2 : 3 (a convention; 2 : 1 : 2 is also taught)", "slant 52\u201355\xB0", "x-height (practice sheets 3\u201315 mm)"]
+  };
+}
+function spencerian(x) {
+  const up = 2 * x, down = 2 * x;
+  return {
+    ...base,
+    id: `cal-spencerian-${fmt(x)}`,
+    family: "cal-spencerian",
+    variant: L2(`espace de ${fmtFr(x)} mm`, `${fmt(x)} mm space`),
+    names: { fr: `\xC9criture spenc\xE9rienne, espace de ${fmtFr(x)} mm`, en: `Spencerian script, ${fmt(x)} mm space` },
+    level: adult,
+    progression: { id: "cal-spencerian", step: x },
+    period: up + x + down,
+    lines: [line2(0, "ascender", "guide", W2.thin, [1, 1]), line2(x, "top", "minor", W2.thin), line2(up, "midline", "minor", W2.guide), line2(up + x, "baseline", "major", W2.main), line2(up + 2 * x, "bottom", "minor", W2.thin)],
+    slant: [{ angle: 52, spacing: x, colour: "slant", weight: W2.slant }],
+    zones: { baseline: up + x, xHeight: x, ascender: up + x, descender: down, unit: { mm: x, name: L2("espace", "space"), xHeight: 1, ascender: 3, descender: 2 } },
+    layout: { top: 15, bottom: 10 },
+    description: L2("L\u2019\xE9chelle des tiers : lettres courtes sur un espace, hampes droites sur deux et boucles sur trois au-dessus de la ligne, jambages sur deux en dessous, pente de 52\xB0.", "The scale of thirds: short letters one space high, stems two and loops three above the line, descenders two below, a 52\xB0 slant."),
+    history: L2("\xC9criture commerciale am\xE9ricaine du XIXe si\xE8cle, enseign\xE9e dans les \xE9coles jusqu\u2019au d\xE9but du XXe.", "The 19th-century American business hand, taught in schools until the early 20th century."),
+    sources: [S2.spencerKey, S2.spencer1873],
+    approximate: ["space size in mm"]
+  };
+}
+var broad = (id, family, names, nibs, slant, description, history, sources, approximate) => (nib) => ({
+  ...base,
+  id: `${id}-${fmt(nib)}`,
+  family,
+  variant: L2(`bec de ${fmtFr(nib)} mm`, `${fmt(nib)} mm nib`),
+  names: { fr: `${names.fr}, bec de ${fmtFr(nib)} mm`, en: `${names.en}, ${fmt(nib)} mm nib` },
+  level: adult,
+  progression: { id: family, step: nib },
+  ...broadPen(nib, nibs),
+  ...slant ? { slant: [{ angle: slant, spacing: nibs.x * nib, colour: "slant", weight: W2.slant }] } : {},
+  layout: { top: 15, bottom: 10 },
+  description,
+  history,
+  sources,
+  approximate
+});
+var italic = broad(
+  "cal-italic",
+  "cal-italic",
+  L2("Italique", "Italic"),
+  { x: 5, up: 5, down: 5, gap: 1 },
+  82,
+  L2("Plume large tenue \xE0 45\xB0 environ : corps de 5 largeurs de bec, hampes et jambages d\u2019autant, pente de 8\xB0 par rapport \xE0 la verticale (au plus 10\xB0).", "Broad pen held at about 45\xB0: a body of 5 nib widths, ascenders and descenders as much again, a slope of 8\xB0 from upright (10\xB0 at most)."),
+  L2("La chanceli\xE8re de la Renaissance italienne, remise \xE0 l\u2019honneur au XXe si\xE8cle.", "The chancery hand of the Italian Renaissance, revived in the 20th century."),
+  [S2.italic, S2.italicSlant],
+  ["gap between rows", "nib width"]
+);
+var gothic = broad(
+  "cal-gothic",
+  "cal-gothic",
+  L2("Gothique (textura)", "Gothic (textura)"),
+  { x: 5, up: 2, down: 2, gap: 2 },
+  void 0,
+  L2("Plume large, droite : corps de 5 largeurs de bec, hampes et jambages courts de 2.", "Broad pen, upright: a body of 5 nib widths, short ascenders and descenders of 2."),
+  L2("L\u2019\xE9criture des livres du Moyen \xC2ge tardif, serr\xE9e et anguleuse.", "The book hand of the late Middle Ages, dense and angular."),
+  [S2.bookhands],
+  ["every proportion (measured hands vary from 3 to 5 nib widths)"]
+);
+var foundational = broad(
+  "cal-foundational",
+  "cal-foundational",
+  L2("\xC9criture fondamentale", "Foundational hand"),
+  { x: 4, up: 3, down: 3, gap: 2 },
+  void 0,
+  L2("Plume large, droite : corps de 4 largeurs de bec, hampes et jambages de 3.", "Broad pen, upright: a body of 4 nib widths, ascenders and descenders of 3."),
+  L2("\xC9criture d\u2019apprentissage de la plume large, tir\xE9e en 1906 d\u2019un manuscrit du Xe si\xE8cle ; lignes espac\xE9es d\u2019environ trois fois la hauteur du o.", "A teaching hand for the broad pen, drawn in 1906 from a 10th-century manuscript; lines about three times the height of o apart."),
+  [S2.johnston],
+  ["ascenders and descenders of 3 nib widths (secondary sources)"]
+);
+var copybook = (r) => ({ ...base, ...r });
+var COPYBOOKS = [
+  copybook({
+    id: "hist-copybook-roundhand",
+    family: "hist-copybook",
+    names: { fr: "Cahier d\u2019exemples anglais (XVIIIe\u2013XIXe si\xE8cle)", en: "English roundhand copybook (18th\u201319th century)" },
+    level: { fr: "\xC9cole, XVIIIe\u2013XIXe si\xE8cle", en: "School, 18th\u201319th century", ages: [7, 14] },
+    progression: { id: "hist", step: 1 },
+    ...pointedPen(4, [1.5, 1.5], 55),
+    slant: [{ angle: 55, spacing: 8, colour: "slant", weight: W2.slant }],
+    layout: { top: 15, bottom: 10, model: { rows: 1 } },
+    description: L2("Une ligne mod\xE8le en t\xEAte de page (la \xAB copie \xBB grav\xE9e), puis des lignes d\u2019exercice r\xE9gl\xE9es pour l\u2019anglaise, avec obliques.", "A model line at the head of the page (the engraved \u201Ccopy\u201D), then practice lines ruled for roundhand, with slant guides."),
+    history: L2("Les \xE9l\xE8ves recopiaient ligne apr\xE8s ligne la maxime grav\xE9e en t\xEAte de page.", "Pupils copied the engraved maxim at the head of the page, line after line."),
+    sources: [S2.copybook, S2.slant],
+    approximate: ["every dimension (copybooks varied)"]
+  }),
+  copybook({
+    id: "hist-cahier-ecriture-fr",
+    family: "hist-copybook",
+    names: { fr: "Cahier d\u2019\xE9criture \xE0 ligne mod\xE8le (France, vers 1900)", en: "French writing book with a model line (around 1900)" },
+    level: { fr: "\xC9cole primaire, IIIe R\xE9publique", en: "Primary school, around 1900", ages: [6, 12] },
+    region: "FR",
+    countries: ["FR"],
+    progression: { id: "hist", step: 2 },
+    period: 10,
+    lines: [line2(0, "major", "major", W2.main), line2(2.5, "minor", "minor", W2.thin), line2(5, "minor", "minor", W2.thin), line2(7.5, "minor", "minor", W2.thin)],
+    verticals: [{ spacing: 10, colour: "vertical", weight: W2.thin }],
+    margin: { side: "start", distance: 30, colour: "margin", weight: 0.24 },
+    zones: { baseline: 10, xHeight: 2.5, ascender: 7.5, descender: 5, unit: { mm: 2.5, name: L2("interligne", "interline"), xHeight: 1, ascender: 3, descender: 2 } },
+    layout: { top: 20, bottom: 10, model: { rows: 1 } },
+    description: L2("R\xE9glure Sey\xE8s agrandie ; la premi\xE8re ligne re\xE7oit le mod\xE8le \xE9crit par le ma\xEEtre, que l\u2019\xE9l\xE8ve reproduit sur les lignes suivantes.", "Enlarged Sey\xE8s ruling; the first line takes the teacher\u2019s model, which the pupil copies on the lines below."),
+    history: L2("Pratique de la copie de mod\xE8le dans l\u2019\xE9cole primaire fran\xE7aise de la fin du XIXe si\xE8cle.", "Model copying in French primary schools at the end of the 19th century."),
+    sources: [S2.seyesHistory, S2.copybook],
+    approximate: ["the model line written by the teacher (classroom practice, no published layout)", "interline (2.5 mm here)", "margin", "layout"]
+  }),
+  copybook({
+    id: "hist-copybook-spencerian",
+    family: "hist-copybook",
+    names: { fr: "Cahier d\u2019exemples spenc\xE9rien (\xC9tats-Unis, XIXe si\xE8cle)", en: "Spencerian copybook (United States, 19th century)" },
+    level: { fr: "\xC9cole, XIXe si\xE8cle", en: "School, 19th century", ages: [8, 14] },
+    region: "CAL",
+    progression: { id: "hist", step: 3 },
+    ...(({ period, lines, zones }) => ({ period, lines, zones }))(spencerian(3)),
+    sources: [S2.spencer1873, S2.copybook],
+    slant: [{ angle: 52, spacing: 6, colour: "slant", weight: W2.slant }],
+    layout: { top: 15, bottom: 10, model: { rows: 1 } },
+    description: L2("Ligne mod\xE8le imprim\xE9e, puis lignes d\u2019exercice spenc\xE9riennes avec obliques \xE0 52\xB0.", "A printed model line, then Spencerian practice lines with 52\xB0 slant guides."),
+    history: L2("Les cahiers d\u2019exemples am\xE9ricains imprimaient une ligne mod\xE8le au-dessus des lignes \xE0 recopier.", "American copybooks printed a model line above the lines to copy."),
+    approximate: ["space size in mm"]
+  })
+];
+var prewriting = (band, step) => ({
+  ...base,
+  region: "FR",
+  countries: ["FR", "BE", "CH"],
+  id: `fr-graphisme-${band}`,
+  family: "fr-graphisme",
+  variant: L2(`bandes de ${band} mm`, `${band} mm bands`),
+  names: { fr: `Bandes de graphisme, ${band} mm`, en: `Pre-writing bands, ${band} mm`, native: "lignes de graphisme", nativeLang: "fr" },
+  level: { fr: "Maternelle", en: "Nursery and kindergarten", ages: [3, 6] },
+  progression: { id: "fr-graphisme", step },
+  period: band * 1.5,
+  lines: [line2(0, "top", "guide", 0.3), line2(band, "baseline", "major", 0.3)],
+  bands: [{ from: 0, to: band, colour: "band" }],
+  zones: { baseline: band, xHeight: band, ascender: band, descender: band / 2 },
+  layout: { top: 15, bottom: 10 },
+  description: L2(`Bandes de ${band} mm entre deux lignes \xE9paisses, pour tracer des motifs avant l\u2019\xE9criture ; elles se resserrent \xE0 mesure que le geste s\u2019affine.`, `${band} mm bands between two thick lines, for drawing patterns before writing; they narrow as the gesture gets finer.`),
+  sources: [S2.graphisme, S2.colmar],
+  approximate: ["every dimension (the official guidance says only large spaces, then reduced ones)"]
+});
+var CALLIGRAPHY_RULINGS = [
+  prewriting(30, 1),
+  prewriting(20, 2),
+  prewriting(10, 3),
+  ...COPYBOOKS,
+  copperplate(4),
+  copperplate(5),
+  copperplate(7),
+  spencerian(3),
+  spencerian(4),
+  italic(2),
+  italic(3),
+  italic(3.8),
+  gothic(2),
+  gothic(3.8),
+  foundational(3),
+  foundational(3.8)
+];
+
 // src/rulings/palette.ts
 var PALETTE_IDS = ["colour", "mono", "high-contrast", "non-glare"];
 var colourLight = {
@@ -1060,7 +1290,8 @@ function rulingGeometry(r, frame, options = {}) {
   }
   if (options.slant !== false) {
     for (const s of r.slant ?? []) {
-      const dx = 1 / Math.tan(s.angle * Math.PI / 180);
+      const angle = typeof options.slant === "number" && options.slant >= 30 && options.slant <= 150 ? options.slant : s.angle;
+      const dx = 1 / Math.tan(angle * Math.PI / 180);
       const bands = [];
       if (s.from === void 0 && s.to === void 0) bands.push([y0, y1]);
       else for (let k = kFirst; k <= kLast; k++) bands.push([oy + k * P + (s.from ?? 0), oy + k * P + (s.to ?? P)]);
@@ -1193,7 +1424,8 @@ var BOTTOM_EXTRAS_MM = 12;
 function pdfPagePlan(r, options = {}, index = 0) {
   const [pw, ph] = PAGE_SIZES[options.page ?? "A4"] ?? PAGE_SIZES.A4;
   const [width, height] = options.orientation === "landscape" ? [ph, pw] : [pw, ph];
-  const sections = options.sections?.length ? options.sections : [{ ruling: r }];
+  const model = r.layout.model;
+  const sections = options.sections?.length ? options.sections : model && model.rows > 0 ? [{ ruling: r, height: model.rows * r.period }, { ruling: r }] : [{ ruling: r }];
   const top = sections[0].ruling.layout.top;
   const last = sections[sections.length - 1].ruling;
   const bottom = Math.max(last.layout.bottom, options.footer || options.scaleBar ? BOTTOM_EXTRAS_MM : 0);
@@ -1208,7 +1440,8 @@ function pdfPagePlan(r, options = {}, index = 0) {
     out.push({ ruling: s.ruling, frame: { x: 0, y, width, height: h }, ...side ? { marginSide: side } : {} });
     y += h;
   });
-  return { width, height, sections: out };
+  const separators = !options.sections?.length && model && out.length > 1 ? [out[1].frame.y] : [];
+  return { width, height, sections: out, separators };
 }
 var f = (v) => {
   const s = (Math.round(v * 1e3) / 1e3).toFixed(3).replace(/\.?0+$/, "");
@@ -1249,6 +1482,25 @@ function pageContent(plan, options) {
     const margin2 = options.margin === false ? false : s.marginSide ? { ...typeof options.margin === "object" ? options.margin : {}, side: s.marginSide } : options.margin;
     draw(rulingGeometry(s.ruling, s.frame, { ...options, theme: "light", margin: margin2, origin: { y: s.frame.y }, edges: { left: 0, right: plan.width } }));
   }
+  for (const y of plan.separators) {
+    ops.push(`0.5 w [] 0 d ${rgb(palette(options.palette).colours.major)} RG ${X(0)} ${Y(y)} m ${X(plan.width)} ${Y(y)} l S`);
+  }
+  if (options.trace) {
+    const tr = options.trace;
+    const inset = tr.inset ?? 4;
+    let left = 0;
+    ops.push(`${rgb(tr.colour ?? "#b8b8b8")} rg`);
+    for (const s of plan.sections) {
+      const m = resolveMargin(s.ruling, options.margin);
+      const side = s.marginSide ?? m?.side;
+      left = m && side === "left" ? m.distance : 0;
+      const rows = rulingRows(s.ruling, s.frame, { y: s.frame.y }).slice(0, tr.rows ?? Infinity);
+      for (const row of rows) {
+        const x = left + inset, top = row.baseline - tr.baseline;
+        ops.push(`q ${f(tr.widthMm * k)} 0 0 ${f(tr.heightMm * k)} ${X(x)} ${Y(top + tr.heightMm)} cm /Trace Do Q`);
+      }
+    }
+  }
   const grey = rgb("#808080");
   if (options.scaleBar) {
     const x0 = 10, y = H - 6;
@@ -1262,21 +1514,36 @@ function pageContent(plan, options) {
   }
   return ops.join("\n");
 }
+function validTrace(t) {
+  return Number.isInteger(t.width) && Number.isInteger(t.height) && t.width > 0 && t.height > 0 && t.width <= 2e4 && t.height <= 2e4 && t.bits instanceof Uint8Array && t.bits.length === Math.ceil(t.width / 8) * t.height && [t.widthMm, t.heightMm, t.baseline].every(Number.isFinite) && t.widthMm > 0 && t.heightMm > 0 && (t.colour === void 0 || /^#[0-9a-f]{6}$/i.test(t.colour));
+}
+function binary(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return out;
+}
 function rulingPdf(r, options = {}) {
   const count = Math.max(1, Math.min(200, Math.floor(options.pages ?? 1) || 1));
   const objects = [];
   const add = (body) => objects.push(body);
   const catalog = add(""), pages = add(""), font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const info = add(`<< /Title ${pdfText(options.title ?? r.names.en)} /Producer (InkCommons rulings) >>`);
+  const tr = options.trace && validTrace(options.trace) ? options.trace : void 0;
+  const image = tr ? add(`<< /Type /XObject /Subtype /Image /Width ${tr.width} /Height ${tr.height} /ImageMask true /BitsPerComponent 1 /Decode [1 0] /Length ${tr.bits.length} >>
+stream
+${binary(tr.bits)}
+endstream`) : 0;
+  const resources = `<< /Font << /F1 ${font} 0 R >>${image ? ` /XObject << /Trace ${image} 0 R >>` : ""} >>`;
+  const contentOptions = tr ? options : { ...options, trace: void 0 };
   const kids = [];
   for (let i = 0; i < count; i++) {
     const plan = pdfPagePlan(r, options, i);
-    const content = pageContent(plan, options);
+    const content = pageContent(plan, contentOptions);
     const stream = add(`<< /Length ${content.length} >>
 stream
 ${content}
 endstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${f(plan.width * PT_PER_MM)} ${f(plan.height * PT_PER_MM)}] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${stream} 0 R >>`));
+    kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${f(plan.width * PT_PER_MM)} ${f(plan.height * PT_PER_MM)}] /Resources ${resources} /Contents ${stream} 0 R >>`));
   }
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${pages} 0 R /ViewerPreferences << /PrintScaling /None >> >>`;
   objects[pages - 1] = `<< /Type /Pages /Kids [${kids.map((id) => `${id} 0 R`).join(" ")}] /Count ${kids.length} >>`;
@@ -1307,7 +1574,7 @@ ${xref}
 }
 
 // src/rulings/index.ts
-var RULINGS = [...LATIN_RULINGS];
+var RULINGS = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS];
 var byId = new Map(RULINGS.map((r) => [r.id, r]));
 function getRuling(id) {
   return byId.get(id);
@@ -1328,7 +1595,8 @@ var REGIONS = [
   { id: "CN", names: { fr: "Chine", en: "China" }, scripts: ["cjk"], map: [79, 36] },
   { id: "KR", names: { fr: "Cor\xE9e", en: "Korea" }, scripts: ["cjk"], map: [85, 33] },
   { id: "JP", names: { fr: "Japon", en: "Japan" }, scripts: ["cjk"], map: [89, 35] },
-  { id: "INT", names: { fr: "P\xE9dagogie internationale", en: "International pedagogy" }, scripts: ["latin"], map: [50, 58] }
+  { id: "INT", names: { fr: "P\xE9dagogie internationale", en: "International pedagogy" }, scripts: ["latin"], map: [50, 58] },
+  { id: "CAL", names: { fr: "Calligraphie et cahiers anciens", en: "Calligraphy and historical copybooks" }, scripts: ["latin"], map: [30, 58] }
 ];
 var SCRIPT_NAMES = {
   latin: { fr: "Latin", en: "Latin" },
@@ -1362,8 +1630,12 @@ export {
   RULINGS,
   SCRIPT_NAMES,
   contrast,
+  copperplate,
   drawRuling,
+  foundational,
   getRuling,
+  gothic,
+  italic,
   luminance,
   palette,
   pdfPagePlan,
@@ -1375,5 +1647,6 @@ export {
   rulingGuides,
   rulingPdf,
   rulingRows,
-  rulingSvg
+  rulingSvg,
+  spencerian
 };

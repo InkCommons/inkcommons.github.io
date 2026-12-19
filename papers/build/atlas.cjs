@@ -130,6 +130,22 @@ async function check(browser, base, lang) {
   assert(!info.text.includes("inkcommons"), "no address unless ticked");
   assert.deepEqual(brands(info.text), [], "no brand names in the PDF");
 
+  // Calligraphy: adjustable slant and a tracing model on the pad and in the PDF.
+  await page.goto(url("papers/?r=cal-copperplate-5"));
+  await page.waitForSelector("#try-slant");
+  await page.locator("#try-slant").fill("60");
+  await page.fill("#try-model", "lune");
+  await page.waitForSelector(".try-sheet svg text.trace", { timeout: 30000 });
+  assert(await page.locator(".try-sheet svg text.trace").count() >= 2, "the model on every writing line of the pad");
+  ({ name, info } = await download());
+  assert.match(info.text, /\/ImageMask true/, "the tracing model in the PDF");
+  assert(/\/Trace Do/.test(info.text), "placed on the writing lines");
+  // A historical copybook: the model line set apart at the top.
+  await page.goto(url("papers/?r=hist-copybook-roundhand"));
+  await page.waitForSelector("#pdf");
+  ({ name, info } = await download());
+  assert.match(info.text, /0\.5 w \[\] 0 d [\d. ]+ RG [\d.]+ [\d.]+ m [\d.]+ [\d.]+ l S/, "the rule under the model line");
+
   // Light and dark site themes both work on the catalogue.
   await page.goto(url("papers/"));
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; window.dispatchEvent(new Event("inkcommons-theme")); });
