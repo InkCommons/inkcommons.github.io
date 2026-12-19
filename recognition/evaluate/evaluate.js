@@ -1,7 +1,8 @@
 import { createPad, padToolbar } from "../pad.js";
 import { createFormulaPad } from "../formula-pad.js";
 import { createFullscreen } from "../demo/fullscreen.js";
-import { writeCaptureZip } from "../demo/collection.mjs?v=3";
+import { writeCaptureZip } from "../demo/collection.mjs?v=4";
+import { writingTimes } from "../writing-time.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
@@ -11,7 +12,7 @@ import { createAdaptation } from "./adaptation.js";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
 import { compactLatex, displayLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
-import { writeMathZip, zipName } from "../capture/math-export.mjs?v=4";
+import { writeMathZip, zipName } from "../capture/math-export.mjs?v=7";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
@@ -191,7 +192,7 @@ function receive({ data }) {
   }
   if (opened && data.revision === opened.revision) return showOpened(data);
   if (!waiting || data.revision !== waiting.revision) return;
-  const { prompt, item, strokes, guides } = waiting;
+  const { prompt, item, strokes, guides, times } = waiting;
   waiting = null;
   if (data.error) {
     set(get("status"), "evaluate.error");
@@ -203,7 +204,7 @@ function receive({ data }) {
   const candidates = formula ? data.result.candidates.slice(0, 5)
     .map(({ latex, mathml, score }) => ({ latex, mathml, score })) : undefined;
   const reading = formula ? candidates[0]?.latex ?? "" : data.result.candidates[0]?.text ?? "";
-  records.push({ prompt, item, strokes, guides, reading, candidates, model: data.model, decoding: data.decoding });
+  records.push({ prompt, item, strokes, guides, times, reading, candidates, model: data.model, decoding: data.decoding });
   showLast(records.at(-1));
   next();
 }
@@ -277,7 +278,9 @@ function read() {
   const item = prompts[records.length];
   // The formula pad has no text guides to record (no midline): the maths
   // sample leaves the optional `guides` out.
-  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: formulaPad.on ? null : pad.guides };
+  // When it was written, UTC, for the export (first pen-down, last pen-up).
+  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: formulaPad.on ? null : pad.guides,
+    times: writingTimes(strokes) };
   set(get("status"), "evaluate.reading");
   changed();
   // Each prompt is read with its own type: text, number, alphanumeric, inline
@@ -468,10 +471,10 @@ function candidates(list = []) {
 // The same samples with what the model read, and a summary of the run, so
 // that runs can be compared across model versions. Both are optional in the format.
 function readSamples() {
-  return records.filter(r => !r.skipped).map(({ prompt, item, strokes, guides, model, decoding }, i) => {
+  return records.filter(r => !r.skipped).map(({ prompt, item, strokes, guides, times, model, decoding }, i) => {
     const { reading, edits } = result.rows[i];
     const length = [...prompt.normalize("NFC")].length;
-    const sample = { prompt, text: prompt, strokes, guides, lang: running.page, promptId: item.id, category: item.category, outputType: item.outputType,
+    const sample = { prompt, text: prompt, strokes, guides, lang: running.page, ...times, promptId: item.id, category: item.category, outputType: item.outputType,
       reading: { text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: item.outputType,
         decoding } };
     // After the adapt step: what the adapted model read, the adapter's
@@ -530,10 +533,10 @@ get("export").addEventListener("click", () => {
       // The maths capture format, on the Evaluate page's own list (split eval-extra).
       // Each sample keeps what the maths model read, as LaTeX tokens with its
       // token errors, model and decoding (LaTeX prior on or off).
-      const written = samples().map(({ item, strokes, guides, model, decoding }, i) => {
+      const written = samples().map(({ item, strokes, guides, times, model, decoding }, i) => {
         const { reading, edits, exact } = result.rows[i];
         const truth = result.rows[i].truth.split(" ").length;
-        return { prompt: item.id, strokes, guides, lang: running.page, confirmed: true, ...(model && decoding ? {
+        return { prompt: item.id, strokes, guides, lang: running.page, ...times, confirmed: true, ...(model && decoding ? {
           reading: { latex: reading, errors: edits, ter: edits / truth, exact, model, outputType: "formula", decoding } } : {}) };
       });
       const file = zipName("eval");

@@ -1,11 +1,12 @@
 import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
-import { writeCaptureZip } from "../demo/collection.mjs";
+import { writeCaptureZip } from "../demo/collection.mjs?v=4";
+import { writingTimes } from "../writing-time.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=6";
-import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=1";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=7";
+import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=2";
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
 
@@ -327,10 +328,12 @@ get("confirm").addEventListener("click", () => {
   // The page language the prompt was shown in, and for formulas whether the
   // writer opened the handwritten version.
   const lang = sessionLang;
+  // When it was written, UTC: first pen-down and last pen-up.
+  const times = writingTimes(pad.strokes);
   samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, lang,
-    modelShown: model.shown } :
-    lines ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides } :
-    { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides, lang,
+    modelShown: model.shown, ...times } :
+    lines ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, ...times } :
+    { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides, lang, ...times,
       ...(item && { promptId: item.id, category: item.category, outputType: item.outputType }) });
   index++;
   showPrompt();

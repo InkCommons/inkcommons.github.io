@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto, checkPersonal } = require("./send.cjs");
+const { checkTimes } = require("./writing-times.cjs");
 
 // Guides are per writing line: x-height 26 % of a line and the first line's
 // baseline at 70 % of it, whatever the number of lines on the pad.
@@ -18,6 +19,7 @@ function checkGuides(guides, paper = "lines") {
 }
 
 async function check(browser) {
+  const since = new Date().toISOString();
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
   page.setDefaultTimeout(15000);
@@ -171,7 +173,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(manifest.confirmation, "sample");
   assert.deepEqual(manifest.input, { method: "trackpad", guessed: "mouse" });
   manifest.samples.forEach(s => checkGuides(s.guides));
-  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
+  // When each text was written, UTC, in the manifest and the InkML.
+  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => checkTimes(sample, files[sample.file], since)), [
     { id: "lines-0001", file: "lines-0001.inkml", prompt: en[0].id, text: en[0].truth, lines: 2, lang: "en",
       confirmed: true, pointerTypes: ["mouse", "mouse"], pressure: { min: 0.5, max: 0.5 } },
     { id: "lines-0002", file: "lines-0002.inkml", prompt: en[free].id, text: en[free].truth, lines: null, lang: "en",

@@ -10,6 +10,7 @@ const { execFileSync } = require("node:child_process");
 const { copyFileSync } = require("node:fs");
 const { chromium } = require("playwright");
 const { checkMailto } = require("./send.cjs");
+const { checkTimes } = require("./writing-times.cjs");
 
 // The stand-in finds the prompt from where the first stroke starts. One
 // stroke reads it exactly; two strokes read the next prompt of the run.
@@ -53,6 +54,7 @@ function tokenDistance(a, b) {
 }
 
 async function check(browser) {
+  const since = new Date().toISOString();
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const url = path => new URL(path, root).href;
   const context = await browser.newContext({ viewport: { width: 1152, height: 900 }, locale: "en-US" });
@@ -202,6 +204,8 @@ async function check(browser) {
   const names = Array.from({ length: written }, (_, i) => `formula-000${i + 1}.inkml`);
   assert.deepEqual(Object.keys(files).sort(), [...names, "manifest.json", "refs.tsv"]);
   const manifest = JSON.parse(files["manifest.json"]);
+  // When each formula was written, UTC, in the manifest and the InkML.
+  manifest.samples = manifest.samples.map(sample => checkTimes(sample, files[sample.file], since));
   assert.deepEqual(manifest.prompts, list);
   assert.deepEqual([manifest.version, manifest.kind, manifest.language, manifest.confirmation], [1, "math", "und", "formula"]);
   assert.deepEqual(manifest.input, { method: "mouse", guessed: "mouse" });

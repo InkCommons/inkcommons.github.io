@@ -1,4 +1,5 @@
 // ADR 0019. Deliberately limited to the capture page's store-only ZIP32 dialect.
+import { isUtcTime, timesOf, timestampOf, timestampXml } from '../writing-time.mjs';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const maxBytes = 64 * 1024 * 1024;
@@ -363,7 +364,9 @@ function wordId(i) {
     return 'word-' + String(i + 1).padStart(4, '0');
 }
 
-function documentXml(traces, truth, language) {
+// `startedAt` (ISO 8601 UTC, ../writing-time.mjs) becomes the context's
+// timestamp, the time the T channel counts from.
+function documentXml(traces, truth, language, startedAt) {
     const traceIds = traces.map((_, i) => 't' + i);
     const profile = { version: 1, traceIds, truthSpans: [], recognition: null };
     return `<?xml version="1.0" encoding="UTF-8"?>
@@ -374,7 +377,7 @@ function documentXml(traces, truth, language) {
       <channel name="Y" type="decimal"/>
       <channel name="T" type="decimal" units="ms"/>
       <channel name="F" type="decimal"/>
-    </traceFormat>
+    </traceFormat>${timestampXml(startedAt)}
   </context>
   <annotation type="truth">${truth}</annotation>
   <annotation type="source">inkcommons-capture</annotation>
@@ -390,8 +393,10 @@ ${traces.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join('\n')}
 function validateXml(ink, language, pointerTypes) {
     const truth = /<annotation type="truth">([^<]*)<\/annotation>/.exec(ink)?.[1];
     const traces = Array.from(ink.matchAll(/<trace xml:id="t\d+">([^<]*)<\/trace>/g), m => m[1]);
+    const startedAt = timestampOf(ink);
+    check(startedAt === undefined || isUtcTime(startedAt), 'InkML timestamp');
     check(traces.length && traces.length === pointerTypes.length && truth !== undefined &&
-        documentXml(traces, truth, language) === ink, 'InkML profile');
+        documentXml(traces, truth, language, startedAt) === ink, 'InkML profile');
     for (const trace of traces) {
         for (const point of trace.split(', ')) {
             const values = point.split(' ');
@@ -538,7 +543,7 @@ function metadata(prompt, pointerTypes) {
         ['pen', 'touch', 'mouse', 'unknown'].includes(t)), 'pointer types');
 }
 
-function padXml(strokes, truth, language) {
+function padXml(strokes, truth, language, startedAt) {
     check(Array.isArray(strokes) && strokes.length, 'strokes');
     const start = strokes[0].points[0]?.t;
     return documentXml(strokes.map(({ points }) => {
@@ -547,7 +552,7 @@ function padXml(strokes, truth, language) {
             check([x, y, t, pressure].every(Number.isFinite), 'point');
             return `${x} ${y} ${t - start} ${pressure}`;
         }).join(', ');
-    }), truth, language);
+    }), truth, language, startedAt);
 }
 
 /** One InkML document for the current pad, in the capture profile, for download. */
@@ -575,7 +580,7 @@ export async function readCaptureZip(file) {
     const licenceAccepted = licenceFor(manifest, contributor);
     const input = 'input' in manifest ? inputFor(manifest.input, false) : { method: 'unknown' };
     check(samples.every(s => keys(s, ['id', 'file', 'prompt', 'corrected', 'pointerTypes', 'pressure', 'guides',
-        'promptId', 'category', 'outputType', 'reading', 'adaptedReading', 'lang'])), 'sample fields');
+        'promptId', 'category', 'outputType', 'reading', 'adaptedReading', 'lang', 'startedAt', 'endedAt'])), 'sample fields');
     const draw = 'draw' in manifest ? drawFor(manifest.draw) : null;
     const readings = samples.map(s => ('reading' in s ? readingFor(s.reading) : undefined));
     const adapted = adaptedReadings(samples, readings);
@@ -583,13 +588,16 @@ export async function readCaptureZip(file) {
     const run = 'run' in manifest ? runFor(manifest.run, readings.map((reading, i) => ({ reading, drawn: drawn[i] }))) : null;
     return { list, language, device, input, draw, contributor, licenceAccepted,
         publishable: publishable(contributor, licenceAccepted), run,
-        samples: samples.map(({ id, file, prompt, corrected, pointerTypes, pressure, guides, lang }, i) => {
+        samples: samples.map(({ id, file, prompt, corrected, pointerTypes, pressure, guides, lang, ...rest }, i) => {
         metadata(prompt, pointerTypes);
         check(lang === undefined || pageLanguages.includes(lang), 'sample language');
         check(id === wordId(i) && file === id + '.inkml' && files.has(file) &&
             refs[i].startsWith(id + '\t'), 'sample');
         const text = refs[i].slice(id.length + 1);
         const ink = files.get(file);
+        // When it was written; the InkML records the same start.
+        const times = timesOf(rest, check);
+        check(timestampOf(ink) === times.startedAt, 'sample time');
         check(corrected === (text !== prompt) && validateXml(ink, language, pointerTypes) === label(text), 'truth');
         // The range is recomputed without lift points. A stored range must match
         // it, or the earlier definition that kept them (ZIPs from before that rule).
@@ -598,7 +606,7 @@ export async function readCaptureZip(file) {
         check(pressure === undefined || (keys(pressure, ['min', 'max']) &&
             (same(range) || same(pressureOf(ink, true)))), 'pressure');
         return { ink, text, prompt, pointerTypes, pressure: range, ...(guides === undefined ? {} : { guides: guidesFor(guides) }),
-            language, ...(lang === undefined ? {} : { lang }), ...drawn[i], ...(readings[i] ? { reading: readings[i] } : {}),
+            language, ...(lang === undefined ? {} : { lang }), ...times, ...drawn[i], ...(readings[i] ? { reading: readings[i] } : {}),
             ...(adapted[i] ? { adaptedReading: adapted[i] } : {}) };
     }) };
 }
@@ -641,12 +649,14 @@ export function writeCaptureZip({ list, device = 'unspecified', input, draw, con
         check(!sample.excluded && (sample.language === undefined || sample.language === language), 'selection');
         let { ink, pointerTypes } = sample;
         check((ink === undefined) !== (strokes === undefined), 'ink source');
+        const times = timesOf(sample, check);
         if (ink === undefined) {
-            ink = padXml(strokes, truth, language);
+            ink = padXml(strokes, truth, language, times.startedAt);
             pointerTypes = strokes.map(s => s.pointerType);
         }
         metadata(prompt, pointerTypes);
         validateXml(ink, language, pointerTypes);
+        check(timestampOf(ink) === times.startedAt, 'sample time');
         const id = wordId(i), file = id + '.inkml';
         files.push([file, ink.replace(/<annotation type="truth">[^<]*/, () => '<annotation type="truth">' + truth)]);
         refs.push(id + '\t' + text + '\n');
@@ -657,6 +667,8 @@ export function writeCaptureZip({ list, device = 'unspecified', input, draw, con
             check(pageLanguages.includes(sample.lang), 'sample language');
             entry.lang = sample.lang;
         }
+        // When it was written, UTC (first pen-down, last pen-up).
+        Object.assign(entry, times);
         Object.assign(entry, prompts[i]);
         if (readings[i]) entry.reading = readings[i];
         if (adapted[i]) entry.adaptedReading = adapted[i];

@@ -194,7 +194,7 @@ async function numbers(browser, root, lang) {
   assert.equal(manifest.samples[0].lang, lang);
   const bytes = [...require("node:fs").readFileSync(zip)];
   const read = await page.evaluate(async bytes => {
-    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=3", location.href).href);
+    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=4", location.href).href);
     const { samples } = await readCaptureZip(new Uint8Array(bytes));
     return { text: samples[0].text, lang: samples[0].lang };
   }, bytes);
