@@ -51,3 +51,19 @@ button:enabled:hover { background: var(--hover) }
 @media (max-width: 760px) {
   button { padding-inline: 12px }
 }
+
+/* Formula pad (formula-pad.js): taller for fractions, with one faint baseline
+   (default), a light grid or no guides instead of the text midline. */
+.sheet[data-formula] #pad { height: calc(1.5 * var(--pad-height, clamp(190px, 23vw, 350px))) }
+.sheet[data-formula]::before { inset: 62% 0 auto; height: 0; border-top: 1px solid var(--rule); border-bottom: 0; opacity: .7 }
+.sheet[data-formula="grid"]::before {
+  inset: 0; height: auto; border: 0; opacity: .45;
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: 0 calc(62% + 1px);
+}
+.sheet[data-formula="none"]::before { display: none }
+.formula-guides-note { max-width: 80ch; margin: 6px 0 0; color: var(--copy); font-size: 14px }
+.formula-guides-note[hidden], .formula-guides[hidden] { display: none }
+/* No midline on the formula pad: the lowercase-height control does not apply
+   there (a chosen size still sets its height, times 1.5). */
+section:has(> .sheet[data-formula]) :is(.guide-size, .guide-note) { display: none }

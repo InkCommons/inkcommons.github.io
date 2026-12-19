@@ -1,4 +1,5 @@
 import { createPad, padToolbar } from "../pad.js";
+import { createFormulaPad } from "../formula-pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
 import { createDebugView } from "./debug.js";
@@ -34,9 +35,6 @@ const playInk = document.querySelector("#play-ink");
 const ownReplay = document.querySelector(".own-replay");
 const player = createPlayer(document.querySelector(".school"), highlight);
 const formulaNote = document.querySelector("#formula-note");
-const formulaGuides = document.querySelector("#formula-guides");
-const formulaGuidesField = document.querySelector("#formula-guides-field");
-const formulaGuidesNote = document.querySelector("#formula-guides-note");
 const sheet = document.querySelector("#input .sheet");
 const formulaBest = document.querySelector("#formula-best");
 const formulaMath = document.querySelector("#formula-math");
@@ -61,18 +59,9 @@ if (deepLink.lang) {
   chosen = true;
 }
 if (deepLink.type) outputType.value = deepLink.type;
-formulaNote.hidden = !isFormula();
 
-// The Formula pad is taller, with one faint baseline, a light grid or no
-// guides (stored for later visits). The maths recogniser reads the strokes
-// alone, scaled by their median size: the guides are never sent to it, so
-// they only shape the writing. The two-line text guides (midline and
-// baseline) push fractions and exponents into one lowercase band.
-const guidesKey = "inkcommons-formula-guides";
-try {
-  const stored = localStorage.getItem(guidesKey);
-  if ([...formulaGuides.options].some(option => option.value === stored)) formulaGuides.value = stored;
-} catch { /* Private mode: the default. */ }
+// The Formula type writes on the shared formula pad (formula-pad.js).
+const formulaPad = createFormulaPad(sheet, { after: formulaNote, className: "language" });
 // Full screen (Formula only): the pad and the readings fill the screen, with
 // Undo, Clear, Recognise and the guide choice in the pad's toolbar.
 const fullscreenButton = document.querySelector("#fullscreen");
@@ -80,19 +69,14 @@ const fullscreen = createFullscreen({
   target: document.querySelector(".demo"),
   button: fullscreenButton,
   toolbar: document.querySelector("#input .controls"),
-  moved: [formulaGuidesField],
+  moved: [formulaPad.field],
   label: on => set(fullscreenButton, on ? "demo.fullscreen.exit" : "demo.fullscreen.enter"),
 });
 function showFormulaPad() {
-  formulaNote.hidden = formulaGuidesField.hidden = formulaGuidesNote.hidden = fullscreenButton.hidden = !isFormula();
+  formulaNote.hidden = fullscreenButton.hidden = !isFormula();
   if (!isFormula()) fullscreen.exit();
-  if (isFormula()) sheet.dataset.formula = formulaGuides.value;
-  else delete sheet.dataset.formula;
+  formulaPad.show(isFormula());
 }
-formulaGuides.addEventListener("change", () => {
-  try { localStorage.setItem(guidesKey, formulaGuides.value); } catch { /* Keep it for this page. */ }
-  showFormulaPad();
-});
 showFormulaPad();
 
 set(document.querySelector("#pad-title"), "demo.ink");
