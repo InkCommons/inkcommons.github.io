@@ -1,0 +1,103 @@
+/* "How it works": small diagrams and the intake inbox walkthrough. */
+@font-face {
+  font-family: "InkCommons STIX Two Math";
+  src: url("../vendor/stix-two-math/STIXTwoMath-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+math { font-family: "InkCommons STIX Two Math", math; font-size: 1.15em }
+
+.diagram { margin: 8px 0 20px; max-width: 560px }
+.diagram svg { display: block; width: 100%; height: auto; overflow: visible }
+.diagram text { fill: var(--copy); font: 15px/1 Inter, ui-sans-serif, system-ui, sans-serif }
+.diagram .small { font-size: 13px }
+.diagram .mono { font: 14px/1 ui-monospace, monospace; fill: var(--ink) }
+.diagram .box { fill: var(--sheet); stroke: var(--outline); stroke-width: 1.2 }
+.diagram .box.accent { stroke: var(--red) }
+.diagram .dashed, .diagram .frame { stroke-dasharray: 5 4 }
+.diagram .frame { fill: none; stroke: var(--outline); stroke-width: 1.2 }
+.diagram .arrow, .diagram .rule { fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.diagram .ink { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.diagram .dots circle { fill: var(--red) }
+.diagram .lock { fill: none; stroke: var(--red); stroke-width: 1.6 }
+.more { font-size: 14px; color: var(--copy) }
+
+.demo-badge {
+  display: inline-block;
+  margin: 8px 0 4px;
+  padding: 4px 10px;
+  border: 1px dashed var(--red);
+  border-radius: 3px;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.demo-note { font-size: 14px; color: var(--copy) }
+
+.walk { margin: 16px 0 24px; padding: clamp(14px, 3vw, 24px); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px }
+.walk:not(.ready) .panel { display: none }
+.walk:not(.ready) .walk-nav { display: none }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 18px }
+.walk .steps li { margin: 0 }
+.steps button, .walk button, .walk select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--input);
+  border: 1px solid var(--outline);
+  border-radius: 3px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.steps button span:first-child { color: var(--red); font-weight: 750 }
+.steps button[aria-current="step"] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.steps button[aria-current="step"] span:first-child { color: inherit }
+.walk .button { margin-top: 12px; padding: 10px 16px; font-size: 13px; font-weight: 700 }
+.walk .button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.walk .button.primary:hover:not(:disabled) { background: var(--red); border-color: var(--red) }
+.walk button:disabled, .walk select:disabled { opacity: .55; cursor: not-allowed }
+.walk :focus-visible { outline: 2px solid var(--red); outline-offset: 2px }
+.panel h3 { margin-top: 0; font-size: 20px }
+.panel h3:focus { outline: none }
+.panel h3:focus-visible { outline: 2px solid var(--red) }
+.walk h4 { margin: 0 0 6px; font-size: 15px }
+
+.dropzone { border: 2px dashed var(--outline); border-radius: 6px; padding: 18px; text-align: center; color: var(--copy) }
+.files { padding-left: 1.2em; font-size: 14px }
+.files li { margin: 6px 0 }
+.zip-card { border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; margin: 12px 0; background: var(--paper) }
+.zip-card[data-result="set-aside"] { border-color: var(--red) }
+.checks { list-style: none; padding: 0; margin: 0; font-size: 14px }
+.checks li { margin: 4px 0; padding-left: 1.6em; text-indent: -1.6em }
+.checks .mark { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 750 }
+.checks [data-ok="true"] .mark { color: var(--ink) }
+.checks [data-ok="false"] .mark { color: var(--red) }
+.verdict { font-weight: 650; margin: 8px 0 0 !important }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+.samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; margin: 12px 0 }
+.sample { margin: 0; padding: 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-size: 14px; line-height: 1.5 }
+.ink-view { display: block; width: 100%; height: 110px; margin-bottom: 8px; background: var(--sheet); border-radius: 3px }
+.ink-view .stroke { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.ink-view .line-box { fill: none; stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.sample .replay { margin-top: 8px }
+.score { color: var(--copy) }
+.toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 14px }
+
+.routes { list-style: none; padding: 0; margin: 12px 0 }
+.routes li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); margin: 0 }
+.routes label { flex: 1 1 200px; font-size: 14px }
+.lock-note { flex-basis: 100%; margin: 0 !important; font-size: 13px; color: var(--red) }
+.status { font-size: 14px; color: var(--copy) }
+.superseded { color: var(--soft); font-size: 13px }
+#registry tr[data-current="false"] { opacity: .65 }
+#registry td { font-size: 14px }
+
+.walk-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule) }
+.walk-nav .button { margin-top: 0 }
+#position { font-size: 13px; color: var(--copy) }
+
+@media (prefers-reduced-motion: reduce) {
+  .walk * { transition: none !important }
+}

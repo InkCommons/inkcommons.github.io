@@ -11,6 +11,7 @@ window.InkCommonsI18n.add({
     "recognition.adapt": "Adapter à mon écriture →",
     "recognition.capture": "Enregistrer votre écriture en InkML →",
     "recognition.school": "Voir le geste modèle →",
+    "recognition.methods": "Nos méthodes →",
     "recognition.toc.goals": "Objectifs",
     "recognition.toc.how": "Fonctionnement",
     "recognition.toc.status": "Où en sommes-nous",
