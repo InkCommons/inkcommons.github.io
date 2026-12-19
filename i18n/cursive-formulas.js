@@ -48,7 +48,7 @@ window.InkCommonsI18n.add({
     "formulas.openDemo": "La reconnaître et la modifier dans la démo Formule →",
     "formulas.note": "Écrite dans votre navigateur par la mise en page des formules d’<a class=\"text-link\" href=\"https://github.com/InkCommons/inkcommons-cursive\">InkCommons Cursive</a> (MIT). L’éditeur est <a class=\"text-link\" href=\"https://cortexjs.io/mathlive/\">MathLive</a> (MIT), servi par ce site. Rien de ce que vous tapez ne quitte cet appareil.",
     "formulas.back": "← InkCommons Cursive",
-    "formulas.planches": "Planches de relecture : environ quatre-vingts formules numérotées",
+    "formulas.planches": "Planches de relecture : une centaine de formules numérotées",
     "formulas.hand.connected": "Liée",
     "formulas.hand.everyday": "Courante",
     "formulas.hand.anglaise": "Anglaise",

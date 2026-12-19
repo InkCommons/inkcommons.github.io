@@ -31,6 +31,11 @@ export const SHEET = [
   ["units", ["3,5\\,\\mathrm{cm}", "g=9,81", "U=RI", "E=mc^{2}", "P=UI", "0,5\\times4=2"]],
   ["long", ["(a+b)^{3}=a^{3}+3a^{2}b+3ab^{2}+b^{3}", "x^{2}-5x+6=(x-2)(x-3)",
     "\\frac{1}{2}+\\frac{1}{4}+\\frac{1}{8}+\\frac{1}{16}=\\frac{15}{16}"]],
+  // Added categories go last, so that a formula keeps its number.
+  ["greekVariants", ["\\phi\\varphi\\Phi", "\\epsilon\\varepsilon", "\\theta\\vartheta\\Theta", "\\rho\\varrho",
+    "\\sigma\\varsigma\\Sigma", "\\pi\\varpi\\Pi", "\\omega\\Omega", "\\delta\\Delta", "\\gamma\\Gamma",
+    "\\lambda\\Lambda", "\\psi\\Psi", "\\alpha\\beta\\mu\\tau"]],
+  ["integralsContinued", ["\\int_0^{\\infty}\\!x^2\\,\\mathrm{d}x", "\\int_0^{\\infty}x^2\\,\\mathrm{d}x"]],
 ];
 /** The joined and the detached hand. */
 export const SHEET_HANDS = ["connected", "manuscript"];

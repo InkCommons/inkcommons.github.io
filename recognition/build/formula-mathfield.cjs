@@ -115,11 +115,13 @@ async function check(browser, root, lang, labels) {
   await type("\\vec{u}+\\vec{v}");
   await page.click("#rewrite");
   assert.equal(await page.innerText("#formula-roundtrip"), labels.vector("\\vec"));
-  // An empty slot of the editor is a box to fill in, not a command.
-  await type("x^{\\placeholder{}}");
+  // While typing, an empty slot of the editor is an empty box: the rest of
+  // the formula is written.
+  await type("f\\left(x\\right)=\\frac{\\placeholder{}}{\\sin\\left(x\\right)-1}");
   await page.click("#rewrite");
-  assert.equal(await page.innerText("#formula-roundtrip"), labels.placeholder);
-  assert.equal(await count(page), beside);
+  await page.waitForFunction(() => document.querySelector("#formula-edit").dataset.rewritten ===
+    "f ( x ) = \\frac { } { \\sin ( x ) - 1 }");
+  assert((await count(page)) >= 8, "the formula is written around its empty numerator");
 
   // ?latex= from the Formulas page: the formula is written on the pad and
   // loaded in the field, the same ink every time.
@@ -158,14 +160,12 @@ async function check(browser, root, lang, labels) {
       same: "Read back as the same formula.", different: `Read back differently: ${READ}`,
       other: token => `${token} isn’t supported by the formula generator yet: see the symbol coverage.`,
       vector: token => `${token} (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.`,
-      placeholder: "Fill in the empty box near character 4 first.",
     });
     await check(browser, root, "fr", {
       edit: "Modifier", editLabel: `Modifier cette lecture : ${READ}`, title: "Modifier la formule", rewrite: "Réécrire en cursive",
       same: "Relue comme la même formule.", different: `Relue autrement : ${READ}`,
       other: token => `${token} n’est pas encore pris en charge par le générateur de formules\u202f: voir la couverture des symboles.`,
       vector: token => `${token} (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.`,
-      placeholder: "Remplissez d’abord la case vide près du caractère 4.",
     });
     console.log("Formula MathField: readings to the field, rewrite in cursive replacing or beside the ink, read-back status, errors, ?latex= deep link, in English and French.");
   } finally { await browser.close(); }

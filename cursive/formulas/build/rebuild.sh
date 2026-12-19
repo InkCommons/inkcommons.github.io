@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../../inkcommons-cursive}
-revision=6d74a21701f53c39363219c0c38ed4787f486d34
+revision=8ace193825bcab20fab8b2de942cbec4b8184400
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" src examples LICENSE Cargo.toml Cargo.lock > "$tmp/engine.tar"
