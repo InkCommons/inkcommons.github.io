@@ -198,7 +198,7 @@ function receive({ data }) {
     else if (data.error) show("demo.error");
     else if (data.result.kind === "math") {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
-      debugView.showMath(data.result, pad.strokes, data.ms);
+      debugView.showMath(data.result, pad.strokes, data.ms, data.prior);
     } else {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       debugView.show(data.debug, pad.strokes);

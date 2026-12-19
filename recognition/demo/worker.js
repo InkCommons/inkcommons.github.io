@@ -63,7 +63,8 @@ async function readFormula(revision, strokes) {
   try {
     const start = performance.now();
     const result = await maths.recognize(strokes, { maxCandidates: 5 });
-    self.postMessage({ revision, result, ms: performance.now() - start });
+    // prior: the LaTeX prior's weight (M8.11c), or null without one.
+    self.postMessage({ revision, result, ms: performance.now() - start, prior: maths.priorWeight });
   } catch {
     self.postMessage({ revision, error: true });
   }

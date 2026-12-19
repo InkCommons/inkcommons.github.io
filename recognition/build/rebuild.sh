@@ -2,9 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #179 (M1.5 optional adaptedReading per
-# sample, the reading after the personal writer head, in collection.mjs).
-# It follows #178 (M8.11, training only), #175 (M1.5 optional per-sample
+# InkCommons Recognition main after #185 (M8.11c optional LaTeX prior in
+# the maths module: math.wasm load_math_prior, math.mjs prior and
+# priorWeight), after #183 (M8.11c rescoring) and #179 (M1.5 optional
+# adaptedReading per sample, the reading after the personal writer head, in
+# collection.mjs). #179 follows #178 (M8.11, training only), #175 (M1.5 optional per-sample
 # guides, the pad's guide geometry, in collection.mjs), #173 (M1.5
 # pressure range without lift points in collection.mjs), #171 (M1.5 text prompt pools
 # v2: data/prompts/text-v2, generated text-prompts.js, drawn runs and
@@ -14,7 +16,7 @@ engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # ADR 0033) to #156 (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture
 # settings), #153 (M4.5 debug output, ADR 0029), #146 (M2.7b output types,
 # ADR 0028) and #148.
-revision=c556bfe824633f1aed598bed94b061b01abee75d
+revision=11df6bdc6062c5456f0462fb99ecc5f9dc8d97ff
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The prompt generator (inkrec) embeds files from data, docs and eval.
