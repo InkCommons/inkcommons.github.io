@@ -1,3 +1,5 @@
+import { RATIO, LINE_PER_X, track, createGuideControl, readLink } from "./guides.js";
+
 // Both the recogniser and capture page use the same canvas and sample order.
 export function createPad(pad, changed) {
   const ctx = pad.getContext("2d");
@@ -11,7 +13,16 @@ export function createPad(pad, changed) {
   let finish = null;
 
   // Keep the original stroke coordinates on resize. Scale around the baseline.
+  // The frame is the pad's box when the first stroke began, in CSS px, and
+  // `baseline` the baseline's Y in it. A change of guide size (guides.js)
+  // stretches the frame's height with the pad's, so the scale and the
+  // baseline under the ink stay: the ink is not rescaled, only guides move.
   let frame;
+  const framed = ({ width, height, baseline }) => ({ width, height, baseline: baseline ?? height * RATIO.baseline });
+  function editing({ width, height }) {
+    const scale = Math.min(width / frame.width, height / frame.height);
+    return { scale, left: (width - frame.width * scale) / 2, top: height * RATIO.baseline - frame.baseline * scale };
+  }
   function view({ width, height }) {
     // Fit a read-only preview to the actual ink, preserving the editing frame.
     if (highlighted) {
@@ -27,8 +38,7 @@ export function createPad(pad, changed) {
       const scale = Math.min((width - 72) / (x1 - x0 || 1), (height - 72) / (y1 - y0 || 1));
       return { scale, left: (width - (x0 + x1) * scale) / 2, top: (height - (y0 + y1) * scale) / 2 };
     }
-    const scale = Math.min(width / frame.width, height / frame.height);
-    return { scale, left: (width - frame.width * scale) / 2, top: (height - frame.height * scale) * 0.7 };
+    return editing({ width, height });
   }
 
   // Match the bitmap to the CSS box and the current devicePixelRatio. Moving
@@ -161,7 +171,7 @@ export function createPad(pad, changed) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     try { pad.setPointerCapture(event.pointerId); } catch { /* not an active pointer */ }
     pointer = event.pointerId;
-    if (!strokes.length) frame = pad.getBoundingClientRect();
+    if (!strokes.length) frame = framed(pad.getBoundingClientRect());
     const pointerType = ["mouse", "touch", "pen"].includes(event.pointerType) ? event.pointerType : "unknown";
     strokes.push({ pointerType, points: [] });
     append(event);
@@ -213,7 +223,8 @@ export function createPad(pad, changed) {
     done?.();
   }
 
-  return {
+  const api = {
+    canvas: pad,
     get strokes() { return strokes; },
     get playing() { return playhead !== null; },
     /** Replay the writer's ink at its recorded speed. Resolves when done or stopped. */
@@ -261,11 +272,59 @@ export function createPad(pad, changed) {
       stopPlayback();
       pointer = null;
       strokes = next;
-      frame = size;
+      frame = size && framed(size);
       draw();
       changed();
     },
+    /**
+     * The guides under the ink, in ink coordinates (CSS px like X and Y), for
+     * export manifests: x-height, line height (the pad's height) and the
+     * baseline's Y. Null without ink.
+     */
+    get guides() {
+      if (!strokes.length || !frame) return null;
+      const rect = pad.getBoundingClientRect();
+      if (!rect.height) return null;
+      const { scale } = editing(rect);
+      const round = value => Math.round(value * 100) / 100;
+      const lineHeight = round(rect.height / scale);
+      return { xHeight: round(lineHeight / LINE_PER_X), lineHeight, baselineY: round(frame.baseline), unit: "CSS px" };
+    },
+    /** The pad was resized by a guide change: keep the ink where it is. */
+    regauge(before) {
+      const after = pad.getBoundingClientRect().height;
+      if (frame && before && after && after !== before) {
+        frame = { width: frame.width, height: frame.height * after / before, baseline: frame.baseline };
+      }
+      draw();
+    },
   };
+  track(api);
+  return api;
+}
+
+/**
+ * The same pad toolbar on every pad page: Undo stroke, Clear, the guide size,
+ * then the page's own actions. Ctrl+Z or Cmd+Z undoes a stroke outside text
+ * fields. `clear` runs the page's own Clear (ink, pending reading, result).
+ * Pages with deep links pass `link` to read ?xheight=.
+ */
+export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClear = () => pad.reset(), link = false }) {
+  if (link) readLink();
+  const guides = createGuideControl(clear, pad.canvas);
+  undo.addEventListener("click", () => onUndo());
+  clear.addEventListener("click", () => {
+    guides.clearNote();
+    onClear();
+  });
+  document.addEventListener("keydown", event => {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (undo.disabled || undo.hidden || undo.closest("[hidden]")) return;
+    event.preventDefault();
+    undo.click();
+  });
+  return guides;
 }
 
 // The pen in the air: a faint dashed path from the lift point and a hollow

@@ -1,4 +1,4 @@
-import { createPad } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
 import { createCollection } from "./collection.js";
 import { createInputMethod } from "../input-method.js";
@@ -55,8 +55,8 @@ function controls() {
   const learnable = mismatch && !pending && step < limit;
   get("pad").inert = busy || collection.changing || !!learnedText;
   get("tools").hidden = !!learnedText;
+  // Clear stays during a pending reading: it drops the reading with the ink.
   get("undo").disabled = get("clear").disabled = locked || !pad.strokes.length;
-  get("clear").hidden = mismatch; // Rewrite already clears the pad.
   get("skip").hidden = !!outcome && !learnable;
   get("list").disabled = get("skip").disabled = get("next").disabled = locked;
   get("actions").hidden = !outcome;
@@ -262,7 +262,7 @@ async function receive({ data }) {
     busy = true;
     if (consent) {
       await collection.learn({
-        strokes: pad.strokes, text: data.text, language: get("word").lang,
+        strokes: pad.strokes, guides: pad.guides ?? undefined, text: data.text, language: get("word").lang,
         prompt: get("word").textContent, device: input.device(), input: input.value(), created: performance.now(),
         base: baseReading, model: data.model, decoder: data.decoder, engine: "601d986",
       }, consent);
@@ -357,16 +357,20 @@ get("list").addEventListener("change", () => {
   index = 0;
   promptWord();
 });
-get("undo").addEventListener("click", () => {
-  pad.undo();
-  if (!pad.strokes.length) get("task").focus();
+// Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
+// Clearing starts a new comparison: a pending reading and the result are dropped.
+const restart = () => {
+  pad.reset();
+  get("task").focus();
+};
+padToolbar(pad, {
+  undo: get("undo"), clear: get("clear"), onClear: restart,
+  onUndo() {
+    pad.undo();
+    if (!pad.strokes.length) get("task").focus();
+  },
 });
-for (const id of ["clear", "rewrite"]) {
-  get(id).addEventListener("click", () => {
-    pad.reset();
-    get("task").focus();
-  });
-}
+get("rewrite").addEventListener("click", restart);
 for (const id of ["next", "skip"]) {
   get(id).addEventListener("click", () => {
     index = (index + 1) % lists[get("list").value].length;

@@ -2,8 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #173 (M1.5 pressure range without
-# lift points in collection.mjs). It follows #171 (M1.5 text prompt pools
+# InkCommons Recognition main after #175 (M1.5 optional per-sample guides,
+# the pad's guide geometry, in collection.mjs). It follows #173 (M1.5
+# pressure range without lift points in collection.mjs), #171 (M1.5 text prompt pools
 # v2: data/prompts/text-v2, generated text-prompts.js, drawn runs and
 # pressure ranges in collection.mjs), #170 (input method and readings),
 # #168 (CC BY 4.0 licence in word capture ZIPs) and #165 (M5.2 whole-formula
@@ -11,7 +12,7 @@ engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # ADR 0033) to #156 (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture
 # settings), #153 (M4.5 debug output, ADR 0029), #146 (M2.7b output types,
 # ADR 0028) and #148.
-revision=826c3ffd6926da003058aff2938365397aa157cb
+revision=2781bbb8d3de85d1be50e1cb3935e158e64a177a
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The prompt generator (inkrec) embeds files from data, docs and eval.

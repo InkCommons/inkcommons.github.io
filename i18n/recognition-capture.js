@@ -62,7 +62,7 @@ window.InkCommonsI18n.add({
     "capture.pad.fallback": "Pour écrire, utilisez un stylet, le doigt ou une souris.",
     "capture.reference": "Référence",
     "capture.reference.aside": "· Modifiez-la si vous avez écrit autre chose",
-    "capture.undo": "Retirer le dernier trait",
+    "capture.undo": "Annuler le trait",
     "capture.undo.title": "Retirer le dernier trait (Ctrl+Z)",
     "capture.clear": "Tout effacer",
     "capture.skip": "Passer",

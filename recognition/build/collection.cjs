@@ -94,6 +94,12 @@ async function check(browser) {
   assert.equal(learned.base, "hi");
   assert(learned.created > 0 && learned.model && learned.decoder && learned.strokes.length);
   assert(!learned.conflict && !learned.excluded);
+  // The pad's guides under the learned ink, in its coordinates (default pad).
+  assert.equal(learned.guides.unit, "CSS px");
+  assert(Math.abs(learned.guides.xHeight - learned.guides.lineHeight * 0.26) < 0.02);
+  // The export keeps them in the manifest.
+  const withGuides = await readCaptureZip(await download("#export-zip"));
+  assert.deepEqual(withGuides.samples.map(s => s.guides), [learned.guides]);
   // The M2.8 preview reads this ink as something other than the French prompt.
   await page.selectOption("#list", "fr");
   await drawHi(page);

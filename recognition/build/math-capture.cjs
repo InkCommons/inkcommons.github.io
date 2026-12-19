@@ -3,6 +3,15 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
+
+// The pad's guides under each sample, in ink coordinates (pad-toolbar.cjs
+// checks the control): default pad, so x-height 26 % and baseline 70 % of it.
+function checkGuides(guides) {
+  assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit"]);
+  assert.equal(guides.unit, "CSS px");
+  assert(Math.abs(guides.xHeight - guides.lineHeight * 0.26) < 0.02, JSON.stringify(guides));
+  assert(Math.abs(guides.baselineY - guides.lineHeight * 0.7) < 0.02, JSON.stringify(guides));
+}
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
 async function check(browser) {
@@ -46,9 +55,12 @@ async function check(browser) {
   const pad = page.locator("#pad");
   // Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
   const settled = async () => {
-    for (let last = null; ;) {
+    // A pad scrolled above the viewport (after checking a box below it) is brought back.
+    for (let last = null, tries = 0; ; tries++) {
       const b = await pad.boundingBox();
       if (b.y === last?.y && b.y >= 0) return b;
+      if (b.y === last?.y || tries > 40) await pad.scrollIntoViewIfNeeded();
+      assert(tries < 80, "the pad keeps moving");
       last = b;
       await page.waitForTimeout(150);
     }
@@ -133,7 +145,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set1-test.zip", count: 2,
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.equal(manifest.confirmation, "formula");
-  assert.deepEqual(manifest.samples, [
+  for (const sample of manifest.samples) checkGuides(sample.guides);
+  assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
     { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"],
       pressure: { min: 0.5, max: 0.5 } },
     { id: "formula-0002", file: "formula-0002.inkml", prompt: "m03", latex: "y = a x + b", confirmed: true, pointerTypes: ["mouse", "mouse"],

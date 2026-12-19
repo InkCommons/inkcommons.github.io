@@ -11,7 +11,7 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-adapt.js?v=4"></script>
+  <script src="../../i18n/recognition-adapt.js?v=5"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
@@ -66,9 +66,9 @@
         </div>
         <p id="pen-mouse" class="pen-mouse" role="status"></p>
         <div id="tools" class="controls">
-          <button type="button" class="link" id="undo" disabled data-i18n="adapt.undo">Undo stroke</button>
-          <button type="button" class="link" id="clear" disabled data-i18n="adapt.clear">Clear</button>
-          <button type="button" class="link" id="skip" data-i18n="adapt.skip">Skip</button>
+          <button type="button" id="undo" disabled data-i18n="adapt.undo" data-i18n-title="adapt.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
+          <button type="button" id="clear" disabled data-i18n="adapt.clear">Clear</button>
+          <button type="button" id="skip" data-i18n="adapt.skip">Skip</button>
         </div>
 
         <p id="result" role="status" aria-atomic="true"></p>
