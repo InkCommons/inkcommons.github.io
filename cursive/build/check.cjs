@@ -9,7 +9,7 @@ async function check(browser) {
   page.setDefaultTimeout(15000);
   await page.goto(process.argv[2] || "http://127.0.0.1:8000/");
   const links = page.locator('a[href="cursive/"]');
-  assert.equal(await links.count(), 2);
+  assert.equal(await links.count(), 1, "the Gesture pillar links to the cursive player");
   await links.first().click();
   await page.locator("#play").waitFor();
   const requests = [];
