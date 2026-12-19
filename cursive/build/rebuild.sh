@@ -2,16 +2,30 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-cursive}
-revision=eb446c7119f2b57b0952072dafa33dd21b6148c5
+revision=e4f35cc13d0c72b603aba6132c0f72b4d48e6ba5
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git -C "$engine" archive "$revision" src LICENSE > "$tmp/engine.tar"
+# The engine now has a crate dependency, so build the bridge with Cargo.
+git -C "$engine" archive "$revision" src examples LICENSE Cargo.toml Cargo.lock > "$tmp/engine.tar"
 tar -xf "$tmp/engine.tar" -C "$tmp"
-compile() {
-    rustc --edition 2021 --target wasm32-unknown-unknown -C opt-level=s \
-        -C panic=abort -C strip=symbols --remap-path-prefix "$tmp=engine" "$@"
-}
-compile --crate-type rlib --crate-name inkcommons_cursive "$tmp/src/lib.rs" -o "$tmp/libinkcommons_cursive.rlib"
-compile --crate-type cdylib -C lto --extern "inkcommons_cursive=$tmp/libinkcommons_cursive.rlib" web.rs -o "$tmp/engine.wasm"
-chmod 644 "$tmp/engine.wasm"
-cp "$tmp/engine.wasm" "$tmp/LICENSE" ../
+cp web.rs "$tmp/examples/player_web.rs"
+cat >> "$tmp/Cargo.toml" <<'TOML'
+
+[[example]]
+name = "player_web"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+TOML
+(
+    cd "$tmp"
+    export RUSTFLAGS="--remap-path-prefix=$tmp=engine --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=registry -Cstrip=symbols"
+    cargo build --locked --release --example player_web --no-default-features --target wasm32-unknown-unknown
+)
+cp "$tmp/target/wasm32-unknown-unknown/release/examples/player_web.wasm" ../engine.wasm
+cp "$tmp/LICENSE" ../
+chmod 644 ../engine.wasm
