@@ -98,6 +98,15 @@ export function spacingFor(kind, xHeight) {
   return rule ? xHeight / rule.xHeight : xHeight;
 }
 
+/**
+ * The first baseline of the paper on a pad `height` px high in `sheet`: 70 %
+ * of a writing line, 62 % on the formula pad (data-formula).
+ */
+export function paperBaseline(sheet, height) {
+  const count = Math.max(1, Number(sheet?.dataset.lines) || 1);
+  return height / count * (sheet && "formula" in sheet.dataset ? 0.62 : 0.7);
+}
+
 /** Whether a value names a paper: one of the five, or a catalogue ruling id. */
 const known = kind => PAPERS.includes(kind) || !!rulingOf(kind);
 /** The closest of the five papers to a catalogue ruling, for manifests. */
@@ -218,7 +227,7 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     // A multi-line pad stacks `data-lines` writing lines; `baseline` is the first.
     const count = Math.max(1, Number(sheet.dataset.lines) || 1);
     const pitch = height / count;
-    const baseline = placed ? placed.baseline : pitch * (formula ? 0.62 : 0.7);
+    const baseline = placed ? placed.baseline : paperBaseline(sheet, height);
     const ruling = rulingOf(kind);
     if (ruling) {
       // A catalogue ruling: its lowercase height (or cell) at the spacing,

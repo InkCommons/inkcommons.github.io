@@ -107,6 +107,8 @@ function address(latex) {
   // The demo writes the same formula with the same hand, seed and variants.
   const demo = new URLSearchParams({ type: "formula", latex, hand: HANDS[Number(hand.value)], seed: String(settings().seed) });
   if (variants.checked) demo.set("variants", "1");
+  // And on the same paper, which rules the ink there too.
+  if (paperControl.kind !== "baseline") demo.set("paper", paperControl.kind);
   $("#open-demo").href = `../../recognition/demo/?${demo}`;
 }
 
