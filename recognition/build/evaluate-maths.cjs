@@ -215,8 +215,9 @@ async function check(browser) {
   assert.equal(manifest.publishable, true);
   assert.deepEqual(manifest.samples.map(s => [s.prompt, s.latex, s.confirmed]),
     runs[0].slice(0, written).map(p => [p.id, p.text, true]));
-  // No text guides on the formula pad: the optional field is left out.
-  assert(manifest.samples.every(s => s.pressure && !("guides" in s) && s.pointerTypes.every(p => p === "mouse")));
+  // The formula pad's guides, in the ink's frame: its baseline at 62 % of the pad.
+  assert(manifest.samples.every(s => s.pressure && s.pointerTypes.every(p => p === "mouse")));
+  assert(manifest.samples.every(s => s.guides && Math.abs(s.guides.baselineY - s.guides.lineHeight * 0.62) < 0.02), JSON.stringify(manifest.samples[0].guides));
   // What the model read, as LaTeX tokens, with token errors, model and decoding.
   assert.deepEqual(manifest.samples.map(s => s.reading), readings.map((latex, i) => ({ latex, errors: edits[i],
     ter: edits[i] / truths[i].split(" ").length, exact: edits[i] === 0,

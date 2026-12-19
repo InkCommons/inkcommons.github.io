@@ -1,4 +1,4 @@
-import { RATIO, LINE_PER_X, track, createGuideControl, readLink } from "./guides.js";
+import { RATIO, track, createGuideControl, readLink, chosen, xHeightOf } from "./guides.js";
 import { createPaperControl, paperOf } from "./paper.js";
 
 // Both the recogniser and capture page use the same canvas and sample order.
@@ -325,20 +325,33 @@ export function createPad(pad, changed) {
       changed();
     },
     /**
-     * The guides under the ink, in ink coordinates (CSS px like X and Y), for
-     * export manifests: x-height, line height (the pad's height) and the
-     * baseline's Y. Null without ink.
+     * The guides under the ink, for export manifests, in exactly the frame of
+     * the exported X and Y (the ink's coordinates, CSS px when the first
+     * stroke began): the paper as drawn now, mapped back through the same
+     * scale and offset as the ink. `baselineY` is the first writing line's
+     * baseline (a line of the ruling), `lineHeight` one writing line of the
+     * pad, `xHeight` the lowercase height the paper rules: the spacing for
+     * writing lines, grid and catalogue rulings, one interline (a quarter of
+     * the main square) for Seyès. `paperSize` is the ruling's spacing, so the
+     * main lines lie at baselineY + k · paperSize and a Seyès margin at
+     * margin · paperSize from the left. Null without ink.
      */
     get guides() {
       if (!strokes.length || !frame) return null;
       const rect = pad.getBoundingClientRect();
       if (!rect.height) return null;
-      const { scale } = editing(rect);
+      const { scale, top } = editing(rect);
       const round = value => Math.round(value * 100) / 100;
-      const lineHeight = round(rect.height / scale / lines());
-      const guides = { xHeight: round(lineHeight / LINE_PER_X), lineHeight, baselineY: round(frame.baseline), unit: "CSS px" };
+      const sheet = pad.closest(".sheet");
+      const pitch = rect.height / lines();
+      // The paper's first baseline (paper.js): 70 % of a writing line, 62 % on the formula pad.
+      const baseline = pitch * (sheet && "formula" in sheet.dataset ? 0.62 : RATIO.baseline);
+      const paper = paperOf(sheet);
+      const spacing = paper ? paper.spacing : Math.max(8, chosen() ?? xHeightOf(pad));
+      const xHeight = paper?.kind === "seyes" ? spacing / 4 : spacing;
+      const guides = { xHeight: round(xHeight / scale), lineHeight: round(pitch / scale),
+        baselineY: round((baseline - top) / scale), unit: "CSS px" };
       // The paper behind the ink (paper.js), its spacing in ink coordinates.
-      const paper = paperOf(pad.closest(".sheet"));
       if (!paper) return guides;
       // A catalogue ruling is recorded as the closest of the five papers,
       // with its id in `ruling` (guides.ruling, InkCommons Recognition).
