@@ -6,7 +6,7 @@ import { writingTimes } from "../writing-time.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { sets } from "./sets.js?v=2";
+import { sets, MULTILINE } from "./sets.js?v=3";
 import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
@@ -14,6 +14,8 @@ import { compactLatex, displayLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=7";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
+import { summarize as scoreLines } from "./lines-score.mjs";
+import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -23,7 +25,12 @@ import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-o
 // Nothing is saved unless the writer downloads a ZIP, in the capture page's
 // format, or chooses to keep a personal adapter. The "Math formulas" set
 // (./maths.mjs) reads with the demo's Formula model instead, scores LaTeX
-// tokens, has no adapt step and exports the maths capture format.
+// tokens, has no adapt step and exports the maths capture format. The
+// "Several lines" set (MULTILINE) shows the 8 dev texts of multiline-v1 in
+// the run's language, on a pad with one writing line per text line, reads
+// each with the worker's multi-line reader, scores it as `inkrec
+// score-lines` does (./lines-score.mjs), has no adapt step and exports the
+// multi-line capture format. Its test texts are never shown here.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
 const params = new URLSearchParams(location.search);
@@ -110,6 +117,9 @@ let records = [];
 let running = null;
 let worker, ready = false, revision = 0, waiting = null;
 const isMaths = () => running?.set === MATHS;
+const isLines = () => running?.set === MULTILINE;
+// The texts of the Several lines set: the dev prompts of `lang`, in list order.
+const devLines = lang => linesFor(lang).filter(p => p.split === "dev");
 // The worker loads one model: the maths module for the Math formulas set,
 // the line model otherwise (`reader` in ../demo/worker.js).
 const wanted = () => choice.value === MATHS ? "formula" : "line";
@@ -132,11 +142,18 @@ const categoryName = category => t("evaluate.category." + category);
 const scoreOf = written => (isMaths() ? scoreMaths : score)(written.map(r => ({ truth: r.prompt, reading: r.reading })));
 function preview() {
   const category = choice.value, lang = language.value;
-  const total = category === MATHS ? offeredMaths() :
-    (category === mixed ? categories : [category]).reduce((n, c) => n + offered(c, lang).length, 0);
-  set(get("preview"), () => t("evaluate.preview", { count: Number(size.value), total, category: categoryName(category) }));
+  // Several lines: always the same dev texts, so "How many" does not apply.
+  const lines = category === MULTILINE;
+  size.disabled = lines;
+  if (lines) set(get("preview"), () => t("evaluate.lines.preview", { count: devLines(lang).length }));
+  else {
+    const total = category === MATHS ? offeredMaths() :
+      (category === mixed ? categories : [category]).reduce((n, c) => n + offered(c, lang).length, 0);
+    set(get("preview"), () => t("evaluate.preview", { count: Number(size.value), total, category: categoryName(category) }));
+  }
   // The maths model is a preview: say so before the run, and that it can't be adapted.
   get("maths-note").hidden = category !== MATHS;
+  get("lines-note").hidden = !lines;
   startState();
 }
 
@@ -203,8 +220,14 @@ function receive({ data }) {
   const formula = data.result.kind === "math";
   const candidates = formula ? data.result.candidates.slice(0, 5)
     .map(({ latex, mathml, score }) => ({ latex, mathml, score })) : undefined;
-  const reading = formula ? candidates[0]?.latex ?? "" : data.result.candidates[0]?.text ?? "";
-  records.push({ prompt, item, strokes, guides, times, reading, candidates, model: data.model, decoding: data.decoding });
+  // A multi-line reading: `text` joins the best reading of each line found
+  // with "\n". Ink found as one line comes back as a plain line result.
+  const multiline = item.category === MULTILINE;
+  const reading = formula ? candidates[0]?.latex ?? "" :
+    (multiline ? data.text : undefined) ?? data.result.candidates[0]?.text ?? "";
+  const lines = !multiline ? undefined : data.lines ? data.lines.map(line => line.candidates[0]?.text ?? "") :
+    reading ? [reading] : [];
+  records.push({ prompt, item, strokes, guides, times, reading, candidates, lines, model: data.model, decoding: data.decoding });
   showLast(records.at(-1));
   next();
 }
@@ -229,15 +252,45 @@ function showPrompt() {
   if (index === prompts.length) return finish();
   set(get("position"), () => t("evaluate.position", { number: index + 1, total: prompts.length }));
   get("fs-progress").textContent = `${index + 1} / ${prompts.length}`;
-  // A formula shows as MathML, with its LaTeX for assistive technology.
+  // A formula shows as MathML, with its LaTeX for assistive technology. A
+  // text on several lines shows with its breaks above the pad.
   const shown = prompts[index].mathml && mathml(prompts[index].mathml, { lang: running.page, latex: prompts[index].latex, display: true });
-  get("word").replaceChildren(shown || prompts[index].text);
+  showLines(prompts[index].multiline);
+  get("word").replaceChildren(prompts[index].multiline ? "" : shown || prompts[index].text);
   get("word").lang = prompts[index].language === "und" ? "und" : running.lang;
   const skipped = records.filter(r => r.skipped).length;
   set(get("counts"), () => t("evaluate.counts", { read: records.length - skipped, skipped }));
   pad.reset();
   changed();
   get("task").focus();
+}
+
+// A text of the Several lines set with its breaks, indented rows indented,
+// the free text as one paragraph; the pad grows to one writing line per
+// text line and a spare one (five for the free text), as on the capture
+// page. Without a text the pad is one line again.
+function showLines(text) {
+  const box = get("lines-prompt"), sheet = get("pad").closest(".sheet");
+  box.hidden = !text;
+  box.replaceChildren();
+  get("lines-free").hidden = !text?.free;
+  if (!text) {
+    delete sheet.dataset.lines;
+    sheet.style.removeProperty("--lines");
+    return;
+  }
+  box.lang = text.language;
+  for (const [i, row] of (text.free ? [text.truth] : text.lines).entries()) {
+    const line = document.createElement("div");
+    line.className = "prompt-line";
+    if (text.indent.includes(i)) line.classList.add("indent");
+    line.textContent = row;
+    box.append(line);
+  }
+  box.classList.toggle("free", text.free);
+  const count = text.free ? 5 : text.lines.length + 1;
+  sheet.dataset.lines = String(count);
+  sheet.style.setProperty("--lines", String(count));
 }
 
 function next() {
@@ -255,11 +308,19 @@ function start() {
   running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed(),
     page: window.InkCommonsI18n.lang === "fr" ? "fr" : "en" };
   linked.seed = null;
-  const drawn = running.set === MATHS ? drawMaths({ count: running.size, seed: running.seed }) :
-    draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
-  prompts = drawn.map(item => item.outputType === "formula" ?
-    { ...item, latex: item.text, text: displayLatex(item.text, running.page) } :
-    { ...item, text: displayText(item.text, running.page, item.language) });
+  if (running.set === MULTILINE) {
+    // The dev texts only, in list order, read as text. The truth is the
+    // prompt's text with its line breaks.
+    prompts = devLines(running.lang).map(p => ({ id: p.id, text: p.truth, multiline: p, category: MULTILINE,
+      outputType: "text", language: running.lang }));
+    running.size = prompts.length;
+  } else {
+    const drawn = running.set === MATHS ? drawMaths({ count: running.size, seed: running.seed }) :
+      draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
+    prompts = drawn.map(item => item.outputType === "formula" ?
+      { ...item, latex: item.text, text: displayLatex(item.text, running.page) } :
+      { ...item, text: displayText(item.text, running.page, item.language) });
+  }
   records = [];
   showLast(null);
   get("setup").hidden = true;
@@ -285,7 +346,9 @@ function read() {
   changed();
   // Each prompt is read with its own type: text, number, alphanumeric, inline
   // maths or auto, or "formula" for the maths set (the demo's Formula model).
-  worker.postMessage({ revision, outputType: item.outputType, strokes: strokes.map(s => s.points) });
+  // A text on several lines is split into lines, then each line is read.
+  worker.postMessage({ revision, outputType: item.outputType, ...(item.multiline ? { multiline: true } : {}),
+    strokes: strokes.map(s => s.points) });
 }
 
 function percent(value) {
@@ -308,13 +371,108 @@ function byCategory(written) {
 function finish() {
   finishedAt = new Date().toISOString();
   const written = records.filter(r => !r.skipped);
-  result = scoreOf(written);
-  breakdown = byCategory(written);
-  const maths = isMaths();
+  const maths = isMaths(), lines = isLines();
+  // Several lines: the scores of `inkrec score-lines`, never below a bar.
+  result = lines ? { ...scoreLines(written.map(r => ({ truth: r.prompt, free: r.item.multiline.free, reading: r.reading }))),
+    count: written.length, low: false } : scoreOf(written);
+  breakdown = lines ? {} : byCategory(written);
   fullscreen.exit();
   get("session").hidden = true;
   get("results").hidden = false;
   const skipped = records.length - written.length;
+  get("table").hidden = lines || !records.length;
+  get("lines-report").hidden = !lines || !records.length;
+  get("lines-results").hidden = !lines;
+  if (lines) reportLines(skipped);
+  else reportPrompts(skipped);
+  get("threshold").hidden = !result.count || maths || lines;
+  get("maths-results").hidden = !maths;
+  // Below the bar, the ways to help come first and open. Otherwise they stay folded.
+  get("help").hidden = !result.count;
+  get("help").open = result.low;
+  get("help").classList.toggle("low", result.low);
+  set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
+  set(get("export-error"), "");
+  // The writer adapter (.icwa) only applies to the line model, one line at a
+  // time: no adapt step for maths or for texts on several lines.
+  get("adaptation").hidden = !result.count || maths || lines;
+  get("adapt-maths").hidden = !maths;
+  get("adapt-lines").hidden = !lines;
+  get("adaptation").open = adaptLinked;
+  if (!maths && !lines) adaptation.show();
+  exportState();
+  get("results-title").focus();
+}
+
+// The report of the Several lines set: lines found, exact line counts, the
+// per-line CER and the CER with and without breaks, then each text with
+// its lines expected and found and the reading with its breaks.
+function reportLines(skipped) {
+  set(get("summary"), !result.count ? "evaluate.none" : () => t("evaluate.lines.summary", {
+    found: result.linesFound, expected: result.linesExpected, exact: result.countExact, counted: result.counted,
+  }) + (skipped ? " " + t("evaluate.skipped", { skipped }) : ""));
+  get("breakdown").replaceChildren();
+  set(get("breakdown"), "");
+  if (result.count) {
+    const totals = document.createElement("ul");
+    totals.className = "lines-totals";
+    for (const [key, value] of [["evaluate.lines.cer.line", result.lineCer], ["evaluate.lines.cer.breaks", result.cerBreaks],
+      ["evaluate.lines.cer.flat", result.cerNoBreaks]]) {
+      const item = document.createElement("li");
+      item.dataset.metric = key.split(".").pop();
+      set(item, () => t(key, { cer: percent(value) }));
+      totals.append(item);
+    }
+    get("breakdown").append(totals);
+  }
+  set(get("verdict"), "");
+  get("verdict").classList.remove("low");
+  set(get("seed"), "");
+  const same = new URLSearchParams({ lang: running.lang, set: running.set });
+  if (local) same.set("local", "");
+  get("same").search = "?" + same;
+  const body = get("lines-table").tBodies[0];
+  body.replaceChildren();
+  let row = 0;
+  for (const [i, record] of records.entries()) {
+    const tr = body.insertRow();
+    const cells = Array.from({ length: 6 }, () => tr.insertCell());
+    cells[0].textContent = number(i + 1);
+    const text = record.item.multiline;
+    const truth = document.createElement("bdi");
+    truth.lang = running.lang;
+    truth.className = "lines-text";
+    truth.textContent = record.prompt;
+    cells[1].append(truth);
+    cells[2].className = cells[3].className = "count";
+    cells[3].classList.add("found");
+    if (text.free) set(cells[2], "evaluate.lines.free.count");
+    else cells[2].textContent = number(text.lines.length);
+    if (record.skipped) {
+      tr.className = "skipped";
+      set(cells[4], "evaluate.skippedRow");
+      cells[3].textContent = cells[5].textContent = "–";
+      continue;
+    }
+    const { found, expected, withBreaks } = result.rows[row++];
+    cells[3].textContent = number(found);
+    if (expected !== null && found !== expected) tr.classList.add("count-differs");
+    const shown = document.createElement(withBreaks.errors ? "mark" : "bdi");
+    shown.lang = running.lang;
+    shown.dir = "auto";
+    shown.className = "lines-text";
+    if (record.reading) shown.textContent = record.lines.join("\n");
+    else set(shown, "evaluate.nothing");
+    cells[4].append(shown);
+    if (withBreaks.errors) tr.classList.add("differs");
+    cells[5].textContent = number(withBreaks.errors);
+  }
+}
+
+// The report of the other sets: exact readings and CER (token error rate
+// for maths), per category, and each prompt with its reading.
+function reportPrompts(skipped) {
+  const maths = isMaths();
   set(get("summary"), !result.count ? "evaluate.none" : () => t(maths ? "evaluate.maths.summary" : "evaluate.summary", {
     exact: result.exact, count: result.count, cer: percent(result.cer),
   }) + (skipped ? " " + t("evaluate.skipped", { skipped }) : "") +
@@ -323,6 +481,7 @@ function finish() {
   set(get("verdict"), !result.count ? "" : () => t(result.low ? "evaluate.low" : "evaluate.good") +
     (result.count < 10 ? " " + t("evaluate.few") : ""));
   get("verdict").classList.toggle("low", result.low);
+  get("breakdown").replaceChildren();
   set(get("breakdown"), !result.count ? "" : () => Object.entries(breakdown)
     .map(([category, { exact, count }]) => t("evaluate.breakdown", { category: categoryName(category), exact, count }))
     .join(" · "));
@@ -369,23 +528,7 @@ function finish() {
     if (!exact) tr.className = "differs";
     cells[3].textContent = number(edits);
   }
-  get("table").hidden = !records.length;
-  get("threshold").hidden = !result.count || maths;
-  get("maths-results").hidden = !maths;
   set(get("col-errors"), maths ? "evaluate.maths.col.errors" : "evaluate.col.errors");
-  // Below the bar, the ways to help come first and open. Otherwise they stay folded.
-  get("help").hidden = !result.count;
-  get("help").open = result.low;
-  get("help").classList.toggle("low", result.low);
-  set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
-  set(get("export-error"), "");
-  // The writer adapter (.icwa) only applies to the line model: no adapt step for maths.
-  get("adaptation").hidden = !result.count || maths;
-  get("adapt-maths").hidden = !maths;
-  get("adaptation").open = adaptLinked;
-  if (!maths) adaptation.show();
-  exportState();
-  get("results-title").focus();
 }
 
 function samples() {
@@ -401,6 +544,18 @@ function showLast(record) {
   set(last, "");
   if (!record) return;
   const nothing = () => t("evaluate.nothing");
+  // A text on several lines: how many lines were found, then each line read.
+  if (record.lines) {
+    const label = document.createElement("span");
+    set(label, () => t("evaluate.lines.last", { count: record.lines.length }));
+    const lines = document.createElement("span");
+    lines.className = "lines-text";
+    lines.lang = running.lang;
+    if (record.reading) lines.textContent = record.lines.join("\n");
+    else set(lines, "evaluate.nothing");
+    last.replaceChildren(label, " ", lines);
+    return;
+  }
   if (!record.candidates) {
     set(last, () => t("evaluate.last", { prompt: record.prompt, reading: record.reading || nothing() }));
     return;
@@ -505,7 +660,7 @@ function exportState() {
   get("export").disabled = !!hint || !samples().length;
   // Say whether the ZIP will hold the readings after adaptation, or that a
   // maths ZIP is in the maths capture format, without readings.
-  set(get("export-adapted"), isMaths() ? "evaluate.maths.zip" :
+  set(get("export-adapted"), isMaths() ? "evaluate.maths.zip" : isLines() ? "evaluate.lines.zip" :
     result && adaptation.reading(0) ? "evaluate.contribute.adapted" : "");
   // A changed choice means a new ZIP: export again before sending.
   send.hide();
@@ -545,6 +700,17 @@ get("export").addEventListener("click", () => {
       send.show({ kind: "evaluate maths", file, count: written.length, contributor, licenceAccepted: licence.checked });
       return;
     }
+    if (isLines()) {
+      // The multi-line capture format. Each sample keeps what the model read:
+      // the lines joined by "\n", the model and its decoding. Intake
+      // recomputes the scores.
+      const written = samples().map(({ item, strokes, guides, times, reading, model, decoding }) => ({ prompt: item.id, confirmed: true,
+        strokes, guides, ...times, ...(model && decoding ? { reading: { text: reading, model, decoding } } : {}) }));
+      download(writeMultilineZip({ language: running.lang, device: input.device(), input: input.value(), contributor,
+        licenceAccepted: licence.checked, samples: written }), linesZipName);
+      send.show({ kind: "evaluate multiline", file: linesZipName, count: written.length, contributor, licenceAccepted: licence.checked });
+      return;
+    }
     const written = readSamples();
     download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(), contributor,
       licenceAccepted: licence.checked, run: run(), samples: written }), "inkcommons-evaluate.zip");
@@ -569,6 +735,7 @@ get("again").addEventListener("click", () => {
   get("results").hidden = true;
   get("setup").hidden = false;
   get("inkml").hidden = false;
+  showLines(null);
   pad.reset();
   preview();
   choice.focus();
@@ -593,7 +760,7 @@ get("finish").addEventListener("click", finish);
 // Evaluate is free writing: the Paper control (paper.js) remembers a paper
 // per Read-as type, shared with the demo. Each set has one: the Read-as type
 // its prompts are mostly read with, "auto" for the mixed set.
-const PAPER_MODES = { maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
+const PAPER_MODES = { multiline: "text", maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
 const paperMode = () => (running && PAPER_MODES[running.set]) || "auto";
 const toolbar = padToolbar(pad, {
   undo: get("undo"), clear: get("clear"), link: true, paper: "auto",

@@ -224,6 +224,22 @@ export function mathReadingFor(value, truth) {
         model: { id: value.model.id, revision: value.model.revision }, outputType: 'formula', decoding };
 }
 
+// The Evaluate page's reading of a multi-line sample (multi-line capture
+// manifest, `samples[].reading`, docs/data/multiline-capture.md in InkCommons
+// Recognition): `text`, the best reading of each line found, joined by "\n"
+// (empty when nothing was read), the model and the decoding settings, as for
+// word readings. The scores are recomputed on intake, so none is written.
+// Optional.
+export function multilineReadingFor(value) {
+    check(keys(value, ['text', 'model', 'decoding']) && Object.keys(value).length === 3 &&
+        typeof value.text === 'string' && [...value.text].length <= 1024 &&
+        !/[\x00-\x09\x0b-\x1f\x7f-\x9f]|\p{Cs}/u.test(value.text) &&
+        keys(value.model, ['id', 'revision']) && Object.keys(value.model).length === 2 &&
+        typeof value.model.id === 'string' && /^[\w.-]+\/[\w.-]+$/.test(value.model.id) &&
+        typeof value.model.revision === 'string' && /^([0-9a-f]{40}|local)$/.test(value.model.revision), 'multi-line reading');
+    return { text: value.text, model: { id: value.model.id, revision: value.model.revision }, decoding: settingsFor(value.decoding) };
+}
+
 // What the base model read once adapted to the writer (ADR 0018, ADR 0019),
 // when the evaluate page adapted it to the run: a reading like `reading`, by
 // the same model and reading type, plus `adapter`, the SHA-256 of the
