@@ -244,11 +244,13 @@ export function createCollection({ send, apply, purge, download, controls }) {
       let rejected = 0, duplicates = 0;
       for (const file of files) {
         try {
-          const { samples, device, contributor } = await readCaptureZip(file);
+          const { samples, device, input, contributor } = await readCaptureZip(file);
           const batch = [];
-          for (const sample of samples) {
+          // Keep the input method a ZIP records, not what a model read on the evaluate page.
+          const method = input.method === "unknown" ? {} : { input };
+          for (const { reading, ...sample } of samples) {
             if (!valid()) return;
-            batch.push(await record({ ...sample, device }));
+            batch.push(await record({ ...sample, device, ...method }));
           }
           for (const sample of batch) incoming.push(sample);
           contributors.add(JSON.stringify(contributor));
@@ -280,7 +282,10 @@ export function createCollection({ send, apply, purge, download, controls }) {
     error("");
     consent.clearError();
     try {
-      const zip = writeCaptureZip({ list, device, contributor: consent.contributor(), samples });
+      // One input method for every sample is kept. Mixed or missing methods are left out (unknown).
+      const methods = new Set(samples.map(s => JSON.stringify(s.input ?? null)));
+      const input = methods.size === 1 ? JSON.parse([...methods][0]) : null;
+      const zip = writeCaptureZip({ list, device, input, contributor: consent.contributor(), samples });
       download(new File([zip], `inkcommons-${list}-${device}.zip`, { type: zip.type }));
     } catch (reason) {
       if (!consent.rejected(reason)) error("collection.export");

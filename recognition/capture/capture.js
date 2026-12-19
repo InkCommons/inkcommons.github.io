@@ -2,6 +2,7 @@ import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
+import { createInputMethod } from "../input-method.js";
 import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs";
 
 const get = id => document.getElementById(id);
@@ -14,6 +15,7 @@ const licence = get("licence");
 const formulaSet = get("set");
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
+const input = createInputMethod(get("input-method"), exportState);
 const pad = createPad(get("pad"), changed);
 let prompts = [];
 let index = 0;
@@ -75,15 +77,16 @@ function changed() {
 }
 
 // Credit and uses live in ../consent.js. A named credit needs a name.
+// The input method (../input-method.js) must be confirmed before any export.
 // A ZIP is publishable only with CC BY 4.0 and evaluation. For words, any use
 // needs the licence: no contribution leaves without it (ADR 0025).
 function exportState() {
   const { uses } = consent.contributor();
   const unlicensed = !maths && uses.evaluation && !licence.checked;
-  const missing = consent.missing ? "consent.missing" : unlicensed ? "capture.licence.needed" :
-    maths && !publishable(consent.contributor(), licence.checked) ? "capture.math.personal" : "";
+  const missing = input.missing || (consent.missing ? "consent.missing" : unlicensed ? "capture.licence.needed" :
+    maths && !publishable(consent.contributor(), licence.checked) ? "capture.math.personal" : "");
   set(get("export-hint"), samples.length ? missing : "");
-  get("export").disabled = !samples.length || consent.missing || unlicensed;
+  get("export").disabled = !samples.length || !!input.missing || consent.missing || unlicensed;
   // A changed choice or a new word means a new ZIP: export again before sending.
   send.hide();
 }
@@ -166,6 +169,7 @@ get("skip").addEventListener("click", () => {
 get("confirm").addEventListener("click", () => {
   samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes } :
     { prompt: prompts[index], text: reference.value, strokes: pad.strokes });
+  input.observe(samples.flatMap(sample => sample.strokes.map(stroke => stroke.pointerType)));
   index++;
   showPrompt();
 });
@@ -180,10 +184,10 @@ get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
-    const device = get("device").value, contributor = consent.contributor();
+    const device = get("device").value, contributor = consent.contributor(), method = input.value();
     downloadURL = URL.createObjectURL(maths ?
-      writeMathZip({ set: mathSet, device, contributor, licenceAccepted: licence.checked, samples }) :
-      writeCaptureZip({ list: list.value, device, contributor, licenceAccepted: licence.checked, samples }));
+      writeMathZip({ set: mathSet, device, input: method, contributor, licenceAccepted: licence.checked, samples }) :
+      writeCaptureZip({ list: list.value, device, input: method, contributor, licenceAccepted: licence.checked, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = maths ? zipName(mathSet) : "inkcommons-capture.zip";
@@ -191,7 +195,7 @@ get("export").addEventListener("click", () => {
     send.show({ kind: maths ? "maths" : "words", file: link.download, count: samples.length, contributor,
       licenceAccepted: licence.checked });
   } catch (error) {
-    if (!consent.rejected(error)) set(get("export-error"), "capture.zip");
+    if (!input.rejected(error) && !consent.rejected(error)) set(get("export-error"), "capture.zip");
   }
 });
 
@@ -222,6 +226,7 @@ get("delete").addEventListener("click", () => {
   set(get("position"), "");
   set(get("counts"), "");
   consent.reset();
+  input.reset();
   set(get("export-error"), "");
   preview();
   list.focus();

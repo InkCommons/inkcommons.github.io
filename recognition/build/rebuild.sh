@@ -8,7 +8,7 @@ engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # maths module (math.wasm, math.mjs, ADR 0033) to #156
 # (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture settings), #153 (M4.5
 # debug output, ADR 0029), #146 (M2.7b output types, ADR 0028) and #148.
-revision=ba347271df74106753809e4a2db7ee45f5c6f8b2
+revision=8a5e5d1adfacc64459cf83ef167553ea9e287810
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"

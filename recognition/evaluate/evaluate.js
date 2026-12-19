@@ -1,8 +1,9 @@
 import { createPad } from "../pad.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
+import { createInputMethod } from "../input-method.js";
 import { sets } from "./sets.js";
-import { score } from "./score.mjs";
+import { score, threshold } from "./score.mjs";
 
 // Evaluate recognition: write a short set, let the demo model read each
 // prompt, then see the score. Everything stays in this tab. Nothing is saved
@@ -21,6 +22,7 @@ const licence = get("licence");
 const pad = createPad(get("pad"), changed);
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
+const input = createInputMethod(get("input-method"), exportState);
 
 // Deep links: ?lang=en|fr and ?set=words|numbers. Invalid values are ignored.
 const linked = { lang: params.get("lang"), set: params.get("set") };
@@ -32,7 +34,8 @@ if (linked.lang === "en" || linked.lang === "fr") {
 }
 if (sets[linked.set] && sets[linked.set].available !== false) choice.value = linked.set;
 
-// One record per reached prompt: { prompt, strokes, reading } or { prompt, skipped }.
+// One record per reached prompt: { prompt, strokes, reading, model, decoding }
+// or { prompt, skipped }. model and decoding say how the worker read it.
 let prompts = [];
 let records = [];
 let running = null;
@@ -102,7 +105,7 @@ function receive({ data }) {
     return;
   }
   const reading = data.result.candidates[0]?.text ?? "";
-  records.push({ prompt, strokes, reading });
+  records.push({ prompt, strokes, reading, model: data.model, decoding: data.decoding });
   set(get("last"), () => t("evaluate.last", { prompt, reading: reading || t("evaluate.nothing") }));
   next();
 }
@@ -161,8 +164,9 @@ function percent(value) {
   return number(value, { style: "percent", maximumFractionDigits: 1 }).replace("\u00a0%", "\u202f%");
 }
 
-let result;
+let result, finishedAt;
 function finish() {
+  finishedAt = new Date().toISOString();
   const written = records.filter(r => !r.skipped);
   result = score(written.map(r => ({ truth: r.prompt, reading: r.reading })));
   get("session").hidden = true;
@@ -213,6 +217,7 @@ function finish() {
   set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
   set(get("adapt-error"), "");
   set(get("export-error"), "");
+  input.observe(written.flatMap(r => r.strokes.map(s => s.pointerType)));
   exportState();
   get("results-title").focus();
 }
@@ -221,13 +226,33 @@ function samples() {
   return records.filter(r => !r.skipped).map(({ prompt, strokes }) => ({ prompt, text: prompt, strokes }));
 }
 
+// The same samples with what the model read, and a summary of the run, so
+// that runs can be compared across model versions. Both are optional in the format.
+function readSamples() {
+  return records.filter(r => !r.skipped).map(({ prompt, strokes, model, decoding }, i) => {
+    const { reading, edits } = result.rows[i];
+    const length = [...prompt.normalize("NFC")].length;
+    return { prompt, text: prompt, strokes, reading: {
+      text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: running.outputType, decoding,
+    } };
+  });
+}
+function run() {
+  return { at: finishedAt, set: running.set, count: result.count, skipped: records.length - result.count,
+    exact: result.exact, cer: result.cer, threshold: { ...threshold }, low: result.low };
+}
+
 // Same rule as Capture: credit and uses from consent.js. A contribution
 // (evaluation ticked) also needs the CC BY 4.0 licence, written to the ZIP.
 function exportState() {
   const { uses } = consent.contributor();
-  const hint = consent.missing ? "consent.missing" : uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "";
+  const hint = input.missing || (consent.missing ? "consent.missing" :
+    uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "");
   set(get("export-hint"), hint);
   get("export").disabled = !!hint || !samples().length;
+  // The personal ZIP for Adapt also records the input method.
+  get("adapt-zip").disabled = !!input.missing || !samples().length;
+  set(get("adapt-hint"), input.missing);
   // A changed choice means a new ZIP: export again before sending.
   send.hide();
 }
@@ -248,13 +273,13 @@ get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
-    const contributor = consent.contributor(), written = samples();
-    download(writeCaptureZip({ list: list(), device: get("device").value, contributor,
-      licenceAccepted: licence.checked, samples: written }), "inkcommons-evaluate.zip");
+    const contributor = consent.contributor(), written = readSamples();
+    download(writeCaptureZip({ list: list(), device: get("device").value, input: input.value(), contributor,
+      licenceAccepted: licence.checked, run: run(), samples: written }), "inkcommons-evaluate.zip");
     send.show({ kind: "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
       licenceAccepted: licence.checked });
   } catch (error) {
-    if (!consent.rejected(error)) set(get("export-error"), "evaluate.zip");
+    if (!input.rejected(error) && !consent.rejected(error)) set(get("export-error"), "evaluate.zip");
   }
 });
 
@@ -262,10 +287,10 @@ get("export").addEventListener("click", () => {
 get("adapt-zip").addEventListener("click", () => {
   set(get("adapt-error"), "");
   try {
-    download(writeCaptureZip({ list: list(), device: get("device").value, samples: samples() }),
-      "inkcommons-evaluate-personal.zip");
-  } catch {
-    set(get("adapt-error"), "evaluate.zip");
+    download(writeCaptureZip({ list: list(), device: get("device").value, input: input.value(),
+      run: run(), samples: readSamples() }), "inkcommons-evaluate-personal.zip");
+  } catch (error) {
+    if (!input.rejected(error)) set(get("adapt-error"), "evaluate.zip");
   }
 });
 
@@ -277,6 +302,7 @@ get("again").addEventListener("click", () => {
   running = null;
   licence.checked = false;
   consent.reset();
+  input.reset();
   get("device").value = "unspecified";
   get("results").hidden = true;
   get("setup").hidden = false;

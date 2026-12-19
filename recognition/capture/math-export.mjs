@@ -115,6 +115,24 @@ function contributorFor(value) {
   return contributor;
 }
 
+// The input method the writer confirmed, as in ../demo/collection.mjs:
+// { method, detail (only with "other"), guessed }. No device model or brand.
+export const inputMethods = ["finger", "stylus-screen", "pen-tablet", "mouse", "trackpad", "other"];
+function inputFor(value) {
+  const fields = Object.keys(value ?? {});
+  check(value && typeof value === "object" && fields.every(k => ["method", "detail", "guessed"].includes(k)) &&
+    inputMethods.includes(value.method) && inputMethods.includes(value.guessed) &&
+    (value.method === "other") === ("detail" in value), "input");
+  const input = { method: value.method };
+  if (value.method === "other") {
+    const detail = typeof value.detail === "string" ? value.detail.trim().replace(/\s+/gu, " ").normalize("NFC") : "";
+    check([...detail].length <= maxName && namePattern.test(detail), "input detail");
+    input.detail = detail;
+  }
+  input.guessed = value.guessed;
+  return input;
+}
+
 /** Publishable only with CC BY 4.0 accepted and evaluation ticked. */
 export function publishable(contributor, accepted) {
   return accepted === true && contributor?.uses?.evaluation === true;
@@ -123,9 +141,9 @@ export function publishable(contributor, accepted) {
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
  * `{ prompt, strokes }` with a prompt ID of the chosen set (1 or 2); the
- * truth is the list's canonical LaTeX.
+ * truth is the list's canonical LaTeX. Without `input` the method reads as unknown.
  */
-export function writeMathZip({ set = 2, device = "unspecified", contributor, licenceAccepted = false, samples }) {
+export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
   check(set === 1 || set === 2, "set");
   const { list: promptList, prompts } = sets[set];
   const byId = new Map(prompts.map(p => [p.id, p]));
@@ -134,7 +152,8 @@ export function writeMathZip({ set = 2, device = "unspecified", contributor, lic
   check(typeof licenceAccepted === "boolean", "licence");
   const who = contributorFor(contributor);
   const manifest = {
-    version: 1, kind: "math", prompts: { ...promptList }, language: "und", device, units,
+    version: 1, kind: "math", prompts: { ...promptList }, language: "und", device,
+    ...(input == null || input.method === "unknown" ? {} : { input: inputFor(input) }), units,
     contributor: who, licence: { ...licence, accepted: licenceAccepted },
     publishable: publishable(who, licenceAccepted), confirmation: "formula", samples: [],
   };
