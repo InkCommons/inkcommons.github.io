@@ -76,3 +76,9 @@ tr.skipped td { color: var(--soft) }
 .formula-candidates li { display: flex; gap: 12px; align-items: baseline; justify-content: space-between }
 .formula-score { color: var(--copy); font-variant-numeric: tabular-nums }
 .maths-note { color: var(--copy) }
+
+/* Read a saved InkML file (../inkml-open.js), next to the setup. */
+.inkml-panel { margin: 8px 0 36px }
+.inkml-panel[hidden], .inkml-view[hidden] { display: none }
+.inkml-view { max-width: 720px; margin-top: 12px }
+#inkml-lines { text-transform: none; letter-spacing: 0 }

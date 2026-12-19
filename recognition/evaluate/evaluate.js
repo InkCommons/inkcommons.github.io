@@ -9,6 +9,7 @@ import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml } from "./maths.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=4";
+import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -156,8 +157,10 @@ function receive({ data }) {
     ready = true;
     set(get("model"), "evaluate.ready");
     preview();
+    if (opened?.pending) readOpened();
     return;
   }
+  if (opened && data.revision === opened.revision) return showOpened(data);
   if (!waiting || data.revision !== waiting.revision) return;
   const { prompt, item, strokes, guides } = waiting;
   waiting = null;
@@ -214,6 +217,8 @@ function next() {
 
 function start() {
   if (input.missing) return;
+  inkmlReplay.close();
+  get("inkml").hidden = true;
   // A linked seed draws the same prompts again; otherwise a new one.
   running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed() };
   linked.seed = null;
@@ -479,6 +484,7 @@ get("again").addEventListener("click", () => {
   input.home();
   get("results").hidden = true;
   get("setup").hidden = false;
+  get("inkml").hidden = false;
   pad.reset();
   preview();
   choice.focus();
@@ -540,3 +546,49 @@ window.addEventListener("inkcommons-language", () => {
   load();
 });
 load();
+
+// Read a saved InkML file: open it from this device (never uploaded), show
+// it on its own pad, replay it, read it with the demo's worker, on several
+// lines when it has them, and score the reading against its truth
+// annotation. Its readings use negative revisions, apart from the run's.
+const inkmlPad = createPad(get("inkml-pad"), () => {});
+const inkmlReplay = createReplayBar(get("inkml-replay"), inkmlPad);
+let opened = null, openedCount = 0;
+function readOpened() {
+  opened.pending = !ready || !worker;
+  if (opened.pending) return;
+  worker.postMessage({ revision: opened.revision, outputType: "auto", multiline: true,
+    strokes: inkmlPad.strokes.map(s => s.points) });
+}
+function showOpened(data) {
+  const text = data.error ? "" : data.text ?? data.result.candidates[0]?.text ?? "";
+  get("inkml-reading").textContent = text || t("evaluate.nothing");
+  get("inkml-reading").lang = opened.language || language.value;
+  const count = data.lines?.length ?? 1;
+  set(get("inkml-lines"), count > 1 ? () => t("evaluate.inkml.lines", { count }) : "");
+  get("inkml-view").dataset.lines = String(count);
+  if (!opened.truth) return;
+  const { errors, length, cer, exact } = scoreAgainst(opened.truth, text);
+  set(get("truth-score"), () => exact ? t("inkml.exact") : t("inkml.score", { errors, length, cer: percent(cer) }));
+}
+inkmlButton(get("open-inkml"), {
+  onOpen(ink, name) {
+    opened = { revision: -(++openedCount), truth: ink.truth, language: ink.language };
+    get("inkml-view").hidden = false;
+    delete get("inkml-view").dataset.lines;
+    inkmlPad.reset(ink.strokes, ink.frame);
+    set(get("inkml-status"), () => t("inkml.opened", { name, strokes: ink.strokes.length }) +
+      (ink.timed ? "" : " " + t("inkml.untimed")));
+    set(get("inkml-reading"), "evaluate.inkml.reading.wait");
+    set(get("inkml-lines"), "");
+    get("truth").hidden = !ink.truth;
+    get("truth-text").textContent = ink.truth;
+    get("truth-text").lang = ink.language || language.value;
+    set(get("truth-score"), "");
+    inkmlReplay.open();
+    readOpened();
+  },
+  onError(code) {
+    set(get("inkml-status"), errorKey(code));
+  },
+});

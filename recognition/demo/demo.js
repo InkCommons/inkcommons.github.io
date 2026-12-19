@@ -6,6 +6,7 @@ import { createDebugView } from "./debug.js";
 import { createFullscreen } from "./fullscreen.js";
 import { createFormulaEditor } from "./formula-edit.js";
 import { linkedSettings, trackLink } from "./link.js";
+import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?adapt=1&local";
@@ -40,6 +41,12 @@ const sheet = document.querySelector("#input .sheet");
 const formulaBest = document.querySelector("#formula-best");
 const formulaMath = document.querySelector("#formula-math");
 const formulaLatex = document.querySelector("#formula-latex");
+const linesBest = document.querySelector("#lines-best");
+const linesText = document.querySelector("#lines-text");
+const truthBlock = document.querySelector("#truth");
+const truthText = document.querySelector("#truth-text");
+const truthScore = document.querySelector("#truth-score");
+const inkmlStatus = document.querySelector("#inkml-status");
 // Formula reads with the separate maths module (M8.15b), not the line model.
 const isFormula = () => outputType.value === "formula";
 const { t, set, number } = window.InkCommonsI18n;
@@ -90,6 +97,8 @@ showFormulaPad();
 set(document.querySelector("#pad-title"), "demo.ink");
 
 let worker, timer, result;
+// The replay bar of an opened InkML file (set below).
+let replayBar;
 let ready = false;
 let revision = 0;
 
@@ -98,8 +107,11 @@ function show(key, snapshot) {
   if (!replay.hidden) closeReplay();
   result = snapshot;
   const candidates = result?.candidates ?? [];
+  linesBest.hidden = true;
+  showTruth(result);
   if (result?.kind === "math") return showFormula(key, candidates);
   formulaBest.hidden = true;
+  if (result?.lines) return showLines(key, result.lines, result.text);
   confirm.hidden = !candidates.length;
   reference.value = candidates[0]?.text ?? "";
   set(message, key);
@@ -116,6 +128,58 @@ function show(key, snapshot) {
     row.append(word, score);
     list.append(row);
   }
+}
+
+// Several text lines (M5.2b): the text with its line breaks, then each
+// line's candidates. The model gesture is for one word, so it is off here.
+function showLines(key, lines, text) {
+  confirm.hidden = true;
+  reference.value = "";
+  set(message, key);
+  document.querySelector("#score").hidden = false;
+  document.querySelector("#explanation").hidden = false;
+  linesBest.hidden = false;
+  linesText.textContent = text;
+  linesText.lang = language.value;
+  list.replaceChildren();
+  lines.forEach(({ candidates }, i) => {
+    const group = document.createElement("li");
+    group.className = "line-group";
+    const title = document.createElement("span");
+    title.className = "line-title";
+    set(title, () => t("lines.line", { number: i + 1 }));
+    const inner = document.createElement("ol");
+    for (const candidate of candidates) {
+      const row = document.createElement("li");
+      const word = document.createElement("bdi");
+      word.lang = language.value;
+      word.textContent = candidate.text;
+      const score = document.createElement("span");
+      set(score, () => number(candidate.score, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+      row.append(word, score);
+      inner.append(row);
+    }
+    group.append(title, inner);
+    list.append(group);
+  });
+}
+
+// The expected text of an opened InkML file, and the reading's score
+// against it. Formulas are scored on the Evaluate page, not here.
+let truth = "";
+function showTruth(snapshot) {
+  truthBlock.hidden = !truth;
+  truthText.textContent = truth;
+  truthText.lang = language.value;
+  const reading = snapshot?.kind === "math" ? null : snapshot?.text ?? snapshot?.candidates?.[0]?.text;
+  if (!truth || reading == null) {
+    set(truthScore, "");
+    return;
+  }
+  const { errors, length, cer, exact } = scoreAgainst(truth, reading);
+  set(truthScore, () => exact ? t("inkml.exact") : t("inkml.score", {
+    errors, length, cer: number(cer, { style: "percent", maximumFractionDigits: 1 }).replace("\u00a0%", "\u202f%"),
+  }));
 }
 
 // A maths result v1: the best reading as native MathML with its LaTeX, then
@@ -171,7 +235,7 @@ function read() {
   show("demo.recognising");
   worker.postMessage({
     revision, outputType: outputType.value, strokes: pad.strokes.map(stroke => stroke.points),
-    debug: debugView.enabled,
+    debug: debugView.enabled, multiline: !isFormula(),
   });
 }
 
@@ -182,7 +246,15 @@ function changed() {
   debugView.clear();
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
   sample.hidden = pad.strokes.length > 0;
-  undo.disabled = clear.disabled = saveInk.disabled = !canEdit;
+  undo.disabled = clear.disabled = !canEdit;
+  // An opened file without times or pressure can't be saved in the capture profile.
+  saveInk.disabled = !canEdit || !pad.strokes.every(({ points }) =>
+    points.every(p => Number.isFinite(p.t) && Number.isFinite(p.pressure)));
+  if (!pad.strokes.length) {
+    truth = "";
+    replayBar?.close();
+    set(inkmlStatus, "");
+  }
   recognise.disabled = !ready || !canEdit;
   if (!ready) return;
   show(pad.strokes.length ? "" : isFormula() ? "demo.formula.ready" : "demo.ready");
@@ -211,6 +283,9 @@ function receive({ data }) {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       formulaEditor.reading(data.result.candidates[0]?.latex ?? "");
       debugView.showMath(data.result, pad.strokes, data.ms, data.prior);
+    } else if (data.lines) {
+      show("", { ...data.result, lines: data.lines, text: data.text });
+      debugView.showLines(data.lines, pad.strokes);
     } else {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       debugView.show(data.debug, pad.strokes);
@@ -321,7 +396,8 @@ const toolbar = padToolbar(pad, { undo, clear, link: true, paper: outputType.val
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {
   if (!pad.strokes.length || pad.drawing) return;
-  const truth = (result && reference.value.trim()) || "";
+  // Several lines save the reading with its line breaks.
+  const truth = (result?.lines ? result.text : result && reference.value.trim()) || "";
   const xml = inkmlDocument(pad.strokes, escapeXml(truth), language.value || "und");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([xml], { type: "application/inkml+xml" }));
@@ -331,6 +407,27 @@ saveInk.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 0);
 });
 recognise.addEventListener("click", read);
+// Open InkML: a file from this device, read here and never uploaded. It
+// replaces the pad's ink, replays at the writer's speed and is read, on
+// several lines when it has them. Its truth annotation is the expected text.
+replayBar = createReplayBar(document.querySelector("#inkml-replay"), pad);
+inkmlButton(document.querySelector("#open-inkml"), {
+  onOpen(ink, name) {
+    if (isFormula()) {
+      outputType.value = "auto";
+      showFormulaPad();
+    }
+    pad.reset(ink.strokes, ink.frame);
+    truth = ink.truth;
+    showTruth(null);
+    set(inkmlStatus, () => t("inkml.opened", { name, strokes: ink.strokes.length }) +
+      (ink.timed ? "" : " " + t("inkml.untimed")));
+    replayBar.open();
+  },
+  onError(code) {
+    set(inkmlStatus, errorKey(code));
+  },
+});
 // The output type only changes decoding: read the same ink again.
 outputType.addEventListener("change", () => {
   showFormulaPad();

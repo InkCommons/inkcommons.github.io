@@ -76,3 +76,5 @@
 #debug-symbols th, #debug-symbols td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap }
 #debug-symbols thead th { color: var(--soft); font-size: 12px; font-weight: 650 }
 #debug-symbols th code { font-size: 16px; border-bottom: 3px solid var(--chip) }
+.debug-lines { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; line-height: 1.6 }
+.debug-lines li { display: block; border: 0; padding: 2px 0 2px 10px; border-left: 4px solid var(--chip, var(--rule)); white-space: pre-wrap; overflow-wrap: anywhere }

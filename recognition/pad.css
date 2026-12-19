@@ -66,3 +66,19 @@ button:enabled:hover { background: var(--hover) }
 .paper-control select { width: auto; min-height: 44px; margin: 0; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--outline); border-radius: 4px; padding: 0 8px }
 .paper-control select[hidden], .guide-size[hidden] { display: none }
+
+/* Replay bar of an opened InkML file and its result (../inkml-open.js). */
+.replay-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; color: var(--copy); font-size: 14px }
+.replay-bar[hidden] { display: none }
+.replay-bar label { display: inline-flex; align-items: center; gap: 6px }
+.replay-help, .replay-note { color: var(--soft) }
+.inkml-status:empty { display: none }
+.inkml-status { margin: 10px 0 0; color: var(--copy); font-size: 14px; overflow-wrap: anywhere }
+.lines-text { white-space: pre-line; overflow-wrap: anywhere; font-size: 18px; margin: 4px 0 }
+.lines-label { margin: 0; color: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .06em }
+.inkml-truth { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule) }
+.inkml-truth[hidden] { display: none }
+.inkml-truth h3 { margin: 0 0 4px; font-size: 15px }
+.inkml-note { color: var(--soft); font-size: 13px; margin: 4px 0 0 }
+.line-group { list-style: none }
+.line-title { display: block; margin: 10px 0 2px; color: var(--soft); font-size: 13px; font-weight: 600 }

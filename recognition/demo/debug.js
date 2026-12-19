@@ -38,6 +38,8 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   const mathModel = document.querySelector("#debug-math-model");
   const symbolTable = document.querySelector("#debug-symbols tbody");
   const unassigned = document.querySelector("#debug-unassigned");
+  const linesContent = document.querySelector("#debug-lines");
+  const lineList = document.querySelector("#debug-line-list");
 
   let state = null; // { debug, strokes, letters, owner } or { math, strokes, letters, marks, relations }
   let active = -1; // highlighted letter
@@ -116,6 +118,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     ctx.lineWidth = 1.5;
     ctx.font = "600 13px system-ui, sans-serif";
     ctx.textBaseline = "bottom";
+    if (state.lines) return drawLines(ctx, at);
     state.letters.forEach(({ char, box }, i) => {
       if (!box) return;
       const [x0, y0] = at(box.x0, box.y0);
@@ -166,6 +169,32 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+  }
+
+  // One dashed box per text line found (M5.2b), numbered from the top, and
+  // its baseline track along the line's slope.
+  function drawLines(ctx, at) {
+    const margin = 8;
+    overlay.dataset.lines = String(state.lines.length);
+    state.lines.forEach(({ box: [bx0, by0, bx1, by1], slope }, i) => {
+      const [x0, y0] = at(bx0, by0);
+      const [x1, y1] = at(bx1, by1);
+      ctx.strokeStyle = ctx.fillStyle = colour(i);
+      ctx.globalAlpha = active < 0 || active === i ? 1 : 0.35;
+      ctx.lineWidth = active === i ? 3 : 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(x0 - margin, y0 - margin, x1 - x0 + 2 * margin, y1 - y0 + 2 * margin);
+      ctx.setLineDash([]);
+      ctx.fillText(String(i + 1), x0 - margin, y0 - margin - 2);
+      // The slope, drawn through the box centre.
+      const cy = (y0 + y1) / 2, half = (x1 - x0) / 2;
+      ctx.globalAlpha *= 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x0, cy - slope * half);
+      ctx.lineTo(x1, cy + slope * half);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
   }
 
   // An arrow from each parent box to its child. Right relations, the most
@@ -334,7 +363,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     for (const chip of [...chips.children, ...symbolChips.children]) {
       chip.setAttribute("aria-pressed", String(Number(chip.dataset.index) === active));
     }
-    if (state?.math) return;
+    if (state?.math || state?.lines) return;
     drawNormal();
     drawStrip();
   }
@@ -346,7 +375,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   }
 
   function pick(index) {
-    if (state?.math) return;
+    if (state?.math || state?.lines) return;
     frame = state ? Math.min(Math.max(index, -1), state.debug.frames.count - 1) : -1;
     if (frame >= 0) range.value = String(frame);
     describeFrame();
@@ -498,9 +527,37 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     frame = -1;
     empty.hidden = true;
     content.hidden = true;
+    linesContent.hidden = true;
+    delete overlay.dataset.lines;
     mathContent.hidden = false;
     range.disabled = true;
     fillMath(result, ms, prior);
+    redraw();
+  }
+
+  // Several lines: their boxes on the pad and, in the panel, each line's
+  // strokes, slope and best reading.
+  function showLines(lines, strokes) {
+    if (!toggle.checked) return;
+    state = { lines, strokes, letters: [], marks: [] };
+    active = frame = -1;
+    empty.hidden = true;
+    content.hidden = true;
+    mathContent.hidden = true;
+    linesContent.hidden = false;
+    range.disabled = true;
+    chips.replaceChildren();
+    lineList.replaceChildren(...lines.map(({ strokes: ids, slope, candidates }, i) => {
+      const item = document.createElement("li");
+      item.style.setProperty("--chip", colour(i));
+      item.dataset.index = String(i);
+      set(item, () => t("demo.debug.line", {
+        number: i + 1, strokes: ids.length, slope: fixed(slope), text: candidates[0]?.text ?? "",
+      }));
+      item.addEventListener("pointerenter", () => select(i));
+      item.addEventListener("pointerleave", () => select(-1));
+      return item;
+    }));
     redraw();
   }
 
@@ -512,6 +569,8 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     frame = -1;
     empty.hidden = true;
     mathContent.hidden = true;
+    linesContent.hidden = true;
+    delete overlay.dataset.lines;
     content.hidden = false;
     fill();
     describeFrame();
@@ -524,7 +583,9 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     empty.hidden = false;
     content.hidden = true;
     mathContent.hidden = true;
+    linesContent.hidden = true;
     range.disabled = true;
+    delete overlay.dataset.lines;
     drawOverlay();
   }
 
@@ -541,7 +602,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
   });
   canvas.addEventListener("pointerleave", () => select(-1));
   strip.addEventListener("pointermove", event => {
-    if (!state || state.math) return;
+    if (!state || state.math || state.lines) return;
     const rect = strip.getBoundingClientRect();
     pick(Math.floor((event.clientX - rect.left) / rect.width * state.debug.frames.count));
   });
@@ -557,6 +618,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
     get enabled() { return toggle.checked; },
     show,
     showMath,
+    showLines,
     clear,
     redraw,
   };

@@ -2,7 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #185 (M8.11c optional LaTeX prior in
+# InkCommons Recognition main after #194 (M5.2b line segmentation:
+# recognizer.mjs recognizeMultiline, recognize_multiline in the WASM module),
+# #185 (M8.11c optional LaTeX prior in
 # the maths module: math.wasm load_math_prior, math.mjs prior and
 # priorWeight), after #183 (M8.11c rescoring) and #179 (M1.5 optional
 # adaptedReading per sample, the reading after the personal writer head, in
@@ -16,7 +18,7 @@ engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # ADR 0033) to #156 (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture
 # settings), #153 (M4.5 debug output, ADR 0029), #146 (M2.7b output types,
 # ADR 0028) and #148.
-revision=11df6bdc6062c5456f0462fb99ecc5f9dc8d97ff
+revision=9e6a863ed44b600cc4588ec4b126b85aa85e1b37
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The prompt generator (inkrec) embeds files from data, docs and eval.

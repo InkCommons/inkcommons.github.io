@@ -18,19 +18,33 @@ self.onmessage = async ({ data }) => {
     return;
   }
 
-  const { revision, strokes, outputType = "auto", debug = false } = data;
+  const { revision, strokes, outputType = "auto", debug = false, multiline = false } = data;
   if (outputType === "formula") return readFormula(revision, strokes);
   try {
     // A formula-only session that reads a line after all loads the line model then.
     model ??= await loadRecognizer(local, language);
     const reader = await readerFor(outputType);
     const settings = decoding(model.options, outputType);
-    const result = await reader.recognize(strokes, { ...settings, debug });
-    // postMessage copies enumerable properties only: send the hidden debug object (ADR 0029) next to the result.
     // The model and settings let the evaluate page record how each reading was made.
     const languageModel = reader === model.reader ? (outputType === "number" ? null : `lm/${language}-4.lm`) : "lm/math-5.lm";
-    self.postMessage({ revision, result, debug: result.debug, model: modelInfo(local),
-      decoding: { ...settings, languageModel } });
+    const how = { model: modelInfo(local), decoding: { ...settings, languageModel } };
+    // Multi-line ink (M5.2b): split into text lines, read each line. One
+    // line found reads as before, with the debug view when asked.
+    if (multiline) {
+      const read = await reader.recognizeMultiline(strokes, settings);
+      if (read.lines.length > 1) {
+        // `result` holds the joined text as one candidate, for pages that read one line.
+        const result = { candidates: [{ text: read.text, score: 1 }], multiline: true };
+        const lines = read.lines.map(({ strokes, box, slope, result }) => ({ strokes, box, slope, candidates: result.candidates }));
+        return self.postMessage({ revision, result, lines, text: read.text, ...how });
+      }
+      const [line] = read.lines;
+      const inOrder = line?.strokes.every((id, i) => id === i) && line.strokes.length === strokes.length;
+      if (inOrder && !debug) return self.postMessage({ revision, result: line.result, ...how });
+    }
+    const result = await reader.recognize(strokes, { ...settings, debug });
+    // postMessage copies enumerable properties only: send the hidden debug object (ADR 0029) next to the result.
+    self.postMessage({ revision, result, debug: result.debug, ...how });
   } catch {
     self.postMessage({ revision, error: true });
   }

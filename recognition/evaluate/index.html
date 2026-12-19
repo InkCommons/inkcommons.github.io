@@ -10,15 +10,15 @@
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
-  <script src="../../i18n/common.js?v=2"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=7"></script>
+  <script src="../../i18n/common.js?v=3"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=8"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=2">
+  <link rel="stylesheet" href="../pad.css?v=3">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=4">
+  <link rel="stylesheet" href="evaluate.css?v=5">
   <script type="module" src="evaluate.js?v=7"></script>
 </head>
 <body>
@@ -102,6 +102,31 @@
         <button type="button" id="finish" data-i18n="evaluate.finish">Stop and see results</button>
       </section>
     </div>
+
+    <section id="inkml" class="inkml-panel" aria-labelledby="inkml-title">
+      <h2 id="inkml-title" data-i18n="evaluate.inkml">Read a saved InkML file</h2>
+      <p data-i18n="evaluate.inkml.note">Open an InkML file from this device, such as one saved on the demo. It replays at the writer’s speed, the model reads it, on several lines when it has them, and the reading is scored against the text annotated in the file. Nothing is uploaded.</p>
+      <div class="controls">
+        <button type="button" id="open-inkml" data-i18n="inkml.open" data-i18n-title="inkml.open.title" title="Open an InkML file from this device. It is read in this browser and never uploaded.">Open InkML</button>
+      </div>
+      <p id="inkml-status" class="inkml-status" role="status"></p>
+      <div id="inkml-view" class="inkml-view" hidden>
+        <div class="sheet">
+          <canvas id="inkml-pad" aria-label="Opened ink" data-i18n-aria-label="evaluate.inkml.pad"></canvas>
+        </div>
+        <div id="inkml-replay" class="inkml-replay" hidden></div>
+        <div role="status" aria-atomic="true">
+          <p class="lines-label"><span data-i18n="evaluate.inkml.reading">The model read</span> <span id="inkml-lines"></span></p>
+          <p id="inkml-reading" class="lines-text"></p>
+        </div>
+        <div id="truth" class="inkml-truth" hidden>
+          <h3 data-i18n="inkml.truth">Expected text (annotated)</h3>
+          <p id="truth-text" class="lines-text"></p>
+          <p id="truth-score" role="status"></p>
+          <p class="inkml-note" data-i18n="inkml.truth.note">From the file’s truth annotation. Line breaks count as spaces.</p>
+        </div>
+      </div>
+    </section>
 
     <div id="results" hidden>
       <section aria-labelledby="results-title">
