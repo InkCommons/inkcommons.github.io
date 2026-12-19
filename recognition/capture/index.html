@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
-  <script src="../../i18n/recognition-capture.js?v=8"></script>
-  <script src="../../i18n/recognition-consent.js?v=3"></script>
+  <script src="../../i18n/recognition-capture.js?v=9"></script>
+  <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
-  <link rel="stylesheet" href="../consent.css?v=3">
+  <link rel="stylesheet" href="../consent.css?v=4">
   <link rel="stylesheet" href="capture.css?v=5">
-  <script type="module" src="capture.js?v=5"></script>
+  <script type="module" src="capture.js?v=6"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -39,18 +39,35 @@
         <div class="fields">
           <label><span data-i18n="capture.list">Prompt list</span>
             <select id="list" autocomplete="off">
-              <option value="fr" data-i18n="capture.list.fr">French</option>
-              <option value="en" data-i18n="capture.list.en">English</option>
-              <option value="custom" data-i18n="capture.list.custom">Custom list</option>
-              <option value="math" data-i18n="capture.list.math">Maths formulas</option>
+              <optgroup label="Drawn at random" data-i18n-label="capture.group.draw">
+                <option value="mixed" data-i18n="capture.list.mixed">Mixed</option>
+                <option value="letters" data-i18n="capture.list.letters">Letters</option>
+                <option value="words" data-i18n="capture.list.words">Words</option>
+                <option value="sentences" data-i18n="capture.list.sentences">Short sentences</option>
+                <option value="numbers" data-i18n="capture.list.numbers">Digits and numbers</option>
+                <option value="symbols" data-i18n="capture.list.symbols">Symbols and codes</option>
+              </optgroup>
+              <optgroup label="Fixed lists" data-i18n-label="capture.group.fixed">
+                <option value="fr" data-i18n="capture.list.fr">French</option>
+                <option value="en" data-i18n="capture.list.en">English</option>
+                <option value="custom" data-i18n="capture.list.custom">Custom list</option>
+                <option value="math" data-i18n="capture.list.math">Maths formulas</option>
+              </optgroup>
             </select>
           </label>
-          <label><span data-i18n="capture.device">Device</span>
-            <select id="device" autocomplete="off">
-              <option value="unspecified" data-i18n="capture.device.unspecified">Unspecified</option>
-              <option value="phone" data-i18n="capture.device.phone">Phone</option>
-              <option value="tablet" data-i18n="capture.device.tablet">Tablet</option>
-              <option value="computer" data-i18n="capture.device.computer">Computer</option>
+        </div>
+        <div class="fields" id="draw-options" hidden>
+          <label><span data-i18n="capture.language">Language</span>
+            <select id="draw-language" autocomplete="off">
+              <option value="en">English</option>
+              <option value="fr" lang="fr">Français</option>
+            </select>
+          </label>
+          <label><span data-i18n="capture.size">How many</span>
+            <select id="size" autocomplete="off">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="40">40</option>
             </select>
           </label>
         </div>
@@ -72,8 +89,10 @@
       <section aria-labelledby="privacy">
         <h2 id="privacy" data-i18n="capture.privacy">Privacy and consent</h2>
         <p data-i18n="capture.privacy.1">After loading, this page works offline. Nothing is uploaded or tracked. Your session lives only in this tab. Export before closing or reloading it.</p>
-        <p data-i18n="capture.privacy.2">Handwriting can identify you. Avoid personal details and signatures. By starting, you agree to record your ink, timing, pressure, words, device category and pointer type locally.</p>
+        <p data-i18n="capture.privacy.2">Handwriting can identify you. Avoid personal details and signatures. By starting, you agree to record your ink, timing, pressure, words, input method and pointer type locally.</p>
+        <fieldset id="input-method"></fieldset>
         <button id="start" type="button" class="primary" disabled data-i18n="capture.start">Agree and start →</button>
+        <p id="start-hint" role="status"></p>
       </section>
     </div>
 
@@ -88,6 +107,7 @@
           <div class="sheet">
             <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
           </div>
+          <p id="pen-mouse" class="pen-mouse" role="status"></p>
           <div id="reference-field">
             <label for="reference"><span data-i18n="capture.reference">Reference</span> <span class="aside" data-i18n="capture.reference.aside">· Edit if you wrote something else</span></label>
             <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -107,7 +127,7 @@
         <h2 id="summary" data-i18n="capture.summary">Your session</h2>
         <p id="counts" role="status"></p>
         <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
-        <fieldset id="input-method"></fieldset>
+        <div id="input-summary" class="input-summary"></div>
         <fieldset id="consent"></fieldset>
         <div id="licence-field">
           <label class="check"><input type="checkbox" id="licence" autocomplete="off">

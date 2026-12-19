@@ -133,6 +133,14 @@ function inputFor(value) {
   return input;
 }
 
+// Lowest and highest pressure of the written ink, as in the word capture:
+// equal values flag a device that reported none, such as a pen reaching the
+// browser as a mouse. The loader checks it against the InkML.
+function pressureRange(strokes) {
+  const values = strokes.flatMap(s => s.points.map(p => p.pressure));
+  return { min: Math.min(...values), max: Math.max(...values) };
+}
+
 /** Publishable only with CC BY 4.0 accepted and evaluation ticked. */
 export function publishable(contributor, accepted) {
   return accepted === true && contributor?.uses?.evaluation === true;
@@ -165,7 +173,8 @@ export function writeMathZip({ set = 2, device = "unspecified", input, contribut
     files.push([file, documentXml(traces(sample.strokes), prompt.latex, prompt.id)]);
     refs.push(`${id}\t${prompt.id}\t${prompt.latex}\n`);
     manifest.samples.push({ id, file, prompt: prompt.id, latex: prompt.latex, confirmed: true,
-      pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown") });
+      pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
+      pressure: pressureRange(sample.strokes) });
   }
   files.push(["refs.tsv", refs.join("")], ["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
   return zip(files);

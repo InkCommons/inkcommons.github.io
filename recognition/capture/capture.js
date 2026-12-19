@@ -3,6 +3,7 @@ import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
+import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
 import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs";
 
 const get = id => document.getElementById(id);
@@ -13,9 +14,17 @@ const reference = get("reference");
 const shown = get("shown");
 const licence = get("licence");
 const formulaSet = get("set");
+const drawLanguage = get("draw-language");
+const size = get("size");
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
-const input = createInputMethod(get("input-method"), exportState);
+// How the writer writes: asked once at setup, summarised before the export.
+const input = createInputMethod(get("input-method"), () => {
+  startState();
+  exportState();
+});
+input.summary(get("input-summary"));
+input.penHint(get("pen-mouse"));
 const pad = createPad(get("pad"), changed);
 let prompts = [];
 let index = 0;
@@ -25,6 +34,10 @@ let downloadURL;
 let maths = false;
 let formulas = [];
 let mathSet = 2;
+// A run drawn from the text prompt pools (../draw.js): its record and the drawn
+// prompts, or null for the fixed lists.
+let drawn = null;
+const isDraw = value => value === mixed || categories.includes(value);
 // The prompt list follows the interface language until the writer picks one.
 let chosen = false;
 list.value = window.InkCommonsI18n.lang;
@@ -35,8 +48,14 @@ if ([...list.options].some(option => option.value === linkedList)) {
   list.value = linkedList;
   chosen = true;
 }
+// ?lang=en|fr, ?size=10|20|40 and ?seed=<0…2³²−1> draw the same prompts again.
+const params = new URLSearchParams(location.search);
+if (["10", "20", "40"].includes(params.get("size"))) size.value = params.get("size");
+let linkedSeed = parseSeed(params.get("seed"));
+drawLanguage.value = [...drawLanguage.options].some(o => o.value === params.get("lang")) ?
+  params.get("lang") : window.InkCommonsI18n.lang;
 // ?set=1 or ?set=2 opens maths mode on that formula set.
-const deepSet = new URLSearchParams(location.search).get("set");
+const deepSet = params.get("set");
 if (deepSet === "1" || deepSet === "2") {
   list.value = "math";
   formulaSet.value = deepSet;
@@ -46,17 +65,30 @@ if (deepSet === "1" || deepSet === "2") {
 // Keep references on a single TSV line and reject characters outside XML 1.0.
 const invalid = /[\u0000-\u001f\ud800-\udfff￾￿]/u;
 
+let setupError = "";
 function preview() {
   const pasted = list.value === "custom";
   const math = list.value === "math";
+  const drawing = isDraw(list.value);
   get("paste").hidden = !pasted;
   get("math-note").hidden = !math;
+  get("draw-options").hidden = !drawing;
+  if (drawing) {
+    const category = list.value, lang = drawLanguage.value;
+    const total = (category === mixed ? categories : [category]).reduce((n, c) => n + offered(c, lang).length, 0);
+    setupError = "";
+    set(get("preview"), () => t("capture.drawn", { count: Number(size.value), total,
+      category: t("capture.category." + category) }));
+    startState();
+    return;
+  }
   prompts = pasted ? custom.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean) :
     math ? sets[formulaSet.value].prompts.map(f => f.id) : lists[list.value];
   const count = prompts.length;
   const error = prompts.some(word => invalid.test(word)) ? "capture.invalid" :
     count > 65532 ? "capture.long" : "";
-  get("start").disabled = !!error || !count;
+  setupError = error || (count ? "" : "none");
+  startState();
   if (math) {
     set(get("preview"), () => t("capture.formulas", { count }));
     return;
@@ -66,7 +98,15 @@ function preview() {
   set(get("preview"), error || (first && (() => `${t("capture.words", { count })} · ${first}${more}`)));
 }
 
+// Starting needs a valid list and the writer's answer to "How are you writing?".
+function startState() {
+  get("start").disabled = !!setupError || !!input.missing;
+  set(get("start-hint"), input.missing);
+}
+
 function changed() {
+  // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
+  input.observe([...samples.flatMap(s => s.strokes), ...pad.strokes].map(s => s.pointerType));
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
   const error = maths ? "" : invalid.test(reference.value) ? "capture.invalid" :
     !reference.value.trim() && canEdit ? "capture.empty" : "";
@@ -101,7 +141,7 @@ function showPrompt() {
   const done = index === prompts.length;
   get("editor").hidden = done;
   const position = { number: index + 1, total: prompts.length };
-  const key = maths ? "capture.math.position" : "capture.position";
+  const key = maths ? "capture.math.position" : drawn ? "capture.drawn.position" : "capture.position";
   set(get("position"), done ? "" : () => t(key, position));
   const formula = maths && !done ? formulas[index] : null;
   get("formula").hidden = !formula;
@@ -113,7 +153,8 @@ function showPrompt() {
     set(get("word"), null);
     get("word").textContent = maths ? "" : prompts[index];
   }
-  get("word").lang = done ? window.InkCommonsI18n.lang : ["custom", "math"].includes(list.value) ? "und" : list.value;
+  get("word").lang = done ? window.InkCommonsI18n.lang : drawn ? (drawn.items[index].language === "und" ? "und" : drawn.language) :
+    ["custom", "math"].includes(list.value) ? "und" : list.value;
   reference.value = maths ? "" : prompts[index] ?? "";
   pad.reset();
   const counts = { confirmed: samples.length, skipped: index - samples.length };
@@ -136,8 +177,25 @@ window.addEventListener("inkcommons-language", () => {
 });
 custom.addEventListener("input", preview);
 formulaSet.addEventListener("change", preview);
+for (const select of [drawLanguage, size]) {
+  select.addEventListener("change", () => {
+    linkedSeed = null;
+    preview();
+  });
+}
 preview();
 get("start").addEventListener("click", () => {
+  if (input.missing) return;
+  // A linked seed draws the same prompts again; otherwise a new one.
+  drawn = null;
+  if (isDraw(list.value)) {
+    const run = { category: list.value, language: drawLanguage.value, count: Number(size.value),
+      seed: linkedSeed ?? newSeed() };
+    linkedSeed = null;
+    const items = draw(run);
+    drawn = { ...run, items, record: drawRecord(run, items) };
+    prompts = items.map(p => p.text);
+  }
   maths = list.value === "math";
   mathSet = Number(formulaSet.value);
   formulas = sets[mathSet].prompts;
@@ -167,9 +225,10 @@ get("skip").addEventListener("click", () => {
   showPrompt();
 });
 get("confirm").addEventListener("click", () => {
+  const item = drawn?.items[index];
   samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes } :
-    { prompt: prompts[index], text: reference.value, strokes: pad.strokes });
-  input.observe(samples.flatMap(sample => sample.strokes.map(stroke => stroke.pointerType)));
+    { prompt: prompts[index], text: reference.value, strokes: pad.strokes,
+      ...(item && { promptId: item.id, category: item.category, outputType: item.outputType }) });
   index++;
   showPrompt();
 });
@@ -184,10 +243,12 @@ get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
-    const device = get("device").value, contributor = consent.contributor(), method = input.value();
+    const device = input.device(), contributor = consent.contributor(), method = input.value();
+    // A drawn run is captured in its language, with the record of the draw.
     downloadURL = URL.createObjectURL(maths ?
       writeMathZip({ set: mathSet, device, input: method, contributor, licenceAccepted: licence.checked, samples }) :
-      writeCaptureZip({ list: list.value, device, input: method, contributor, licenceAccepted: licence.checked, samples }));
+      writeCaptureZip({ list: drawn ? drawn.language : list.value, device, input: method, draw: drawn?.record,
+        contributor, licenceAccepted: licence.checked, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = maths ? zipName(mathSet) : "inkcommons-capture.zip";
@@ -219,7 +280,8 @@ get("delete").addEventListener("click", () => {
   chosen = false;
   list.value = window.InkCommonsI18n.lang;
   formulaSet.value = "2";
-  get("device").value = "unspecified";
+  drawn = null;
+  drawLanguage.value = window.InkCommonsI18n.lang;
   get("session").hidden = true;
   pad.reset();
   get("setup").hidden = false;

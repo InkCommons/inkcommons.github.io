@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="theme-color" content="#f8f5ed">
-  <meta name="description" content="Write ten words or numbers and see how well the InkCommons research preview reads your handwriting. Everything runs locally." data-i18n-content="evaluate.meta">
+  <meta name="description" content="Write letters, words, numbers or symbols and see how well the InkCommons research preview reads your handwriting. Everything runs locally." data-i18n-content="evaluate.meta">
   <title data-i18n="evaluate.title">Evaluate recognition — InkCommons Recognition</title>
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=2"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=2"></script>
-  <script src="../../i18n/recognition-consent.js?v=3"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=3"></script>
+  <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
-  <link rel="stylesheet" href="../consent.css?v=3">
-  <link rel="stylesheet" href="evaluate.css?v=1">
-  <script type="module" src="evaluate.js?v=1"></script>
+  <link rel="stylesheet" href="../consent.css?v=4">
+  <link rel="stylesheet" href="evaluate.css?v=2">
+  <script type="module" src="evaluate.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -30,12 +30,12 @@
   <main class="wrap" id="main">
     <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
     <h1><span data-i18n="evaluate.h1">Evaluate recognition</span><span class="red">.</span></h1>
-    <p class="lead" id="hint" data-i18n="evaluate.hint">Write ten short prompts with a pen, finger or mouse. The demo model reads each one, then you see how many it got right.</p>
+    <p class="lead" id="hint" data-i18n="evaluate.hint">Write short prompts drawn at random: letters, words, sentences, numbers or symbols. The demo model reads each one, then you see how many it got right.</p>
     <noscript data-i18n="evaluate.noscript">Enable JavaScript to evaluate recognition.</noscript>
 
     <div class="columns" id="setup">
       <section aria-labelledby="choose">
-        <h2 id="choose" data-i18n="evaluate.choose">Choose a set</h2>
+        <h2 id="choose" data-i18n="evaluate.choose">Choose your prompts</h2>
         <div class="fields">
           <label><span data-i18n="evaluate.language">Language</span>
             <select id="language" autocomplete="off">
@@ -43,15 +43,27 @@
               <option value="fr" lang="fr">Français</option>
             </select>
           </label>
-          <label><span data-i18n="evaluate.set">Set</span>
+          <label><span data-i18n="evaluate.set">Prompts</span>
             <select id="set" autocomplete="off">
-              <option value="words" data-i18n="evaluate.set.words">10 words</option>
+              <option value="mixed" data-i18n="evaluate.set.mixed">Mixed</option>
+              <option value="letters" data-i18n="evaluate.set.letters">Letters</option>
+              <option value="words" data-i18n="evaluate.set.words">Words</option>
+              <option value="sentences" data-i18n="evaluate.set.sentences">Short sentences</option>
               <option value="numbers" data-i18n="evaluate.set.numbers">Digits and numbers</option>
+              <option value="symbols" data-i18n="evaluate.set.symbols">Symbols and codes</option>
               <option value="maths" disabled data-i18n="evaluate.set.maths">Maths formulas (coming soon)</option>
+            </select>
+          </label>
+          <label><span data-i18n="evaluate.size">How many</span>
+            <select id="size" autocomplete="off">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="40">40</option>
             </select>
           </label>
         </div>
         <p id="preview" role="status"></p>
+        <fieldset id="input-method"></fieldset>
         <p id="model" role="status"></p>
         <button type="button" id="retry" hidden data-i18n="evaluate.retry">Retry download</button>
       </section>
@@ -60,6 +72,7 @@
         <p data-i18n="evaluate.privacy.1">The model is downloaded once, then reads your ink in this browser. Your ink and the readings never leave this device and are not saved: they live only in this tab until you close or reload it.</p>
         <p data-i18n="evaluate.privacy.2">Nothing is stored unless you choose to download a ZIP at the end. Handwriting can identify you, so avoid writing personal details.</p>
         <button id="start" type="button" class="primary" data-i18n="evaluate.start">Start →</button>
+        <p id="start-hint" role="status"></p>
       </section>
     </div>
 
@@ -69,6 +82,7 @@
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
         </div>
+        <p id="pen-mouse" class="pen-mouse" role="status"></p>
         <p id="status" role="status"></p>
         <div class="controls">
           <button type="button" id="undo" disabled data-i18n="evaluate.undo" data-i18n-title="evaluate.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
@@ -91,6 +105,7 @@
       <section aria-labelledby="results-title">
         <h2 id="results-title" tabindex="-1" data-i18n="evaluate.results">Results</h2>
         <p id="summary" class="summary"></p>
+        <p id="breakdown" class="breakdown"></p>
         <p id="verdict" class="verdict"></p>
         <p id="threshold" data-i18n="evaluate.threshold">We call a score low when fewer than 7 in 10 prompts are read exactly, or when more than 10% of the characters are wrong (character error rate above 10%).</p>
         <div class="table">
@@ -99,6 +114,7 @@
             <thead>
               <tr>
                 <th scope="col">#</th>
+                <th scope="col" data-i18n="evaluate.col.category">Category</th>
                 <th scope="col" data-i18n="evaluate.col.truth">You wrote</th>
                 <th scope="col" data-i18n="evaluate.col.reading">The model read</th>
                 <th scope="col" data-i18n="evaluate.col.errors">Errors</th>
@@ -107,6 +123,7 @@
             <tbody></tbody>
           </table>
         </div>
+        <p><span id="seed"></span> <a id="same" href="./" data-i18n="evaluate.same">Write the same prompts again</a></p>
         <p data-i18n="evaluate.meaning.1">What this means: ten prompts is a small sample. One prompt moves the exact count by 10 points, so two runs can differ a lot. The score says how well this research preview reads this ink, written today on this device. It is not a grade of your handwriting.</p>
         <p data-i18n="evaluate.meaning.2">The model is an early preview trained mostly on synthetic ink. French has been tested only on synthetic ink so far, and a mouse is harder to write with than a pen or a finger.</p>
       </section>
@@ -114,7 +131,7 @@
       <details id="help" class="help">
         <summary><h2 id="help-title" data-i18n="evaluate.help">Help improve the model</h2></summary>
         <p id="help-lead"></p>
-        <fieldset id="input-method"></fieldset>
+        <div id="input-summary" class="input-summary"></div>
         <div class="columns">
           <section aria-labelledby="adapt-title">
             <h3 id="adapt-title" data-i18n="evaluate.adapt">Adapt the model on this device</h3>
@@ -132,14 +149,6 @@
             <h3 id="contribute-title" data-i18n="evaluate.contribute">Contribute these samples</h3>
             <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. The manifest also keeps what the model read, its version and settings, and your score. Skipped prompts are left out.</p>
             <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
-            <label><span data-i18n="evaluate.device">Device</span>
-              <select id="device" autocomplete="off">
-                <option value="unspecified" data-i18n="evaluate.device.unspecified">Unspecified</option>
-                <option value="phone" data-i18n="evaluate.device.phone">Phone</option>
-                <option value="tablet" data-i18n="evaluate.device.tablet">Tablet</option>
-                <option value="computer" data-i18n="evaluate.device.computer">Computer</option>
-              </select>
-            </label>
             <fieldset id="consent"></fieldset>
             <div id="licence-field">
               <label class="check"><input type="checkbox" id="licence" autocomplete="off">

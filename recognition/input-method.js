@@ -1,7 +1,8 @@
-// Input method of an exported ZIP, shared by the capture and evaluate pages.
-// The page guesses it from the pointer types of the strokes and the screen,
-// the writer confirms or changes it before export. collection.mjs writes
-// { method, detail?, guessed } and checks it. No device model or brand is asked.
+// How the writer is writing, asked once at setup on the capture, evaluate and
+// adapt pages, prefilled from a guess. The answer serves every export of the
+// session: collection.mjs writes { method, detail?, guessed } and the device
+// category is derived from it. Exports show a one-line summary whose
+// "Change" reopens this same control. No device model or brand is asked.
 export const methods = ["finger", "stylus-screen", "pen-tablet", "mouse", "trackpad", "other"];
 
 // Pointer types each method usually gives. A different majority shows a hint.
@@ -34,7 +35,7 @@ export function guessMethod(pointerTypes, { touchScreen = false, coarse = false 
   return coarse ? "finger" : "mouse";
 }
 
-function screen() {
+function screenInfo() {
   const media = query => typeof matchMedia === "function" && matchMedia(query).matches;
   return {
     touchScreen: navigator.maxTouchPoints > 0 || media("(any-pointer: coarse)"),
@@ -42,9 +43,21 @@ function screen() {
   };
 }
 
+/** The device category of the manifest, derived from the method and the screen. */
+export function deviceFor(method, shortSide = Math.min(window.screen.width, window.screen.height)) {
+  if (["pen-tablet", "mouse", "trackpad"].includes(method)) return "computer";
+  if (["finger", "stylus-screen"].includes(method)) return shortSide < 600 ? "phone" : "tablet";
+  return "unspecified";
+}
+
+/** A pen method whose strokes arrive as mouse events: the tablet driver is in mouse mode. */
+export function penAsMouse(method, pointerTypes) {
+  return ["pen-tablet", "stylus-screen"].includes(method) && pointerTypes.includes("mouse");
+}
+
 const markup = `
-  <legend data-i18n="consent.input.legend">How did you write?</legend>
-  <p id="input-note" data-i18n="consent.input.note">Required before export. We guessed from your strokes and this screen: check it.</p>
+  <legend data-i18n="consent.input.legend">How are you writing?</legend>
+  <p id="input-note" data-i18n="consent.input.note">We guessed from this device: check it. Your answer is used for every export of this session.</p>
   <div role="radiogroup" aria-labelledby="input-note">
     <label class="check"><input type="radio" name="input-method" value="finger" autocomplete="off">
       <span data-i18n="consent.input.finger">Finger on a touch screen</span></label>
@@ -66,8 +79,13 @@ const markup = `
   <p id="input-error" role="alert"></p>
   <p id="input-guess"></p>
   <label class="check"><input type="checkbox" id="input-confirm" autocomplete="off">
-    <span data-i18n="consent.input.confirm">This is how I wrote</span></label>
+    <span data-i18n="consent.input.confirm">This is how I’m writing</span></label>
   <p id="input-mismatch" class="mismatch" role="status"></p>`;
+
+const summaryMarkup = `
+  <p class="input-line"><span id="input-written"></span> · <button type="button" class="link" id="input-change" aria-expanded="false" data-i18n="consent.input.change">Change</button></p>
+  <p id="input-summary-hint" class="mismatch" role="status"></p>
+  <div id="input-slot"></div>`;
 
 const labels = {
   finger: "consent.input.finger", "stylus-screen": "consent.input.stylus-screen",
@@ -78,28 +96,50 @@ const mismatches = {
   pen: "consent.input.mismatch.pen", touch: "consent.input.mismatch.touch", mouse: "consent.input.mismatch.mouse",
 };
 
-// Fill an empty <fieldset> and call changed() after every choice. Call
-// observe() with the pointer types of the samples to export.
+/** The label of a method for the interface language. */
+export function methodLabel(method) {
+  return labels[method] ? window.InkCommonsI18n.t(labels[method]) : "";
+}
+
+// Fill an empty <fieldset>, the setup question, and call changed() after
+// every choice. Call observe() with the pointer types written so far,
+// including the strokes on the pad, after each stroke.
 export function createInputMethod(fieldset, changed = () => {}) {
   const { t, set, translate } = window.InkCommonsI18n;
   fieldset.innerHTML = markup;
   fieldset.setAttribute("aria-describedby", "input-note");
   translate(fieldset);
+  const home = { parent: fieldset.parentNode, next: fieldset.nextSibling };
   const get = id => fieldset.querySelector("#" + id);
   const radios = [...fieldset.querySelectorAll("input[type=radio]")];
   const confirm = get("input-confirm"), detail = get("input-detail");
-  let guessed = guessMethod([], screen()), types = [];
+  const summaries = [], penHints = [];
+  let guessed = guessMethod([], screenInfo()), types = [];
 
   const method = () => radios.find(r => r.checked)?.value;
   const detailText = () => detail.value.trim().replace(/\s+/gu, " ").normalize("NFC");
   const select = value => { for (const radio of radios) radio.checked = radio.value === value; };
+  // A pen reaching the browser as a mouse gets its own hint, not the generic mismatch.
+  const hint = () => {
+    if (penAsMouse(method(), types)) return "consent.input.pen-mouse";
+    const type = dominant(types), allowed = expected[method()];
+    return type && allowed && !allowed.includes(type) ? mismatches[type] : "";
+  };
+  const written = () => {
+    const name = method() === "other" && detailText() ? `${t(labels.other)} (${detailText()})` : t(labels[method()] ?? "");
+    return t("consent.input.written", { method: name.charAt(0).toLocaleLowerCase() + name.slice(1) });
+  };
 
   function render() {
     const other = method() === "other";
     get("input-detail-field").hidden = get("input-detail-hint").hidden = !other;
     set(get("input-guess"), () => t("consent.input.guess", { method: t(labels[guessed]) }));
-    const type = dominant(types), allowed = expected[method()];
-    set(get("input-mismatch"), type && allowed && !allowed.includes(type) ? mismatches[type] : "");
+    set(get("input-mismatch"), hint());
+    for (const element of summaries) {
+      set(element.querySelector("#input-written"), written);
+      set(element.querySelector("#input-summary-hint"), hint());
+    }
+    for (const element of penHints) set(element, penAsMouse(method(), types) ? "consent.input.pen-mouse" : "");
   }
   function update() {
     set(get("input-error"), "");
@@ -115,11 +155,17 @@ export function createInputMethod(fieldset, changed = () => {}) {
   confirm.addEventListener("change", update);
   detail.addEventListener("input", update);
 
+  // Put the control back at setup, closing any summary that borrowed it.
+  function goHome() {
+    home.parent.insertBefore(fieldset, home.next);
+    for (const element of summaries) element.querySelector("#input-change").setAttribute("aria-expanded", "false");
+  }
+
   const input = {
     get confirmed() {
       return confirm.checked;
     },
-    // Why export must wait, as an i18n key, or "".
+    // Why starting or exporting must wait, as an i18n key, or "".
     get missing() {
       if (!confirm.checked) return "consent.input.missing";
       return method() === "other" && !detailText() ? "consent.input.detail.missing" : "";
@@ -130,7 +176,34 @@ export function createInputMethod(fieldset, changed = () => {}) {
       value.guessed = guessed;
       return value;
     },
-    // New samples refine the guess. An unconfirmed choice follows it.
+    device() {
+      return deviceFor(method());
+    },
+    // Fill an element with "Written with: … · Change". Change shows this same
+    // control below the line; choosing again updates every summary.
+    summary(element) {
+      element.innerHTML = summaryMarkup;
+      translate(element);
+      summaries.push(element);
+      const button = element.querySelector("#input-change");
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-expanded") === "true") return goHome();
+        element.querySelector("#input-slot").append(fieldset);
+        button.setAttribute("aria-expanded", "true");
+        (radios.find(r => r.checked) ?? radios[0]).focus();
+      });
+      render();
+    },
+    // Put the control back at setup.
+    home() {
+      goHome();
+    },
+    // Show the pen-as-mouse hint in an element near the pad, at the first stroke.
+    penHint(element) {
+      penHints.push(element);
+      render();
+    },
+    // Strokes refine the guess. An unconfirmed choice follows it.
     observe(pointerTypes) {
       guess(pointerTypes);
       changed();
@@ -149,11 +222,12 @@ export function createInputMethod(fieldset, changed = () => {}) {
   };
   function guess(pointerTypes) {
     types = [...pointerTypes];
-    guessed = guessMethod(types, screen());
+    guessed = guessMethod(types, screenInfo());
     if (!confirm.checked) select(guessed);
     render();
   }
   function clear() {
+    goHome();
     confirm.checked = false;
     detail.value = "";
     set(get("input-error"), "");

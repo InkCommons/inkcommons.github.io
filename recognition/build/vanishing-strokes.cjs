@@ -24,11 +24,19 @@ async function open(browser, target, options = {}) {
   await page.goto(new URL(target.path, root).href);
   if (target.start) {
     await page.selectOption("#list", target.start);
+    // "How are you writing?" is answered before starting.
+    await page.check("#input-confirm");
     await page.click("#start");
   }
   const cdp = await context.newCDPSession(page);
   await page.locator("#pad").scrollIntoViewIfNeeded();
-  const box = await page.locator("#pad").boundingBox();
+  // Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
+  let box;
+  for (let last = null; ; last = box.y) {
+    box = await page.locator("#pad").boundingBox();
+    if (box.y === last) break;
+    await page.waitForTimeout(150);
+  }
   const session = { page, cdp, box, errors, context };
   // Clicking Undo can scroll the page: find the pad again before a gesture.
   session.refresh = async () => {
