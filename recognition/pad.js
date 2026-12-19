@@ -13,19 +13,23 @@ export function createPad(pad, changed) {
   let frameId = 0;
   let finish = null;
 
-  // Keep the original stroke coordinates on resize. Scale around the baseline.
-  // The frame is the pad's box when the first stroke began, in CSS px, and
-  // `baseline` the baseline's Y in it. A change of guide size (guides.js)
-  // stretches the frame's height with the pad's, so the scale and the
-  // baseline under the ink stay: the ink is not rescaled, only guides move.
+  // Keep the original stroke coordinates on resize. The frame is the pad's
+  // box when the first stroke began, in CSS px, and `baseline` the baseline's
+  // Y in it. Ink and paper share one coordinate frame: the paper (paper.js)
+  // is drawn from the pad's top-left corner at a size proportional to the
+  // pad's height (its writing lines), so the ink is drawn from the same
+  // corner scaled by the same factor, the pad's height over the frame's. A
+  // wider pad (full screen) only reveals more paper on the right; a change
+  // of height (guide size, viewport, orientation) scales ink and paper
+  // together, so a stroke written on a line or along the margin stays there.
   let frame;
   // A multi-line pad (`data-lines` on its sheet) stacks that many writing
   // lines: the baseline is the first line's, and guides are per line.
   const lines = () => Math.max(1, Number(pad.closest(".sheet")?.dataset.lines) || 1);
   const framed = ({ width, height, baseline }) => ({ width, height, baseline: baseline ?? height * RATIO.baseline / lines() });
   function editing({ width, height }) {
-    const scale = Math.min(width / frame.width, height / frame.height);
-    return { scale, left: (width - frame.width * scale) / 2, top: height * RATIO.baseline / lines() - frame.baseline * scale };
+    const scale = height / frame.height;
+    return { scale, left: 0, top: height * RATIO.baseline / lines() - frame.baseline * scale };
   }
   function view({ width, height }) {
     // Fit a read-only preview to the actual ink, preserving the editing frame.
@@ -344,12 +348,8 @@ export function createPad(pad, changed) {
       if (paper.ruling) guides.ruling = paper.ruling;
       return guides;
     },
-    /** The pad was resized by a guide change: keep the ink where it is. */
-    regauge(before) {
-      const after = pad.getBoundingClientRect().height;
-      if (frame && before && after && after !== before) {
-        frame = { width: frame.width, height: frame.height * after / before, baseline: frame.baseline };
-      }
+    /** The pad was resized by a guide change: ink and paper scale together. */
+    regauge() {
       draw();
     },
   };
