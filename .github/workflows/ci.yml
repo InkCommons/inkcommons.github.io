@@ -36,3 +36,34 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: just typecheck
+
+  # Pages that read with the pinned public preview model (adapt, debug,
+  # collection, recognition check, digits, inline maths). The model is cached per
+  # Hub revision; tools/fetch-model.sh checks every file's SHA-256, cached or not.
+  model-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.7.0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.10
+      - uses: extractions/setup-just@v4
+        with:
+          just-version: 1.47.1
+      - name: Read the pinned model revision
+        id: model
+        run: echo "revision=$(sh tools/fetch-model.sh --revision)" >> "$GITHUB_OUTPUT"
+      - name: Restore the preview model
+        uses: actions/cache@v6
+        with:
+          path: recognition/demo/model
+          key: hf-preview-model-${{ steps.model.outputs.revision }}
+      - name: Install TypeScript, Playwright and Chromium
+        run: just install --with-deps
+      - name: Download or verify the preview model
+        run: just fetch-model
+      - name: Run the model checks
+        run: just check-model
