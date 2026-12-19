@@ -1,4 +1,4 @@
-import { loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js";
+import { loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=m811d";
 
 let model, local, language;
 self.onmessage = async ({ data }) => {

@@ -76,7 +76,7 @@ async function check(browser) {
   assert(relations.includes("2: superscript of x"), relations.join(" | "));
   assert(relations.includes("+: right of x"), relations.join(" | "));
   assert.equal(await page.locator("#debug-symbols tbody tr").count(), 4);
-  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.11-2026-12-19/);
+  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.11d-2026-12-19/);
   assert.match(await page.innerText("#debug-math-model"), /LaTeX prior\s+on \(weight 0\.25\)/);
   // The boxes are drawn on the overlay above the pad.
   const painted = await page.evaluate(() => {

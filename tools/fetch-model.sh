@@ -8,9 +8,9 @@
 set -eu
 
 REVISION=de5948a364cc02f1810d943100232207c6586239
-# The M8.11 maths models under math/ (tag m8.11-math-preview) and the M8.11c
-# LaTeX prior next to them (tag m8.11c-math-prior), for the Formula type.
-MATH_REVISION=07f9c01ca7fc053c8cab7d34a27f258d58683a3c
+# The M8.11d maths models under math/ (tag m8.11d-math-preview) and the
+# unchanged M8.11c LaTeX prior next to them, for the Formula type.
+MATH_REVISION=965393b16ddd5ee1591a12df9d3378c16bbe3893
 BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$REVISION"
 MATH_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$MATH_REVISION"
 FILES="
@@ -21,9 +21,9 @@ ed1260366d9dd503af7c00ec5aea8cbc778be2aff827bd29d033bdeefc9ccc76 model.alphabet.
 4d4607c26bf40c029b440164eb86262c3db4a579b1a44d5a71d0f914df3fa25d lm/math-5.lm
 "
 MATH_FILES="
-a4c94cee3672e9d768202de88d7a187dcdce8eb6d59caee8ab685374fd83c835 math/pairs.safetensors
+16fae4516f05b28568a30eced6445c4ac517b7e3b2c36091f97a08a3d20dfe4f math/pairs.safetensors
 548ed5d1cd284e9f3a1cc9ce0e83b2026a62e307a8e77ea069587d5cc4af6fa1 math/pairs.alphabet.txt
-11b595ce2f779653f398550ef9be3ef8fc01a90273a6402e58bc802c6964fe8a math/context.safetensors
+d75180d6e02f5bb99cf072cd2a3506c3abe8f1d30ca1fad75fbb84b6d7e61367 math/context.safetensors
 446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2 math/context.alphabet.txt
 8ef33c4a25c53f2e814130323d3a52198dbd597af9a6c2fca18e134bbcac4dd6 math/latex-prior.tsv
 "

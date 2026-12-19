@@ -8,7 +8,7 @@ import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
 import { sets, MULTILINE } from "./sets.js?v=3";
 import { score, threshold, distance } from "./score.mjs";
-import { createAdaptation } from "./adaptation.js";
+import { createAdaptation } from "./adaptation.js?v=m811d";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
 import { compactLatex, displayLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
@@ -171,7 +171,7 @@ function load() {
   preview();
   try {
     if (!worker) {
-      worker = new Worker(new URL("../demo/worker.js", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("../demo/worker.js?v=m811d", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();
