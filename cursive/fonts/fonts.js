@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const form = $("settings");
 const preset = $("preset");
 const paper = document.querySelector(".paper");
-const worker = new Worker("worker.js?v=capitals1");
+const worker = new Worker("worker.js?v=metadata1");
 const presets = new Map();
 const capitals = $("capitals");
 const controls = new Map([["capitals", capitals]]);
@@ -71,7 +71,28 @@ const groups = [
     ["kerning", "Kerning"], ["gestures", "Embed InkCommons gestures"],
   ], "Choose a stylistic set beside Waterfall to try it. Alternates vary e, m, n, o and l. Gesture coordinates must fit within two em."],
   ["Name", [["family", "Font family", "text"], ["style", "Style", "text"]]],
+  ["Author and metadata", [
+    ["designer", "Designer", "text:128"],
+    ["designer_url", "Designer URL", "url"],
+    ["manufacturer", "Manufacturer", "text:128"],
+    ["vendor_url", "Vendor URL", "url"],
+    ["vendor_id", "Vendor ID (1–4 letters or digits)", "text:4"],
+    ["copyright", "Copyright notice", "text:512"],
+    ["copyright_mode", "Base notice", {append: "Keep, add mine after it", replace: "Replace with mine"}],
+    ["license", "License text", "text:16384"],
+    ["license_url", "License URL", "url"],
+    ["version", "Version (such as 1.002)", "text:11"],
+    ["version_label", "Version label", "text:128"],
+    ["description", "Description", "text:2048"],
+    ["unique_id", "Unique ID prefix", "text:128"],
+    ["created", "Created (UTC)", "date"],
+    ["modified", "Modified (UTC)", "date"],
+  ], "Your notice follows the base notice, which the SIL Open Font License requires in fonts derived from these outlines. Replace it only if you hold the copyright of the base design or drew every outline yourself; you can then change the license. Dates use YYYY-MM-DD. Shared links include these fields."],
 ];
+// Author fields are absent from preset queries. The engine writes them only when set.
+const metadataKeys = groups.at(-1)[1].map(([id]) => id);
+const metadataDefaults = {copyright_mode: "append"};
+const licenseKeys = ["license", "license_url"];
 
 function element(tag, parent, text) {
   const node = document.createElement(tag);
@@ -82,6 +103,7 @@ function element(tag, parent, text) {
 
 for (const [title, fields, hint] of groups) {
   const group = element("details", form);
+  if (title === "Author and metadata") group.id = "metadata";
   group.open = title === "Pen";
   element("summary", group, title);
   for (const [id, label, type] of fields) {
@@ -101,13 +123,60 @@ for (const [title, fields, hint] of groups) {
       out.htmlFor.add(id);
       row.insertBefore(out, input);
     } else {
-      input.type = type || "checkbox";
-      if (type === "number") Object.assign(input, {min: 0, max: 4294967295, step: 1});
-      if (type === "text") input.maxLength = 48;
+      const [kind, max] = (type || "checkbox").split(":");
+      input.type = kind === "date" || kind === "url" ? "text" : kind;
+      if (kind === "number") Object.assign(input, {min: 0, max: 4294967295, step: 1});
+      if (kind === "text") input.maxLength = Number(max || 48);
+      if (kind === "url") Object.assign(input, {maxLength: 512, placeholder: "https://", inputMode: "url"});
+      if (kind === "date") Object.assign(input, {maxLength: 20, placeholder: "YYYY-MM-DD"});
+      if (metadataKeys.includes(id)) input.autocomplete = "off";
     }
   }
   if (hint) element("p", group, hint).className = "help";
 }
+
+// Paste or copy the author fields as one JSON object.
+{
+  const group = $("metadata");
+  const row = element("div", group);
+  row.className = "control json";
+  element("label", row, "JSON").htmlFor = "metadata-json";
+  const area = element("textarea", row);
+  Object.assign(area, {id: "metadata-json", rows: 3, spellcheck: false,
+    placeholder: '{"designer": "…", "version": "1.002"}'});
+  const buttons = element("div", group);
+  buttons.className = "row";
+  group.append(group.querySelector(".help"));
+  element("button", buttons, "Apply JSON").id = "metadata-apply";
+  element("button", buttons, "Show as JSON").id = "metadata-show";
+  for (const button of buttons.children) button.type = "button";
+}
+
+function baseValue(defaults, id) {
+  return defaults.get(id) ?? metadataDefaults[id] ?? "";
+}
+
+function getMetadata() {
+  const data = {};
+  for (const id of metadataKeys) {
+    const value = $(id).value;
+    if (value !== baseValue(new Map(), id)) data[id] = value;
+  }
+  return data;
+}
+
+function setMetadata(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Expected a JSON object.");
+  const unknown = Object.keys(data).filter(key => !metadataKeys.includes(key));
+  if (unknown.length) throw new Error("Unknown metadata: " + unknown.join(", "));
+  for (const id of metadataKeys) {
+    const value = data[id] ?? baseValue(new Map(), id);
+    $(id).value = String(value);
+  }
+  $("metadata").open = true;
+  schedule(0);
+}
+window.InkFontGenerator = {metadataKeys, getMetadata, setMetadata};
 
 for (const size of [20, 32, 46, 60]) {
   const row = element("div", $("waterfall"));
@@ -168,9 +237,11 @@ function preview() {
 function state() {
   const params = new URLSearchParams({v: "1", preset: preset.value});
   const defaults = presets.get(preset.value);
+  const replace = $("copyright_mode").value === "replace";
   for (const [id, input] of controls) {
+    if (licenseKeys.includes(id) && !replace) continue;
     const value = input.type === "checkbox" ? String(input.checked) : input.value;
-    if (value !== defaults.get(id) || (id === "capitals" && capitalOverride)) params.set(id, value);
+    if (value !== baseValue(defaults, id) || (id === "capitals" && capitalOverride)) params.set(id, value);
   }
   return params.toString();
 }
@@ -186,6 +257,7 @@ function refresh() {
     if (input.type === "range") input.previousElementSibling.value = input.value;
   }
   $("capital-hint").hidden = capitals.value !== "word";
+  for (const id of licenseKeys) $(id).parentNode.hidden = $("copyright_mode").value !== "replace";
   for (const option of $("sets").options) {
     option.disabled = option.value !== "normal" && !$("alternates").checked;
     if (option.disabled && option.selected) $("sets").value = "normal";
@@ -193,16 +265,19 @@ function refresh() {
   preview();
 }
 
-function restore(params = new URLSearchParams()) {
+// Changing or resetting the preset keeps the author fields. Links set them all.
+function restore(params) {
   const defaults = presets.get(preset.value);
+  if (!params) params = new URLSearchParams(Object.entries(getMetadata()));
   for (const [id, input] of controls) {
-    const value = params.get(id) ?? defaults.get(id);
+    const value = params.get(id) ?? baseValue(defaults, id);
     if (input.type === "checkbox") input.checked = value === "true";
     else {
       input.value = value;
-      if (input.selectedIndex === -1) input.value = defaults.get(id);
+      if (input.selectedIndex === -1) input.value = baseValue(defaults, id);
     }
   }
+  if (metadataKeys.some(id => params.has(id))) $("metadata").open = true;
   if (capitalOverride) capitals.value = capitalOverride;
   $("sets").value = "normal";
   schedule(0);
@@ -210,6 +285,16 @@ function restore(params = new URLSearchParams()) {
 
 function fromLink() {
   const params = new URLSearchParams(location.hash.slice(1));
+  // A link may also carry the author fields as one JSON object.
+  if (params.has("metadata")) {
+    try {
+      const data = JSON.parse(params.get("metadata"));
+      for (const id of metadataKeys) if (data[id] != null) params.set(id, String(data[id]));
+    } catch {
+      status("Ignored invalid metadata JSON in the link.", true);
+    }
+    params.delete("metadata");
+  }
   preset.value = presets.has(params.get("preset")) ? params.get("preset") : "ecole";
   // Older links used separate inclusion and school print switches.
   capitalOverride = null;
@@ -306,6 +391,17 @@ form.oninput = ({target}) => {
   schedule(160);
 };
 for (const key of ["size", "seyes", "sets"]) $(key).oninput = preview;
+$("metadata-json").oninput = event => event.stopPropagation();
+$("metadata-apply").onclick = () => {
+  try {
+    setMetadata(JSON.parse($("metadata-json").value || "{}"));
+  } catch (error) {
+    status("Cannot apply the JSON. " + error.message, true);
+  }
+};
+$("metadata-show").onclick = () => {
+  $("metadata-json").value = JSON.stringify(getMetadata(), null, 2);
+};
 $("edit-label").onclick = () => $("specimen").focus();
 $("share").onclick = async () => {
   try {

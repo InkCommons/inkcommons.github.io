@@ -103,3 +103,6 @@ footer a { text-decoration: underline; text-underline-offset: 3px }
   footer { order: 3; gap: 14px; flex-wrap: wrap }
   footer p { max-width: 100% }
 }
+.control.json { margin-top: 13px }
+.control textarea { width: 100%; margin: 0; grid-column: 1 / -1; min-width: 0; box-sizing: border-box; resize: vertical; font: 12px/1.4 ui-monospace, monospace; color: inherit; background: transparent; border: 1px solid var(--rule); border-radius: 6px; padding: 6px }
+#metadata > .row { justify-content: flex-start; gap: 8px; margin-top: 10px; flex-wrap: wrap }
