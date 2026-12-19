@@ -7,14 +7,14 @@
 # recognition/demo/model.js.
 set -eu
 
-REVISION=9bb76c002674b0dd09ab7f14e42d3b50bf4daeca
+REVISION=de5948a364cc02f1810d943100232207c6586239
 # The M8.11 maths models under math/ (tag m8.11-math-preview) and the M8.11c
 # LaTeX prior next to them (tag m8.11c-math-prior), for the Formula type.
 MATH_REVISION=07f9c01ca7fc053c8cab7d34a27f258d58683a3c
 BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$REVISION"
 MATH_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$MATH_REVISION"
 FILES="
-1dba15855c0857e03d73d835f5e6ba1c6c1e04087c786ee0942fd7948860fdd3 model.safetensors
+a9fca0f86f48871a7b47e6655a3ba1accc2a3a75f8ec8b1015244eaf57613106 model.safetensors
 ed1260366d9dd503af7c00ec5aea8cbc778be2aff827bd29d033bdeefc9ccc76 model.alphabet.txt
 2d53e7af2e08c7309b2a335cd645fda1766395a162db6f207e69aa1bbe3539d3 lm/en-4.lm
 34f6780021750194f4d3807ec12df0dd698030660124cb261b4f5cd8b59b6474 lm/fr-4.lm
