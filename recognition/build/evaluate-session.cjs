@@ -140,7 +140,7 @@ async function check(browser, lang) {
   };
   const total = () => page.innerText("#session-total");
   const runs = () => page.locator("#session-runs .session-run");
-  const stored = () => page.evaluate(async () => {
+  const read = () => page.evaluate(async () => {
     if (!(await indexedDB.databases()).some(db => db.name === "inkcommons-evaluate-session")) return null;
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("inkcommons-evaluate-session");
@@ -155,6 +155,16 @@ async function check(browser, lang) {
     db.close();
     return value;
   });
+  // The page saves in the background: read until the stored session is the
+  // expected one (or give up after 5 s and let the assertions report it).
+  const stored = async (ready = () => true) => {
+    const end = Date.now() + 5000;
+    for (;;) {
+      const value = await read();
+      if (ready(value) || Date.now() > end) return value;
+      await page.waitForTimeout(50);
+    }
+  };
 
   // Run 1: numbers, seed 7. Prompts 1 and 3 read exactly, prompt 2 not.
   await page.goto(url(`recognition/evaluate/?lang=${lang}&set=numbers&size=10&seed=7`));
@@ -214,7 +224,7 @@ async function check(browser, lang) {
   assert.equal(await runs().nth(2).locator(".session-reading bdi").first().innerText(), data.lines[0]);
 
   // Stored: the session id, each run's export metadata, the samples' ink.
-  let saved = await stored();
+  let saved = await stored(v => v?.runs.length === 3);
   assert.match(saved.session, /^[0-9a-f]{16}$/);
   assert.deepEqual(saved.runs.map(r => [r.kind, r.set, r.lang, r.page, r.samples.length]),
     [["text", "numbers", lang, lang, 3], ["maths", "maths", lang, lang, 2], ["multiline", "multiline", lang, lang, 3]]);
@@ -254,7 +264,7 @@ async function check(browser, lang) {
   assert.equal(await total(), w.total(3, 7, 4) + w.removed(0, 1));
   assert.deepEqual(await first.locator(".session-prompt").allInnerTexts(), [data.texts[0], data.texts[2]]);
   // The removed ink is already gone from the database.
-  saved = await stored();
+  saved = await stored(v => v?.removed.samples === 1);
   assert.deepEqual(saved.removed, { runs: 0, samples: 1 });
   assert.equal(saved.runs[0].removed, 1);
   assert.deepEqual(saved.runs[0].samples.map(s => s.prompt), [data.texts[0], data.texts[2]]);
@@ -265,20 +275,22 @@ async function check(browser, lang) {
   assert.equal(await page.innerText("#session-message"), w.runRemoved);
   assert.equal(await runs().count(), 2);
   assert.equal(await total(), w.total(2, 4, 2) + w.removed(1, 4));
-  saved = await stored();
+  saved = await stored(v => v?.runs.length === 2);
   assert.deepEqual([saved.runs.length, saved.removed], [2, { runs: 1, samples: 4 }]);
   await page.click("#session-undo");
   assert.equal(await page.innerText("#session-message"), w.restored);
   assert(await page.isHidden("#session-undo"));
   assert.equal(await runs().count(), 3);
   assert.equal(await total(), w.total(3, 7, 4) + w.removed(0, 1));
-  saved = await stored();
+  saved = await stored(v => v?.runs.length === 3);
   assert.deepEqual([saved.runs.length, saved.removed], [3, { runs: 0, samples: 1 }]);
 
   // Remove run 2 (2 samples) for good.
   await runs().nth(1).locator(".session-remove-run").click();
   await page.click("#session-ok");
   assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 3));
+  // Wait for the save before reloading.
+  await stored(v => v?.removed.runs === 1);
 
   // A reload restores the session without the removed sample and run, at 360 px.
   await page.setViewportSize({ width: 360, height: 780 });
@@ -309,7 +321,7 @@ async function check(browser, lang) {
   await step(0, 2);
   await stopAndChain(4);
   assert.equal(await total(), w.total(3, 6, 4) + w.removed(1, 3));
-  assert.equal((await stored()).session, saved.session);
+  assert.equal((await stored(v => v?.runs.length === 3)).session, saved.session);
   assert(await noScroll());
 
   // Removing the only sample of run 4 removes the run too, as a deleted run;
@@ -319,13 +331,13 @@ async function check(browser, lang) {
   assert.equal(await page.innerText("#session-message"), w.lastRemoved(4));
   assert.equal(await runs().count(), 2);
   assert.equal(await total(), w.total(2, 5, 4) + w.removed(2, 4));
-  saved = await stored();
+  saved = await stored(v => v?.removed.runs === 2);
   assert.deepEqual([saved.runs.map(r => r.number), saved.removed], [[1, 3], { runs: 2, samples: 4 }]);
   assert(saved.runs.every(r => r.samples.length > 0));
   await page.click("#session-undo");
   assert.equal(await runs().count(), 3);
   assert.equal(await total(), w.total(3, 6, 4) + w.removed(1, 3));
-  saved = await stored();
+  saved = await stored(v => v?.removed.runs === 1);
   assert.deepEqual([saved.runs.map(r => [r.number, r.samples.length, r.removed]), saved.removed],
     [[[1, 2, 1], [3, 3, 0], [4, 1, 0]], { runs: 1, samples: 3 }]);
 
