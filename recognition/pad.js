@@ -19,10 +19,13 @@ export function createPad(pad, changed) {
   // stretches the frame's height with the pad's, so the scale and the
   // baseline under the ink stay: the ink is not rescaled, only guides move.
   let frame;
-  const framed = ({ width, height, baseline }) => ({ width, height, baseline: baseline ?? height * RATIO.baseline });
+  // A multi-line pad (`data-lines` on its sheet) stacks that many writing
+  // lines: the baseline is the first line's, and guides are per line.
+  const lines = () => Math.max(1, Number(pad.closest(".sheet")?.dataset.lines) || 1);
+  const framed = ({ width, height, baseline }) => ({ width, height, baseline: baseline ?? height * RATIO.baseline / lines() });
   function editing({ width, height }) {
     const scale = Math.min(width / frame.width, height / frame.height);
-    return { scale, left: (width - frame.width * scale) / 2, top: height * RATIO.baseline - frame.baseline * scale };
+    return { scale, left: (width - frame.width * scale) / 2, top: height * RATIO.baseline / lines() - frame.baseline * scale };
   }
   function view({ width, height }) {
     // Fit a read-only preview to the actual ink, preserving the editing frame.
@@ -328,7 +331,7 @@ export function createPad(pad, changed) {
       if (!rect.height) return null;
       const { scale } = editing(rect);
       const round = value => Math.round(value * 100) / 100;
-      const lineHeight = round(rect.height / scale);
+      const lineHeight = round(rect.height / scale / lines());
       const guides = { xHeight: round(lineHeight / LINE_PER_X), lineHeight, baselineY: round(frame.baseline), unit: "CSS px" };
       // The paper behind the ink (paper.js), its spacing in ink coordinates.
       const paper = paperOf(pad.closest(".sheet"));

@@ -54,6 +54,9 @@ button:enabled:hover { background: var(--hover) }
 
 /* Formula pad (formula-pad.js): taller for fractions. */
 .sheet[data-formula] #pad { height: calc(1.5 * var(--pad-height, clamp(190px, 23vw, 350px))) }
+/* Multi-line pad (capture « Plusieurs lignes »): `data-lines` writing lines,
+   each one guide line high; smaller lines by default so four fit a screen. */
+.sheet[data-lines] #pad { height: calc(var(--lines, 3) * var(--pad-height, clamp(120px, 14vw, 190px))) }
 .formula-guides-note { max-width: 80ch; margin: 6px 0 0; color: var(--copy); font-size: 14px }
 .formula-guides-note[hidden] { display: none }
 /* Pads with a Paper control draw their paper (paper.js) instead of the fixed

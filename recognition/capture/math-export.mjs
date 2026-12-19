@@ -37,7 +37,7 @@ function crc32(bytes) {
   return ~crc >>> 0;
 }
 
-function zip(files) {
+export function zip(files) {
   const entries = [], directory = [];
   let offset = 0, size = 0;
   for (const [filename, text] of files) {
@@ -95,7 +95,7 @@ ${traces.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join("\n")}
 `;
 }
 
-function traces(strokes) {
+export function traces(strokes) {
   check(Array.isArray(strokes) && strokes.length, "strokes");
   const start = strokes[0].points[0]?.t;
   return strokes.map(({ points }) => {
@@ -108,7 +108,7 @@ function traces(strokes) {
 }
 
 // Credit and uses from ../consent.js (ADR 0025). Only the form of a name is checked.
-function contributorFor(value) {
+export function contributorFor(value) {
   const uses = value?.uses;
   check(uses && typeof uses.evaluation === "boolean" && typeof uses.training === "boolean" &&
     (uses.evaluation || !uses.training) && ["anonymous", "named"].includes(value.credit), "contributor");
@@ -125,7 +125,7 @@ function contributorFor(value) {
 // The input method the writer confirmed, as in ../demo/collection.mjs:
 // { method, detail (only with "other"), guessed }. No device model or brand.
 export const inputMethods = ["finger", "stylus-screen", "pen-tablet", "mouse", "trackpad", "other"];
-function inputFor(value) {
+export function inputFor(value) {
   const fields = Object.keys(value ?? {});
   check(value && typeof value === "object" && fields.every(k => ["method", "detail", "guessed"].includes(k)) &&
     inputMethods.includes(value.method) && inputMethods.includes(value.guessed) &&
@@ -146,7 +146,7 @@ function inputFor(value) {
 // Lift points, with pressure 0 (a PointerEvent reports 0 when no button is
 // pressed, as at pen up), are left out; only-zero ink gives 0 to 0. Same rule
 // as pressureOf in ../demo/collection.mjs and Ink::pressure_range in Rust.
-function pressureRange(strokes) {
+export function pressureRange(strokes) {
   const values = strokes.flatMap(s => s.points.map(p => p.pressure)).filter(f => f !== 0);
   return values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 0 };
 }
@@ -155,7 +155,7 @@ function pressureRange(strokes) {
 // ../demo/collection.mjs: { xHeight, lineHeight, baselineY, unit }, and
 // optionally the paper behind the pad: `paper` (none, baseline, lines, grid or
 // seyes), `paperSize` (not for none) and the Seyès `margin`, 0 to 3 squares.
-function guidesFor(value) {
+export function guidesFor(value) {
   const fine = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
   const paper = value?.paper;
   const ruled = paper !== undefined && paper !== "none";
