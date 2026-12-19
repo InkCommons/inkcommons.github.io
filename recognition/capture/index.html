@@ -11,7 +11,7 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=4"></script>
-  <script src="../../i18n/recognition-capture.js?v=12"></script>
+  <script src="../../i18n/recognition-capture.js?v=13"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
   <link rel="stylesheet" href="capture.css?v=8">
-  <script type="module" src="capture.js?v=14"></script>
+  <script type="module" src="capture.js?v=15"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -58,6 +58,7 @@
                 <option value="custom" data-i18n="capture.list.custom">Custom list</option>
                 <option value="math" data-i18n="capture.list.math">Maths formulas</option>
                 <option value="multiline" data-i18n="capture.list.multiline">Several lines</option>
+                <option value="line-heldout" data-i18n="capture.list.heldout">Held-out lines</option>
               </optgroup>
             </select>
           </label>
@@ -91,6 +92,16 @@
           </label>
           <p data-i18n="capture.math.note.1">Copy each formula as shown, then tick “I wrote this formula as shown”. You can clear and rewrite it, or skip it.</p>
           <p data-i18n="capture.math.note.2">For now you confirm each whole formula, not each symbol. The 40 formulas cover equations, fractions, powers, roots, sums, integrals, limits, functions, Greek letters and physics with units.</p>
+        </div>
+        <div id="heldout-note" hidden>
+          <label><span data-i18n="capture.heldout.split">Prompts</span>
+            <select id="heldout-split" autocomplete="off">
+              <option value="dev" data-i18n="capture.heldout.split.dev">Dev set</option>
+              <option value="test" data-i18n="capture.heldout.split.test">Test set (read once)</option>
+            </select>
+          </label>
+          <p data-i18n="capture.heldout.note.1">Copy each line as shown, then tick “I wrote this text as shown”. You can clear and rewrite it, or skip it.</p>
+          <p data-i18n="capture.heldout.note.2">These lines are kept out of training: they measure the model on texts it has never seen. Letters, words, sentences, numbers and symbols, in French.</p>
         </div>
         <div id="lines-note" hidden>
           <p data-i18n="capture.lines.note.1">Copy each text line by line, as shown, then tick “I wrote this text as shown”. You can clear and rewrite it, or skip it.</p>
