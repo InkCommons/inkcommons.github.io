@@ -9,10 +9,13 @@ const { chromium } = require("playwright");
 const KEY = "inkcommons-pad-x-height";
 const pages = {
   // Every pad has the Paper control (paper.js) before the size.
-  demo: { path: "recognition/demo/", paper: true, actions: ["save-ink", "open-inkml", "recognise"] },
+  // Under the pad, Undo and Clear then the page's actions (the primary one
+  // last, at the pad's right edge); then the settings row (pad-layout.cjs):
+  // the Paper control, the size, then the page's own settings.
+  demo: { path: "recognition/demo/", paper: true, actions: ["pad-primary"], settings: ["save-ink", "open-inkml"] },
   // Capture's maths check, Skip and Confirm sit in one group (#actions).
-  capture: { path: "recognition/capture/", paper: true, actions: ["actions"] },
-  evaluate: { path: "recognition/evaluate/", paper: true, actions: ["fullscreen", "skip", "read"] },
+  capture: { path: "recognition/capture/", paper: true, actions: ["actions"], settings: [] },
+  evaluate: { path: "recognition/evaluate/", paper: true, actions: ["pad-primary"], settings: ["fullscreen"] },
 };
 
 // Evaluate's worker: ready at once, every reading held for two seconds.
@@ -90,8 +93,8 @@ function inkRows(page) {
 }
 
 async function toolbar(page) {
-  return page.$eval("#clear", clear => [...clear.parentElement.children]
-    .filter(e => !e.hidden).map(e => e.id || e.className));
+  return page.evaluate(() => [document.querySelector("#clear").parentElement, document.querySelector("#pad-settings")]
+    .map(row => [...row.children].filter(e => !e.hidden).map(e => e.id || e.className)));
 }
 
 async function check(browser) {
@@ -106,9 +109,10 @@ async function check(browser) {
   page.on("pageerror", error => errors.push(error.message));
 
   // The same toolbar, in the same order, on every pad page, in English and French.
-  for (const [name, { path, paper, actions }] of Object.entries(pages)) {
+  for (const [name, { path, paper, actions, settings }] of Object.entries(pages)) {
     await page.goto(url(path));
-    assert.deepEqual(await toolbar(page), ["undo", "clear", ...(paper ? ["paper-control"] : []), "guide-size", ...actions], name);
+    assert.deepEqual(await toolbar(page), [["undo", "clear", ...actions],
+      [...(paper ? ["paper-control"] : []), "guide-size", ...settings]], name);
     assert.equal(await page.innerText("#undo"), "Undo stroke", name);
     assert.equal(await page.innerText("#clear"), "Clear", name);
     assert.equal(await page.innerText(".guide-label"), "Lowercase height", name);

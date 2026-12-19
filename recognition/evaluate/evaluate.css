@@ -114,13 +114,14 @@ tr.skipped td { color: var(--soft) }
 #session.is-fullscreen::backdrop { background: var(--paper) }
 #session.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 1000 }
 html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidden }
-#session.is-fullscreen > section:first-child { display: flex; flex-direction: column; min-height: 0 }
+/* The block prompt, pad, actions and settings keeps its own height (the
+   pad follows its content: its writing lines at the chosen lowercase
+   height) and is centred; the extra space stays around it, not in the pad. */
+#session.is-fullscreen > section:first-child { display: flex; flex-direction: column; justify-content: safe center; min-height: 0; overflow: auto }
 #session.is-fullscreen #task { flex: none; margin: 0 0 8px }
 #session.is-fullscreen .fs-progress { display: block; font: 650 14px system-ui, sans-serif; letter-spacing: normal; color: var(--copy) }
 #session.is-fullscreen #position { display: none }
-#session.is-fullscreen .sheet { flex: 1 1 auto; min-height: 140px }
-#session.is-fullscreen .sheet #pad { position: absolute; inset: 0; width: 100%; height: 100% }
-#session.is-fullscreen .controls { margin-top: 10px }
+#session.is-fullscreen .sheet { flex: none }
 #session.is-fullscreen .formula-guides { margin: 0 }
 #session.is-fullscreen #run-panel { min-height: 0; overflow: auto; overscroll-behavior: contain }
 #session.is-fullscreen.run-folded { grid-template-columns: minmax(0, 1fr) }

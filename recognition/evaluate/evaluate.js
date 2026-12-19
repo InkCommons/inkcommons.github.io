@@ -58,7 +58,7 @@ const adaptation = createAdaptation({
 const pad = createPad(get("pad"), changed);
 // The Math formulas set writes on the demo's formula pad, taller, with its
 // note under the toolbar.
-const formulaPad = createFormulaPad(get("pad").closest(".sheet"), { after: get("pad").closest("section").querySelector(".controls") });
+const formulaPad = createFormulaPad(get("pad").closest(".sheet"), { after: get("pad-settings") });
 // Full screen, for every set, with the demo's component (Fullscreen API or
 // a fixed layout where it is missing): the prompt on top, the pad filling
 // the space, the toolbar, "3 / 40" and "Your run", which can fold away.
@@ -73,7 +73,7 @@ const runLabel = () => {
 const fullscreen = createFullscreen({
   target: get("session"),
   button: fullscreenButton,
-  toolbar: get("pad").closest("section").querySelector(".controls"),
+  toolbar: get("pad-settings"),
   label: on => set(fullscreenButton, on ? "evaluate.fullscreen.exit" : "evaluate.fullscreen.enter"),
   onChange(on) {
     runToggle.hidden = !on;
@@ -763,7 +763,7 @@ get("finish").addEventListener("click", finish);
 const PAPER_MODES = { multiline: "text", maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
 const paperMode = () => (running && PAPER_MODES[running.set]) || "auto";
 const toolbar = padToolbar(pad, {
-  undo: get("undo"), clear: get("clear"), link: true, paper: "auto",
+  undo: get("undo"), clear: get("clear"), link: true, paper: "auto", settings: get("pad-settings"),
   onClear() {
     if (waiting) {
       waiting = null;

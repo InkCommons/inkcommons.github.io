@@ -78,7 +78,7 @@ const fullscreenButton = document.querySelector("#fullscreen");
 const fullscreen = createFullscreen({
   target: document.querySelector(".demo"),
   button: fullscreenButton,
-  toolbar: document.querySelector("#input .controls"),
+  toolbar: document.querySelector("#pad-settings"),
   label: on => set(fullscreenButton, on ? "demo.fullscreen.exit" : "demo.fullscreen.enter"),
 });
 // MathField round trip (Formula only): a reading goes into a MathLive field,
@@ -383,7 +383,7 @@ sample.addEventListener("click", () => {
 // Clearing changes the revision, so a pending reading is dropped.
 // The demo is free writing: the Paper control (paper.js) remembers a paper
 // per Read-as type.
-const toolbar = padToolbar(pad, { undo, clear, link: true, paper: outputType.value });
+const toolbar = padToolbar(pad, { undo, clear, link: true, paper: outputType.value, settings: document.querySelector("#pad-settings") });
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {
   if (!pad.strokes.length || pad.drawing) return;

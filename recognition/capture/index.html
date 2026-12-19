@@ -15,7 +15,7 @@
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=5">
+  <link rel="stylesheet" href="../pad.css?v=6">
   <!-- Loaded with the page, so a session works offline: the maths font and
        the handwritten-formula engine (as a module: this page allows no fetch). -->
   <link rel="preload" href="../../vendor/stix-two-math/STIXTwoMath-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
   <link rel="stylesheet" href="capture.css?v=7">
-  <script type="module" src="capture.js?v=11"></script>
+  <script type="module" src="capture.js?v=12"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -134,13 +134,14 @@
           <div class="sheet">
             <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
           </div>
-          <p id="pen-mouse" class="pen-mouse" role="status"></p>
           <div id="reference-field">
             <label for="reference"><span data-i18n="capture.reference">Reference</span> <span class="aside" data-i18n="capture.reference.aside">· Edit if you wrote something else</span></label>
             <input id="reference" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false">
           </div>
           <p id="error" role="alert"></p>
-          <div class="controls">
+          <!-- Prompt, pad, then the actions right under the pad, then the
+               settings: the order the hand moves, and the keyboard order. -->
+          <div class="controls pad-actions">
             <button type="button" id="undo" disabled data-i18n="capture.undo" data-i18n-title="capture.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
             <button type="button" id="clear" disabled data-i18n="capture.clear">Clear</button>
             <!-- One place for the hand: the maths check, then Skip and Confirm. -->
@@ -155,6 +156,8 @@
               </span>
             </div>
           </div>
+          <p id="pen-mouse" class="pen-mouse" role="status"></p>
+          <div class="pad-settings" id="pad-settings" role="group" aria-label="Settings" data-i18n-aria-label="pad.settings"></div>
         </div>
       </section>
       <section aria-labelledby="summary">

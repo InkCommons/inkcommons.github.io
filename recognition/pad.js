@@ -364,12 +364,19 @@ export function createPad(pad, changed) {
  * Free-writing pads pass `paper`, their Read-as mode, for the Paper control
  * before the size (paper.js); `guides.paper.mode` follows a change of mode.
  * Pages with deep links pass `link` to read ?xheight=.
+ * `settings` (the page's `.pad-settings` row, under the actions) receives the
+ * Paper control and the guide size, so nothing sits between the ink and the
+ * action buttons: prompt, pad, actions, then settings, in the order the hand
+ * moves and in keyboard order.
  */
-export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClear = () => pad.reset(), link = false, paper }) {
+export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClear = () => pad.reset(), link = false, paper, settings }) {
   if (link) readLink();
-  const guides = createGuideControl(clear, pad.canvas);
+  // The controls go right after `after`: Clear, or the start of the settings row.
+  const after = settings ? settings.insertBefore(document.createElement("span"), settings.firstChild) : clear;
+  const guides = createGuideControl(after, pad.canvas);
   const sheet = pad.canvas.closest(".sheet");
-  if (paper && sheet) guides.paper = createPaperControl(clear, sheet, pad.canvas, { mode: paper, size: guides.group });
+  if (paper && sheet) guides.paper = createPaperControl(after, sheet, pad.canvas, { mode: paper, size: guides.group });
+  if (settings) after.remove();
   undo.addEventListener("click", () => onUndo());
   clear.addEventListener("click", () => {
     guides.clearNote();

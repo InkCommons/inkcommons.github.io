@@ -55,7 +55,7 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
   font: 16px system-ui, sans-serif;
 }
 #alignment, #replay p { margin: 14px 0; color: var(--copy); font-size: 15px; line-height: 1.6 }
-#replay p:empty, .demo:has(#replay:not([hidden])) #input .controls { display: none }
+#replay p:empty, .demo:has(#replay:not([hidden])) #input :is(.controls, .pad-settings) { display: none }
 .demo:has(#replay:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 #input[hidden] ~ #replay { grid-column: 1 / -1 }
 #input:has(#pad[inert]) .heading { margin-bottom: 60px }
@@ -95,12 +95,12 @@ li:first-child bdi { font-size: 30px; color: var(--red) }
 .demo.is-fullscreen::backdrop { background: var(--paper) }
 .demo.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 1000; width: auto; max-width: none }
 html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidden }
-.demo.is-fullscreen #input { display: flex; flex-direction: column; min-height: 0 }
+/* The pad keeps its own height (it follows its content, not the screen),
+   centred with its heading and actions; the extra space stays around it. */
+.demo.is-fullscreen #input { display: flex; flex-direction: column; justify-content: safe center; min-height: 0; overflow: auto }
 .demo.is-fullscreen #input .heading { margin-bottom: 6px }
 .demo.is-fullscreen h2 { font-size: 22px }
-.demo.is-fullscreen #input .sheet { flex: 1 1 auto; min-height: 120px }
-.demo.is-fullscreen #input .sheet #pad { position: absolute; inset: 0; width: 100%; height: 100% }
-.demo.is-fullscreen #input .controls { margin-top: 10px }
+.demo.is-fullscreen #input .sheet { flex: none }
 .demo.is-fullscreen #results { min-height: 0; overflow: auto; overscroll-behavior: contain }
 @media (orientation: portrait) {
   .demo.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) }

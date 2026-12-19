@@ -313,7 +313,7 @@ get("start").addEventListener("click", () => {
 // page (Ctrl+Z or Cmd+Z undoes). The capture pages remember their own paper
 // ("capture"); by default the writing lines, the fixed guides of the earlier
 // series. Each sample records the paper it was written on in its guides.
-padToolbar(pad, { undo: get("undo"), clear: get("clear"), link: true, paper: "capture" });
+padToolbar(pad, { undo: get("undo"), clear: get("clear"), link: true, paper: "capture", settings: get("pad-settings") });
 reference.addEventListener("input", changed);
 shown.addEventListener("change", changed);
 licence.addEventListener("change", exportState);

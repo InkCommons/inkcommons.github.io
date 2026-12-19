@@ -15,11 +15,11 @@
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=5">
+  <link rel="stylesheet" href="../pad.css?v=6">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=7">
-  <script type="module" src="evaluate.js?v=12"></script>
+  <link rel="stylesheet" href="evaluate.css?v=8">
+  <script type="module" src="evaluate.js?v=13"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -90,15 +90,22 @@
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
         </div>
-        <p id="pen-mouse" class="pen-mouse" role="status"></p>
-        <p id="status" role="status"></p>
-        <div class="controls">
+        <!-- Prompt, pad, then the actions right under the pad (the primary
+             one at its right edge, where a line of writing ends), then the
+             settings: the order the hand moves, and the keyboard order. -->
+        <div class="controls pad-actions">
           <button type="button" id="undo" disabled data-i18n="evaluate.undo" data-i18n-title="evaluate.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
           <button type="button" id="clear" disabled data-i18n="evaluate.clear">Clear</button>
+          <span class="pad-primary">
+            <button type="button" id="skip" data-i18n="evaluate.skip">Skip</button>
+            <button type="button" id="read" class="primary" disabled data-i18n="evaluate.read">Read and continue</button>
+          </span>
+        </div>
+        <p id="pen-mouse" class="pen-mouse" role="status"></p>
+        <p id="status" role="status"></p>
+        <div class="pad-settings" id="pad-settings" role="group" aria-label="Settings" data-i18n-aria-label="pad.settings">
           <button type="button" id="fullscreen" class="fullscreen-toggle" aria-pressed="false">Full screen</button>
           <button type="button" id="run-toggle" class="run-toggle" hidden aria-expanded="true" aria-controls="run-panel">Hide your run</button>
-          <button type="button" id="skip" data-i18n="evaluate.skip">Skip</button>
-          <button type="button" id="read" class="primary" disabled data-i18n="evaluate.read">Read and continue</button>
         </div>
       </section>
       <section id="run-panel" aria-labelledby="progress">

@@ -13,7 +13,8 @@ const padHeight = page => page.locator("#pad").evaluate(pad => pad.getBoundingCl
 // The paper behind the pad (paper.js): its kind, and which writing lines it has.
 const paper = page => page.locator("#input .sheet").evaluate(sheet => ({
   kind: sheet.dataset.paper,
-  lines: [...sheet.querySelectorAll("svg.pad-paper path")].map(path => path.getAttribute("class")).join(" "),
+  // The ruled lines, not the start marker (.ic-start-hint, pad-layout.cjs).
+  lines: [...sheet.querySelectorAll("svg.pad-paper path:not(.ic-start-hint)")].map(path => path.getAttribute("class")).join(" "),
 }));
 
 async function check(browser) {
