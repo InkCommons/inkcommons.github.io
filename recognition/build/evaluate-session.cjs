@@ -45,6 +45,7 @@ const words = {
   en: {
     ready: "Model ready.", title: "My session", chain: "Chain another set", clear: "Clear session", undo: "Undo",
     added: n => `Run ${n} added to My session.`, sampleRemoved: "Sample removed.", runRemoved: "Run removed.",
+    lastRemoved: n => `Sample removed, and run ${n} with it: it had no other sample.`,
     restored: "Removal undone.", cleared: "Your session was cleared from this browser.", remove: "Remove", clearButton: "Clear",
     cancel: "Cancel", sets: { numbers: "Digits and numbers", maths: "Math formulas", multiline: "Several lines" }, language: "English",
     total: (runs, samples, exact) => `${runs} run${runs === 1 ? "" : "s"} · ${samples} sample${samples === 1 ? "" : "s"} · ${exact} read exactly`,
@@ -56,6 +57,7 @@ const words = {
   fr: {
     ready: "Modèle prêt.", title: "Ma session", chain: "Enchaîner une autre série", clear: "Vider la session", undo: "Annuler la suppression",
     added: n => `Série ${n} ajoutée à « Ma session ».`, sampleRemoved: "Échantillon supprimé.", runRemoved: "Série supprimée.",
+    lastRemoved: n => `Échantillon supprimé, et la série ${n} avec lui\u202f: elle n’avait pas d’autre échantillon.`,
     restored: "Suppression annulée.", cleared: "Votre session a été effacée de ce navigateur.", remove: "Supprimer", clearButton: "Vider",
     cancel: "Annuler", sets: { numbers: "Chiffres et nombres", maths: "Formules mathématiques", multiline: "Plusieurs lignes" },
     language: "Français",
@@ -257,13 +259,14 @@ async function check(browser, lang) {
   assert.equal(saved.runs[0].removed, 1);
   assert.deepEqual(saved.runs[0].samples.map(s => s.prompt), [data.texts[0], data.texts[2]]);
 
-  // Remove run 3, then undo it.
+  // Remove run 3, then undo it. Its 3 samples count as removed too (ADR 0038).
   await runs().nth(2).locator(".session-remove-run").click();
   await page.click("#session-ok");
   assert.equal(await page.innerText("#session-message"), w.runRemoved);
   assert.equal(await runs().count(), 2);
-  assert.equal(await total(), w.total(2, 4, 2) + w.removed(1, 1));
-  assert.equal((await stored()).runs.length, 2);
+  assert.equal(await total(), w.total(2, 4, 2) + w.removed(1, 4));
+  saved = await stored();
+  assert.deepEqual([saved.runs.length, saved.removed], [2, { runs: 1, samples: 4 }]);
   await page.click("#session-undo");
   assert.equal(await page.innerText("#session-message"), w.restored);
   assert(await page.isHidden("#session-undo"));
@@ -272,22 +275,25 @@ async function check(browser, lang) {
   saved = await stored();
   assert.deepEqual([saved.runs.length, saved.removed], [3, { runs: 0, samples: 1 }]);
 
-  // Remove run 2 for good.
+  // Remove run 2 (2 samples) for good.
   await runs().nth(1).locator(".session-remove-run").click();
   await page.click("#session-ok");
-  assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 1));
+  assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 3));
 
   // A reload restores the session without the removed sample and run, at 360 px.
   await page.setViewportSize({ width: 360, height: 780 });
   await page.reload();
   await page.locator("#my-session").waitFor();
   assert.equal(await page.innerText("#session-message"), "");
-  assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 1));
+  assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 3));
   assert.deepEqual(await page.locator("#session-runs h3").allInnerTexts(), [
     `${lang === "fr" ? "Série" : "Run"} 1 · ${w.sets.numbers} · ${w.language}`,
     `${lang === "fr" ? "Série" : "Run"} 3 · ${w.sets.multiline} · ${w.language}`]);
   assert.deepEqual(await runs().nth(0).locator(".session-prompt").allInnerTexts(), [data.texts[0], data.texts[2]]);
   saved = await stored();
+  assert.deepEqual(saved.removed, { runs: 1, samples: 3 });
+  // Per run: the samples removed from a kept run.
+  assert.deepEqual(saved.runs.map(r => r.removed), [1, 0]);
   assert.equal(JSON.stringify(saved).includes('"zz"'), false, "the removed sample's reading is gone");
   const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   assert(await noScroll(), "no horizontal scroll at 360 px");
@@ -302,9 +308,26 @@ async function check(browser, lang) {
   await page.click("#start");
   await step(0, 2);
   await stopAndChain(4);
-  assert.equal(await total(), w.total(3, 6, 4) + w.removed(1, 1));
+  assert.equal(await total(), w.total(3, 6, 4) + w.removed(1, 3));
   assert.equal((await stored()).session, saved.session);
   assert(await noScroll());
+
+  // Removing the only sample of run 4 removes the run too, as a deleted run;
+  // Undo brings both back.
+  await runs().nth(2).locator(".session-remove").click();
+  await page.click("#session-ok");
+  assert.equal(await page.innerText("#session-message"), w.lastRemoved(4));
+  assert.equal(await runs().count(), 2);
+  assert.equal(await total(), w.total(2, 5, 4) + w.removed(2, 4));
+  saved = await stored();
+  assert.deepEqual([saved.runs.map(r => r.number), saved.removed], [[1, 3], { runs: 2, samples: 4 }]);
+  assert(saved.runs.every(r => r.samples.length > 0));
+  await page.click("#session-undo");
+  assert.equal(await runs().count(), 3);
+  assert.equal(await total(), w.total(3, 6, 4) + w.removed(1, 3));
+  saved = await stored();
+  assert.deepEqual([saved.runs.map(r => [r.number, r.samples.length, r.removed]), saved.removed],
+    [[[1, 2, 1], [3, 3, 0], [4, 1, 0]], { runs: 1, samples: 3 }]);
 
   // Clear session: confirmed, the database is deleted.
   await page.click("#session-clear");

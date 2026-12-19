@@ -10,7 +10,9 @@
 // undo the last removal until the next change. A removed item is dropped
 // from the stored session at once: it lives only in this tab's memory for
 // the undo, never in the database. The session keeps only how many runs and
-// samples were removed (`removed`), and each run how many of its samples.
+// samples were removed (`removed`, every deleted sample counted, those of a
+// deleted run too), and each kept run how many of its samples. A run left
+// without samples is removed with its last one.
 // "Clear session" deletes the database.
 const NAME = "inkcommons-evaluate-session";
 const STORE = "session";
@@ -252,11 +254,27 @@ export function createSession(elements, view) {
     opener = null;
   });
 
+  // Removed counts follow ADR 0038 (session capture): `removed.samples`
+  // counts every deleted sample, those of a deleted run included; a run's
+  // own `removed` counts the samples deleted from it while it is kept. A
+  // run whose last sample is deleted goes with it, as a deleted run: a
+  // session run always has a sample.
   function removeSample(runIndex, index) {
     const run = session.runs[runIndex];
     const [sample] = run.samples.splice(index, 1);
-    run.removed++;
     session.removed.samples++;
+    if (!run.samples.length) {
+      session.runs.splice(runIndex, 1);
+      session.removed.runs++;
+      pending = { undo() {
+        run.samples.splice(index, 0, sample);
+        session.runs.splice(runIndex, 0, run);
+        session.removed.samples--;
+        session.removed.runs--;
+      } };
+      return changed("evaluate.session.lastRemoved", { number: run.number });
+    }
+    run.removed++;
     pending = { undo() {
       run.samples.splice(index, 0, sample);
       run.removed--;
@@ -267,17 +285,20 @@ export function createSession(elements, view) {
 
   function removeRun(runIndex) {
     const [run] = session.runs.splice(runIndex, 1);
+    const count = run.samples.length;
     session.removed.runs++;
+    session.removed.samples += count;
     pending = { undo() {
       session.runs.splice(runIndex, 0, run);
       session.removed.runs--;
+      session.removed.samples -= count;
     } };
     changed("evaluate.session.runRemoved");
   }
 
-  function changed(key) {
+  function changed(key, extra) {
     persist();
-    say(key);
+    say(key, extra);
     render();
     (pending ? undo : title).focus();
   }
