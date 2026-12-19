@@ -60,9 +60,10 @@ export function tokenAt(latex, at) {
 
 /**
  * Write `latex` by hand. Returns { error, at, token } when the engine cannot
- * read it (`token` names what it stopped at, see tokenAt; an empty slot of
- * the formula editor gives the error "placeholder"), else { canonical, labels, strokes } in engine units (y down, baseline
- * at 0): each stroke is { symbol, points: [{ x, y, t, pressure }] }, symbols
+ * read it (`token` names what it stopped at, see tokenAt), else
+ * { canonical, labels, strokes } in engine units (y down, baseline at 0).
+ * An empty group or a formula editor's empty slot is an empty box, left
+ * blank: each stroke is { symbol, points: [{ x, y, t, pressure }] }, symbols
  * numbered in reading order. Options: seed, hand (index in HANDS), variants
  * (stroke-order variants from the seed instead of the teaching order) and
  * ornate (ornate school capitals). The same input gives the same ink.
@@ -77,8 +78,7 @@ export function writeFormula(engine, latex, { seed = 7, hand = 0, variants = fal
     // Report the error's position in characters, not UTF-8 bytes.
     const at = new TextDecoder().decode(bytes.slice(0, engine.error_at())).length;
     const token = tokenAt(latex, at);
-    const error = token === "\\placeholder" ? "placeholder" : ERRORS[count] ?? "invalid";
-    return { error, at, token };
+    return { error: ERRORS[count] ?? "invalid", at, token };
   }
   const values = new Float64Array(engine.memory.buffer, engine.points(), count * 6).slice();
   const [canonical, ...labels] = new TextDecoder()
