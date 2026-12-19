@@ -1,5 +1,6 @@
 import { createPad, padToolbar } from "../pad.js";
-import { writeCaptureZip } from "../demo/collection.mjs";
+import { createFormulaPad } from "../formula-pad.js";
+import { writeCaptureZip } from "../demo/collection.mjs?v=2";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
@@ -7,7 +8,7 @@ import { sets } from "./sets.js?v=2";
 import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml } from "./maths.mjs";
-import { writeMathZip, zipName } from "../capture/math-export.mjs?v=2";
+import { writeMathZip, zipName } from "../capture/math-export.mjs?v=3";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -43,6 +44,9 @@ const adaptation = createAdaptation({
   changed: exportState,
 });
 const pad = createPad(get("pad"), changed);
+// The Math formulas set writes on the demo's formula pad: taller, with its own
+// guide choice under the toolbar, and no lowercase-height control.
+const formulaPad = createFormulaPad(get("pad").closest(".sheet"), { after: get("pad").closest("section").querySelector(".controls") });
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
 // How the writer writes: asked once at setup, summarised before the exports.
@@ -75,6 +79,10 @@ let records = [];
 let running = null;
 let worker, ready = false, revision = 0, waiting = null;
 const isMaths = () => running?.set === MATHS;
+// The worker loads one model: the maths module for the Math formulas set,
+// the line model otherwise (`reader` in ../demo/worker.js).
+const wanted = () => choice.value === MATHS ? "formula" : "line";
+let loaded = null;
 
 
 function address() {
@@ -123,7 +131,8 @@ function load() {
         unavailable();
       };
     }
-    worker.postMessage({ local, language: language.value });
+    loaded = wanted();
+    worker.postMessage({ local, language: language.value, reader: loaded });
   } catch {
     unavailable();
   }
@@ -214,6 +223,8 @@ function start() {
   set(get("last"), "");
   get("setup").hidden = true;
   get("results").hidden = true;
+  // Formulas are written on the demo's formula pad (formula-pad.js).
+  formulaPad.show(running.set === MATHS);
   get("session").hidden = false;
   next();
 }
@@ -223,7 +234,9 @@ function read() {
   // Keep a copy: the pad replaces its strokes on the next prompt.
   const strokes = pad.strokes.map(({ pointerType, points }) => ({ pointerType, points: points.slice() }));
   const item = prompts[records.length];
-  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: pad.guides };
+  // The formula pad has no text guides to record (no midline): the maths
+  // sample leaves the optional `guides` out.
+  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: formulaPad.on ? null : pad.guides };
   set(get("status"), "evaluate.reading");
   changed();
   // Each prompt is read with its own type: text, number, alphanumeric, inline
@@ -428,7 +441,14 @@ get("export").addEventListener("click", () => {
     const contributor = consent.contributor();
     if (isMaths()) {
       // The maths capture format, on the Evaluate page's own list (split eval-extra).
-      const written = samples().map(({ item, strokes, guides }) => ({ prompt: item.id, strokes, guides, confirmed: true }));
+      // Each sample keeps what the maths model read, as LaTeX tokens with its
+      // token errors, model and decoding (LaTeX prior on or off).
+      const written = samples().map(({ item, strokes, guides, model, decoding }, i) => {
+        const { reading, edits, exact } = result.rows[i];
+        const truth = result.rows[i].truth.split(" ").length;
+        return { prompt: item.id, strokes, guides, confirmed: true, ...(model && decoding ? {
+          reading: { latex: reading, errors: edits, ter: edits / truth, exact, model, outputType: "formula", decoding } } : {}) };
+      });
       const file = zipName("eval");
       download(writeMathZip({ set: "eval", device: input.device(), input: input.value(), contributor,
         licenceAccepted: licence.checked, samples: written }), file);
@@ -502,6 +522,8 @@ for (const select of [choice, size]) {
   select.addEventListener("change", () => {
     address();
     preview();
+    // Switching between formulas and lines loads the other model.
+    if (wanted() !== loaded) load();
   });
 }
 // The language follows the interface until the writer picks one.

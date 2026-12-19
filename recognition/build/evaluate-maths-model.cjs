@@ -2,8 +2,11 @@
 // model (`just fetch-model`). Synthetic ink only: the demo's Formula example
 // (« x ^ { 2 } + 1 » from the Cursive engine) is written for the first
 // prompt, read by the model, rendered as MathML with its candidates, and
-// scored on LaTeX tokens. The score itself does not matter here.
+// scored on LaTeX tokens. The score itself does not matter here. Only the
+// maths model loads, never the line model, and the ZIP records the reading
+// with the model's revision and the LaTeX prior setting.
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
@@ -16,6 +19,8 @@ async function check(browser) {
   const context = await browser.newContext({ viewport: { width: 1152, height: 900 }, locale: "en-US" });
   context.setDefaultTimeout(120000);
   const errors = [];
+  const requests = [];
+  context.on("request", request => requests.push(request.url()));
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(new URL("recognition/evaluate/?local&lang=en&set=maths&size=10&seed=5&adapt=1", root).href);
@@ -45,6 +50,24 @@ async function check(browser) {
   // The adapt step stays off for formulas, even from an Adapt link.
   assert(await page.isHidden("#adaptation"));
   assert(await page.isVisible("#adapt-maths"));
+  // Only the maths model was loaded: no line model weights, no language model.
+  assert(requests.some(r => r.endsWith("/model/math/pairs.safetensors")));
+  assert(!requests.some(r => /\/model\/(model\.safetensors|lm\/)/.test(r)), requests.filter(r => r.includes("/model/")).join("\n"));
+  // The ZIP keeps the reading, with the model and the LaTeX prior setting.
+  await page.$eval("#help", details => { details.open = true; });
+  await page.check("#evaluation");
+  await page.check("#licence");
+  const pending = page.waitForEvent("download");
+  await page.click("#export");
+  const zip = await (await pending).path();
+  const manifest = JSON.parse(execFileSync("python3", ["-c",
+    "import sys, zipfile; print(zipfile.ZipFile(sys.argv[1]).read('manifest.json').decode())", zip], { encoding: "utf8" }));
+  const read = manifest.samples[0].reading;
+  assert.equal(read.latex, reading);
+  assert.deepEqual(read.model, { id: "InkCommons/inkcommons-recognition-preview", revision: "local" });
+  assert.equal(read.outputType, "formula");
+  // The M8.11c LaTeX prior is on, at the weight the demo loads.
+  assert.deepEqual(read.decoding, { maxCandidates: 5, latexPrior: true, priorWeight: 0.25 });
   assert.deepEqual(errors, []);
   await context.close();
   console.log(`Evaluate maths with the M8.11 model: « ${reading} » read, rendered and scored.`);

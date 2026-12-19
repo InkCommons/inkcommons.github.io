@@ -6,6 +6,7 @@ import * as set1 from "./math-prompts.js";
 import * as set2 from "./math-prompts-v2.js";
 import * as set3 from "./math-prompts-v3.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
+import { mathReadingFor } from "../demo/collection.mjs?v=2";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
@@ -167,8 +168,9 @@ export function publishable(contributor, accepted) {
 
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
- * `{ prompt, strokes, guides? }` with a prompt ID of the chosen set (1, 2, 3 or "eval"); the
- * truth is the list's canonical LaTeX. Without `input` the method reads as unknown.
+ * `{ prompt, strokes, guides?, reading? }` with a prompt ID of the chosen set (1, 2, 3 or "eval"); the
+ * truth is the list's canonical LaTeX. `reading` is what the Evaluate page's maths model read
+ * (mathReadingFor in ../demo/collection.mjs). Without `input` the method reads as unknown.
  */
 export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
   check(Object.hasOwn(sets, set), "set");
@@ -194,7 +196,8 @@ export function writeMathZip({ set = 2, device = "unspecified", input, contribut
     manifest.samples.push({ id, file, prompt: prompt.id, latex: prompt.latex, confirmed: true,
       pointerTypes: sample.strokes.map(s => ["pen", "touch", "mouse"].includes(s.pointerType) ? s.pointerType : "unknown"),
       pressure: pressureRange(sample.strokes),
-      ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }) });
+      ...(sample.guides == null ? {} : { guides: guidesFor(sample.guides) }),
+      ...(sample.reading == null ? {} : { reading: mathReadingFor(sample.reading, prompt.latex) }) });
   }
   files.push(["refs.tsv", refs.join("")], ["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
   return zip(files);

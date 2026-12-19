@@ -185,6 +185,44 @@ function readingFor(value) {
         decoding: settingsFor(value.decoding) };
 }
 
+// The Evaluate page's reading of a maths sample (maths capture manifest,
+// `samples[].reading`, docs/data/math-capture.md in InkCommons Recognition):
+// the model's best LaTeX as canonical tokens (NFC, one space between tokens,
+// empty when nothing was read), the token edit distance to the truth
+// (`errors`), the token error rate (`ter`), `exact`, the model, the output
+// type "formula" and the decoding settings, which must say whether the LaTeX
+// prior was on (`latexPrior`). Errors, ter and exact are recomputed from the
+// tokens, as intake does (inkcommons_eval::math_reading). Optional.
+const latexTokens = latex => latex.normalize('NFC').split(/\s+/u).filter(Boolean);
+function tokenDistance(x, y) {
+    let row = Array.from({ length: y.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= x.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= y.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+        row = next;
+    }
+    return row[y.length];
+}
+export function mathReadingFor(value, truth) {
+    check(keys(value, ['latex', 'errors', 'ter', 'exact', 'model', 'outputType', 'decoding']) &&
+        Object.keys(value).length === 7 && typeof value.latex === 'string' && [...value.latex].length <= 512 &&
+        value.latex === latexTokens(value.latex).join(' ') && value.latex === value.latex.normalize('NFC') &&
+        !/[\u0000-\u001f\u007f-\u009f]/u.test(value.latex) && typeof truth === 'string', 'maths reading');
+    const read = latexTokens(value.latex), expected = latexTokens(truth);
+    check(expected.length > 0, 'maths reading');
+    const errors = tokenDistance(read, expected);
+    check(value.errors === errors && finite(value.ter) && Math.abs(value.ter - errors / expected.length) <= 1e-9 &&
+        value.exact === (errors === 0), 'maths reading');
+    check(keys(value.model, ['id', 'revision']) && Object.keys(value.model).length === 2 &&
+        typeof value.model.id === 'string' && /^[\w.-]+\/[\w.-]+$/.test(value.model.id) &&
+        typeof value.model.revision === 'string' && /^([0-9a-f]{40}|local)$/.test(value.model.revision) &&
+        value.outputType === 'formula', 'maths reading');
+    const decoding = settingsFor(value.decoding);
+    check(typeof decoding.latexPrior === 'boolean', 'maths reading');
+    return { latex: value.latex, errors, ter: value.ter, exact: errors === 0,
+        model: { id: value.model.id, revision: value.model.revision }, outputType: 'formula', decoding };
+}
+
 // What the base model read once adapted to the writer (ADR 0018, ADR 0019),
 // when the evaluate page adapted it to the run: a reading like `reading`, by
 // the same model and reading type, plus `adapter`, the SHA-256 of the

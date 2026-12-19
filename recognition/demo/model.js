@@ -78,6 +78,11 @@ const MATH_FILES = {
   context: ["context.safetensors", "11b595ce2f779653f398550ef9be3ef8fc01a90273a6402e58bc802c6964fe8a"],
   contextAlphabet: ["context.alphabet.txt", "446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2"],
 };
+const [, MATH_REPO, MATH_COMMIT] = /^https:\/\/huggingface\.co\/(.+)\/resolve\/([0-9a-f]{40})\/math\/$/.exec(MATH_BASE_URL);
+/** The Hub repository and commit of the maths model, recorded with Evaluate's formula readings. */
+export function mathModelInfo(local) {
+  return { id: MATH_REPO, revision: local ? "local" : MATH_COMMIT };
+}
 export const MATH_MODEL = { id: "inkcommons-math-stroke-model", version: "m8.11-2026-12-19" };
 // Readings rescore their candidates with the prior at the weight M8.11c
 // chose on the real dev set.

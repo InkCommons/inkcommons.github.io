@@ -1,4 +1,4 @@
-import { loadFormulaReader, loadMathReader, loadRecognizer, modelInfo } from "./model.js";
+import { loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js";
 
 let model, local, language;
 self.onmessage = async ({ data }) => {
@@ -6,7 +6,11 @@ self.onmessage = async ({ data }) => {
     try {
       local = data.local;
       language = data.language;
-      model = await loadRecognizer(data.local, data.language);
+      // A formula-only session (Evaluate's Math formulas set) loads the maths
+      // module, not the line model; other sessions load the line model and
+      // the maths module only on a first formula.
+      if (data.reader === "formula") await loadFormulaReader(local);
+      else model = await loadRecognizer(data.local, data.language);
       self.postMessage({ ready: true });
     } catch {
       self.postMessage({ ready: false });
@@ -17,6 +21,8 @@ self.onmessage = async ({ data }) => {
   const { revision, strokes, outputType = "auto", debug = false } = data;
   if (outputType === "formula") return readFormula(revision, strokes);
   try {
+    // A formula-only session that reads a line after all loads the line model then.
+    model ??= await loadRecognizer(local, language);
     const reader = await readerFor(outputType);
     const settings = decoding(model.options, outputType);
     const result = await reader.recognize(strokes, { ...settings, debug });
@@ -62,9 +68,13 @@ async function readFormula(revision, strokes) {
   }
   try {
     const start = performance.now();
-    const result = await maths.recognize(strokes, { maxCandidates: 5 });
-    // prior: the LaTeX prior's weight (M8.11c), or null without one.
-    self.postMessage({ revision, result, ms: performance.now() - start, prior: maths.priorWeight });
+    const maxCandidates = 5;
+    const result = await maths.recognize(strokes, { maxCandidates });
+    // prior: the LaTeX prior's weight (M8.11c), or null without one. As for
+    // lines, the model and settings say how the reading was made (Evaluate).
+    const priorWeight = maths.priorWeight ?? null;
+    self.postMessage({ revision, result, ms: performance.now() - start, prior: priorWeight, model: mathModelInfo(local),
+      decoding: { maxCandidates, latexPrior: priorWeight !== null, priorWeight } });
   } catch {
     self.postMessage({ revision, error: true });
   }

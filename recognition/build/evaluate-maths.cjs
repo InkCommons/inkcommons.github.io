@@ -2,8 +2,9 @@
 // with synthetic ink and a stand-in for the demo worker, so the check runs
 // offline and in CI: the option and its deep links (set=maths, set=math),
 // the list's draw, formula readings as MathML with their LaTeX and top
-// candidates, the token scores, no adapt step (also with ?adapt=1), and a
-// ZIP in the maths capture format on the Evaluate page's own list.
+// candidates, the token scores, no adapt step (also with ?adapt=1), the
+// demo's formula pad, only the maths model loaded, and a ZIP in the maths
+// capture format on the Evaluate page's own list, with each reading.
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { copyFileSync } = require("node:fs");
@@ -14,15 +15,18 @@ const { checkMailto } = require("./send.cjs");
 // stroke reads it exactly; two strokes read the next prompt of the run.
 const fakeWorker = (latex, mathml) => `
 const latex = ${JSON.stringify(latex)}, mathml = ${JSON.stringify(mathml)};
+const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "local" };
+const decoding = { maxCandidates: 5, latexPrior: false, priorWeight: null };
 self.onmessage = ({ data }) => {
-  if ("local" in data) { self.postMessage({ ready: true }); return; }
+  // Which model the page asked for, seen by the check as a request.
+  if ("local" in data) { fetch("/recognition/__reader/" + data.reader).catch(() => {}); self.postMessage({ ready: true }); return; }
   const { revision, strokes, outputType } = data;
   if (outputType !== "formula") { self.postMessage({ revision, error: true }); return; }
   const i = Math.round((strokes[0][0].x - 20) / 10);
   const best = strokes.length === 1 ? i : (i + 1) % latex.length;
   const candidates = [best, (best + 2) % latex.length, (best + 3) % latex.length]
     .map((k, n) => ({ latex: latex[k], mathml: mathml[k], score: 0.9 - n / 5 }));
-  self.postMessage({ revision, result: { kind: "math", version: 1, candidates }, ms: 1 });
+  self.postMessage({ revision, result: { kind: "math", version: 1, candidates }, ms: 1, model, decoding });
 };`;
 
 function unzip(path) {
@@ -66,6 +70,23 @@ async function check(browser) {
     return { runs: [maths.drawMaths({ count: 10, seed: 5 }), maths.drawMaths({ count: 10, seed: 6 })], list,
       total: prompts.length };
   });
+  // The maths capture writer checks a reading as intake does (mathReadingFor
+  // in collection.mjs): counts recomputed from the tokens, the LaTeX prior
+  // setting required. Without a reading the sample is as before.
+  const refused = await probe.evaluate(async () => {
+    const { writeMathZip } = await import("/recognition/capture/math-export.mjs?v=3");
+    const { prompts } = await import("/recognition/evaluate/math-eval-prompts.js");
+    const p = prompts.find(q => q.id === "e29");
+    const strokes = [{ pointerType: "pen", points: [{ x: 1, y: 2, t: 0, pressure: 0.5 }] }];
+    const reading = { latex: p.latex.replace("- 2", "+ 2"), errors: 1, ter: 1 / p.latex.split(" ").length, exact: false,
+      model: { id: "InkCommons/inkcommons-recognition-preview", revision: "local" }, outputType: "formula",
+      decoding: { maxCandidates: 5, latexPrior: false } };
+    const zip = r => { try { writeMathZip({ set: "eval", contributor: { credit: "anonymous", uses: { evaluation: false, training: false } },
+      samples: [{ prompt: p.id, strokes, confirmed: true, ...(r ? { reading: r } : {}) }] }); return "ok"; } catch (e) { return e.message; } };
+    return [zip(null), zip(reading), zip({ ...reading, errors: 0 }), zip({ ...reading, exact: true }),
+      zip({ ...reading, decoding: { maxCandidates: 5 } }), zip({ ...reading, outputType: "text" }), zip({ ...reading, latex: " " + reading.latex })];
+  });
+  assert.deepEqual(refused, ["ok", "ok", ...Array(5).fill("invalid capture maths reading")]);
   await probe.close();
   assert.equal(list.list, "inkcommons-math-eval-prompts");
   assert.equal(total, 40);
@@ -105,12 +126,29 @@ async function check(browser) {
   assert.equal(await page.innerText("#set option[value=maths]"), "Math formulas");
   assert.equal(await page.innerText("#preview"), "10 prompts drawn at random from 40: math formulas");
   assert.match(await page.innerText("#maths-note"), /research preview .* about 1 formula in 10 exactly\. The score compares LaTeX tokens\./);
+  // Only the maths model loads for formulas; the line model only for other sets.
+  const readers = () => requests.filter(r => r.includes("/__reader/")).map(r => r.split("/__reader/")[1]);
+  assert.deepEqual(readers(), ["formula"]);
   await page.selectOption("#set", "words");
   assert(await page.isHidden("#maths-note"));
+  await page.getByText("Model ready.").waitFor();
+  assert.deepEqual(readers(), ["formula", "line"]);
   await page.goto(url("recognition/evaluate/?lang=en&set=maths&size=10&seed=5"));
   await page.getByText("Model ready.").waitFor();
   await page.check("#input-confirm");
   await page.click("#start");
+  // The demo's formula pad: 1.5 times taller, one faint baseline by default,
+  // a light grid or none, and no lowercase-height control.
+  assert(await page.isVisible("#formula-guides-field"));
+  assert.equal(await page.innerText("#formula-guides-field span"), "Pad guides");
+  assert.equal(await page.inputValue("#formula-guides"), "baseline");
+  assert.match(await page.innerText("#formula-guides-note"), /reads your strokes alone/);
+  assert(await page.isHidden("#guide-size"));
+  assert.equal(await page.$eval(".sheet", s => s.dataset.formula), "baseline");
+  const tall = await page.$eval("#pad", c => [c.getBoundingClientRect().height, 1.5 * Math.min(350, Math.max(190, 0.23 * innerWidth))]);
+  assert(Math.abs(tall[0] - tall[1]) < 1, String(tall));
+  await page.selectOption("#formula-guides", "grid");
+  assert.equal(await page.$eval(".sheet", s => s.dataset.formula), "grid");
   const written = 4, wrong = [1];
   for (let i = 0; i < written; i++) {
     // The prompt shows as MathML, with its LaTeX for assistive technology.
@@ -172,11 +210,17 @@ async function check(browser) {
   assert.equal(manifest.publishable, true);
   assert.deepEqual(manifest.samples.map(s => [s.prompt, s.latex, s.confirmed]),
     runs[0].slice(0, written).map(p => [p.id, p.text, true]));
-  assert(manifest.samples.every(s => s.pressure && s.guides?.unit === "CSS px" && s.pointerTypes.every(p => p === "mouse")));
+  // No text guides on the formula pad: the optional field is left out.
+  assert(manifest.samples.every(s => s.pressure && !("guides" in s) && s.pointerTypes.every(p => p === "mouse")));
+  // What the model read, as LaTeX tokens, with token errors, model and decoding.
+  assert.deepEqual(manifest.samples.map(s => s.reading), readings.map((latex, i) => ({ latex, errors: edits[i],
+    ter: edits[i] / truths[i].split(" ").length, exact: edits[i] === 0,
+    model: { id: "InkCommons/inkcommons-recognition-preview", revision: "local" }, outputType: "formula",
+    decoding: { maxCandidates: 5, latexPrior: false, priorWeight: null } })));
   assert.equal(files["refs.tsv"], manifest.samples.map(s => `${s.id}\t${s.prompt}\t${s.latex}\n`).join(""));
   assert(files["formula-0001.inkml"].includes(`<annotation type="prompt">${runs[0][0].id}</annotation>`));
   assert.match(files["formula-0001.inkml"], /<annotation type="source">inkcommons-math-capture<\/annotation>/);
-  assert(!("run" in manifest) && manifest.samples.every(s => !("reading" in s)));
+  assert(!("run" in manifest));
   await checkMailto(page, { kind: "evaluate maths", file: "inkcommons-evaluate-maths.zip", count: written,
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
 
@@ -191,6 +235,11 @@ async function check(browser) {
   assert.match(await page.innerText("#maths-note"), /aperçu de recherche .* environ 1 formule sur 10/);
   await page.check("#input-confirm");
   await page.click("#start");
+  // The guide choice is kept for later visits.
+  assert.equal(await page.inputValue("#formula-guides"), "grid");
+  assert.equal(await page.innerText("#formula-guides-field span"), "Guides de la zone d’écriture");
+  assert.match(await page.innerText("#formula-guides-note"), /lit vos traits seuls/);
+  assert(await page.isHidden("#guide-size"));
   for (let i = 0; i < 2; i++) {
     assert.equal(await page.getAttribute("#word math", "alttext"), runs[1][i].text);
     await write(20 + 10 * i, 1);
@@ -207,11 +256,15 @@ async function check(browser) {
   await page.locator("#table tbody tr:first-child summary").click();
   assert.equal(await page.innerText("#table tbody tr:first-child summary"), "Les 3 meilleurs candidats");
 
+  await page.$eval("#help", details => { details.open = true; });
+  assert.match(await page.innerText("#export-adapted"), /ce que le modèle a lu/);
+  assert.deepEqual(readers().slice(2), ["formula", "formula"]);
+
   // Nothing but this site was requested.
   assert.deepEqual(requests.filter(r => !r.startsWith(new URL(root).origin) && !r.startsWith("data:") && !r.startsWith("blob:")), []);
   assert.deepEqual(errors, []);
   await context.close();
-  console.log("Evaluate maths: option, draw, formula readings, token scores, no adapt step and maths capture ZIP passed in English and French.");
+  console.log("Evaluate maths: option, draw, formula pad, maths model only, formula readings, token scores, no adapt step and maths capture ZIP with readings passed in English and French.");
 }
 
 (async () => {
