@@ -1,7 +1,7 @@
 import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
-import { createConsent } from "../consent.js";
+import { createConsent, createSend } from "../consent.js";
 import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs";
 
 const get = id => document.getElementById(id);
@@ -12,6 +12,7 @@ const reference = get("reference");
 const shown = get("shown");
 const licence = get("licence");
 const formulaSet = get("set");
+const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
 const pad = createPad(get("pad"), changed);
 let prompts = [];
@@ -74,12 +75,23 @@ function changed() {
 }
 
 // Credit and uses live in ../consent.js. A named credit needs a name.
-// In maths mode, a ZIP is publishable only with CC BY 4.0 and evaluation.
+// A ZIP is publishable only with CC BY 4.0 and evaluation. For words, any use
+// needs the licence: no contribution leaves without it (ADR 0025).
 function exportState() {
-  const missing = consent.missing ? "consent.missing" :
+  const { uses } = consent.contributor();
+  const unlicensed = !maths && uses.evaluation && !licence.checked;
+  const missing = consent.missing ? "consent.missing" : unlicensed ? "capture.licence.needed" :
     maths && !publishable(consent.contributor(), licence.checked) ? "capture.math.personal" : "";
   set(get("export-hint"), samples.length ? missing : "");
-  get("export").disabled = !samples.length || consent.missing;
+  get("export").disabled = !samples.length || consent.missing || unlicensed;
+  // A changed choice or a new word means a new ZIP: export again before sending.
+  send.hide();
+}
+
+// The licence box words its grant for words or formulas.
+function licenceMode() {
+  for (const el of document.querySelectorAll(".words-only")) el.hidden = maths;
+  for (const el of document.querySelectorAll(".math-only")) el.hidden = !maths;
 }
 
 function showPrompt() {
@@ -128,7 +140,7 @@ get("start").addEventListener("click", () => {
   formulas = sets[mathSet].prompts;
   get("reference-field").hidden = maths;
   get("shown-field").hidden = !maths;
-  get("licence-field").hidden = !maths;
+  licenceMode();
   get("setup").hidden = true;
   get("session").hidden = false;
   showPrompt();
@@ -171,11 +183,13 @@ get("export").addEventListener("click", () => {
     const device = get("device").value, contributor = consent.contributor();
     downloadURL = URL.createObjectURL(maths ?
       writeMathZip({ set: mathSet, device, contributor, licenceAccepted: licence.checked, samples }) :
-      writeCaptureZip({ list: list.value, device, contributor, samples }));
+      writeCaptureZip({ list: list.value, device, contributor, licenceAccepted: licence.checked, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = maths ? zipName(mathSet) : "inkcommons-capture.zip";
     link.click();
+    send.show({ kind: maths ? "maths" : "words", file: link.download, count: samples.length, contributor,
+      licenceAccepted: licence.checked });
   } catch (error) {
     if (!consent.rejected(error)) set(get("export-error"), "capture.zip");
   }
@@ -196,7 +210,7 @@ get("delete").addEventListener("click", () => {
   get("formula-latex").textContent = "";
   get("reference-field").hidden = false;
   get("shown-field").hidden = true;
-  get("licence-field").hidden = true;
+  licenceMode();
   set(get("word"), "");
   chosen = false;
   list.value = window.InkCommonsI18n.lang;

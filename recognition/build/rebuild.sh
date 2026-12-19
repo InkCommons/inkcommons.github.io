@@ -2,11 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
-# InkCommons Recognition main after #165 (M5.2 whole-formula maths regions).
-# It adds the M8.10 maths module (math.wasm, math.mjs, ADR 0033) to #156
+# InkCommons Recognition main after #168 (M1.5 CC BY 4.0 licence in word
+# capture ZIPs: optional licence and publishable keys in collection.mjs).
+# It follows #165 (M5.2 whole-formula maths regions), which added the M8.10
+# maths module (math.wasm, math.mjs, ADR 0033) to #156
 # (M2.7g maths LM, ADR 0032), #154 (M5.3f gesture settings), #153 (M4.5
 # debug output, ADR 0029), #146 (M2.7b output types, ADR 0028) and #148.
-revision=2779fcd39fd1a5ea0e7153295dfba46903cb92a8
+revision=ba347271df74106753809e4a2db7ee45f5c6f8b2
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" crates Cargo.toml Cargo.lock LICENSE > "$tmp/engine.tar"

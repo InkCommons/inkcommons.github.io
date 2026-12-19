@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
+const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -125,13 +126,25 @@ async function check(browser) {
     assert(await page.isDisabled("#training"));
   };
   await defaults();
-  assert.match(await page.innerText("#consent"), /Collection is not open yet/);
+  await checkNoBanner(page);
+  assert.match(await page.innerText("#consent-note"), /^To contribute, tick at least one use and the CC BY 4\.0 licence/);
   assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
+  assert(await page.isHidden("#send"));
   assert(await page.isEnabled("#export"));
   assert.equal(await page.innerText("#purpose"), personal);
   assert.equal(await page.innerText("#export-hint"), "");
+  assert(await page.isVisible("#licence"));
+  assert(!await page.isChecked("#licence"));
+  assert.match(await page.innerText("#licence-field"), /I license my words under CC BY 4\.0/);
   await page.check("#evaluation");
   assert.equal(await page.innerText("#purpose"), "");
+  // Any use needs the CC BY 4.0 licence, which the ZIP records.
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#export-hint"),
+    "To contribute, tick the CC BY 4.0 licence, or untick evaluation for a personal export.");
+  await page.check("#licence");
+  assert(await page.isEnabled("#export"));
+  assert.equal(await page.innerText("#export-hint"), "");
   assert(await page.isEnabled("#training"));
   await page.check("#training");
   await page.uncheck("#evaluation");
@@ -164,14 +177,28 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(named.version, 2);
   assert.deepEqual(named.contributor, { version: 1, credit: "named", name: "Zoé M.",
     uses: { evaluation: true, training: true } });
+  assert.deepEqual(Object.keys(named), ["version", "list", "language", "device", "units", "contributor", "licence",
+    "publishable", "samples"]);
+  assert.deepEqual(named.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+    accepted: true });
+  assert.equal(named.publishable, true);
+  // Uses and licence ticked: the page offers to send the ZIP by e-mail.
+  await checkMailto(page, { kind: "words", file: "inkcommons-capture.zip", count: 2,
+    uses: "evaluation and training", credit: "Zoé M." });
+  // Any change of choice hides it until the next export.
+  await page.uncheck("#training");
+  assert(await page.isHidden("#send"));
+  await page.check("#training");
   // Choosing Anonymous again stores no name, even with text left in the field.
   // Unticking evaluation makes a personal export and clears training.
   await page.check("#anonymous");
   await page.uncheck("#evaluation");
+  await page.uncheck("#licence");
   assert(await page.isHidden("#name"));
   assert.equal(await page.innerText("#purpose"), personal);
   const download = await exportZip();
   assert.equal(download.suggestedFilename(), "inkcommons-capture.zip");
+  await checkPersonal(page);
   if (process.env.CAPTURE_ZIP) await download.saveAs(process.env.CAPTURE_ZIP);
 
   // The standard library checks the central directory and CRCs independently.
@@ -182,6 +209,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(manifest.device, "phone");
   assert.equal(manifest.language, "fr");
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } });
+  // A personal export has no licence and is not publishable.
+  assert.equal("licence" in manifest, false);
+  assert.equal(manifest.publishable, false);
   assert(!files["manifest.json"].includes("Zo"));
   assert.deepEqual(manifest.samples, [
     { id: "word-0001", file: "word-0001.inkml", prompt: "été", corrected: false, pointerTypes: ["pen", "pen"] },
@@ -216,6 +246,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert(await page.isDisabled("#export"));
   assert.equal(await page.innerText("#counts"), "0 confirmed · 0 skipped");
   await defaults();
+  assert(!await page.isChecked("#licence"));
   assert.equal(await page.inputValue("#name"), "");
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);

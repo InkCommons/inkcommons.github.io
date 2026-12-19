@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
+const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -89,6 +90,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   let manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.equal(manifest.publishable, false);
   assert.equal(manifest.licence.accepted, false);
+  await checkNoBanner(page);
+  await checkPersonal(page);
 
   // The licence alone is not enough: evaluation is needed too.
   await page.check("#licence");
@@ -109,6 +112,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
   assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
   assert.equal(manifest.publishable, true);
+  await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set1-test.zip", count: 2,
+    uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.equal(manifest.confirmation, "formula");
   assert.deepEqual(manifest.samples, [
     { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"] },
@@ -146,7 +151,11 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert(await page.isHidden("#math-note"));
   assert(!await page.isChecked("#licence"));
   await page.click("#start");
-  assert(await page.isHidden("#licence"));
+  // Word lists show their own licence box, unticked.
+  assert(await page.isVisible("#licence"));
+  assert(!await page.isChecked("#licence"));
+  assert.match(await page.innerText("#licence-field"), /I license my words under CC BY 4\.0/);
+  assert.doesNotMatch(await page.innerText("#licence-field"), /formulas/);
   assert(await page.isHidden("#formula"));
   assert(await page.isVisible("#reference"));
   assert.deepEqual(requests, []);
@@ -173,6 +182,17 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v2.list);
   assert.equal(manifest.samples[0].prompt, "d01");
+  // Set 2: personal without uses and licence, then offered by e-mail with both.
+  assert.equal(manifest.publishable, false);
+  await checkPersonal(page);
+  await page.check("#evaluation");
+  await page.check("#licence");
+  assert(await page.isHidden("#send"));
+  download = await exportZip();
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.equal(manifest.publishable, true);
+  await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set2-dev.zip", count: 1,
+    uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }

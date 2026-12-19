@@ -18,6 +18,7 @@ window.InkCommonsI18n.add({
     "common.licences": "Licences et crédits",
     "common.demo": "Démo de reconnaissance",
     "common.capture": "Enregistrer votre écriture",
+    "common.evaluate": "Évaluer la reconnaissance",
     "film.eyebrow": "<span></span> OBSIDIAN · FILM DE DÉMONSTRATION · 1 MIN 20 S",
     "film.p": "Rejouez six salutations. Câblez un circuit à LED, ajoutez un organigramme Mermaid et marquez un point de test. Importez ensuite un instantané de réacteur dans le même coffre et surlignez la température visée.",
     "film.download": "Télécharger le coffre de démonstration <span aria-hidden=\"true\">↓</span>",

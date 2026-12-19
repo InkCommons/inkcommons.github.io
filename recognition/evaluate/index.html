@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Write ten words or numbers and see how well the InkCommons research preview reads your handwriting. Everything runs locally." data-i18n-content="evaluate.meta">
+  <title data-i18n="evaluate.title">Evaluate recognition — InkCommons Recognition</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=2"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=1"></script>
+  <script src="../../i18n/recognition-consent.js?v=2"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../guide.css?v=lang1">
+  <link rel="stylesheet" href="../pad.css">
+  <link rel="stylesheet" href="../prompts.css?v=lang1">
+  <link rel="stylesheet" href="../consent.css?v=2">
+  <link rel="stylesheet" href="evaluate.css?v=1">
+  <script type="module" src="evaluate.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
+    <h1><span data-i18n="evaluate.h1">Evaluate recognition</span><span class="red">.</span></h1>
+    <p class="lead" id="hint" data-i18n="evaluate.hint">Write ten short prompts with a pen, finger or mouse. The demo model reads each one, then you see how many it got right.</p>
+    <noscript data-i18n="evaluate.noscript">Enable JavaScript to evaluate recognition.</noscript>
+
+    <div class="columns" id="setup">
+      <section aria-labelledby="choose">
+        <h2 id="choose" data-i18n="evaluate.choose">Choose a set</h2>
+        <div class="fields">
+          <label><span data-i18n="evaluate.language">Language</span>
+            <select id="language" autocomplete="off">
+              <option value="en">English</option>
+              <option value="fr" lang="fr">Français</option>
+            </select>
+          </label>
+          <label><span data-i18n="evaluate.set">Set</span>
+            <select id="set" autocomplete="off">
+              <option value="words" data-i18n="evaluate.set.words">10 words</option>
+              <option value="numbers" data-i18n="evaluate.set.numbers">Digits and numbers</option>
+              <option value="maths" disabled data-i18n="evaluate.set.maths">Maths formulas (coming soon)</option>
+            </select>
+          </label>
+        </div>
+        <p id="preview" role="status"></p>
+        <p id="model" role="status"></p>
+        <button type="button" id="retry" hidden data-i18n="evaluate.retry">Retry download</button>
+      </section>
+      <section aria-labelledby="privacy">
+        <h2 id="privacy" data-i18n="evaluate.privacy">Privacy</h2>
+        <p data-i18n="evaluate.privacy.1">The model is downloaded once, then reads your ink in this browser. Your ink and the readings never leave this device and are not saved: they live only in this tab until you close or reload it.</p>
+        <p data-i18n="evaluate.privacy.2">Nothing is stored unless you choose to download a ZIP at the end. Handwriting can identify you, so avoid writing personal details.</p>
+        <button id="start" type="button" class="primary" data-i18n="evaluate.start">Start →</button>
+      </section>
+    </div>
+
+    <div class="columns" id="session" hidden>
+      <section aria-labelledby="task">
+        <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
+        <div class="sheet">
+          <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
+        </div>
+        <p id="status" role="status"></p>
+        <div class="controls">
+          <button type="button" id="undo" disabled data-i18n="evaluate.undo" data-i18n-title="evaluate.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
+          <button type="button" id="clear" disabled data-i18n="evaluate.clear">Clear all</button>
+          <button type="button" id="skip" data-i18n="evaluate.skip">Skip</button>
+          <button type="button" id="read" class="primary" disabled data-i18n="evaluate.read">Read and continue</button>
+        </div>
+      </section>
+      <section aria-labelledby="progress">
+        <h2 id="progress" data-i18n="evaluate.progress">Your run</h2>
+        <p id="counts" role="status"></p>
+        <p id="last" aria-live="polite"></p>
+        <button type="button" id="redo" disabled data-i18n="evaluate.redo">← Redo the previous prompt</button>
+        <p data-i18n="evaluate.progress.p">The model reads each prompt as you go. You see the score once every prompt is written or skipped.</p>
+        <button type="button" id="finish" data-i18n="evaluate.finish">Stop and see results</button>
+      </section>
+    </div>
+
+    <div id="results" hidden>
+      <section aria-labelledby="results-title">
+        <h2 id="results-title" tabindex="-1" data-i18n="evaluate.results">Results</h2>
+        <p id="summary" class="summary"></p>
+        <p id="verdict" class="verdict"></p>
+        <p id="threshold" data-i18n="evaluate.threshold">We call a score low when fewer than 7 in 10 prompts are read exactly, or when more than 10% of the characters are wrong (character error rate above 10%).</p>
+        <div class="table">
+          <table id="table">
+            <caption class="visually-hidden" data-i18n="evaluate.table">Each prompt with what the model read</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col" data-i18n="evaluate.col.truth">You wrote</th>
+                <th scope="col" data-i18n="evaluate.col.reading">The model read</th>
+                <th scope="col" data-i18n="evaluate.col.errors">Errors</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p data-i18n="evaluate.meaning.1">What this means: ten prompts is a small sample. One prompt moves the exact count by 10 points, so two runs can differ a lot. The score says how well this research preview reads this ink, written today on this device. It is not a grade of your handwriting.</p>
+        <p data-i18n="evaluate.meaning.2">The model is an early preview trained mostly on synthetic ink. French has been tested only on synthetic ink so far, and a mouse is harder to write with than a pen or a finger.</p>
+      </section>
+
+      <details id="help" class="help">
+        <summary><h2 id="help-title" data-i18n="evaluate.help">Help improve the model</h2></summary>
+        <p id="help-lead"></p>
+        <div class="columns">
+          <section aria-labelledby="adapt-title">
+            <h3 id="adapt-title" data-i18n="evaluate.adapt">Adapt the model on this device</h3>
+            <p data-i18n="evaluate.adapt.1">Adapt teaches a private copy of the reader your handwriting, in this browser. This page can’t hand your ink to Adapt directly without saving it in the browser, and it saves nothing.</p>
+            <p data-i18n-html="evaluate.adapt.2">Instead, download these prompts as a personal ZIP, open Adapt, and choose <strong>Import ZIPs</strong> under <strong>Your examples</strong>. Then agree and start, and choose <strong>Rebuild adapter</strong>.</p>
+            <div class="controls">
+              <button type="button" id="adapt-zip" data-i18n="evaluate.adapt.zip">Download for Adapt (.zip)</button>
+              <a class="button" id="adapt-link" href="../adapt/" data-i18n="evaluate.adapt.open">Open Adapt →</a>
+            </div>
+            <p data-i18n="evaluate.adapt.personal">This ZIP is anonymous, allows no use and is not a contribution. Keep it private.</p>
+            <p id="adapt-error" role="alert"></p>
+          </section>
+          <section aria-labelledby="contribute-title">
+            <h3 id="contribute-title" data-i18n="evaluate.contribute">Contribute these samples</h3>
+            <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. Skipped prompts are left out.</p>
+            <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
+            <label><span data-i18n="evaluate.device">Device</span>
+              <select id="device" autocomplete="off">
+                <option value="unspecified" data-i18n="evaluate.device.unspecified">Unspecified</option>
+                <option value="phone" data-i18n="evaluate.device.phone">Phone</option>
+                <option value="tablet" data-i18n="evaluate.device.tablet">Tablet</option>
+                <option value="computer" data-i18n="evaluate.device.computer">Computer</option>
+              </select>
+            </label>
+            <fieldset id="consent"></fieldset>
+            <div id="licence-field">
+              <label class="check"><input type="checkbox" id="licence" autocomplete="off">
+                <span data-i18n="evaluate.licence">I license my samples under CC BY 4.0, which allows any use, including commercial, with credit</span></label>
+              <p data-i18n-html="evaluate.licence.more">A contribution needs this licence, because the shared model must allow commercial use. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+            </div>
+            <button type="button" id="export" data-i18n="evaluate.export">Export InkML (.zip)</button>
+            <p id="export-hint" role="status"></p>
+            <p id="export-error" role="alert"></p>
+            <div id="send" class="send" hidden></div>
+          </section>
+        </div>
+      </details>
+
+      <div class="controls again">
+        <button type="button" id="again" class="primary" data-i18n="evaluate.again">Evaluate again</button>
+      </div>
+      <p data-i18n="evaluate.again.p">Starting again clears this run from the tab. Delete any downloads separately.</p>
+    </div>
+
+    <footer>
+      <a href="../" data-i18n="common.about">← About Recognition</a>
+      <a href="../demo/" id="demo-link" data-i18n="common.demo">Handwriting demo</a>
+      <a href="../capture/" data-i18n="common.capture">Capture handwriting</a>
+      <a href="../demo/notices.txt" data-i18n="common.licences">Licences and credits</a>
+    </footer>
+  </main>
+</body>
+</html>

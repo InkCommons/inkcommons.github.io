@@ -10,4 +10,4 @@ textarea { resize: vertical }
 #formula-latex { overflow-wrap: anywhere }
 #editor .check, #licence-field .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; cursor: pointer; font-weight: 400 }
 #editor .check input, #licence-field .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red) }
-#shown-field[hidden] { display: none }
+#shown-field[hidden], #licence-field [hidden] { display: none }

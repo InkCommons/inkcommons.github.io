@@ -87,6 +87,15 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 
 **Copy link** always includes the language. Your ink is never part of a link.
 
+### Evaluate recognition (`/recognition/evaluate/`)
+
+| Key | Values |
+| --- | --- |
+| `lang` | `en` or `fr`, the recognition language and word list. Without it, the language follows the interface until you choose one. |
+| `set` | `words` or `numbers`. `maths` is reserved for the formula reader and ignored for now. |
+
+Changing either on the page writes both keys to the address. `?local` uses the local bundle, as on the demo.
+
 ## Handwriting recognition demo
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot](http://127.0.0.1:8000/recognition/adapt/) run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
@@ -178,13 +187,34 @@ rustup target add wasm32-unknown-unknown
 ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild.sh
 ```
 
+## Evaluate recognition
+
+Open [Evaluate recognition](http://127.0.0.1:8000/recognition/evaluate/), choose a language and a set, and write each prompt. **10 words** takes every fifth word of the capture list for that language, so runs are comparable. **Digits and numbers** uses ten fixed numbers. The page loads the demo's own worker (`recognition/demo/worker.js`), so it reads with the current demo model and decoding: **Text** for words and **Number** for numbers. **Read and continue** reads the ink and records the best candidate. **Skip** leaves a prompt out of the score and the export, and **Redo the previous prompt** writes the last one again. **Stop and see results** scores what is written so far.
+
+Results show the number of prompts read exactly, after Unicode NFC normalisation and with case and accents, and the character error rate: total edit distance over total prompt length. The table lists each prompt next to its reading and marks those that differ. The score is called low below either bar in `recognition/evaluate/score.mjs`: fewer than 70% exact, that is 7 in 10, or a character error rate above 10%. Ten prompts is a small sample, so the page says the score is rough, depends on the device and the day, and does not grade the handwriting.
+
+**Help improve the model** opens when the score is low and stays folded otherwise. It offers two ways to help with the same ink:
+
+- **Adapt the model on this device.** The page saves nothing, so it can't preload Adapt, whose examples live in IndexedDB only when retention is on. **Download for Adapt** writes a personal capture ZIP (anonymous, no use, no licence, not publishable) to import with **Import ZIPs** on Adapt.
+- **Contribute these samples.** **Export InkML** writes a ZIP with `writeCaptureZip` from `recognition/demo/collection.mjs`, the Capture page's writer, with the same **Credit and uses** block from `recognition/consent.js` and a device category. Words use the language's list. Numbers use the `custom` list with language `und`. Ticking **Use for evaluation** also requires the **CC BY 4.0** box, the licence that allows commercial use, and the manifest records it as on the Capture page. The page uploads nothing: with a use and the licence ticked, it offers to send the ZIP by e-mail, as on the Capture page.
+
+Ink and readings stay in the tab and nothing is stored until a download. A maths set is reserved in `recognition/evaluate/sets.js` for the demo's formula reader. It will also need the maths capture export.
+
+The check replaces the demo worker with a stand-in, so it runs offline and in CI. It covers a good run, a bad run with wrong ink, the threshold message in both languages, deep links, and ZIPs whose manifest has the same structure as a Capture export and that Adapt can read.
+
+```sh
+node recognition/build/evaluate.cjs http://127.0.0.1:8000/
+```
+
 ## Offline handwriting capture
 
 Open [Capture handwriting](http://127.0.0.1:8000/recognition/capture/), choose French, English or a custom list, and agree to local recording. The page needs no model or network after loading. Edit **Reference** to match what you wrote before choosing **Confirm**. You can export partway through a list. Reloading or closing the tab clears the session. **Delete everything on this device** clears the current session, custom prompts and export choices. Downloads remain under your control.
 
-Before export, **Credit and uses** asks how to credit you and which uses you allow. **Anonymous** is preselected and stores no name. **With a name or pseudonym** shows a field for a name of your choice, never checked as a real name. **Use for evaluation** and **Also allow training models** are optional and unticked, and export never requires either. With neither ticked the ZIP is a personal export, for example for the adaptation page, and the page says it is not a contribution. Training can only be ticked together with evaluation. Only a ZIP with evaluation ticked, sent under the published protocol once intake opens, counts as a contribution. The block explains that handwriting can identify you even without a name and that collection is not open yet. The choices follow the draft volunteer protocol and ADR 0025 in InkCommons Recognition, both pending legal review.
+Before export, **Credit and uses** asks how to credit you and which uses you allow. **Anonymous** is preselected and stores no name. **With a name or pseudonym** shows a field for a name of your choice, never checked as a real name. **Use for evaluation** and **Also allow training models** are optional and unticked, and export never requires either. With neither ticked the ZIP is a personal export, for example for the adaptation page, and the page says it is not a contribution. Training can only be ticked together with evaluation. An unticked **CC BY 4.0** box follows: the licence that allows any use, including commercial. Ticking a use requires it, so every contribution carries the licence. Only a ZIP with evaluation and the licence ticked counts as a contribution. The block explains that handwriting can identify you even without a name, and how to contribute. The choices follow the volunteer protocol (M1.5) and ADR 0025 in InkCommons Recognition.
 
-The uncompressed ZIP contains one [profile v1](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/inkml-profile.md) InkML file per confirmed word, a headerless `refs.tsv` for `inkrec score` (sample ID, tab, confirmed text) and `manifest.json`. The version 2 manifest records the original prompt, correction flag, language (`und` for custom lists), chosen device category, pointer type per stroke and a `contributor` object with the credit, any name in NFC and the allowed uses. Adaptation still reads version 1 ZIPs, as personal exports with no uses, and its own exports are personal too. Coordinates use the original pad’s CSS pixels. Time starts at zero for each word in milliseconds and includes pen lifts. Force is the pressure reported by the browser, which can be a default on devices without pressure sensing.
+Collection is open by e-mail: the site has no server and uploads nothing. After an export with a use and the licence ticked, **Send your contribution** offers **Send by e-mail**, a `mailto:` link to `s.celles+inkcommons@gmail.com`, the address the maintainer chose to publish. The address also appears as text. The subject is `[InkCommons] Contribution – <kind> – <date>` in every language, where the kind is `words`, `maths`, `evaluate words` or `evaluate numbers` and the date is local, `YYYY-MM-DD`. The body, in the interface language, reminds the writer to attach the downloaded ZIP, because a mailto link can't attach files, and repeats the file name, sample count, licence, uses and credit. The block says who receives the samples (the maintainer), how they are used (the ticked uses, under CC BY 4.0), that publishing a dataset is decided separately, how to withdraw (reply to the same address: anything not yet used for training or published is removed) and that e-mail passes through the writer's provider and Gmail. Without a use or the licence, the block only says the ZIP is a personal export. Any change of choice hides it until the next export. `createSend` in `recognition/consent.js` serves the Capture (words and maths) and Evaluate pages. Adapt's exports carry no licence, so its consent block says they stay personal.
+
+The uncompressed ZIP contains one [profile v1](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/inkml-profile.md) InkML file per confirmed word, a headerless `refs.tsv` for `inkrec score` (sample ID, tab, confirmed text) and `manifest.json`. The version 2 manifest records the original prompt, correction flag, language (`und` for custom lists), chosen device category, pointer type per stroke, a `contributor` object with the credit, any name in NFC and the allowed uses, and `publishable`. When the CC BY 4.0 box is ticked it also has `licence: { id: "CC-BY-4.0", url, accepted: true }`, as in the maths capture. `publishable` is true only with the licence and evaluation. A ZIP without `licence` is not publishable: personal exports, Adapt exports and version 2 ZIPs written before the field. The field is optional, so the version stays 2. Adaptation reads all of them, and version 1 ZIPs, as personal exports with no uses. Its own exports carry no licence. See ADR 0025 in InkCommons Recognition. Coordinates use the original pad’s CSS pixels. Time starts at zero for each word in milliseconds and includes pen lifts. Force is the pressure reported by the browser, which can be a default on devices without pressure sensing.
 
 Run the check with Playwright and Python 3. Set `CAPTURE_ZIP=/tmp/capture.zip` to keep the synthetic download for reader tests.
 

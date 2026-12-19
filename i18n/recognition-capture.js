@@ -13,6 +13,7 @@ window.InkCommonsI18n.add({
     "capture.formulas": ({ count }) => (count === 1 ? "1 formula" : `${count} formulas`),
     "capture.math.position": "Formula {number} of {total} · Write",
     "capture.math.personal": "Personal export: without the CC BY 4.0 licence and evaluation, these formulas can’t be published.",
+    "capture.licence.needed": "To contribute, tick the CC BY 4.0 licence, or untick evaluation for a personal export.",
     "capture.delete": "Delete all ink, references and custom prompts in this tab? Downloads will remain.",
   },
   fr: {
@@ -71,6 +72,9 @@ window.InkCommonsI18n.add({
     "capture.math.licence.more": "Sans cette licence et l’évaluation, le ZIP est un export personnel et vos formules ne pourront pas être publiées. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
     "capture.formulas": ({ count }) => (count === 1 ? "1 formule" : `${count} formules`),
     "capture.math.position": "Formule {number} sur {total} · Écrivez",
+    "capture.licence": "Je place mes mots sous licence CC BY 4.0, qui autorise tout usage, y compris commercial, avec mention",
+    "capture.licence.more": "Obligatoire dès que vous autorisez un usage : le modèle commun doit permettre l’usage commercial. Le ZIP enregistre votre choix. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
+    "capture.licence.needed": "Pour contribuer, cochez la licence CC BY 4.0, ou décochez l’évaluation pour un export personnel.",
     "capture.math.personal": "Export personnel : sans la licence CC BY 4.0 et l’évaluation, ces formules ne pourront pas être publiées.",
   },
 });

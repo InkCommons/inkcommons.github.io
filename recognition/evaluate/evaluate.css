@@ -1,0 +1,49 @@
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+#preview { font: 22px/1.45 Georgia, serif; overflow-wrap: anywhere }
+#model { font-size: 14px }
+#skip { margin-left: auto }
+#read:enabled:hover { background: var(--red); border-color: var(--red) }
+#last { font-size: 15px }
+#redo, #finish { margin-top: 4px }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* Results */
+#results:not([hidden]) { display: block; margin: 32px 0 44px }
+.summary { font: 30px/1.3 Georgia, serif; color: var(--ink) !important; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.verdict { font-weight: 650; color: var(--ink) !important }
+.verdict.low { border-left: 3px solid var(--red); padding-left: 10px }
+.table { overflow-x: auto; margin: 20px 0 }
+table { border-collapse: collapse; width: auto; min-width: min(100%, 520px); font-size: 16px }
+#table { display: table }
+#table thead { display: table-header-group; position: static; clip-path: none; width: auto; height: auto; overflow: visible }
+#table tbody { display: table-row-group }
+#table tr { display: table-row; margin: 0; padding: 0; background: none; border: 0 }
+#table th, #table td { display: table-cell; min-width: 0; text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline }
+#table td::before { content: none }
+th { font-size: 13px; font-weight: 650; color: var(--copy) }
+td:first-child, td:last-child { font-variant-numeric: tabular-nums; color: var(--copy) }
+td bdi, td mark { font: 20px/1.3 Georgia, serif }
+tr.differs mark { background: transparent; color: var(--red); text-decoration: underline wavy; text-underline-offset: .25em }
+tr.differs td:first-child { box-shadow: inset 3px 0 var(--red); padding-left: 8px }
+tr.skipped td { color: var(--soft) }
+
+/* Ways to help: open and outlined when the score is low, folded otherwise. */
+.help { margin-top: 36px; border-top: 1px solid var(--rule) }
+.help > summary { cursor: pointer; padding: 18px 0; list-style-position: outside }
+.help > summary h2 { display: inline; font-size: 24px; margin: 0 }
+.help.low { border: 2px solid var(--red); border-radius: 6px; padding: 0 20px 12px }
+.help.low > summary h2 { font-size: 32px }
+.help .columns:not([hidden]) { margin-top: 12px }
+.help h3 { font: 400 24px/1.2 Georgia, serif; letter-spacing: -.02em; margin-bottom: 10px }
+.help .controls a.button { border: 1px solid var(--outline); border-radius: 4px; padding: 8px 18px; min-height: 44px; font: 650 14px system-ui, sans-serif; color: var(--ink) }
+.help .controls a.button:hover { background: var(--hover) }
+#licence-field .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; cursor: pointer; font-weight: 400 }
+#licence-field .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red) }
+#device { margin-bottom: 4px }
+.again { margin-top: 28px }
+.again + p { font-size: 14px; color: var(--copy) }
+
+@media (max-width: 760px) {
+  .columns:not([hidden]) { grid-template-columns: minmax(0, 1fr) }
+  .fields { grid-template-columns: minmax(0, 1fr) }
+}
