@@ -128,6 +128,8 @@ async function check(browser) {
     for (let last = null; ; last = box.y) {
       box = await page.locator("#pad").boundingBox();
       if (box.y === last && box.y >= 0) break;
+      // A pad scrolled above the viewport is brought back.
+      if (box.y === last) await page.locator("#pad").scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
     }
     for (let s = 0; s < strokes; s++) {

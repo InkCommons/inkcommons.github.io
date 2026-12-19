@@ -18,6 +18,8 @@ async function settle(page) {
   for (let last = null; ;) {
     const { y } = await page.locator("#pad").boundingBox();
     if (y === last && y >= 0) return;
+    // A pad scrolled above the viewport is brought back.
+    if (y === last) await page.locator("#pad").scrollIntoViewIfNeeded();
     last = y;
     await page.waitForTimeout(150);
   }

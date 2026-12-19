@@ -55,9 +55,12 @@ async function check(browser) {
   const pad = page.locator("#pad");
   // Starting focuses the prompt with a smooth scroll: wait until the pad stops moving.
   const settled = async () => {
-    for (let last = null; ;) {
+    // A pad scrolled above the viewport (after checking a box below it) is brought back.
+    for (let last = null, tries = 0; ; tries++) {
       const b = await pad.boundingBox();
       if (b.y === last?.y && b.y >= 0) return b;
+      if (b.y === last?.y || tries > 40) await pad.scrollIntoViewIfNeeded();
+      assert(tries < 80, "the pad keeps moving");
       last = b;
       await page.waitForTimeout(150);
     }
