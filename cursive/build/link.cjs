@@ -30,11 +30,15 @@ const letter =
       });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(url);
-    await page.locator("#play").waitFor();
-    // startLink runs after the engine loads.
-    await page.waitForFunction(() => linkDefaults !== null);
+    await ready(page);
     return page;
   }
+  // Loading compiles the engine, and laying out a long letter runs the engine
+  // over the whole text (several times for fit): CPU work that a busy machine
+  // slows far more than a single action. Waits for either get this budget.
+  const layout = { timeout: 60000 };
+  // Ready: the engine loaded and startLink applied the whole link.
+  const ready = (page) => page.waitForFunction(() => typeof linkReady !== "undefined" && linkReady, null, layout);
   const state = (page) => page.evaluate(() => ({ text: text.value, ...linkValues() }));
   const search = async (page) => new URLSearchParams(await page.evaluate(() => location.search));
   const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
@@ -60,7 +64,12 @@ const letter =
     const length = await page.evaluate(() => history.length);
     await page.selectOption("#speed", ".5");
     await page.locator("#view [data-view=right]").click();
-    await page.waitForFunction(() => new URLSearchParams(location.search).get("speed") === "0.5");
+    // The address is written 120 ms after a change, so under load once per
+    // change: wait for the one after both.
+    await page.waitForFunction(() => {
+      const query = new URLSearchParams(location.search);
+      return query.get("speed") === "0.5" && !query.has("handedness");
+    });
     const query = await search(page);
     assert.equal(query.get("handedness"), null);
     assert.equal(query.get("text"), "Bonjour\nla plume");
@@ -128,7 +137,7 @@ const letter =
     const reduced = await context.newPage();
     await reduced.emulateMedia({ reducedMotion: "reduce" });
     await reduced.goto(at("?text=" + encodeURIComponent(letter) + "&fullscreen=1&autoplay=1"));
-    await reduced.waitForFunction(() => typeof linkDefaults !== "undefined" && linkDefaults && scene);
+    await ready(reduced);
     assert.ok(await reduced.evaluate(() => elapsed === scene.end && frame === null));
     await reduced.close();
 
@@ -180,7 +189,7 @@ const letter =
     await page.waitForFunction(() => frame !== null);
     const reached = await progress(page);
     await page.setViewportSize({ width: 800, height: 1100 });
-    await page.waitForFunction(() => sheet.height > sheet.width);
+    await page.waitForFunction(() => sheet.height > sheet.width, null, layout);
     assert.ok(await page.evaluate(() => frame !== null));
     assert.ok(Math.abs((await progress(page)) - reached) <= 3);
     await page.setViewportSize({ width: 1200, height: 800 });
@@ -218,7 +227,7 @@ const letter =
     page = await open(at("?text=" + encodeURIComponent(paragraph.repeat(19)) + "&fullscreen=1&overflow=fit"), true);
     // On a phone, the same letter would need writing below the minimum size.
     await page.setViewportSize({ width: 390, height: 700 });
-    await page.waitForFunction(() => letterOverflow === "page");
+    await page.waitForFunction(() => letterOverflow === "page", null, layout);
     assert.ok(await page.locator("#letter-note").isVisible());
     assert.equal((await search(page)).get("overflow"), "fit");
     if (shots) await page.screenshot({ path: path.join(shots, "letter-fit-fallback.png") });
