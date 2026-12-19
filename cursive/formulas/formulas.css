@@ -43,3 +43,10 @@ footer a:hover { color: var(--red) }
 @media (max-width: 860px) {
   .workbench { grid-template-columns: minmax(0, 1fr) }
 }
+/* The paper behind the ink: the pads' Paper control (recognition/paper.js). */
+.page { position: relative; width: max-content }
+.page > .pad-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden }
+#ink { position: relative }
+.paper-control { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap }
+.paper-control select { min-height: 44px; padding: 8px; border: 1px solid var(--outline); border-radius: 4px; background: var(--sheet); font-weight: 400 }
+.paper-control select[hidden] { display: none }
