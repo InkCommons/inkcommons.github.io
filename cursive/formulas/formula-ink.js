@@ -48,8 +48,20 @@ export function loadFormulaEngine({ module = false } = {}) {
 }
 
 /**
- * Write `latex` by hand. Returns { error, at } when the engine cannot read
- * it, else { canonical, labels, strokes } in engine units (y down, baseline
+ * The command or character of `latex` at `at` (UTF-16 units), to name it in
+ * an error: `\vec`, `\begin{pmatrix}`, `\char"0391`, `;`.
+ */
+export function tokenAt(latex, at) {
+  const rest = String(latex).slice(at);
+  const match = rest.match(/^\\begin\s*\{[^}]*\}/) ?? rest.match(/^\\char\s*"?[0-9A-Fa-f]+/) ??
+    rest.match(/^\\(?:[A-Za-z]+|.)/) ?? rest.match(/^./u);
+  return match?.[0] ?? "";
+}
+
+/**
+ * Write `latex` by hand. Returns { error, at, token } when the engine cannot
+ * read it (`token` names what it stopped at, see tokenAt; an empty slot of
+ * the formula editor gives the error "placeholder"), else { canonical, labels, strokes } in engine units (y down, baseline
  * at 0): each stroke is { symbol, points: [{ x, y, t, pressure }] }, symbols
  * numbered in reading order. Options: seed, hand (index in HANDS), variants
  * (stroke-order variants from the seed instead of the teaching order) and
@@ -57,14 +69,16 @@ export function loadFormulaEngine({ module = false } = {}) {
  */
 export function writeFormula(engine, latex, { seed = 7, hand = 0, variants = false, ornate = false } = {}) {
   const bytes = new TextEncoder().encode(String(latex));
-  if (bytes.length > engine.input_size()) return { error: "large", at: 0 };
+  if (bytes.length > engine.input_size()) return { error: "large", at: 0, token: "" };
   new Uint8Array(engine.memory.buffer, engine.input(), bytes.length).set(bytes);
   const flags = (variants ? 1 : 0) | (ornate ? 2 : 0);
   const count = engine.layout(bytes.length, BigInt.asUintN(64, BigInt(Math.trunc(seed) || 0)), hand, flags);
   if (count < 0) {
     // Report the error's position in characters, not UTF-8 bytes.
     const at = new TextDecoder().decode(bytes.slice(0, engine.error_at())).length;
-    return { error: ERRORS[count] ?? "invalid", at };
+    const token = tokenAt(latex, at);
+    const error = token === "\\placeholder" ? "placeholder" : ERRORS[count] ?? "invalid";
+    return { error, at, token };
   }
   const values = new Float64Array(engine.memory.buffer, engine.points(), count * 6).slice();
   const [canonical, ...labels] = new TextDecoder()

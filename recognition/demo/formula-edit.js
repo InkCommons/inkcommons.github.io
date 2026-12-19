@@ -9,6 +9,7 @@ import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk, xHeig
 import { paperOf, alignment, paperBaseline } from "../paper.js";
 import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
+import { unsupportedHtml } from "../../cursive/formulas/coverage.js";
 
 const { t, set } = window.InkCommonsI18n;
 
@@ -25,6 +26,12 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     seed: /^\d{1,6}$/.test(params.get("seed") ?? "") ? Number(params.get("seed")) : 7,
     variants: params.get("variants") === "1",
   };
+  // The status is text, except an unsupported command, whose message links
+  // the symbol coverage: one slot at a time follows language changes.
+  const say = (value, slot = "text") => {
+    set(status, "", slot === "text" ? "html" : "text");
+    set(status, value, slot);
+  };
   let field = null, engine = null, expected = null, pending = null, ink = null;
 
   async function ready() {
@@ -38,7 +45,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     });
     pending.catch(() => {
       pending = null;
-      set(status, "demo.formula.fieldUnavailable");
+      say("demo.formula.fieldUnavailable");
     });
     return pending;
   }
@@ -56,7 +63,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     field.value = latex;
     rewrite.disabled = !latex.trim();
     expected = null;
-    set(status, "");
+    say("");
     field.focus();
   }
 
@@ -65,7 +72,10 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     await ready();
     const written = writeFormula(engine, latex, pen);
     if (written.error) {
-      set(status, () => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1 }));
+      // A reading of earlier ink still on its way must not replace the error.
+      expected = ink = null;
+      if (written.error === "unsupported") say(() => unsupportedHtml(t, written.token), "html");
+      else say(() => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1, token: written.token }));
       return false;
     }
     const mode = modes.find(input => input.checked)?.value ?? "replace";
@@ -93,7 +103,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     panel.dataset.rewritten = written.canonical;
     panel.dataset.strokes = String(pad.strokes.length);
     delete panel.dataset.readBack;
-    set(status, "demo.formula.rewrite.reading");
+    say("demo.formula.rewrite.reading");
     return true;
   }
 
@@ -104,8 +114,8 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     if (expected === null) return;
     const read = canonical(latex);
     panel.dataset.readBack = read;
-    if (read === expected) set(status, "demo.formula.rewrite.same");
-    else set(status, () => t("demo.formula.rewrite.different", { latex: read || "∅" }));
+    if (read === expected) say("demo.formula.rewrite.same");
+    else say(() => t("demo.formula.rewrite.different", { latex: read || "∅" }));
   }
 
   /**
