@@ -63,19 +63,20 @@ export async function loadMathReader(local) {
   });
 }
 
-// Formulas (M8.15b) read with the M8.10 maths module and the M8.8 stroke
+// Formulas (M8.15b) read with the M8.10 maths module and the M8.11 stroke
 // model: a pair model and a context model, trained on synthetic engine ink
-// only. They will sit under math/ in the same Hub repository, tag
-// m8.10-math-preview. Every file must match its SHA-256 before use, so a
-// moved tag or a different upload fails instead of loading other weights.
-const MATH_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/m8.10-math-preview/math/";
+// only, under math/ in the same Hub repository (tag m8.11-math-preview).
+// Pin the commit, as tools/fetch-model.sh does. Every file must match its
+// SHA-256 before use, so a different upload fails instead of loading other
+// weights.
+const MATH_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/28e3724d979ec36786a3932243dabdf2bb0dfc29/math/";
 const MATH_FILES = {
-  pairs: ["pairs.safetensors", "dcbc1e7027d97193c44ca673c261107ec3db6383fd09977de199913e3ebadc60"],
+  pairs: ["pairs.safetensors", "a4c94cee3672e9d768202de88d7a187dcdce8eb6d59caee8ab685374fd83c835"],
   pairsAlphabet: ["pairs.alphabet.txt", "548ed5d1cd284e9f3a1cc9ce0e83b2026a62e307a8e77ea069587d5cc4af6fa1"],
-  context: ["context.safetensors", "93bb65d4b02a4c2d85a276441036a3070974e1eb26808c93e948f855fa4bd91f"],
+  context: ["context.safetensors", "11b595ce2f779653f398550ef9be3ef8fc01a90273a6402e58bc802c6964fe8a"],
   contextAlphabet: ["context.alphabet.txt", "446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2"],
 };
-export const MATH_MODEL = { id: "inkcommons-math-stroke-model", version: "m8.8-2026-12-18" };
+export const MATH_MODEL = { id: "inkcommons-math-stroke-model", version: "m8.11-2026-12-19" };
 
 async function checked(url, sha256) {
   const data = await bytes(url);

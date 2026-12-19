@@ -1,6 +1,6 @@
 // Serve the ignored model directory as described in README.md, with the
-// M8.8 maths models in model/math/. Synthetic formula ink from the Cursive
-// engine (formulas.json): « x ^ { 2 } + 1 » and « \frac { 1 } { 2 } » are read
+// M8.11 maths models in model/math/ (`just fetch-model`). Synthetic formula
+// ink from the Cursive engine (formulas.json): « x ^ { 2 } + 1 » and « \frac { 1 } { 2 } » are read
 // by the M8 maths module in the Formula type, which downloads math.wasm and
 // its models once, on first use, and rejects a model with the wrong SHA-256.
 const assert = require("node:assert/strict");
@@ -75,7 +75,7 @@ async function check(browser) {
   assert(relations.includes("2: superscript of x"), relations.join(" | "));
   assert(relations.includes("+: right of x"), relations.join(" | "));
   assert.equal(await page.locator("#debug-symbols tbody tr").count(), 4);
-  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.8-2026-12-18/);
+  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.11-2026-12-19/);
   // The boxes are drawn on the overlay above the pad.
   const painted = await page.evaluate(() => {
     const canvas = document.querySelector("#debug-overlay");

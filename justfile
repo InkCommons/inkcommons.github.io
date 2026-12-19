@@ -6,9 +6,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/formula-ui.cjs recognition/build/vanishing-strokes.cjs recognition/build/evaluate.cjs recognition/build/pad-toolbar.cjs"
 
 # Checks that read with the pinned preview model in recognition/demo/model/
-# (`just fetch-model`). CI runs them in its model-checks job. Add
-# recognition/build/formula.cjs once the M8.8 maths models are on the Hub.
-model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/collection.cjs"
+# (`just fetch-model`). CI runs them in its model-checks job.
+model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/collection.cjs recognition/build/formula.cjs"
 
 # Checks that open the homepage. The others open the cursive player.
 home_checks := "pad-toolbar capture math-capture evaluate check digits maths debug adapt collection demo-link formula-ui formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems"
