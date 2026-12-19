@@ -14,6 +14,8 @@ window.InkCommonsI18n.add({
     "cursive.systems.p": "Essayer 16 exemples dans plusieurs écritures",
     "cursive.atlas": "Atlas de l’écriture",
     "cursive.atlas.p": "Parcourir 26 scans et photographies",
+    "cursive.formulas": "Formules",
+    "cursive.formulas.p": "Écrire des maths à la main depuis LaTeX",
     "cursive.fallback.alt": "InkCommons écrit dans le style penché Anglaise",
     "cursive.failure": "Le stylo interactif n’a pas pu se charger. Vérifiez que WebAssembly est activé et rechargez la page.",
     "cursive.noscript": "Activez JavaScript pour comparer les styles et rejouer les traits.",

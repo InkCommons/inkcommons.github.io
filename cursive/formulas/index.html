@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Type a formula and watch it written by hand in French school cursive. Download it as SVG or InkML, or open it in the Formula demo." data-i18n-content="formulas.meta">
+  <title data-i18n="formulas.title">Handwritten formulas — InkCommons Cursive</title>
+  <link rel="icon" type="image/png" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=1"></script>
+  <script src="../../i18n/cursive-formulas.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="formulas.css?v=1">
+  <script type="module" src="formulas.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../../#projects" data-i18n="common.projects">Projects</a><a href="../../recognition/demo/?type=formula" data-i18n="formulas.nav.demo">Formula demo</a><a class="nav-link" href="../">Cursive <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main" class="wrap">
+    <div class="heading">
+      <div>
+        <a class="eyebrow" href="../"><span></span> INKCOMMONS CURSIVE</a>
+        <h1 data-i18n-html="formulas.h1">Formulas, <em>by hand.</em></h1>
+      </div>
+      <p class="intro" data-i18n="formulas.intro">Type a formula and watch it written in French school cursive. The pen keeps one form per symbol: a round x, ≤ with a flat bar, plain capitals as tall as digits.</p>
+    </div>
+    <noscript data-i18n="formulas.noscript">Enable JavaScript and WebAssembly to write formulas.</noscript>
+    <div class="workbench">
+      <section class="editor" aria-labelledby="editor-title">
+        <h2 id="editor-title" data-i18n="formulas.formula">Formula</h2>
+        <div id="field" class="field"><p class="loading" data-i18n="formulas.loading">Loading the formula editor…</p></div>
+        <p class="latex"><span data-i18n="formulas.latex">LaTeX</span> <code id="latex"></code></p>
+        <div class="examples" role="group" aria-labelledby="examples-label">
+          <span id="examples-label" data-i18n="formulas.examples">Examples</span>
+        </div>
+        <div class="settings">
+          <label class="control"><span data-i18n="formulas.hand">Hand</span><select id="hand"></select></label>
+          <label class="control"><span data-i18n="formulas.seed">Seed</span><input id="seed" type="number" min="0" max="999999" step="1" value="7" inputmode="numeric"></label>
+          <label class="control"><span data-i18n="formulas.size">Size</span><input id="size" type="range" min="20" max="80" step="2" value="48"><output id="size-value" for="size"></output></label>
+          <label class="check"><input id="variants" type="checkbox"><span data-i18n="formulas.variants">Stroke-order variants from the seed</span></label>
+          <label class="check"><input id="live" type="checkbox" checked><span data-i18n="formulas.live">Write as I type</span></label>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="result" aria-labelledby="ink-title">
+        <div class="toolbar">
+          <h2 id="ink-title" data-i18n="formulas.ink">Ink</h2>
+          <div class="actions">
+            <button type="button" id="write" class="primary" disabled data-i18n="formulas.write">Write</button>
+            <button type="button" id="replay" disabled data-i18n="formulas.replay">Replay</button>
+          </div>
+        </div>
+        <div class="sheet"><canvas id="ink" role="img" aria-label="The formula in handwriting" data-i18n-aria-label="formulas.canvas"></canvas></div>
+        <div class="toolbar">
+          <div class="actions">
+            <button type="button" id="svg" disabled data-i18n="formulas.svg">Download SVG</button>
+            <button type="button" id="inkml" disabled data-i18n="formulas.inkml">Download InkML</button>
+          </div>
+          <a id="open-demo" class="text-link" href="../../recognition/demo/?type=formula" data-i18n="formulas.openDemo">Recognise and edit it in the Formula demo →</a>
+        </div>
+        <p class="note" data-i18n-html="formulas.note">Written in your browser by the <a class="text-link" href="https://github.com/InkCommons/inkcommons-cursive">InkCommons Cursive</a> formula layout (MIT). The editor is <a class="text-link" href="https://cortexjs.io/mathlive/">MathLive</a> (MIT), served from this site. Nothing you type leaves this device.</p>
+      </section>
+    </div>
+    <footer>
+      <a href="../" data-i18n="formulas.back">← InkCommons Cursive</a>
+      <a href="notices.txt" data-i18n="common.licences">Licences and credits</a>
+    </footer>
+  </main>
+</body>
+</html>

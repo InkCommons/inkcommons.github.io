@@ -1,0 +1,125 @@
+// The Formula demo's MathField round trip: a reading goes into a MathLive
+// field, the writer edits it there, and "Rewrite in cursive" turns the
+// edited LaTeX back into ink on the pad, with the InkCommons Cursive formula
+// layout, in place of the ink or beside it. The rewritten ink is ordinary
+// pad ink: recognition reads it again, and the panel says whether it reads
+// back as the formula in the field. The field and the engine are the shared
+// components of the Formulas page (cursive/formulas/).
+import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk } from "../../cursive/formulas/formula-ink.js";
+import { createMathField } from "../../cursive/formulas/mathfield.js";
+
+const { t, set } = window.InkCommonsI18n;
+
+/**
+ * `pad` is the demo's pad. Elements: `panel` (hidden until a formula is
+ * loaded), `box` for the field, `rewrite` (button), `modes` (radio inputs,
+ * "replace" or "beside") and `status`. Options for the pen come from the
+ * address: ?hand=&seed=&variants=1, as on the Formulas page.
+ */
+export function createFormulaEditor({ pad, panel, box, rewrite, modes, status }) {
+  const params = new URLSearchParams(location.search);
+  const pen = {
+    hand: Math.max(0, HANDS.indexOf(params.get("hand"))),
+    seed: /^\d{1,6}$/.test(params.get("seed") ?? "") ? Number(params.get("seed")) : 7,
+    variants: params.get("variants") === "1",
+  };
+  let field = null, engine = null, expected = null, pending = null, ink = null;
+
+  async function ready() {
+    pending ??= Promise.all([
+      loadFormulaEngine(),
+      createMathField(box, { label: t("demo.formula.field"), onInput: () => { rewrite.disabled = !field.value.trim(); } }),
+    ]).then(([loadedEngine, loadedField]) => {
+      engine = loadedEngine;
+      field = loadedField;
+      panel.dataset.ready = "true";
+    });
+    pending.catch(() => {
+      pending = null;
+      set(status, "demo.formula.fieldUnavailable");
+    });
+    return pending;
+  }
+
+  // The canonical form of a LaTeX source, to compare a reading with the field.
+  function canonical(latex) {
+    const written = engine && latex ? writeFormula(engine, latex, pen) : null;
+    return written && !written.error ? written.canonical : (latex ?? "").replace(/\s+/g, " ").trim();
+  }
+
+  /** Put `latex` (a reading) in the field, opening the panel. */
+  async function load(latex) {
+    panel.hidden = false;
+    await ready();
+    field.value = latex;
+    rewrite.disabled = !latex.trim();
+    expected = null;
+    set(status, "");
+    field.focus();
+  }
+
+  /** Write the field's formula on the pad, in place of the ink or beside it. */
+  async function write(latex = field?.value) {
+    await ready();
+    const written = writeFormula(engine, latex, pen);
+    if (written.error) {
+      set(status, () => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1 }));
+      return false;
+    }
+    const mode = modes.find(input => input.checked)?.value ?? "replace";
+    if (mode === "beside" && pad.strokes.length) {
+      // Match the size of the writer's ink: its height against the formula's.
+      const old = bounds(pad.strokes);
+      const ink = bounds(written.strokes);
+      const size = Math.min(3 * UNIT, Math.max(UNIT / 2, (old.y1 - old.y0) / Math.max(ink.y1 - ink.y0, 0.42)));
+      const gap = 0.6 * size;
+      const baseline = old.y1 - 0.25 * (old.y1 - old.y0);
+      const added = written.strokes.map(({ symbol, points }) => ({
+        symbol,
+        points: points.map(p => ({ ...p, x: old.x1 + gap + (p.x - ink.x0) * size, y: baseline + p.y * size })),
+      }));
+      const kept = pad.strokes.map(stroke => ({ ...stroke, points: stroke.points.map(p => ({ ...p })) }));
+      const { strokes, frame } = frameInk([...kept, ...added], baseline);
+      pad.reset(strokes, frame);
+    } else {
+      const { strokes, frame } = placeInk(written.strokes);
+      pad.reset(strokes, frame);
+    }
+    expected = written.canonical;
+    ink = { strokes: pad.strokes, count: pad.strokes.length };
+    panel.dataset.rewritten = written.canonical;
+    panel.dataset.strokes = String(pad.strokes.length);
+    delete panel.dataset.readBack;
+    set(status, "demo.formula.rewrite.reading");
+    return true;
+  }
+
+  /** A new best reading of the pad: say whether it is the field's formula. */
+  function reading(latex) {
+    // Strokes written or undone since: this reading is no round trip.
+    if (ink && (pad.strokes !== ink.strokes || pad.strokes.length !== ink.count)) expected = ink = null;
+    if (expected === null) return;
+    const read = canonical(latex);
+    panel.dataset.readBack = read;
+    if (read === expected) set(status, "demo.formula.rewrite.same");
+    else set(status, () => t("demo.formula.rewrite.different", { latex: read || "∅" }));
+  }
+
+  rewrite.addEventListener("click", () => { write(); });
+  return {
+    load, write, reading,
+    get field() { return field; },
+    get pen() { return pen; },
+  };
+}
+
+function bounds(strokes) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const { points } of strokes) {
+    for (const { x, y } of points) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+  }
+  return { x0, x1, y0, y1 };
+}

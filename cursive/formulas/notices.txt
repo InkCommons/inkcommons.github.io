@@ -1,0 +1,16 @@
+Handwritten formulas — licences and credits
+
+engine/formula.wasm
+  InkCommons Cursive (formula layout and its formula_web bridge), built from
+  https://github.com/InkCommons/inkcommons-cursive at the revision in
+  engine/REVISION by build/rebuild.sh. MIT licence: engine/LICENSE.
+
+../../vendor/mathlive/
+  MathLive 0.111.4 by Arno Gourdol and contributors, https://cortexjs.io/mathlive/,
+  vendored from the npm registry by vendor/build/mathlive.sh after checking the
+  tarball's sha512 integrity. MIT licence: vendor/mathlive/LICENSE.txt.
+  The fonts in vendor/mathlive/fonts/ are the KaTeX fonts that MathLive
+  bundles (KaTeX, MIT licence, https://github.com/KaTeX/KaTeX).
+
+../../recognition/demo/collection.mjs
+  The InkML writer of InkCommons Recognition (MIT), used for downloads.
