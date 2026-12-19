@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 const FIXTURES = [
-  ["a^2+b^2=c^2", "a ^ { 2 } + b ^ { 2 } = c ^ { 2 }"],
+  ["x^2+y^2=1", "x ^ { 2 } + y ^ { 2 } = 1"],
   ["\\frac{a}{b}", "\\frac { a } { b }"],
   ["\\sqrt{81}=9", "\\sqrt { 8 1 } = 9"],
 ];
