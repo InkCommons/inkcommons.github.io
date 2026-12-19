@@ -5,8 +5,13 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 # Checks that CI runs, in CI order (globs expand as in a shell).
 checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/formula-ui.cjs recognition/build/vanishing-strokes.cjs recognition/build/evaluate.cjs"
 
+# Checks that read with the pinned preview model in recognition/demo/model/
+# (`just fetch-model`). CI runs them in its model-checks job. Add
+# recognition/build/formula.cjs once the M8.8 maths models are on the Hub.
+model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/collection.cjs"
+
 # Checks that open the homepage. The others open the cursive player.
-home_checks := "capture math-capture evaluate check demo-link formula-ui formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems"
+home_checks := "capture math-capture evaluate check digits maths debug adapt collection demo-link formula-ui formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems"
 
 # Port used by `check` and `test` for their own server.
 check_port := env("CHECK_PORT", "8765")
@@ -27,6 +32,14 @@ serve port="8000":
 # Run every check that CI runs, in the same order.
 check:
     @just _run all {{ checks }}
+
+# Download the pinned preview model and check every file's SHA-256.
+fetch-model:
+    sh tools/fetch-model.sh
+
+# Run the checks that need the preview model, as CI does.
+check-model: fetch-model
+    @just _run all {{ model_checks }}
 
 # Run the Playwright suites: those CI runs, or the given scripts.
 test *suites:

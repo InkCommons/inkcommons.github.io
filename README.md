@@ -103,11 +103,10 @@ The [demo](http://127.0.0.1:8000/recognition/demo/) and [writer adaptation pilot
 The published pages load the [M2.8 preview model with the M2.7g maths LM](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.8-preview) from the Hugging Face Hub, pinned to its commit in `recognition/demo/model.js`. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
 
 ```sh
-mkdir -p recognition/demo/model/lm
-for f in model.safetensors model.alphabet.txt lm/en-4.lm lm/fr-4.lm lm/math-5.lm; do
-  curl -fsSL -o "recognition/demo/model/$f" "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/9bb76c002674b0dd09ab7f14e42d3b50bf4daeca/$f"
-done
+just fetch-model
 ```
+
+`tools/fetch-model.sh` downloads the weights, alphabet and language models at the commit pinned in `recognition/demo/model.js` and checks the SHA-256 of each file. Files already present are only checked. Update its revision and hashes together with `model.js`.
 
 For the **Formula (maths)** type, also put the M8.8 maths models in `recognition/demo/model/math/`: `pairs.safetensors`, `pairs.alphabet.txt`, `context.safetensors` and `context.alphabet.txt`. Their SHA-256 values are in `recognition/demo/model.js`. Until they are published on the Hub (see [Formula (maths)](#formula-maths)), copy them from a local InkCommons Recognition checkout (`models/m8.8-pairs/` and `models/m8.8-context/`).
 
@@ -145,7 +144,7 @@ After **Agree and start**, **Rebuild adapter** compares the base with a fresh ad
 
 Use a private browser profile. Other users of the profile and scripts on the same origin can access saved examples and adapters. The browser may evict them. Deleting any example resets adaptation and removes all saved pilot adapters and backups across model revisions because snapshots carry no sample history. **Delete all examples** clears the collection and keeps the retention setting. Turning retention off also stops adaptation across tabs. Original ZIPs and downloads remain under your control.
 
-The following Playwright checks use synthetic ink and require the local bundle. Run them outside CI. They exercise download failure and retry, offline recognition, digits in Number mode, the maths language model in Inline maths, the debug panel, adaptation, adapters for an earlier model, file transfer and IndexedDB across tabs.
+The following Playwright checks use synthetic ink and require the local bundle. `just check-model` fetches the model and runs all of them except `formula.cjs`, which waits for the M8.8 maths models on the Hub. CI runs the same recipe in its `model-checks` job, with the model cached per Hub revision and its hashes checked on every run. They exercise download failure and retry, offline recognition, digits in Number mode, the maths language model in Inline maths, the debug panel, adaptation, adapters for an earlier model, file transfer and IndexedDB across tabs.
 
 ```sh
 node recognition/build/check.cjs http://127.0.0.1:8000/

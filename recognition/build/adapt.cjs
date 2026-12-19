@@ -66,10 +66,11 @@ async function check(browser) {
   assert(await other.isDisabled("#save"));
   assert(await other.isHidden("#rollback"));
 
-  // An accent written over the t instead of the last e reads as éte.
+  // An accent written over the t instead of the last e: the M2.8 preview
+  // reads it as été, which is not the prompt.
   const ambiguous = () => drawEte(other, [[96, 40], [103, 33]]);
   await ambiguous();
-  await feedback(other, "Read as «éte», expected «élève»");
+  await feedback(other, "Read as «été», expected «élève»");
   assert(await other.isHidden("#next"));
   assert(await other.isVisible("#skip"));
   await other.click("#rewrite");
@@ -90,14 +91,14 @@ async function check(browser) {
   await other.fill("#reference", "été".normalize("NFD"));
   assert(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await other.click("#confirm");
-  // One head update is not enough for the M2.7b preview on this ink.
-  await feedback(other, "Still read as «éte», keep going.");
+  // One head update is enough for the M2.8 preview on this ink.
+  await feedback(other, "Now read as «été» ✓");
   await focused(other, "next");
   assert(await other.isHidden("#reference"));
   assert(await other.isHidden("#confirm"));
   await counts(other, 2, "1 (50%)", 1, "50%");
   await other.click("#rollback");
-  await feedback(other, "Read as «éte», expected «élève»");
+  await feedback(other, "Read as «été», expected «élève»");
   await counts(other, 2, "1 (50%)", 0, "50%");
 
   // Test canonical equivalence and case with two additional test prompts.
@@ -155,7 +156,7 @@ async function check(browser) {
   await counts(page, 3, "0 (0%)", 3, "0%");
   await drawHi(page);
   const beforeUndo = await read(page);
-  assert.match(await page.innerText("#base"), /^hi\s+Score 0\.600$/);
+  assert.match(await page.innerText("#base"), /^hi\s+Score 0\.857$/);
   assert.notEqual(beforeUndo, await page.innerText("#base"));
   await page.click("#rollback");
   await page.locator("#rollback").waitFor({ state: "hidden" });

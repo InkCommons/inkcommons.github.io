@@ -93,8 +93,9 @@ async function check(browser) {
   assert.equal(learned.base, "hi");
   assert(learned.created > 0 && learned.model && learned.decoder && learned.strokes.length);
   assert(!learned.conflict && !learned.excluded);
+  // The M2.8 preview reads this ink as something other than the French prompt.
   await page.selectOption("#list", "fr");
-  await drawEte(page, [[96, 40], [103, 33]]);
+  await drawHi(page);
   await learn();
   await page.selectOption("#language", "en");
   assert.equal(await first.locator(".truth").innerText(), "world");
