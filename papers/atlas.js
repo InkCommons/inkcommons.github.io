@@ -170,8 +170,17 @@ async function wordStrip() {
 function dimensions(r) {
   const rows = [
     [t("papers.dim.period"), `${mm(r.period)} mm`],
-    [t("papers.dim.lines"), [...r.lines].sort((a, b) => a.y - b.y).map(l => `${t("papers.role." + l.role)} ${mm(l.y)} mm${l.dash ? ` (${t("papers.dotted")})` : ""}`).join(", ")],
   ];
+  if (r.lines.length) rows.push([t("papers.dim.lines"), [...r.lines].sort((a, b) => a.y - b.y).map(l => `${t("papers.role." + l.role)} ${mm(l.y)} mm${l.dash ? ` (${t("papers.dotted")})` : ""}`).join(", ")]);
+  if (r.cells) {
+    const c = r.cells;
+    const parts = [t("papers.cellSize", { w: mm(c.width), h: mm(c.height) })];
+    if (c.guides?.length) parts.push(c.guides.map(g => t("papers.cellGuide." + g)).join(", "));
+    if (c.ruby) parts.push(t("papers.cellRuby", { mm: mm(c.ruby) }));
+    if (c.count) parts.push(t("papers.cellCount", { x: c.count[0], y: c.count[1] }));
+    rows.push([t("papers.dim.cells"), parts.join(" · ")]);
+  }
+  if (r.writing === "vertical") rows.push([t("papers.dim.writing"), t("papers.vertical")]);
   for (const v of r.verticals ?? []) rows.push([t("papers.dim.verticals"), t("papers.every", { mm: mm(v.spacing) })]);
   for (const s of r.slant ?? []) rows.push([t("papers.dim.slant"), t("papers.slant", { angle: s.angle, mm: mm(s.spacing) })]);
   for (const b of r.bands ?? []) rows.push([t("papers.dim.band"), `${mm(b.from)}–${mm(b.to)} mm`]);
@@ -181,7 +190,7 @@ function dimensions(r) {
     const unit = z.unit ? ` (${t("papers.units", { x: z.unit.xHeight, a: z.unit.ascender, d: z.unit.descender, unit: local(z.unit.name) })})` : "";
     rows.push([t("papers.dim.zones"), t("papers.zones", { x: mm(z.xHeight), a: mm(z.ascender), d: mm(z.descender) }) + unit]);
   }
-  rows.push([t("papers.dim.page"), t("papers.page", { top: mm(r.layout.top), bottom: mm(r.layout.bottom) }) + (r.layout.note ? `. ${local(r.layout.note)}` : "")]);
+  rows.push([t("papers.dim.page"), t("papers.page", { top: mm(r.layout.top), bottom: mm(r.layout.bottom) }) + (r.layout.side ? `, ${t("papers.pageSide", { mm: mm(r.layout.side) })}` : "") + (r.layout.orientation === "landscape" ? `, ${t("papers.pdf.landscape").toLowerCase()}` : "") + (r.layout.note ? `. ${local(r.layout.note)}` : "")]);
   rows.push([t("papers.dim.approximate"), r.approximate?.length ? r.approximate.map(a => text("papers.approx." + a, a)).join("; ") : t("papers.no")]);
   return el("div", { class: "table-wrap" }, el("table", {}, el("tbody", {}, ...rows.map(([k, v]) => el("tr", {}, el("th", { scope: "row", text: k }), el("td", { text: v }))))));
 }
@@ -189,7 +198,7 @@ function dimensions(r) {
 /** The ruling with its zones shaded and labelled: where lowercase, ascenders and descenders sit. */
 function zoneDiagram(r) {
   const z = r.zones;
-  if (!z) return el("p", { class: "note", text: t("papers.noZones") });
+  if (!z) return el("p", { class: "note", text: t(r.cells ? "papers.noZonesCells" : "papers.noZones") });
   const scale = Math.min(10, 150 / (z.ascender + z.descender + 6));
   const top = 3 + z.ascender - z.baseline;
   const b = (top + z.baseline) * scale, w = 70 * scale;
@@ -323,7 +332,7 @@ function pdfForm(r) {
     el("div", { class: "pdf-grid" },
       family.length > 1 ? field(t("papers.pdf.variant"), select("variant", family.map(f => [f.id, local(f.variant ?? f.names)]), r.id)) : "",
       field(t("papers.pdf.page"), select("page", [["A4", "A4"], ["A5", "A5"], ["Letter", "US Letter"], ["Legal", "US Legal"]], r.region === "US" ? "Letter" : "A4")),
-      field(t("papers.pdf.orientation"), select("orientation", [["portrait", t("papers.pdf.portrait")], ["landscape", t("papers.pdf.landscape")]], "portrait")),
+      field(t("papers.pdf.orientation"), select("orientation", [["portrait", t("papers.pdf.portrait")], ["landscape", t("papers.pdf.landscape")]], r.layout.orientation ?? "portrait")),
       field(t("papers.pdf.palette"), select("palette", R.PALETTE_IDS.map(p => [p, t("papers.palette." + p)]), "colour")),
       field(t("papers.pdf.pages"), number("pages", 1, 1, 200)),
       r.margin ? field(t("papers.pdf.marginSide"), select("marginSide", [["default", t("papers.pdf.marginDefault")], ["left", t("papers.pdf.left")], ["right", t("papers.pdf.right")], ["none", t("papers.pdf.none")]], "default")) : "",
@@ -391,7 +400,7 @@ function pdfForm(r) {
 function showRuling(r) {
   const section = $("#ruling");
   const z = r.zones;
-  const native = r.names.native && r.names.native !== local(r.names) ? el("p", { class: "native", lang: r.names.nativeLang ?? "", text: r.names.native }) : "";
+  const native = r.names.native && r.names.native !== local(r.names) ? el("p", { class: "native", lang: r.names.nativeLang ?? "", dir: "auto", text: r.names.native }) : "";
   const region = R.REGIONS.find(g => g.id === r.region);
   const demo = el("a", { class: "button primary", href: `../recognition/demo/?paper=${encodeURIComponent(r.id)}`, text: t("papers.useInDemo") });
   const other = rulingPicker({ value: r.id, common: [], expanded: true, onChange: id => { location.search = url(id); } });
