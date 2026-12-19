@@ -33,6 +33,11 @@ button.primary:enabled:hover { background: var(--red); border-color: var(--red);
 .check input { width: 18px; height: 18px; margin: 0 }
 .status { margin-top: 14px; color: var(--copy); font-size: 14px; line-height: 1.6; min-height: 1.6em }
 .status.error { color: var(--red) }
+/* What the pen cannot write yet, where the ink would be (coverage.js). */
+.ink-message { margin: 0 0 10px; padding: 10px 14px; border-left: 3px solid var(--red); background: var(--sheet);
+  color: var(--ink); font-size: 15px; line-height: 1.6 }
+.ink-message[hidden] { display: none }
+.ink-message code { font: 14px ui-monospace, monospace; color: var(--red) }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px }
 .actions { display: flex; gap: 10px; flex-wrap: wrap }
 .sheet { background: var(--sheet); border: 1px solid var(--outline); border-radius: 4px; overflow-x: auto; padding: 8px; min-height: 160px }

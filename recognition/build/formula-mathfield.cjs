@@ -110,11 +110,11 @@ async function check(browser, root, lang, labels) {
   // What the pen can't write is named, and the ink stays.
   await type("x+\\aleph");
   await page.click("#rewrite");
-  assert.equal(await page.innerText("#formula-roundtrip"), labels.unsupported("\\aleph", 3));
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.other("\\aleph"));
   assert.equal(await count(page), beside);
   await type("\\vec{u}+\\vec{v}");
   await page.click("#rewrite");
-  assert.equal(await page.innerText("#formula-roundtrip"), labels.unsupported("\\vec", 1));
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.vector("\\vec"));
   // An empty slot of the editor is a box to fill in, not a command.
   await type("x^{\\placeholder{}}");
   await page.click("#rewrite");
@@ -156,13 +156,15 @@ async function check(browser, root, lang, labels) {
     await check(browser, root, "en", {
       edit: "Edit", editLabel: `Edit this reading: ${READ}`, title: "Edit the formula", rewrite: "Rewrite in cursive",
       same: "Read back as the same formula.", different: `Read back differently: ${READ}`,
-      unsupported: (token, at) => `${token} (character ${at}) isn’t supported yet, so the formula can’t be written.`,
+      other: token => `${token} isn’t supported by the formula generator yet: see the symbol coverage.`,
+      vector: token => `${token} (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.`,
       placeholder: "Fill in the empty box near character 4 first.",
     });
     await check(browser, root, "fr", {
       edit: "Modifier", editLabel: `Modifier cette lecture : ${READ}`, title: "Modifier la formule", rewrite: "Réécrire en cursive",
       same: "Relue comme la même formule.", different: `Relue autrement : ${READ}`,
-      unsupported: (token, at) => `${token} (caractère ${at}) n’est pas encore pris en charge\u202f: la formule ne peut pas être écrite.`,
+      other: token => `${token} n’est pas encore pris en charge par le générateur de formules\u202f: voir la couverture des symboles.`,
+      vector: token => `${token} (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.`,
       placeholder: "Remplissez d’abord la case vide près du caractère 4.",
     });
     console.log("Formula MathField: readings to the field, rewrite in cursive replacing or beside the ink, read-back status, errors, ?latex= deep link, in English and French.");

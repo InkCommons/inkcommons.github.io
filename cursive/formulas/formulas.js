@@ -4,6 +4,7 @@
 // demo's "Rewrite in cursive" (mathfield.js, formula-ink.js).
 import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, formulaSvg, xHeight } from "./formula-ink.js";
 import { createMathField } from "./mathfield.js";
+import { unsupportedHtml } from "./coverage.js";
 import { inkmlDocument } from "../../recognition/demo/collection.mjs";
 import { createPaperControl, sheetPaper } from "../../recognition/paper.js";
 
@@ -11,6 +12,7 @@ const { t, set } = window.InkCommonsI18n;
 const $ = selector => document.querySelector(selector);
 const canvas = $("#ink");
 const status = $("#status");
+const inkMessage = $("#ink-message");
 const hand = $("#hand");
 const seed = $("#seed");
 const size = $("#size");
@@ -125,8 +127,14 @@ function render(animated = true) {
     for (const button of [replay, svg, inkml]) button.disabled = true;
     set(status, () => t(`formulas.error.${written.error}`, { at: written.at + 1, token: written.token }));
     status.classList.add("error");
+    // The empty sheet says why, where the eye is.
+    const unsupported = written.error === "unsupported";
+    set(inkMessage, unsupported ? () => unsupportedHtml(t, written.token) : "", "html");
+    inkMessage.hidden = !unsupported;
     return;
   }
+  set(inkMessage, "", "html");
+  inkMessage.hidden = true;
   status.classList.remove("error");
   result = { ...written, ...placeInk(written.strokes, { size: Number(size.value) }), latex };
   set(status, () => t("formulas.written", { count: result.labels.length }));
