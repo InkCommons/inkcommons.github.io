@@ -2,8 +2,7 @@ import { createPad } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent } from "../consent.js";
-import { prompts as formulas } from "./math-prompts.js";
-import { writeMathZip, publishable } from "./math-export.mjs";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -12,6 +11,7 @@ const custom = get("custom");
 const reference = get("reference");
 const shown = get("shown");
 const licence = get("licence");
+const formulaSet = get("set");
 const consent = createConsent(get("consent"), exportState);
 const pad = createPad(get("pad"), changed);
 let prompts = [];
@@ -20,6 +20,8 @@ const samples = [];
 let downloadURL;
 // Maths formulas (M8.14) are chosen at start and stay for the whole session.
 let maths = false;
+let formulas = [];
+let mathSet = 2;
 // The prompt list follows the interface language until the writer picks one.
 let chosen = false;
 list.value = window.InkCommonsI18n.lang;
@@ -28,6 +30,13 @@ list.value = window.InkCommonsI18n.lang;
 const linkedList = new URLSearchParams(location.search).get("list");
 if ([...list.options].some(option => option.value === linkedList)) {
   list.value = linkedList;
+  chosen = true;
+}
+// ?set=1 or ?set=2 opens maths mode on that formula set.
+const deepSet = new URLSearchParams(location.search).get("set");
+if (deepSet === "1" || deepSet === "2") {
+  list.value = "math";
+  formulaSet.value = deepSet;
   chosen = true;
 }
 
@@ -40,7 +49,7 @@ function preview() {
   get("paste").hidden = !pasted;
   get("math-note").hidden = !math;
   prompts = pasted ? custom.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean) :
-    math ? formulas.map(f => f.id) : lists[list.value];
+    math ? sets[formulaSet.value].prompts.map(f => f.id) : lists[list.value];
   const count = prompts.length;
   const error = prompts.some(word => invalid.test(word)) ? "capture.invalid" :
     count > 65532 ? "capture.long" : "";
@@ -111,9 +120,12 @@ window.addEventListener("inkcommons-language", () => {
   if (get("word").textContent && get("editor").hidden) get("word").lang = lang;
 });
 custom.addEventListener("input", preview);
+formulaSet.addEventListener("change", preview);
 preview();
 get("start").addEventListener("click", () => {
   maths = list.value === "math";
+  mathSet = Number(formulaSet.value);
+  formulas = sets[mathSet].prompts;
   get("reference-field").hidden = maths;
   get("shown-field").hidden = !maths;
   get("licence-field").hidden = !maths;
@@ -158,11 +170,11 @@ get("export").addEventListener("click", () => {
   try {
     const device = get("device").value, contributor = consent.contributor();
     downloadURL = URL.createObjectURL(maths ?
-      writeMathZip({ device, contributor, licenceAccepted: licence.checked, samples }) :
+      writeMathZip({ set: mathSet, device, contributor, licenceAccepted: licence.checked, samples }) :
       writeCaptureZip({ list: list.value, device, contributor, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
-    link.download = maths ? "inkcommons-math-capture.zip" : "inkcommons-capture.zip";
+    link.download = maths ? zipName(mathSet) : "inkcommons-capture.zip";
     link.click();
   } catch (error) {
     if (!consent.rejected(error)) set(get("export-error"), "capture.zip");
@@ -188,6 +200,7 @@ get("delete").addEventListener("click", () => {
   set(get("word"), "");
   chosen = false;
   list.value = window.InkCommonsI18n.lang;
+  formulaSet.value = "2";
   get("device").value = "unspecified";
   get("session").hidden = true;
   pad.reset();

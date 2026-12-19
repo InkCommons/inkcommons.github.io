@@ -25,6 +25,9 @@ async function check(browser) {
   await page.selectOption("#list", "math");
   assert.equal(await page.innerText("#preview"), "40 formulas");
   assert(await page.isVisible("#math-note"));
+  // Set 2 (dev) is the default; set 1 is the held-out test list.
+  assert.equal(await page.inputValue("#set"), "2");
+  await page.selectOption("#set", "1");
   await page.click("#start");
   assert.equal(await page.innerText("#position"), "Formula 1 of 40 · Write");
   assert.equal(await page.innerText("#formula-latex"), "2 x + 3 = 7");
@@ -82,7 +85,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
 
   // Without the licence, the export is personal.
   let download = await exportZip();
-  assert.equal(download.suggestedFilename(), "inkcommons-math-capture.zip");
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set1-test.zip");
   let manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.equal(manifest.publishable, false);
   assert.equal(manifest.licence.accepted, false);
@@ -131,6 +134,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   // French interface.
   await page.locator(".lang-switch input[value=fr]").check();
   assert.equal(await page.innerText("#position"), "Formule 4 sur 40 · Écrivez");
+  assert.match(await page.innerText("#set option[value='2']"), /Série 2 \(dev\)/);
   assert.match(await page.innerText("#shown-field"), /J’ai écrit cette formule telle qu’affichée/);
   assert.match(await page.innerText("#licence-field"), /CC BY 4\.0, qui autorise tout usage, y compris commercial/);
   await page.locator(".lang-switch input[value=en]").check();
@@ -146,6 +150,29 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert(await page.isHidden("#formula"));
   assert(await page.isVisible("#reference"));
   assert.deepEqual(requests, []);
+
+  // ?set=2 opens maths mode on the dev list, and its manifest names list 2.
+  await context.setOffline(false);
+  await page.goto(new URL("recognition/capture/?lang=en&set=2", root).href);
+  const v2 = await page.evaluate(() => import("./math-prompts-v2.js").then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(v2.prompts.length, 40);
+  assert.equal(v2.list.version, 2);
+  assert(v2.prompts.every(p => /^d\d\d$/.test(p.id)));
+  const v1 = new Set(prompts.map(p => p.latex));
+  assert(v2.prompts.every(p => !v1.has(p.latex)));
+  assert.equal(await page.inputValue("#list"), "math");
+  assert.equal(await page.inputValue("#set"), "2");
+  assert.equal(await page.innerText("#preview"), "40 formulas");
+  await page.click("#start");
+  assert.equal(await page.innerText("#formula-latex"), v2.prompts[0].latex);
+  await stroke(40, 60, 90, 120);
+  await page.check("#shown");
+  await page.click("#confirm");
+  download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set2-dev.zip");
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.deepEqual(manifest.prompts, v2.list);
+  assert.equal(manifest.samples[0].prompt, "d01");
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }

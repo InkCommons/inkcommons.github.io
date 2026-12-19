@@ -2,13 +2,18 @@
 // in InkCommons Recognition (docs/data/math-capture.md). Same store-only ZIP32
 // dialect and InkML capture profile as ../demo/collection.mjs (ADR 0019), with
 // the prompt ID, the canonical LaTeX truth and the CC BY 4.0 licence choice.
-import { list as promptList, prompts } from "./math-prompts.js";
+import * as set1 from "./math-prompts.js";
+import * as set2 from "./math-prompts-v2.js";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
 const units = { X: "CSS px", Y: "CSS px", T: "ms from first point of sample", F: "PointerEvent.pressure" };
 export const licence = { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en" };
-const byId = new Map(prompts.map(p => [p.id, p]));
+// Set 1 is the held-out test list, set 2 the dev list. The loader splits by
+// the manifest's prompt list version, so each ZIP holds one set.
+export const sets = { 1: set1, 2: set2 };
+/** Download name, e.g. inkcommons-math-capture-set2-dev.zip. */
+export const zipName = set => `inkcommons-math-capture-set${set}-${set === 1 ? "test" : "dev"}.zip`;
 const maxName = 64;
 const namePattern = /^[\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*(?: [\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*)*$/u;
 
@@ -117,10 +122,13 @@ export function publishable(contributor, accepted) {
 
 /**
  * Write confirmed formulas as a maths capture ZIP. Each sample is
- * `{ prompt, strokes }` with a prompt ID of the list; the truth is the
- * list's canonical LaTeX.
+ * `{ prompt, strokes }` with a prompt ID of the chosen set (1 or 2); the
+ * truth is the list's canonical LaTeX.
  */
-export function writeMathZip({ device = "unspecified", contributor, licenceAccepted = false, samples }) {
+export function writeMathZip({ set = 2, device = "unspecified", contributor, licenceAccepted = false, samples }) {
+  check(set === 1 || set === 2, "set");
+  const { list: promptList, prompts } = sets[set];
+  const byId = new Map(prompts.map(p => [p.id, p]));
   check(["unspecified", "computer", "phone", "tablet"].includes(device), "device");
   check(Array.isArray(samples) && samples.length && samples.length <= 65532, "sample count");
   check(typeof licenceAccepted === "boolean", "licence");
