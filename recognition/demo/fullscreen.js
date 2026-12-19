@@ -1,6 +1,6 @@
-// Full-screen mode for the Formula demo: the pad and the candidate readings
-// fill the screen. It uses the Fullscreen API (prefixed on older Safari and
-// iPadOS) and falls back to a fixed, viewport-sized layout where the API is
+// Full-screen mode, shared by the Formula demo and the Evaluate page: the
+// pad and its readings fill the screen. It uses the Fullscreen API
+// (prefixed on older Safari and iPadOS) and falls back to a fixed, viewport-sized layout where the API is
 // missing or refused (iPhone Safari, some embedded views). Esc leaves both:
 // the browser handles it for the API, a key listener for the fallback. The
 // toggle button stays on screen, so touch tablets without a keyboard can

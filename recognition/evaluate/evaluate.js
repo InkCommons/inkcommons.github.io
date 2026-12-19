@@ -1,5 +1,6 @@
 import { createPad, padToolbar } from "../pad.js";
 import { createFormulaPad } from "../formula-pad.js";
+import { createFullscreen } from "../demo/fullscreen.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=3";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
@@ -7,7 +8,7 @@ import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from
 import { sets } from "./sets.js?v=2";
 import { score, threshold, distance } from "./score.mjs";
 import { createAdaptation } from "./adaptation.js";
-import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml } from "./maths.mjs";
+import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=4";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 
@@ -48,6 +49,32 @@ const pad = createPad(get("pad"), changed);
 // The Math formulas set writes on the demo's formula pad, taller, with its
 // note under the toolbar.
 const formulaPad = createFormulaPad(get("pad").closest(".sheet"), { after: get("pad").closest("section").querySelector(".controls") });
+// Full screen, for every set, with the demo's component (Fullscreen API or
+// a fixed layout where it is missing): the prompt on top, the pad filling
+// the space, the toolbar, "3 / 40" and "Your run", which can fold away.
+// Leaving keeps the ink and the run; it can be entered again at any time.
+const fullscreenButton = get("fullscreen");
+const runToggle = get("run-toggle");
+const runLabel = () => {
+  const folded = get("session").classList.contains("run-folded");
+  runToggle.setAttribute("aria-expanded", String(!folded));
+  set(runToggle, folded ? "evaluate.run.show" : "evaluate.run.hide");
+};
+const fullscreen = createFullscreen({
+  target: get("session"),
+  button: fullscreenButton,
+  toolbar: get("pad").closest("section").querySelector(".controls"),
+  label: on => set(fullscreenButton, on ? "evaluate.fullscreen.exit" : "evaluate.fullscreen.enter"),
+  onChange(on) {
+    runToggle.hidden = !on;
+    get("session").classList.remove("run-folded");
+    runLabel();
+  },
+});
+runToggle.addEventListener("click", () => {
+  get("session").classList.toggle("run-folded");
+  runLabel();
+});
 const send = createSend(get("send"));
 const consent = createConsent(get("consent"), exportState);
 // How the writer writes: asked once at setup, summarised before the exports.
@@ -175,7 +202,7 @@ function receive({ data }) {
     .map(({ latex, mathml, score }) => ({ latex, mathml, score })) : undefined;
   const reading = formula ? candidates[0]?.latex ?? "" : data.result.candidates[0]?.text ?? "";
   records.push({ prompt, item, strokes, guides, reading, candidates, model: data.model, decoding: data.decoding });
-  set(get("last"), () => t("evaluate.last", { prompt, reading: reading || t("evaluate.nothing") }));
+  showLast(records.at(-1));
   next();
 }
 
@@ -198,6 +225,7 @@ function showPrompt() {
   const index = records.length;
   if (index === prompts.length) return finish();
   set(get("position"), () => t("evaluate.position", { number: index + 1, total: prompts.length }));
+  get("fs-progress").textContent = `${index + 1} / ${prompts.length}`;
   // A formula shows as MathML, with its LaTeX for assistive technology.
   const shown = prompts[index].mathml && mathml(prompts[index].mathml);
   if (shown) shown.setAttribute("alttext", prompts[index].text);
@@ -225,7 +253,7 @@ function start() {
   prompts = running.set === MATHS ? drawMaths({ count: running.size, seed: running.seed }) :
     draw({ category: running.set, language: running.lang, count: running.size, seed: running.seed });
   records = [];
-  set(get("last"), "");
+  showLast(null);
   get("setup").hidden = true;
   get("results").hidden = true;
   // Formulas are written on the demo's formula pad (formula-pad.js).
@@ -273,6 +301,7 @@ function finish() {
   result = scoreOf(written);
   breakdown = byCategory(written);
   const maths = isMaths();
+  fullscreen.exit();
   get("session").hidden = true;
   get("results").hidden = false;
   const skipped = records.length - written.length;
@@ -351,16 +380,57 @@ function samples() {
   return records.filter(r => !r.skipped);
 }
 
-// A formula as MathML with its LaTeX, as on the demo; marked when it differs.
-function formula(source, latex, differs = false) {
+// "Your run": the last prompt and what the model read. A maths prompt
+// shows both sides rendered as MathML, inline, with the LaTeX on hover.
+let lastShown = null;
+function showLast(record) {
+  lastShown = record;
+  const last = get("last");
+  set(last, "");
+  if (!record) return;
+  const nothing = () => t("evaluate.nothing");
+  if (!record.candidates) {
+    set(last, () => t("evaluate.last", { prompt: record.prompt, reading: record.reading || nothing() }));
+    return;
+  }
+  // Split the sentence around its two slots, so the formulas go in as elements.
+  const mark = "\u0001";
+  const parts = t("evaluate.last.maths", { prompt: `${mark}p${mark}`, reading: `${mark}r${mark}` }).split(mark);
+  last.replaceChildren(...parts.map(part =>
+    part === "p" ? formula(record.item.mathml, record.prompt, false, { code: false }) :
+      part === "r" ? (record.reading ? formula(record.candidates[0]?.mathml, record.reading, false, { code: false }) : nothing()) :
+        part));
+}
+window.addEventListener("inkcommons-language", () => {
+  if (lastShown?.candidates) showLast(lastShown);
+});
+
+// A formula as MathML, as on the demo, with its LaTeX on hover and, in the
+// tables, under it; marked when it differs. A reading that cannot be
+// rendered (unbalanced, or no MathML) shows its tokens in monospace with an
+// "unreadable" note. Never throws.
+function formula(source, latex, differs = false, { code: withCode = true } = {}) {
   const box = document.createElement(differs ? "mark" : "span");
   box.className = "formula-reading";
-  const math = mathml(source);
-  if (math) box.append(math);
+  let math = null;
+  try {
+    math = latex && readable(latex) ? mathml(source) : null;
+  } catch { /* Shown as tokens below. */ }
   const code = document.createElement("code");
   if (latex) code.textContent = latex;
   else set(code, "evaluate.nothing");
-  box.append(code);
+  if (math) {
+    math.setAttribute("alttext", latex);
+    box.title = latex;
+    box.append(math);
+    if (withCode) box.append(code);
+  } else if (latex) {
+    box.classList.add("unreadable");
+    const note = document.createElement("span");
+    note.className = "formula-note";
+    set(note, "evaluate.maths.unreadable");
+    box.append(code, note);
+  } else box.append(code);
   return box;
 }
 
@@ -495,12 +565,12 @@ get("read").addEventListener("click", read);
 get("skip").addEventListener("click", () => {
   const item = prompts[records.length];
   records.push({ prompt: item.text, item, skipped: true });
-  set(get("last"), "");
+  showLast(null);
   next();
 });
 get("redo").addEventListener("click", () => {
   records.pop();
-  set(get("last"), "");
+  showLast(null);
   next();
 });
 get("finish").addEventListener("click", finish);

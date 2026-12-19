@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=3"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=8"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=9"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=3">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=5">
-  <script type="module" src="evaluate.js?v=7"></script>
+  <link rel="stylesheet" href="evaluate.css?v=6">
+  <script type="module" src="evaluate.js?v=8"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -80,7 +80,7 @@
 
     <div class="columns" id="session" hidden>
       <section aria-labelledby="task">
-        <h2 id="task" tabindex="-1"><span id="position"></span><bdi id="word"></bdi></h2>
+        <h2 id="task" tabindex="-1"><span id="fs-progress" class="fs-progress"></span><span id="position"></span><bdi id="word"></bdi></h2>
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
         </div>
@@ -89,11 +89,13 @@
         <div class="controls">
           <button type="button" id="undo" disabled data-i18n="evaluate.undo" data-i18n-title="evaluate.undo.title" title="Remove the last stroke (Ctrl+Z)">Undo stroke</button>
           <button type="button" id="clear" disabled data-i18n="evaluate.clear">Clear</button>
+          <button type="button" id="fullscreen" class="fullscreen-toggle" aria-pressed="false">Full screen</button>
+          <button type="button" id="run-toggle" class="run-toggle" hidden aria-expanded="true" aria-controls="run-panel">Hide your run</button>
           <button type="button" id="skip" data-i18n="evaluate.skip">Skip</button>
           <button type="button" id="read" class="primary" disabled data-i18n="evaluate.read">Read and continue</button>
         </div>
       </section>
-      <section aria-labelledby="progress">
+      <section id="run-panel" aria-labelledby="progress">
         <h2 id="progress" data-i18n="evaluate.progress">Your run</h2>
         <p id="counts" role="status"></p>
         <p id="last" aria-live="polite"></p>
