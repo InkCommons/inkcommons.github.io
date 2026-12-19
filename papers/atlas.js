@@ -5,6 +5,7 @@
 // and the cursive font is built by the site's own engine.
 import * as R from "../recognition/vendor/inkcommons-core-rulings.js";
 import { rulingPicker } from "../recognition/ruling-picker.js";
+import { HEIGHT, PLACES, WIDTH, project } from "./map.mjs";
 
 const { t, set, text } = window.InkCommonsI18n;
 const lang = () => (document.documentElement.lang === "fr" ? "fr" : "en");
@@ -50,14 +51,29 @@ function card(ruling) {
 
 function regions() {
   const groups = R.rulingGroups();
-  // A schematic map: an SVG backdrop and HTML links placed over it (no geodata, no tiles).
+  // A hand-drawn world map (world.svg, decorative) with HTML links over it.
+  // The dots use the map's own projection (map.mjs); regions that belong to no
+  // country are listed in a strip under the map.
+  const placed = groups.filter(({ region }) => PLACES[region.id]);
+  const unplaced = groups.filter(({ region }) => !PLACES[region.id]);
+  const marker = id => (id === "INT" ? "★" : "✎");
+  const dot = ({ region }) => {
+    const { at, label: [dx, dy] } = PLACES[region.id];
+    const [x, y] = project(...at);
+    const leader = Math.hypot(dx, dy) > 18;
+    return el("a", { href: `#region-${region.id}`, style: `left:${((x / WIDTH) * 100).toFixed(2)}%;top:${((y / HEIGHT) * 100).toFixed(2)}%`, title: local(region.names), "aria-label": local(region.names), "data-region": region.id },
+      leader ? el("span", { class: "leader", "aria-hidden": "true", style: `width:${(Math.hypot(dx, dy) - 8).toFixed(1)}px;transform:rotate(${Math.atan2(dy, dx).toFixed(3)}rad)` }) : "",
+      el("span", { class: "dot", "aria-hidden": "true" }),
+      el("span", { class: "code", "aria-hidden": "true", style: `--dx:${dx}px;--dy:${dy}px`, text: region.id }));
+  };
   const map = $("#region-map");
-  map.replaceChildren(el("div", { class: "map-frame", role: "group", "aria-label": t("papers.mapLabel") },
-    ...groups.map(({ region }) => {
-      const [x, y] = region.map;
-      return el("a", { href: `#region-${region.id}`, style: `left:${x}%;top:${(y / 64) * 100}%`, title: local(region.names), "aria-label": local(region.names) },
-        el("span", { class: "dot", "aria-hidden": "true" }), el("span", { class: "code", "aria-hidden": "true", text: region.id === "INT" ? "★" : region.id }));
-    })));
+  map.replaceChildren(
+    el("div", { class: "map-frame", role: "group", "aria-label": t("papers.mapLabel"), style: `aspect-ratio:${WIDTH} / ${HEIGHT}` },
+      el("div", { class: "map-land", "aria-hidden": "true" }), ...placed.map(dot)),
+    unplaced.length ? el("div", { class: "map-legend" },
+      el("span", { class: "map-legend-title", id: "map-legend-title", text: t("papers.offMap") }),
+      el("ul", { "aria-labelledby": "map-legend-title" }, ...unplaced.map(({ region }) => el("li", {},
+        el("a", { href: `#region-${region.id}`, "data-region": region.id }, el("span", { class: "marker", "aria-hidden": "true", text: marker(region.id) }), local(region.names)))))) : "");
   $("#regions").replaceChildren(...groups.map(({ region, rulings }) => el("section", { id: `region-${region.id}`, class: "group" },
     el("h3", { text: local(region.names) }),
     el("div", { class: "cards" }, ...rulings.map(card)))));
