@@ -11,15 +11,15 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=4"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=14"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=15"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=7">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
   <link rel="stylesheet" href="../consent.css?v=4">
-  <link rel="stylesheet" href="evaluate.css?v=9">
-  <script type="module" src="evaluate.js?v=18"></script>
+  <link rel="stylesheet" href="evaluate.css?v=10">
+  <script type="module" src="evaluate.js?v=19"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -292,6 +292,18 @@
         <p id="session-message" role="status"></p>
         <button type="button" id="session-undo" hidden data-i18n="evaluate.session.undo">Undo</button>
       </div>
+      <!-- At setup: one ZIP of every run. The consent, licence and e-mail
+           blocks of the results come here (evaluate.js). -->
+      <section id="session-export" class="session-export" aria-labelledby="session-export-title" hidden>
+        <h3 id="session-export-title" data-i18n="evaluate.session.export">Export my session</h3>
+        <p data-i18n="evaluate.session.export.p">One ZIP with every run of this session, each in its own folder, with the answers below given once for all. Removed samples and runs are not in it: only how many were removed.</p>
+        <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
+        <div id="session-consent-slot"></div>
+        <button type="button" id="session-export-button" data-i18n="evaluate.session.exportButton">Export my session (.zip)</button>
+        <p id="session-export-hint" role="status"></p>
+        <p id="session-export-error" role="alert"></p>
+        <div id="session-send-slot"></div>
+      </section>
       <button type="button" id="session-clear" hidden data-i18n="evaluate.session.clear">Clear session</button>
       <dialog id="session-confirm" class="session-confirm" aria-labelledby="session-question">
         <p id="session-question"></p>

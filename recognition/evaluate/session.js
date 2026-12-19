@@ -13,7 +13,8 @@
 // samples were removed (`removed`, every deleted sample counted, those of a
 // deleted run too), and each kept run how many of its samples. A run left
 // without samples is removed with its last one.
-// "Clear session" deletes the database.
+// "Clear session" deletes the database. At setup, the panel also exports the
+// whole session (session-export.mjs).
 const NAME = "inkcommons-evaluate-session";
 const STORE = "session";
 const KEY = "current";
@@ -110,12 +111,15 @@ function thumbnail(strokes) {
  * The session panel. `elements` are the panel's nodes; `view` gives what the
  * page knows: `prompt(sample, run)` (a node, or null for the plain text), `setName(run)`, `languageName(lang)`, `summary(run)` (the run's
  * score line, as its results screen words it), `exact(sample)`,
- * `sign(exact)`, `reading(sample)`.
+ * `sign(exact)`, `reading(sample)`, and optional `rendered()` (the panel was
+ * drawn again) and `changed()` (the session changed).
  */
 export function createSession(elements, view) {
   const { t } = window.InkCommonsI18n;
-  const { panel, title, total, runs, message, undo, clear, dialog, question, confirm, cancel } = elements;
+  const { panel, title, total, runs, message, undo, clear, dialog, question, confirm, cancel, exporter } = elements;
   let session = null;
+  // Whether the panel offers the session export (at setup).
+  let exporting = false;
   // Hidden while the writer writes a run.
   let visible = true;
   // The last removal, for Undo, until the next change. Only here, in memory.
@@ -124,6 +128,7 @@ export function createSession(elements, view) {
   // Saves and deletions run one after another, in order.
   let queue = Promise.resolve();
   const persist = () => {
+    view.changed?.();
     queue = queue.then(() => (session ? save(session) : destroy())).then(() => {
       if (failed) say("evaluate.session.saved");
       failed = false;
@@ -156,6 +161,8 @@ export function createSession(elements, view) {
     if (removed && (removed.runs || removed.samples)) parts.push(t("evaluate.session.removed", removed));
     total.textContent = session ? parts.join(" · ") : "";
     runs.replaceChildren(...(session?.runs ?? []).map(renderRun));
+    if (exporter) exporter.hidden = !exporting || !has;
+    view.rendered?.();
   }
 
   function renderRun(run, runIndex) {
@@ -350,6 +357,11 @@ export function createSession(elements, view) {
     /** Show the panel (at setup and on the results), or hide it while writing. */
     show(on) {
       visible = on;
+      render();
+    },
+    /** Offer the session export in the panel (at setup), or not. */
+    exporting(on) {
+      exporting = on;
       render();
     },
     /** For checks: the session as stored, once every save has finished. */

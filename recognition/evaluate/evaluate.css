@@ -165,6 +165,9 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
 .session-reading { display: flex; gap: 6px; align-items: baseline; margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere }
 .session-reading bdi { min-width: 0 }
 .session-time { font-size: 13px; color: var(--copy) }
+.session-export:not([hidden]) { display: block; margin: 24px 0; padding-top: 12px; border-top: 1px solid var(--rule) }
+.session-export h3 { font: 400 22px/1.25 Georgia, serif; letter-spacing: -.01em; margin: 0 0 6px }
+.session-export p:empty { display: none }
 .session-undo { display: flex; flex-wrap: wrap; gap: 12px; align-items: center }
 .session-undo p:empty { display: none }
 .session-confirm { max-width: min(92vw, 480px); border: 1px solid var(--outline); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 20px }

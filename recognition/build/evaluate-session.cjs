@@ -6,8 +6,30 @@
 // sample and a run after a keyboard-usable confirmation, Undo, a reload that
 // restores the session from IndexedDB without the removed items, "Clear
 // session" that deletes the database, and no horizontal scroll at 360 px.
+// After the reload, "Export my session" writes one session ZIP (ADR 0038 of
+// the recognition repository): each kept run in its folder as its own
+// export writes it, the answers given once, and the removed ink absent.
+// SESSION_ZIP=<prefix> saves the ZIPs as <prefix>-en.zip and <prefix>-fr.zip.
 // The single-run export is checked by the other evaluate checks.
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+// The files of a store-only ZIP, by name.
+function unzip(bytes) {
+  const files = new Map();
+  let at = 0;
+  while (bytes.readUInt32LE(at) === 0x04034b50) {
+    assert.equal(bytes.readUInt16LE(at + 8), 0, "stored, not compressed");
+    const size = bytes.readUInt32LE(at + 18), length = bytes.readUInt16LE(at + 26);
+    const start = at + 30 + length + bytes.readUInt16LE(at + 28);
+    const name = bytes.subarray(at + 30, at + 30 + length).toString("utf8");
+    assert(!files.has(name), "one entry per name");
+    files.set(name, bytes.subarray(start, start + size).toString("utf8"));
+    at = start + size;
+  }
+  return files;
+}
+const SHARED = ["device", "input", "units", "contributor", "licence", "publishable"];
 const { chromium } = require("playwright");
 
 const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "local" };
@@ -43,7 +65,7 @@ self.onmessage = ({ data }) => {
 
 const words = {
   en: {
-    ready: "Model ready.", title: "My session", chain: "Chain another set", clear: "Clear session", undo: "Undo",
+    ready: "Model ready.", title: "My session", exportTitle: "Export my session", exportButton: "Export my session (.zip)", chain: "Chain another set", clear: "Clear session", undo: "Undo",
     added: n => `Run ${n} added to My session.`, sampleRemoved: "Sample removed.", runRemoved: "Run removed.",
     lastRemoved: n => `Sample removed, and run ${n} with it: it had no other sample.`,
     restored: "Removal undone.", cleared: "Your session was cleared from this browser.", remove: "Remove", clearButton: "Clear",
@@ -55,7 +77,7 @@ const words = {
     lines: /^Lines found: \d+ of \d+ · right number of lines: \d+ of \d+ texts · Per-line character error rate /,
   },
   fr: {
-    ready: "Modèle prêt.", title: "Ma session", chain: "Enchaîner une autre série", clear: "Vider la session", undo: "Annuler la suppression",
+    ready: "Modèle prêt.", title: "Ma session", exportTitle: "Exporter ma session", exportButton: "Exporter ma session (.zip)", chain: "Enchaîner une autre série", clear: "Vider la session", undo: "Annuler la suppression",
     added: n => `Série ${n} ajoutée à « Ma session ».`, sampleRemoved: "Échantillon supprimé.", runRemoved: "Série supprimée.",
     lastRemoved: n => `Échantillon supprimé, et la série ${n} avec lui\u202f: elle n’avait pas d’autre échantillon.`,
     restored: "Suppression annulée.", cleared: "Votre session a été effacée de ce navigateur.", remove: "Supprimer", clearButton: "Vider",
@@ -309,6 +331,55 @@ async function check(browser, lang) {
   assert.equal(JSON.stringify(saved).includes('"zz"'), false, "the removed sample's reading is gone");
   const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   assert(await noScroll(), "no horizontal scroll at 360 px");
+
+  // Export my session, with the consent, licence and e-mail blocks of the
+  // results moved into the panel.
+  assert(await page.isVisible("#session-export"));
+  assert.equal(await page.innerText("#session-export-title"), w.exportTitle);
+  assert.equal(await page.innerText("#session-export-button"), w.exportButton);
+  assert(await page.isVisible("#session-export #consent"));
+  assert(await page.isVisible("#session-export #licence"));
+  await page.locator("#input-method input[value=mouse]").check();
+  if (!await page.isChecked("#input-confirm")) await page.check("#input-confirm");
+  await page.check("#evaluation");
+  assert(await page.isDisabled("#session-export-button"), "a contribution needs the licence");
+  await page.check("#licence");
+  assert(await page.isEnabled("#session-export-button"));
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#session-export-button")]);
+  assert.equal(download.suggestedFilename(), "inkcommons-evaluate-session.zip");
+  const zipped = fs.readFileSync(await download.path());
+  if (process.env.SESSION_ZIP) fs.writeFileSync(`${process.env.SESSION_ZIP}-${lang}.zip`, zipped);
+  const files = unzip(zipped);
+  assert.deepEqual([...files.keys()].sort(), ["manifest.json",
+    "run-01/manifest.json", "run-01/refs.tsv", "run-01/word-0001.inkml", "run-01/word-0002.inkml",
+    "run-02/lines-0001.inkml", "run-02/lines-0002.inkml", "run-02/lines-0003.inkml", "run-02/manifest.json", "run-02/refs.tsv"]);
+  const manifest = JSON.parse(files.get("manifest.json"));
+  assert.deepEqual(Object.keys(manifest), ["version", "kind", "session", ...SHARED, "removed", "runs"]);
+  assert.deepEqual([manifest.version, manifest.kind, manifest.session, manifest.removed, manifest.runs],
+    [1, "session", saved.session, { runs: 1, samples: 3 },
+      [{ dir: "run-01", kind: "words", removed: 1 }, { dir: "run-02", kind: "multiline" }]]);
+  assert.equal(manifest.input.method, "mouse");
+  assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
+  assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
+  assert.equal(manifest.publishable, true);
+  const [wordsRun, linesRun] = ["run-01", "run-02"].map(dir => JSON.parse(files.get(`${dir}/manifest.json`)));
+  for (const run of [wordsRun, linesRun]) assert.deepEqual(SHARED.filter(k => k in run), [], "shared keys only once");
+  // The words run as its own export: the kept prompts, its draw and summary.
+  assert.equal(wordsRun.kind, undefined);
+  assert.equal(wordsRun.list, lang);
+  assert.deepEqual(wordsRun.samples.map(s => s.prompt), [data.texts[0], data.texts[2]]);
+  assert.deepEqual(wordsRun.samples.map(s => s.reading.text), [data.texts[0], data.texts[2]]);
+  assert.equal(wordsRun.draw.ids.length, 10);
+  assert.deepEqual([wordsRun.run.count, wordsRun.run.exact], [2, 2]);
+  assert.equal(files.get("run-01/refs.tsv"), `word-0001\t${data.texts[0]}\nword-0002\t${data.texts[2]}\n`);
+  assert.equal(linesRun.kind, "multiline");
+  assert.equal(linesRun.samples.length, 3);
+  // The removed ink is not there: no "zz" reading, no maths run.
+  const everything = [...files.values()].join("\n");
+  assert.equal(everything.includes("zz"), false, "the removed sample is not in the ZIP");
+  assert.equal(everything.includes('"math"'), false, "the removed run is not in the ZIP");
+  assert(await page.isVisible("#session-export #send"), "the e-mail step follows the export");
+  assert(await noScroll(), "no horizontal scroll at 360 px with the export");
   await runs().nth(0).locator(".session-remove").first().click();
   assert(await noScroll(), "no horizontal scroll with the dialog open");
   await page.click("#session-cancel");

@@ -17,7 +17,8 @@ import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-o
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
-import { createSession } from "./session.js?v=1";
+import { createSession } from "./session.js?v=2";
+import { writeSessionZip, sessionZipName } from "./session-export.mjs";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -49,6 +50,8 @@ const language = get("language");
 const choice = get("set");
 const size = get("size");
 const licence = get("licence");
+// My session (session.js), created below once the page's parts are ready.
+let session = null;
 // The finished run's score, its time and per-category breakdown.
 let result, finishedAt, breakdown;
 // The written samples of the finished run, for the adapt step.
@@ -358,6 +361,7 @@ function next() {
 
 function start() {
   if (input.missing) return;
+  shareIn(false);
   inkmlReplay.close();
   get("inkml").hidden = true;
   // A linked seed draws the same prompts again; otherwise a new one.
@@ -415,12 +419,12 @@ function percent(value) {
 }
 
 // Count, exact readings and CER per category (topic for maths), in pool order.
-function byCategory(written) {
+function byCategory(written, scorer = scoreOf) {
   const breakdown = {};
   for (const category of [...new Set([...categories, ...written.map(r => r.item.category)])]) {
     const items = written.filter(r => r.item.category === category);
     if (!items.length) continue;
-    const { count, exact, cer } = scoreOf(items);
+    const { count, exact, cer } = scorer(items);
     breakdown[category] = { count, exact, cer };
   }
   return breakdown;
@@ -706,15 +710,21 @@ function candidates(list = []) {
 // The same samples with what the model read, and a summary of the run, so
 // that runs can be compared across model versions. Both are optional in the format.
 function readSamples() {
-  return records.filter(r => !r.skipped).map(({ prompt, item, strokes, guides, times, model, decoding }, i) => {
-    const { reading, edits } = result.rows[i];
+  return textSamples(samples(), result.rows, running.page, i => adaptation.reading(i));
+}
+// The written samples of a text run, for writeCaptureZip: `rows` are their
+// scores, `page` the page language, `adaptedOf(i)` the reading after
+// adaptation of sample i, if any.
+function textSamples(written, rows, page, adaptedOf) {
+  return written.map(({ prompt, item, strokes, guides, times, model, decoding }, i) => {
+    const { reading, edits } = rows[i];
     const length = [...prompt.normalize("NFC")].length;
-    const sample = { prompt, text: prompt, strokes, guides, lang: running.page, ...times, promptId: item.id, category: item.category, outputType: item.outputType,
+    const sample = { prompt, text: prompt, strokes, guides, lang: page, ...times, promptId: item.id, category: item.category, outputType: item.outputType,
       reading: { text: reading, errors: edits, cer: length ? edits / length : 0, model, outputType: item.outputType,
         decoding } };
     // After the adapt step: what the adapted model read, the adapter's
     // SHA-256 (never the .icwa itself) and whether this sample trained it.
-    const adapted = adaptation.reading(i);
+    const adapted = adaptedOf(i);
     if (adapted) {
       const text = adapted.text.normalize("NFC"), errors = distance(text, prompt.normalize("NFC"));
       sample.adaptedReading = { text, errors, cer: length ? errors / length : 0, model: adapted.model,
@@ -724,26 +734,61 @@ function readSamples() {
   });
 }
 function run() {
-  return { at: finishedAt, set: running.set, count: result.count, skipped: records.length - result.count,
-    exact: result.exact, cer: result.cer, threshold: { ...threshold }, low: result.low, categories: breakdown };
+  return runSummary(finishedAt, running.set, records.length - result.count, result, breakdown);
+}
+function runSummary(at, set, skipped, scored, categories) {
+  return { at, set, count: scored.count, skipped, exact: scored.exact, cer: scored.cer, threshold: { ...threshold },
+    low: scored.low, categories };
+}
+
+// The written samples of a maths run, for writeMathZip (the maths capture
+// format, on the Evaluate page's own list, split eval-extra). Each keeps what
+// the maths model read, as LaTeX tokens with its token errors, model and
+// decoding (LaTeX prior on or off).
+function mathsSamples(written, rows, page) {
+  return written.map(({ item, strokes, guides, times, model, decoding }, i) => {
+    const { reading, edits, exact } = rows[i];
+    const truth = rows[i].truth.split(" ").length;
+    return { prompt: item.id, strokes, guides, lang: page, ...times, confirmed: true, ...(model && decoding ? {
+      reading: { latex: reading, errors: edits, ter: edits / truth, exact, model, outputType: "formula", decoding } } : {}) };
+  });
+}
+
+// The written samples of a Several lines run, for writeMultilineZip. Each
+// keeps what the model read: the lines joined by "\n", the model and its
+// decoding. Intake recomputes the scores.
+function linesSamples(written) {
+  return written.map(({ item, strokes, guides, times, reading, model, decoding }) => ({ prompt: item.id, confirmed: true,
+    strokes, guides, ...times, ...(model && decoding ? { reading: { text: reading, model, decoding } } : {}) }));
 }
 // The drawn run: pool, hash, seed and every drawn prompt id, skipped ones included.
 const drawn = () => drawRecord({ category: running.set, seed: running.seed }, prompts);
 
 // Same rule as Capture: credit and uses from consent.js. A contribution
 // (evaluation ticked) also needs the CC BY 4.0 licence, written to the ZIP.
-function exportState() {
+function exportHint() {
   const { uses } = consent.contributor();
-  const hint = input.missing || (consent.missing ? "consent.missing" :
+  return input.missing || (consent.missing ? "consent.missing" :
     uses.evaluation && !licence.checked ? "evaluate.licence.needed" : "");
+}
+function exportState() {
+  const hint = exportHint();
   set(get("export-hint"), hint);
   get("export").disabled = !!hint || !samples().length;
+  sessionExportState();
   // Say whether the ZIP will hold the readings after adaptation, or that a
   // maths ZIP is in the maths capture format, without readings.
   set(get("export-adapted"), isMaths() ? "evaluate.maths.zip" : isLines() ? "evaluate.lines.zip" :
     result && adaptation.reading(0) ? "evaluate.contribute.adapted" : "");
   // A changed choice means a new ZIP: export again before sending.
   send.hide();
+}
+
+// My session's export: the same hint, and at least one run.
+function sessionExportState() {
+  const hint = exportHint();
+  set(get("session-export-hint"), hint);
+  get("session-export-button").disabled = !!hint || !session?.current?.runs.length;
 }
 
 let downloadURL;
@@ -793,10 +838,11 @@ function sessionSummary(run) {
   return t(maths ? "evaluate.maths.summary" : "evaluate.summary", { exact, count, cer: percent(cer) });
 }
 
-const session = createSession({
+session = createSession({
   panel: get("my-session"), title: get("my-session-title"), total: get("session-total"), runs: get("session-runs"),
   message: get("session-message"), undo: get("session-undo"), clear: get("session-clear"), dialog: get("session-confirm"),
   question: get("session-question"), confirm: get("session-ok"), cancel: get("session-cancel"),
+  exporter: get("session-export"),
 }, {
   setName: run => choice.querySelector(`option[value="${run.set}"]`)?.textContent ?? run.set,
   languageName: lang => language.querySelector(`option[value="${lang}"]`)?.textContent ?? lang,
@@ -819,6 +865,12 @@ const session = createSession({
   exact: exactOf,
   sign,
   reading: sample => sample.lines ? sample.lines.join("\n") : sample.reading,
+  // Shown again: whether there is a run to export. Changed: a session ZIP
+  // already written is out of date, so the e-mail step goes.
+  rendered: sessionExportState,
+  changed: () => {
+    if (get("send").closest("#my-session")) send.hide();
+  },
 });
 session.restore();
 
@@ -828,15 +880,7 @@ get("export").addEventListener("click", () => {
   try {
     const contributor = consent.contributor();
     if (isMaths()) {
-      // The maths capture format, on the Evaluate page's own list (split eval-extra).
-      // Each sample keeps what the maths model read, as LaTeX tokens with its
-      // token errors, model and decoding (LaTeX prior on or off).
-      const written = samples().map(({ item, strokes, guides, times, model, decoding }, i) => {
-        const { reading, edits, exact } = result.rows[i];
-        const truth = result.rows[i].truth.split(" ").length;
-        return { prompt: item.id, strokes, guides, lang: running.page, ...times, confirmed: true, ...(model && decoding ? {
-          reading: { latex: reading, errors: edits, ter: edits / truth, exact, model, outputType: "formula", decoding } } : {}) };
-      });
+      const written = mathsSamples(samples(), result.rows, running.page);
       const file = zipName("eval");
       download(writeMathZip({ set: "eval", device: input.device(), input: input.value(), contributor,
         licenceAccepted: licence.checked, samples: written }), file);
@@ -844,11 +888,7 @@ get("export").addEventListener("click", () => {
       return;
     }
     if (isLines()) {
-      // The multi-line capture format. Each sample keeps what the model read:
-      // the lines joined by "\n", the model and its decoding. Intake
-      // recomputes the scores.
-      const written = samples().map(({ item, strokes, guides, times, reading, model, decoding }) => ({ prompt: item.id, confirmed: true,
-        strokes, guides, ...times, ...(model && decoding ? { reading: { text: reading, model, decoding } } : {}) }));
+      const written = linesSamples(samples());
       download(writeMultilineZip({ language: running.lang, device: input.device(), input: input.value(), contributor,
         licenceAccepted: licence.checked, samples: written }), linesZipName);
       send.show({ kind: "evaluate multiline", file: linesZipName, count: written.length, contributor, licenceAccepted: licence.checked });
@@ -863,6 +903,58 @@ get("export").addEventListener("click", () => {
     if (!input.rejected(error) && !consent.rejected(error)) set(get("export-error"), "evaluate.zip");
   }
 });
+
+// My session's export: every kept run, each written by its own export as
+// above, in one session ZIP (session-export.mjs), with the answers given
+// once: credit, uses, licence and input method. The current answer to "How
+// are you writing?" applies to every run.
+const SESSION_KINDS = { text: "words", maths: "math", multiline: "multiline" };
+function sessionRunZip(run, shared) {
+  const scoredBy = scorer => scorer(run.samples.map(r => ({ truth: r.prompt, reading: r.reading })));
+  if (run.kind === "maths") {
+    return writeMathZip({ set: "eval", ...shared, samples: mathsSamples(run.samples, scoredBy(scoreMaths).rows, run.page) });
+  }
+  if (run.kind === "multiline") return writeMultilineZip({ language: run.lang, ...shared, samples: linesSamples(run.samples) });
+  const scored = scoredBy(score);
+  const categoriesOf = written => byCategory(written, items => score(items.map(r => ({ truth: r.prompt, reading: r.reading }))));
+  return writeCaptureZip({ list: run.list, ...shared, draw: run.draw,
+    run: runSummary(run.finishedAt, run.set, run.skipped, scored, categoriesOf(run.samples)),
+    samples: textSamples(run.samples, scored.rows, run.page, i => run.samples[i].adapted) });
+}
+
+get("session-export-button").addEventListener("click", async () => {
+  const current = session.current;
+  set(get("session-export-error"), "");
+  consent.clearError();
+  if (!current?.runs.length) return;
+  try {
+    const contributor = consent.contributor();
+    const shared = { device: input.device(), input: input.value(), contributor, licenceAccepted: licence.checked };
+    const runs = current.runs.map(run => ({ kind: SESSION_KINDS[run.kind], removed: run.removed, zip: sessionRunZip(run, shared) }));
+    download(await writeSessionZip({ session: current.session, removed: current.removed, runs }), sessionZipName);
+    send.show({ kind: "evaluate session", file: sessionZipName, count: current.runs.reduce((n, run) => n + run.samples.length, 0),
+      contributor, licenceAccepted: licence.checked });
+  } catch (error) {
+    if (!input.rejected(error) && !consent.rejected(error)) set(get("session-export-error"), "evaluate.session.zip");
+  }
+});
+
+// The consent, licence and e-mail blocks serve both exports: under the
+// results for the run, in My session at setup. Each moves back to its
+// place, kept by a marker, when a run starts.
+const shareable = ["consent", "licence-field", "send"].map(id => {
+  const element = get(id), marker = document.createComment(id);
+  element.before(marker);
+  return { element, marker };
+});
+function shareIn(sessionPanel) {
+  for (const { element, marker } of shareable) {
+    if (sessionPanel) get(element.id === "send" ? "session-send-slot" : "session-consent-slot").append(element);
+    else marker.after(element);
+  }
+  session.exporting(sessionPanel);
+}
+shareIn(true);
 
 // Back to setup for another run: the finished run is cleared from the tab.
 function setupAgain() {
@@ -882,6 +974,7 @@ function setupAgain() {
   showLines(null);
   pad.reset();
   preview();
+  shareIn(true);
   session.show(true);
   choice.focus();
 }
