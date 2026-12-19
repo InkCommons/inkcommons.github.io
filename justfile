@@ -47,6 +47,10 @@ test *suites:
     @just _run browser {{ if suites == "" { checks } else { suites } }}
 
 # TypeScript 7 is a Go binary: a GODEBUG setting removed from Go makes it abort, so drop it.
+# Redraw papers/world.svg from the pinned Natural Earth land file (checks its SHA-256).
+world-map *source:
+    node papers/build/world-map.mjs {{ source }}
+
 # Type-check the site's JavaScript. Reports errors; CI does not fail on them.
 typecheck:
     env -u GODEBUG node_modules/.bin/tsc -p tsconfig.json --pretty false

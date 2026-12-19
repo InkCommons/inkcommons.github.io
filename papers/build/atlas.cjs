@@ -19,6 +19,17 @@ const sha = header.match(/SHA-256 of that code: ([0-9a-f]{64})/)[1];
 assert.match(header, /commit\n\/\/ [0-9a-f]{40} /, "the header names the core commit");
 assert.equal(createHash("sha256").update(vendored.slice(header.length)).digest("hex"), sha, "the vendored rulings match their SHA-256");
 
+// The world map: small, generated from the pinned Natural Earth file, credited.
+const world = readFileSync(join(root, "papers/world.svg"), "utf8");
+const generator = readFileSync(join(__dirname, "world-map.mjs"), "utf8");
+assert(world.length < 64 * 1024, `world.svg stays small (${world.length} bytes)`);
+for (const key of ["commit", "sha256"]) {
+  const value = generator.match(new RegExp(`${key}: "([0-9a-f]+)"`))[1];
+  assert(world.includes(value), `world.svg names the Natural Earth ${key} its generator pins`);
+  assert(readFileSync(join(root, "papers/CREDITS.md"), "utf8").includes(value), `papers/CREDITS.md records the Natural Earth ${key}`);
+}
+assert(!/<(script|image|a|foreignObject)\b|href=/.test(world), "world.svg is plain shapes");
+
 // Brand and trademarked names, hashed (copied from inkcommons-core tests/fixtures).
 const deny = JSON.parse(readFileSync(join(__dirname, "trademark-denylist.json"), "utf8"));
 const hashes = new Set(deny.hashes);
@@ -57,7 +68,37 @@ async function check(browser, base, lang) {
   const count = await page.evaluate(async () => (await import("../recognition/vendor/inkcommons-core-rulings.js")).RULINGS.length);
   assert.equal(await page.locator("#regions .card").count(), count, "every ruling under its country");
   assert.equal(await page.locator("#scripts li a").count(), count, "every ruling under its script");
-  assert(await page.locator("#region-map a").count() >= 9, "the schematic map links each region");
+  // World map: hand-drawn coasts behind the dots, one projection for both,
+  // and the regions that belong to no country in a labelled strip under it.
+  const map = await page.evaluate(async () => {
+    const { PLACES, WIDTH, HEIGHT, project } = await import("./map.mjs");
+    const { REGIONS } = await import("../recognition/vendor/inkcommons-core-rulings.js");
+    const frame = document.querySelector("#region-map .map-frame").getBoundingClientRect();
+    const land = document.querySelector("#region-map .map-land");
+    const dots = [...document.querySelectorAll("#region-map .map-frame a")].map(a => {
+      const box = a.querySelector(".dot").getBoundingClientRect();
+      const [x, y] = project(...PLACES[a.dataset.region].at);
+      return { id: a.dataset.region, name: a.getAttribute("aria-label"), dx: box.x + box.width / 2 - (frame.x + 1 + (x / WIDTH) * (frame.width - 2)), dy: box.y + box.height / 2 - (frame.y + 1 + (y / HEIGHT) * (frame.height - 2)) };
+    });
+    return {
+      regions: REGIONS.map(r => r.id), dots,
+      legend: [...document.querySelectorAll("#region-map .map-legend a")].map(a => a.dataset.region),
+      legendLabel: document.querySelector("#region-map .map-legend ul").getAttribute("aria-labelledby"),
+      ratio: frame.width / frame.height, expectedRatio: WIDTH / HEIGHT,
+      landHidden: land.getAttribute("aria-hidden"), mask: getComputedStyle(land).maskImage || getComputedStyle(land).webkitMaskImage,
+    };
+  });
+  assert.equal(map.landHidden, "true", "the map drawing is decorative");
+  assert.match(map.mask, /world\.svg/, "the coasts come from world.svg");
+  assert(Math.abs(map.ratio - map.expectedRatio) < 0.02, "the frame keeps the projection's proportions");
+  assert(map.dots.length >= 9, "the map links each country");
+  for (const dot of map.dots) {
+    assert(dot.name, `${dot.id} has a name`);
+    assert(Math.hypot(dot.dx, dot.dy) < 1.5, `${dot.id} sits on its projected place (${dot.dx.toFixed(2)}, ${dot.dy.toFixed(2)})`);
+  }
+  assert.deepEqual([...map.dots.map(d => d.id), ...map.legend].sort(), [...map.regions].sort(), "every region is on the map or in the strip, once");
+  assert.deepEqual(map.legend.sort(), ["CAL", "INT"], "International pedagogy and Calligraphy are off the map");
+  assert(map.legendLabel, "the strip has a label");
   assert(await page.locator("#timelines .timeline").count() >= 6, "a school progression per country");
   const france = await page.locator(".timeline", { hasText: lang === "fr" ? "France et francophonie" : "France and French-speaking countries" }).first().locator("li a").evaluateAll(links => links.map(a => a.getAttribute("href")));
   assert.deepEqual(france, ["?r=fr-seyes-3", "?r=fr-seyes-2.5", "?r=fr-seyes-2", "?r=fr-petits-carreaux-5"], "France: 3 mm → 2.5 mm → 2 mm Seyès → 5 mm squares");

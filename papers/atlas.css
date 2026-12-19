@@ -8,11 +8,30 @@ main h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font
 .ways a:hover, .ways a:focus-visible { color: var(--red); border-color: var(--red) }
 a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--red); outline-offset: 2px }
 
-.map-frame { position: relative; width: min(100%, 720px); aspect-ratio: 100 / 64; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px }
-.map-frame a { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; color: var(--ink); font: 650 12px/1 Inter, system-ui, sans-serif; padding: 4px }
-.map-frame a .code { order: -1 }
-.map-frame .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red) }
-.map-frame a:hover .dot, .map-frame a:focus-visible .dot { transform: scale(1.4) }
+/* The world map: hand-drawn coasts (world.svg, a mask tinted with the ink colour,
+   so it follows the theme), dots placed with the same projection, codes moved
+   aside with an ink leader where dots crowd. */
+.map-frame { position: relative; width: min(100%, 900px); background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px }
+.map-land { position: absolute; inset: 0; background: var(--ink); opacity: .5; -webkit-mask: url(world.svg?v=1) 0 0 / 100% 100% no-repeat; mask: url(world.svg?v=1) 0 0 / 100% 100% no-repeat; pointer-events: none }
+:root[data-theme="dark"] .map-land { opacity: .42 }
+.map-frame a { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; color: var(--ink); font: 650 12px/1 Inter, system-ui, sans-serif }
+.map-frame .dot { position: absolute; left: 7px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--sheet) }
+.map-frame .code { position: absolute; left: calc(12px + var(--dx)); top: calc(12px + var(--dy)); transform: translate(-50%, -50%); padding: 2px 3px; border-radius: 2px; background: color-mix(in srgb, var(--sheet) 82%, transparent); white-space: nowrap }
+.map-frame .leader { position: absolute; left: 12px; top: 11.5px; height: 1px; background: var(--ink); opacity: .55; transform-origin: 0 50% }
+.map-frame a:hover .dot, .map-frame a:focus-visible .dot { transform: scale(1.35) }
+.map-frame a:hover .code, .map-frame a:focus-visible .code { color: var(--red) }
+.map-frame a:focus-visible { outline: 0 }
+.map-frame a:focus-visible .code { outline: 2px solid var(--red); outline-offset: 1px }
+.map-legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; width: min(100%, 900px); margin-top: 10px; padding: 10px 2px 0; border-top: 1px dashed var(--outline); font-size: 14px }
+.map-legend-title { color: var(--copy); font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase }
+.map-legend ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; margin: 0; padding: 0 }
+.map-legend a { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink) }
+.map-legend .marker { color: var(--red); font-weight: 700 }
+.map-legend a:hover, .map-legend a:focus-visible { color: var(--red) }
+@media (max-width: 560px) {
+  .map-frame a { font-size: 11px }
+  .map-frame .dot { left: 8.5px; top: 8.5px; width: 7px; height: 7px; box-shadow: 0 0 0 1.5px var(--sheet) }
+}
 .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
 .chips a { display: inline-block; border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; font-size: 14px; color: var(--ink); background: var(--sheet) }
 .chips a:hover, .chips a:focus-visible { border-color: var(--red); color: var(--red) }
