@@ -21,3 +21,11 @@ textarea { resize: vertical }
 #editor .check, #licence-field .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; cursor: pointer; font-weight: 400 }
 #editor .check input, #licence-field .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red) }
 #shown-field[hidden], #licence-field [hidden] { display: none }
+/* Multi-line mode: the text with its breaks, one row per line, never wrapped
+   (a wrapped row would read as two lines); indented rows indented. */
+.lines-prompt:not([hidden]) { display: block; margin-bottom: 12px; font: clamp(17px, 2.4vw, 24px)/1.5 Georgia, serif; overflow-x: auto }
+.lines-prompt .prompt-line { white-space: pre; min-height: 1.5em }
+.lines-prompt .prompt-line.indent { padding-left: 2.5em }
+.lines-prompt.free .prompt-line { white-space: normal; max-width: 60ch }
+#lines-free:not([hidden]) { display: block; margin: 0 0 10px }
+#editor .check [hidden] { display: none }
