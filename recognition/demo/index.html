@@ -11,7 +11,7 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
   <script src="../../i18n/recognition-school.js?v=2"></script>
-  <script src="../../i18n/recognition-demo.js?v=10"></script>
+  <script src="../../i18n/recognition-demo.js?v=12"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=2">
@@ -93,6 +93,18 @@
           <input id="reference" type="text" required maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false">
           <button type="submit" data-i18n="demo.see">See the model gesture</button>
         </form>
+        <section id="formula-edit" class="formula-edit" hidden aria-labelledby="formula-edit-title">
+          <h3 id="formula-edit-title" data-i18n="demo.formula.edit">Edit the formula</h3>
+          <p class="formula-edit-note" data-i18n="demo.formula.edit.note">Correct the reading here, then rewrite it in cursive on the pad. Recognition reads the new ink again.</p>
+          <div id="formula-field" class="formula-field"></div>
+          <fieldset class="formula-rewrite">
+            <legend data-i18n="demo.formula.rewrite.mode">Your ink</legend>
+            <label><input type="radio" name="rewrite-mode" value="replace" checked autocomplete="off"><span data-i18n="demo.formula.rewrite.replace">Replace it</span></label>
+            <label><input type="radio" name="rewrite-mode" value="beside" autocomplete="off"><span data-i18n="demo.formula.rewrite.beside">Keep it, write beside it</span></label>
+          </fieldset>
+          <button type="button" id="rewrite" class="primary" disabled data-i18n="demo.formula.rewrite">Rewrite in cursive</button>
+          <p id="formula-roundtrip" class="formula-roundtrip" role="status" aria-live="polite"></p>
+        </section>
         <p id="explanation" hidden data-i18n="demo.explanation">Higher scores indicate a better match for this ink. Scores are relative to the other candidates.</p>
       </section>
       <section id="replay" aria-label="Demonstration" data-i18n-aria-label="demo.replay" hidden>

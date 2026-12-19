@@ -107,3 +107,21 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
   .demo.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) }
   .demo.is-fullscreen .formula-math math { font-size: 28px }
 }
+
+/* MathField round trip (formula-edit.js). */
+.formula-candidate .formula-use { min-height: 36px; padding: 4px 12px; font-size: 13px; align-self: center }
+.formula-candidate { gap: 12px }
+.formula-candidate .formula-reading { flex: 1 }
+.formula-edit { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule) }
+.formula-edit[hidden] { display: none }
+.formula-edit h3 { font: 650 16px system-ui, sans-serif; margin: 0 0 6px }
+.formula-edit-note, .formula-roundtrip { color: var(--copy); font-size: 14px; line-height: 1.6; margin: 0 0 10px }
+.formula-roundtrip:empty { display: none }
+.formula-field math-field { display: block; width: 100%; font-size: 24px; padding: 6px 8px; border: 1px solid var(--outline);
+  border-radius: 4px; background: var(--input, var(--sheet)); color: var(--ink); --caret-color: var(--red) }
+.formula-rewrite { display: flex; flex-wrap: wrap; gap: 6px 18px; border: 0; padding: 0; margin: 12px 0; font-size: 14px }
+.formula-rewrite legend { font-weight: 650; padding: 0; margin-bottom: 4px; width: 100% }
+.formula-rewrite label { display: flex; gap: 8px; align-items: center; cursor: pointer }
+.formula-rewrite input { accent-color: var(--red); width: 18px; height: 18px; margin: 0 }
+#rewrite:enabled { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+#rewrite:enabled:hover { background: var(--red); border-color: var(--red) }

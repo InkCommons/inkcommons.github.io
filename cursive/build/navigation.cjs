@@ -14,7 +14,7 @@ async function check(browser) {
   const targets = new Map();
   const links = new Set();
   for (const route of ["", "cursive/", "cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/",
-    "cursive/atlas/", "core/", "recognition/", "recognition/demo/", "recognition/capture/", "recognition/evaluate/", "recognition/school/", "obsidian/", "initials/", "initials/wall/", ...["hands", "local", "atlas", "opentype", "icgs"]
+    "cursive/atlas/", "cursive/formulas/", "core/", "recognition/", "recognition/demo/", "recognition/capture/", "recognition/evaluate/", "recognition/school/", "obsidian/", "initials/", "initials/wall/", ...["hands", "local", "atlas", "opentype", "icgs"]
       .map(name => "cursive/guides/" + name + "/")]) {
     const url = new URL(route, root);
     await page.goto(url.href);
@@ -28,7 +28,7 @@ async function check(browser) {
     for (const width of [1152, 360]) {
       await page.setViewportSize({ width, height: 840 });
       if (route === "cursive/") {
-        for (const study of ["fonts/", "opentype/", "writing-systems/", "atlas/"]) {
+        for (const study of ["fonts/", "opentype/", "writing-systems/", "atlas/", "formulas/"]) {
           const box = await page.locator('.explore a[href="' + study + '"]').boundingBox();
           assert(box && box.y + box.height < 840, study + " hidden at " + width);
         }

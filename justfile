@@ -3,14 +3,14 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Checks that CI runs, in CI order (globs expand as in a shell).
-checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/formula-ui.cjs recognition/build/formula-fullscreen.cjs recognition/build/seyes-paper.cjs recognition/build/vanishing-strokes.cjs recognition/build/evaluate.cjs recognition/build/evaluate-adapt.cjs recognition/build/evaluate-maths.cjs recognition/build/pad-toolbar.cjs initials/build/engine.cjs initials/build/initials.cjs"
+checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/math-capture.cjs recognition/build/school.cjs recognition/build/gesture-settings.cjs recognition/build/demo-link.cjs recognition/build/formula-ui.cjs recognition/build/formula-fullscreen.cjs recognition/build/seyes-paper.cjs recognition/build/formula-mathfield.cjs recognition/build/vanishing-strokes.cjs recognition/build/evaluate.cjs recognition/build/evaluate-adapt.cjs recognition/build/evaluate-maths.cjs recognition/build/pad-toolbar.cjs initials/build/engine.cjs initials/build/initials.cjs vendor/build/vendor.cjs"
 
 # Checks that read with the pinned preview model in recognition/demo/model/
 # (`just fetch-model`). CI runs them in its model-checks job.
-model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs"
+model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs recognition/build/formula-roundtrip.cjs"
 
 # Checks that open the homepage. The others open the cursive player.
-home_checks := "pad-toolbar capture math-capture evaluate evaluate-adapt evaluate-maths evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen seyes-paper formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials"
+home_checks := "pad-toolbar capture math-capture evaluate evaluate-adapt evaluate-maths evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen seyes-paper formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials"
 
 # Port used by `check` and `test` for their own server.
 check_port := env("CHECK_PORT", "8765")

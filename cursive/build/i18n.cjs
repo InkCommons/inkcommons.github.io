@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const { chromium } = require("playwright");
 
 const site = join(__dirname, "../..");
-const pages = ["", "core/", "obsidian/", "cursive/", "recognition/", "recognition/demo/",
+const pages = ["", "core/", "obsidian/", "cursive/", "cursive/formulas/", "recognition/", "recognition/demo/",
   "recognition/capture/", "recognition/evaluate/", "recognition/school/", "initials/", "initials/wall/"];
 const english = ["cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/", "cursive/atlas/",
   ...["hands", "local", "atlas", "opentype", "icgs"].map(name => "cursive/guides/" + name + "/")];

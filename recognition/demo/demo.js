@@ -4,6 +4,7 @@ import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
 import { createDebugView } from "./debug.js";
 import { createFullscreen } from "./fullscreen.js";
+import { createFormulaEditor } from "./formula-edit.js";
 import { linkedSettings, trackLink } from "./link.js";
 
 const local = new URLSearchParams(location.search).has("local");
@@ -72,7 +73,15 @@ const fullscreen = createFullscreen({
   moved: [formulaPad.field],
   label: on => set(fullscreenButton, on ? "demo.fullscreen.exit" : "demo.fullscreen.enter"),
 });
+// MathField round trip (Formula only): a reading goes into a MathLive field,
+// and "Rewrite in cursive" writes the edited formula back on the pad.
+const formulaEdit = document.querySelector("#formula-edit");
+const formulaEditor = createFormulaEditor({
+  pad, panel: formulaEdit, box: document.querySelector("#formula-field"), rewrite: document.querySelector("#rewrite"),
+  modes: [...document.querySelectorAll('input[name="rewrite-mode"]')], status: document.querySelector("#formula-roundtrip"),
+});
 function showFormulaPad() {
+  if (!isFormula()) formulaEdit.hidden = true;
   formulaNote.hidden = fullscreenButton.hidden = !isFormula();
   if (!isFormula()) fullscreen.exit();
   formulaPad.show(isFormula());
@@ -133,7 +142,14 @@ function showFormula(key, candidates) {
     const score = document.createElement("span");
     score.className = "formula-score";
     set(score, () => number(candidate.score, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
-    row.append(reading, score);
+    // Edit this reading in the MathField, to rewrite it in cursive.
+    const use = document.createElement("button");
+    use.type = "button";
+    use.className = "formula-use";
+    set(use, "demo.formula.use");
+    set(use, () => t("demo.formula.use.label", { latex: candidate.latex }), "aria-label");
+    use.addEventListener("click", () => formulaEditor.load(candidate.latex));
+    row.append(reading, score, use);
     list.append(row);
   }
 }
@@ -194,6 +210,7 @@ function receive({ data }) {
     else if (data.error) show("demo.error");
     else if (data.result.kind === "math") {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
+      formulaEditor.reading(data.result.candidates[0]?.latex ?? "");
       debugView.showMath(data.result, pad.strokes, data.ms, data.prior);
     } else {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
@@ -331,6 +348,10 @@ window.addEventListener("inkcommons-language", () => {
   language.value = window.InkCommonsI18n.lang;
   load();
 });
+// ?latex= (from the Formulas page): write that formula on the pad, ready to
+// recognise and edit, with the page's ?hand=, ?seed= and ?variants=.
+const linkedLatex = new URLSearchParams(location.search).get("latex");
+if (linkedLatex && isFormula()) formulaEditor.load(linkedLatex).then(() => formulaEditor.write(linkedLatex));
 trackLink({ language, outputType, chosen: () => chosen });
 load();
 
