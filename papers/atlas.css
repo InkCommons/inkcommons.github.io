@@ -17,7 +17,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .chips a { display: inline-block; border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; font-size: 14px; color: var(--ink); background: var(--sheet) }
 .chips a:hover, .chips a:focus-visible { border-color: var(--red); color: var(--red) }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 14px }
 .card { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); color: var(--ink); font-size: 14px; line-height: 1.35 }
 .card svg { width: 100%; height: auto; border-radius: 2px; margin-bottom: 4px }
 .card span, .card small { color: var(--copy) }
@@ -34,6 +34,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .timeline a:hover strong { color: var(--red) }
 
 .compare-controls, .word { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 18px 0; font-size: 14px }
+.compare-controls label, .word label { min-width: 0; max-width: 100% }
+.compare-controls select { width: 100% }
 select, input[type="number"], .word input { font: inherit; color: var(--ink); background: var(--input); border: 1px solid var(--outline); border-radius: 4px; padding: 7px 9px; max-width: 100% }
 .compare-pair, .renders { display: flex; flex-wrap: wrap; gap: 18px }
 figure { margin: 0 }
@@ -69,7 +71,7 @@ figcaption { font-size: 13px; color: var(--copy); margin-top: 6px }
 .actions { margin: 20px 0 }
 
 .pdf { background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 18px; max-width: 900px }
-.pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 18px }
+.pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px 18px }
 .pdf label { display: grid; gap: 4px; font-size: 13px; color: var(--copy) }
 .pdf .pdf-checks { display: grid; gap: 8px; margin: 16px 0 }
 .pdf label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px }
