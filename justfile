@@ -12,8 +12,10 @@ model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recogn
 # Checks that open the homepage. The others open the cursive player.
 home_checks := "atlas pad-toolbar pad-layout inkml-open capture math-capture multiline-capture capture-display evaluate evaluate-adapt evaluate-maths evaluate-maths-view evaluate-multiline evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen paper-control formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials methods"
 
-# Port used by `check` and `test` for their own server.
-check_port := env("CHECK_PORT", "8765")
+# Port of the server that `check`, `check-model` and `test` start. Empty (the
+# default) lets the system pick a free port, so parallel runs never collide.
+# Set CHECK_PORT only for a single run: a port already in use is an error.
+check_port := env("CHECK_PORT", "")
 
 # List the recipes.
 default:
@@ -53,15 +55,36 @@ typecheck:
 _run kind +scripts:
     #!/usr/bin/env bash
     set -uo pipefail
-    port={{ check_port }}
-    bun tools/serve.ts "$port" >/dev/null 2>&1 &
+    # Our own server: a free port unless CHECK_PORT asks for one, and a token
+    # it answers at /__check-token, so the suites never run against a server
+    # that another branch or agent left on the port.
+    requested="{{ check_port }}"
+    if [ -n "$requested" ] && { ! [[ "$requested" =~ ^[0-9]+$ ]] || [ "$requested" -lt 1 ] || [ "$requested" -gt 65535 ]; }; then
+        echo "CHECK_PORT must be a port from 1 to 65535, or unset to pick a free one: $requested" >&2
+        exit 2
+    fi
+    work=$(mktemp -d)
+    token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    bun tools/serve.ts "${requested:-0}" --token "$token" --port-file "$work/port" >"$work/log" 2>&1 &
     server=$!
-    trap 'kill "$server" 2>/dev/null' EXIT
+    trap 'kill "$server" 2>/dev/null; rm -rf "$work"' EXIT
     for _ in $(seq 100); do
-        curl -fs -o /dev/null "http://127.0.0.1:$port/" && break
+        [ -s "$work/port" ] && break
+        kill -0 "$server" 2>/dev/null || break
         sleep 0.1
     done
-    curl -fsS -o /dev/null "http://127.0.0.1:$port/" || { echo "server did not start on port $port" >&2; exit 1; }
+    if ! [ -s "$work/port" ]; then
+        echo "the check server did not start${requested:+ on port $requested}:" >&2
+        cat "$work/log" >&2
+        exit 1
+    fi
+    port=$(cat "$work/port")
+    answer=$(curl -fsS --max-time 5 "http://127.0.0.1:$port/__check-token" 2>/dev/null || true)
+    if [ "$answer" != "$token" ]; then
+        echo "the server on port $port is not the one this run started; refusing to run the checks against it" >&2
+        exit 1
+    fi
+    echo "check server: http://127.0.0.1:$port/ ($(pwd))"
     group() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::$1::${2:-}"; else [ "$1" = group ] && echo "== $2"; fi; true; }
     failed=()
     for script in {{ scripts }}; do

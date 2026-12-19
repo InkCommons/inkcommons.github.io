@@ -10,11 +10,17 @@ just serve     # http://127.0.0.1:8000/, or `just serve 8080`
 | Recipe | Does |
 | --- | --- |
 | `just` | Lists the recipes. |
-| `just serve [port]` | Serves the site on 127.0.0.1 (port 8000 by default). There is no build step. |
-| `just check` | Runs every check that CI runs, in the same order, against its own server on port 8765 (`CHECK_PORT` changes it). |
+| `just serve [port]` | Serves the site on 127.0.0.1 (port 8000 by default, `0` for a free port). There is no build step. A port already in use is an error. |
+| `just check` | Runs every check that CI runs, in the same order, against its own server on a free port (see [Checks in parallel](#checks-in-parallel)). |
 | `just test [scripts…]` | Runs the Playwright suites that CI runs, or only the given `*/build/*.cjs` scripts. |
 | `just typecheck` | Type-checks the site's JavaScript with `tsconfig.json`. It reports errors but does not fail CI yet. |
 | `just install [--with-deps]` | Installs the locked tools and Chromium. |
+
+### Checks in parallel
+
+`just check`, `just check-model` and `just test` start their own server on a port the system picks, print it (`check server: http://127.0.0.1:PORT/`) and stop it at the end, so several worktrees or agents can run them at the same time. The server answers a random per-run token at `/__check-token`, and the recipe refuses to run the suites if the server on the port does not answer it: a suite never runs against another branch's server.
+
+**Never pass a fixed port when running checks in parallel.** Leave `CHECK_PORT` unset. Set it only for a single run that needs a known port; if that port is already in use, the run fails at once instead of sharing it. The suites in `*/build/*.cjs` take the site URL as their first argument (`http://127.0.0.1:8000/` by default, for use against `just serve`).
 
 Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. Under **Preview**, choose **Here**, **Separate window** or **Both**. Closing the second window returns the preview to the editor. If a browser blocks pop-ups, the inline preview stays available.
 
