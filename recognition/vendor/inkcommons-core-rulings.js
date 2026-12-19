@@ -1,6 +1,6 @@
 // Vendored from InkCommons/inkcommons-core (MIT), dist/rulings.js at commit
-// 020eb6397f8c59e7364908882784e32ff8361b4e (notebook rulings). The code below this header is
-// unchanged. SHA-256 of that code: bd6d4b92ced0c299aed24093ad1467650693f5d3a23b6348228071465e84539d
+// 6d768ce26049b9a8c68953a12b3f00f2bc58a5c8 (notebook rulings). The code below this header is
+// unchanged. SHA-256 of that code: 99b8bb23cf1c87fa63a5493834831c3147e860bbcc7cfb95eb49859c4194d6fc
 // Update it from the core repo, never by hand (papers/build/atlas.cjs checks it).
 // src/rulings/catalog/latin.ts
 var W = { thin: 0.13, main: 0.2, rule: 0.16, guide: 0.16, margin: 0.24 };
@@ -34,6 +34,7 @@ var S = {
     note: "Lowercase 1 interline, loops 3, descenders 2 below the line."
   },
   seyes3: {
+    product: true,
     title: "School supplier product sheet: Sey\xE8s 3 mm interlines, 12 \xD7 12 mm squares",
     url: "https://www.rentreediscount.com/Cahier-maternelle-17-22-32p-seyes-3-interlignes-3mm-Tres-grands-carreaux-12mm-par-12mm-3255098.html"
   },
@@ -42,21 +43,21 @@ var S = {
   diktat: { title: "Lineatur Klasse 1 templates (gap between line systems)", url: "https://diktatheld.de/lineatur/klasse-1" },
   codeKnacker: { title: "Lineaturen overview (writing width 155 mm on A4 for 27/28)", url: "https://www.code-knacker.de/lineaturen.htm" },
   itMeasured: { title: "Measured Italian notebook rulings (PDF, 2011)", url: "https://robitex.wordpress.com/wp-content/uploads/2011/01/righequadri3.pdf" },
-  itGuide: { title: "Guida ai quaderni di scuola: rigature A, B, C", url: "https://portalebambini.it/blog-quaderni-scuola/" },
-  itGuide2: { title: "Rigature dei quaderni: quale quaderno per quale classe", url: "https://www.ingroscart.it/rigature-dei-quaderni-quale-quaderno-per-quale-classe.html" },
-  esPauta: { title: "Guide to Spanish guide-lined notebooks (pauta, squares with guide lines)", url: "https://www.materialescolar.es/blog/la-guia-de-los-cuadernos-pautados/" },
-  esTypes: { title: "Tipos de cuadernos: gu\xEDa para elegir", url: "https://www.tintasytonercompatibles.es/blog/tipos-de-cuadernos-guia-para-elegir-el-que-necesitas/" },
+  itGuide: { title: "Guida ai quaderni di scuola: rigature A, B, C", url: "https://portalebambini.it/blog-quaderni-scuola/", note: "Ruling A in years 1\u20132, B in year 3, C in years 4\u20135." },
+  itGuide2: { product: true, title: "Rigature dei quaderni: quale quaderno per quale classe", url: "https://www.ingroscart.it/rigature-dei-quaderni-quale-quaderno-per-quale-classe.html", note: "Which ruling for which class: A in years 1\u20132, B in year 3, C in years 4\u20135." },
+  esPauta: { product: true, title: "Guide to Spanish guide-lined notebooks (pauta, squares with guide lines)", url: "https://www.materialescolar.es/blog/la-guia-de-los-cuadernos-pautados/" },
+  esTypes: { product: true, title: "Tipos de cuadernos: gu\xEDa para elegir", url: "https://www.tintasytonercompatibles.es/blog/tipos-de-cuadernos-guia-para-elegir-el-que-necesitas/" },
   gost: {
     title: "GOST 12063-89 \xAB \u0422\u0435\u0442\u0440\u0430\u0434\u0438 \u0448\u043A\u043E\u043B\u044C\u043D\u044B\u0435. \u0422\u0435\u0445\u043D\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u044F \xBB, table 1 and appendix (cancelled in Russia in 2023, still the reference geometry)",
     url: "https://files.stroyinf.ru/Index/11/11094.htm"
   },
-  usPrimaryHalf: { title: "Handwriting paper product sheet: \xBD in ruling, \xBC in dotted midline, \xBC in skip, red baseline", url: "https://www.rainbowresource.com/product/sku/007353" },
-  tradeprint: { title: "Line spacing for notebooks (6.35 / 7.1 / 8.7 mm)", url: "https://help.tradeprint.co.uk/line-spacing-for-notebooks" },
-  ukHandwriting: { title: "UK handwriting book: 4 mm feint lines centred on 15 mm red lines", url: "https://countysuppliesonline.hants.gov.uk/premium-handwriting-book.html" },
-  skyGrass: { title: "Sky, grass and ground line guide (teaching resource)", url: "https://www.twinkl.com/resource/t-l-478-line-guide-ground-grass-and-sky---images" },
-  skyGrass2: { title: "Sky\u2013grass\u2013dirt paper (therapy resource)", url: "https://www.yourtherapysource.com/product/sky-grass-dirt-paper/" },
+  usPrimaryHalf: { product: true, title: "Handwriting paper product sheet: \xBD in ruling, \xBC in dotted midline, \xBC in skip, red baseline", url: "https://www.rainbowresource.com/product/sku/007353" },
+  tradeprint: { product: true, title: "Line spacing for notebooks (6.35 / 7.1 / 8.7 mm)", url: "https://help.tradeprint.co.uk/line-spacing-for-notebooks" },
+  ukHandwriting: { product: true, title: "UK handwriting book: 4 mm feint lines centred on 15 mm red lines", url: "https://countysuppliesonline.hants.gov.uk/premium-handwriting-book.html" },
+  skyGrass: { product: true, title: "Sky, grass and ground line guide (teaching resource)", url: "https://www.twinkl.com/resource/t-l-478-line-guide-ground-grass-and-sky---images" },
+  skyGrass2: { product: true, title: "Sky\u2013grass\u2013dirt paper (therapy resource)", url: "https://www.yourtherapysource.com/product/sky-grass-dirt-paper/" },
   bda: { title: "British Dyslexia Association, Dyslexia Style Guide (cream or pastel paper, matt)", url: "https://www.wigan.gov.uk/Docs/PDF/Business/Professionals/SEN/HEFA/Dyslexia-Style-Guide.pdf" },
-  highlighted: { title: "Adapted (highlighted) handwriting paper, occupational-therapy practice", url: "https://www.yourtherapysource.com/product/adapted-handwriting-paper/" }
+  highlighted: { product: true, title: "Adapted (highlighted) handwriting paper, occupational-therapy practice", url: "https://www.yourtherapysource.com/product/adapted-handwriting-paper/" }
 };
 function seyes(i, step, level, extra = {}) {
   const P = 4 * i;
@@ -170,7 +171,7 @@ var germany = [
     ...fourLine(5, 5, 5, 5),
     bands: [{ from: 5, to: 10, colour: "band" }],
     layout: page(10, 8),
-    description: L("Syst\xE8me de quatre lignes \xE0 5 mm (hampes, bande m\xE9diane, jambages), bande m\xE9diane color\xE9e pour la 1re ann\xE9e.", "Four-line system at 5 mm (ascenders, middle band, descenders), with a coloured middle band for year 1."),
+    description: L("Syst\xE8me de quatre lignes \xE0 5 mm (hampes, bande m\xE9diane, jambages), bande m\xE9diane color\xE9e pour la 1re ann\xE9e. Il existe aussi des variantes \xE0 lignes color\xE9es sans bande.", "Four-line system at 5 mm (ascenders, middle band, descenders), with a coloured middle band for year 1. Variants with coloured lines and no band also exist."),
     sources: [S.wikiLineatur, S.din16552, S.diktat],
     approximate: ["gap between systems", "band colour (many products use a coloured contrast ruling instead)", "layout"],
     phase: 1
@@ -799,8 +800,8 @@ var fmtFr = (v) => fmt(v).replace(".", ",");
 var S2 = {
   slant: { title: "Slant (handwriting), Wikipedia (en): slant table", url: "https://en.wikipedia.org/wiki/Slant_(handwriting)", note: "Roundhand about 55\xB0." },
   tugboat: { title: "TUGboat 4 (1983), article on pointed-pen script geometry", url: "https://tug.org/TUGboat/tb04-1/tb07tobin.pdf", note: "A slant of about 54\xB0." },
-  spencerKey: { title: "P. R. Spencer, Spencerian Key to Practical Penmanship (1869), excerpt", url: "https://history.hanover.edu/courses/excerpts/234spencer.html", note: "52\xB0 with the horizontal line, the regular slant for all written letters." },
-  spencer1873: { title: "Payson, Dunton and Scribner manual of penmanship (1873), p. 43\u201344: the scale of thirds", url: "https://archive.org/details/paysonduntonscri00paysrich", note: "One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below." },
+  ornamentalKey: { title: "P. R. Spencer, key to practical penmanship (1869), excerpt", url: "https://history.hanover.edu/courses/excerpts/234spencer.html", note: "52\xB0 with the horizontal line, the regular slant for all written letters." },
+  manual1873: { title: "A manual of penmanship (1873), p. 43\u201344: the scale of thirds", url: "https://archive.org/details/paysonduntonscri00paysrich", note: "One space for short letters, stems 2, loops 3 above; stems 1.5 and loops 2 below." },
   italic: { title: "Society for Italic Handwriting, history of italic", url: "https://italic-handwriting.org/history", note: "x-height about 5 pen widths, ascenders and descenders of a similar height, pen angle about 45\xB0." },
   italicSlant: { title: "Society for Italic Handwriting, simple geometric aspects of italic", url: "https://www.italic-handwriting.org/magazine/articles/technique/simple-geometric-aspects-of-italic", note: "Slope not more than 10\xB0 from the vertical." },
   johnston: { title: "E. Johnston, Writing & Illuminating, & Lettering (1906), fig. 50", url: "https://archive.org/details/writingilluminat00john_0", note: "o about four thick strokes high; lines about three times the o height apart." },
@@ -861,16 +862,16 @@ function copperplate(x) {
     approximate: ["ratio 3 : 2 : 3 (a convention; 2 : 1 : 2 is also taught)", "slant 52\u201355\xB0", "x-height (practice sheets 3\u201315 mm)"]
   };
 }
-function spencerian(x) {
+function ornamentalSlanted(x) {
   const up = 2 * x, down = 2 * x;
   return {
     ...base,
-    id: `cal-spencerian-${fmt(x)}`,
-    family: "cal-spencerian",
+    id: `cal-ornamental-slanted-${fmt(x)}`,
+    family: "cal-ornamental-slanted",
     variant: L2(`espace de ${fmtFr(x)} mm`, `${fmt(x)} mm space`),
-    names: { fr: `\xC9criture spenc\xE9rienne, espace de ${fmtFr(x)} mm`, en: `Spencerian script, ${fmt(x)} mm space` },
+    names: { fr: `Cursive ornementale pench\xE9e du XIX\u1D49 s., espace de ${fmtFr(x)} mm`, en: `19th-century ornamental slanted copybook hand, ${fmt(x)} mm space` },
     level: adult,
-    progression: { id: "cal-spencerian", step: x },
+    progression: { id: "cal-ornamental-slanted", step: x },
     period: up + x + down,
     lines: [line2(0, "ascender", "guide", W2.thin, [1, 1]), line2(x, "top", "minor", W2.thin), line2(up, "midline", "minor", W2.guide), line2(up + x, "baseline", "major", W2.main), line2(up + 2 * x, "bottom", "minor", W2.thin)],
     slant: [{ angle: 52, spacing: x, colour: "slant", weight: W2.slant }],
@@ -878,7 +879,7 @@ function spencerian(x) {
     layout: { top: 15, bottom: 10 },
     description: L2("L\u2019\xE9chelle des tiers : lettres courtes sur un espace, hampes droites sur deux et boucles sur trois au-dessus de la ligne, jambages sur deux en dessous, pente de 52\xB0.", "The scale of thirds: short letters one space high, stems two and loops three above the line, descenders two below, a 52\xB0 slant."),
     history: L2("\xC9criture commerciale am\xE9ricaine du XIXe si\xE8cle, enseign\xE9e dans les \xE9coles jusqu\u2019au d\xE9but du XXe.", "The 19th-century American business hand, taught in schools until the early 20th century."),
-    sources: [S2.spencerKey, S2.spencer1873],
+    sources: [S2.ornamentalKey, S2.manual1873],
     approximate: ["space size in mm"]
   };
 }
@@ -967,17 +968,17 @@ var COPYBOOKS = [
     approximate: ["the model line written by the teacher (classroom practice, no published layout)", "interline (2.5 mm here)", "margin", "layout"]
   }),
   copybook({
-    id: "hist-copybook-spencerian",
+    id: "hist-copybook-us-slanted",
     family: "hist-copybook",
-    names: { fr: "Cahier d\u2019exemples spenc\xE9rien (\xC9tats-Unis, XIXe si\xE8cle)", en: "Spencerian copybook (United States, 19th century)" },
+    names: { fr: "Cahier d\u2019exemples \xE0 cursive ornementale pench\xE9e (\xC9tats-Unis, XIX\u1D49 s.)", en: "19th-century ornamental slanted copybook (United States)" },
     level: { fr: "\xC9cole, XIXe si\xE8cle", en: "School, 19th century", ages: [8, 14] },
     region: "CAL",
     progression: { id: "hist", step: 3 },
-    ...(({ period, lines, zones }) => ({ period, lines, zones }))(spencerian(3)),
-    sources: [S2.spencer1873, S2.copybook],
+    ...(({ period, lines, zones }) => ({ period, lines, zones }))(ornamentalSlanted(3)),
+    sources: [S2.manual1873, S2.copybook],
     slant: [{ angle: 52, spacing: 6, colour: "slant", weight: W2.slant }],
     layout: { top: 15, bottom: 10, model: { rows: 1 } },
-    description: L2("Ligne mod\xE8le imprim\xE9e, puis lignes d\u2019exercice spenc\xE9riennes avec obliques \xE0 52\xB0.", "A printed model line, then Spencerian practice lines with 52\xB0 slant guides."),
+    description: L2("Ligne mod\xE8le imprim\xE9e, puis lignes d\u2019exercice avec obliques \xE0 52\xB0.", "A printed model line, then practice lines with 52\xB0 slant guides."),
     history: L2("Les cahiers d\u2019exemples am\xE9ricains imprimaient une ligne mod\xE8le au-dessus des lignes \xE0 recopier.", "American copybooks printed a model line above the lines to copy."),
     approximate: ["space size in mm"]
   })
@@ -1009,8 +1010,8 @@ var CALLIGRAPHY_RULINGS = [
   copperplate(4),
   copperplate(5),
   copperplate(7),
-  spencerian(3),
-  spencerian(4),
+  ornamentalSlanted(3),
+  ornamentalSlanted(4),
   italic(2),
   italic(3),
   italic(3.8),
@@ -2144,7 +2145,12 @@ ${xref}
 }
 
 // src/rulings/index.ts
-var RULINGS = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS, ...SCRIPT_RULINGS];
+var RULINGS = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS, ...SCRIPT_RULINGS].map(withProductNote);
+function withProductNote(r) {
+  if (!r.sources.some((s) => s.product)) return r;
+  return { ...r, approximate: [...r.approximate ?? [], PRODUCT_SHEET] };
+}
+var PRODUCT_SHEET = "values from a product sheet (approximate)";
 var byId = new Map(RULINGS.map((r) => [r.id, r]));
 function getRuling(id) {
   return byId.get(id);
@@ -2194,6 +2200,7 @@ export {
   PAGE_SIZES,
   PALETTES,
   PALETTE_IDS,
+  PRODUCT_SHEET,
   PT_PER_MM,
   PX_PER_MM,
   REGIONS,
@@ -2207,6 +2214,7 @@ export {
   gothic,
   italic,
   luminance,
+  ornamentalSlanted,
   palette,
   pdfPagePlan,
   pxPerMmForXHeight,
@@ -2217,6 +2225,5 @@ export {
   rulingGuides,
   rulingPdf,
   rulingRows,
-  rulingSvg,
-  spencerian
+  rulingSvg
 };

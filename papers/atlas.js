@@ -420,7 +420,8 @@ function showRuling(r) {
     el("p", { class: "actions" }, demo),
     el("h3", { id: "print", text: t("papers.pdf.title") }), pdfForm(r),
     el("h3", { text: t("papers.sources") }),
-    el("ul", { class: "source-list" }, ...r.sources.map(s => el("li", {}, s.url ? el("a", { href: s.url, rel: "noreferrer", text: s.title }) : s.title, s.note && lang() === "en" ? ` ${s.note}` : ""))),
+    el("ul", { class: "source-list" }, ...r.sources.map(s => el("li", {}, s.url ? el("a", { href: s.url, rel: "noreferrer", text: s.title }) : s.title,
+      s.product ? el("span", { class: "product", text: ` (${t("papers.productSheet")})` }) : "", s.note && lang() === "en" ? ` ${s.note}` : ""))),
   );
   section.hidden = false;
   $("#catalogue").hidden = true;

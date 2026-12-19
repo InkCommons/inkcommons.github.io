@@ -333,9 +333,12 @@ export function createPad(pad, changed) {
       // The paper behind the ink (paper.js), its spacing in ink coordinates.
       const paper = paperOf(pad.closest(".sheet"));
       if (!paper) return guides;
-      guides.paper = paper.kind;
-      if (paper.kind !== "none") guides.paperSize = round(paper.spacing / scale);
-      if (paper.kind === "seyes") guides.margin = paper.margin;
+      // A catalogue ruling is recorded as the closest of the five papers,
+      // with its id in `ruling` (guides.ruling, InkCommons Recognition).
+      guides.paper = paper.paper;
+      if (paper.paper !== "none") guides.paperSize = round(paper.spacing / scale);
+      if (paper.paper === "seyes") guides.margin = paper.margin;
+      if (paper.ruling) guides.ruling = paper.ruling;
       return guides;
     },
     /** The pad was resized by a guide change: keep the ink where it is. */

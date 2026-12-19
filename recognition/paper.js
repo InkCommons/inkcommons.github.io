@@ -25,8 +25,19 @@
 // as the fixed guides of the earlier capture series) and a baseline for
 // formulas. The paper is presentation only: it is never sent to the
 // recogniser. Export manifests record it per sample with the guides (pad.js).
+//
+// Beyond the five papers, "More rulings…" offers every notebook ruling of
+// the core catalogue (vendor/inkcommons-core-rulings.js, the notebook atlas
+// at /papers/), drawn at the same spacing: the size setting becomes the
+// ruling's lowercase height (a character grid's cell height), and the
+// ruling's baseline lies on the pad's. A page address may preset it with
+// ?paper=<value>. Manifests record the closest of the five papers in
+// `paper` and the catalogue id in `ruling`. The capture pages keep the five
+// papers only, so their series stay comparable.
 import { paperSvg, PAPER_COLOURS, PAPER_COLOURS_DARK } from "./vendor/inkcommons-core-paper.js";
+import * as R from "./vendor/inkcommons-core-rulings.js";
 import { chosen, xHeightOf } from "./guides.js";
+import { rulingPicker } from "./ruling-picker.js";
 
 export const PAPERS = ["none", "baseline", "lines", "grid", "seyes"];
 /** The Seyès margin, in main squares from the left edge. */
@@ -34,6 +45,21 @@ export const MARGINS = [0, 1, 2, 3];
 export const DEFAULT_MARGIN = 1;
 /** The default paper of a Read-as mode. */
 export const defaultPaper = mode => mode === "formula" ? "baseline" : "lines";
+
+/** The core catalogue ruling of a paper value, or undefined for the five papers. */
+export const rulingOf = kind => PAPERS.includes(kind) ? undefined : R.getRuling(kind);
+/** Whether a value names a paper: one of the five, or a catalogue ruling id. */
+const known = kind => PAPERS.includes(kind) || !!rulingOf(kind);
+/** The closest of the five papers to a catalogue ruling, for manifests. */
+export function closestPaper(kind) {
+  const r = rulingOf(kind);
+  if (!r) return kind;
+  if (r.family === "fr-seyes") return "seyes";
+  if (r.cells || !r.zones) return "grid";
+  return r.lines.filter(l => l.role !== "minor").length > 1 ? "lines" : "baseline";
+}
+/** The margin unit of a catalogue ruling in mm (its squares), or 0 when it has none to move. */
+const marginUnit = r => r?.margin && r.verticals?.length ? r.verticals[0].spacing : 0;
 
 const { t, set } = window.InkCommonsI18n;
 window.InkCommonsI18n.add({
@@ -80,7 +106,7 @@ function write(key, value) {
 // once so a returning writer keeps their paper.
 function storedPaper(mode) {
   const saved = read("inkcommons-paper-" + mode);
-  if (PAPERS.includes(saved)) return saved;
+  if (PAPERS.includes(saved) || (mode !== "capture" && rulingOf(saved))) return saved;
   if (mode === "capture") return defaultPaper(mode);
   const earlier = mode === "formula" ? read("inkcommons-formula-guides") : read("inkcommons-pad-paper-demo");
   return PAPERS.includes(earlier) ? earlier : defaultPaper(mode);
@@ -120,6 +146,18 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     }
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const baseline = height * (formula ? 0.62 : 0.7);
+    const ruling = rulingOf(kind);
+    if (ruling) {
+      // A catalogue ruling: its lowercase height (or cell) at the spacing,
+      // its baseline (or the foot of its cells) on the pad's baseline.
+      const k = R.pxPerMmForXHeight(ruling, s);
+      const anchor = ruling.zones ? ruling.zones.baseline : ruling.cells ? (ruling.cells.y ?? 0) + ruling.cells.height : 0;
+      const unit = marginUnit(ruling);
+      const side = unit && margin ? { distance: margin * unit } : false;
+      svg.innerHTML = R.rulingSvg(ruling, { x: 0, y: 0, width, height },
+        { pxPerMm: k, theme, origin: { y: baseline - anchor * k }, margin: side });
+      return;
+    }
     const colours = theme === "dark" ? PAPER_COLOURS_DARK : PAPER_COLOURS;
     if (kind === "baseline" || kind === "lines") {
       // One writing line, in the core's ruled colour: the baseline, and for
@@ -149,8 +187,11 @@ export function sheetPaper(sheet, canvas = sheet.querySelector("canvas")) {
     get margin() { return margin; },
     /** The spacing of the ruling, in CSS px on screen. */
     get spacing() { return spacing(); },
+    /** The closest of the five papers, and the catalogue ruling id if any: for manifests. */
+    get paper() { return closestPaper(kind); },
+    get ruling() { return rulingOf(kind)?.id ?? null; },
     show(next, nextMargin = margin) {
-      kind = PAPERS.includes(next) ? next : kind;
+      kind = known(next) ? next : kind;
       margin = MARGINS.includes(nextMargin) ? nextMargin : margin;
       draw();
     },
@@ -175,17 +216,20 @@ export function createPaperControl(after, sheet, canvas, { mode, size }) {
   group.className = "paper-control";
   group.setAttribute("role", "group");
 
-  const menu = document.createElement("select");
+  // The five papers, then the core catalogue behind "More rulings…"
+  // (ruling-picker.js); the capture pages keep the five.
+  const menu = rulingPicker({
+    value: storedPaper(mode), common: PAPERS, catalogue: mode !== "capture",
+    label: key => "paper." + key,
+    onChange: value => {
+      write("inkcommons-paper-" + current, value);
+      render();
+    },
+  });
   menu.id = "guide-paper";
   menu.autocomplete = "off";
   set(menu, "paper.label", "aria-label");
   set(menu, "paper.label", "title");
-  for (const name of PAPERS) {
-    const option = document.createElement("option");
-    option.value = name;
-    set(option, "paper." + name);
-    menu.append(option);
-  }
   const label = document.createElement("label");
   label.className = "paper-label";
   label.htmlFor = menu.id;
@@ -207,20 +251,21 @@ export function createPaperControl(after, sheet, canvas, { mode, size }) {
   after.after(group);
 
   let current = mode;
+  // A page address may preset the paper once: ?paper=seyes, ?paper=de-lineatur-1.
+  let preset = new URLSearchParams(location.search).get("paper");
+  if (!known(preset) || (mode === "capture" && !PAPERS.includes(preset))) preset = null;
   function render() {
-    margins.hidden = menu.value !== "seyes";
-    if (size) size.hidden = menu.value === "none";
-    view.show(menu.value, Number(margins.value));
+    const kind = menu.paper;
+    margins.hidden = !(kind === "seyes" || marginUnit(rulingOf(kind)));
+    if (size) size.hidden = kind === "none";
+    view.show(kind, Number(margins.value));
   }
   function load() {
-    menu.value = storedPaper(current);
+    menu.paper = preset ?? storedPaper(current);
+    preset = null;
     margins.value = String(storedMargin(current));
     render();
   }
-  menu.addEventListener("change", () => {
-    write("inkcommons-paper-" + current, menu.value);
-    render();
-  });
   margins.addEventListener("change", () => {
     write("inkcommons-paper-margin-" + current, margins.value);
     render();
@@ -236,6 +281,6 @@ export function createPaperControl(after, sheet, canvas, { mode, size }) {
       current = next;
       load();
     },
-    get kind() { return menu.value; },
+    get kind() { return menu.paper; },
   };
 }

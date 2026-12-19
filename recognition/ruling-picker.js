@@ -57,18 +57,20 @@ const lang = () => (document.documentElement.lang === "fr" ? "fr" : "en");
  * A <select> listing `common` keys, then the catalogue behind "More
  * rulings…". `onChange(value)` runs when the user picks a paper (not when
  * the list expands). The select keeps following the interface language.
+ * `label` gives the i18n key of a common entry; `catalogue: false` offers
+ * the common entries only (the capture pages).
  */
-export function rulingPicker({ value = "lines", common = COMMON, expanded = false, onChange = () => {} } = {}) {
+export function rulingPicker({ value = "lines", common = COMMON, expanded = false, catalogue = true, label = key => `picker.${key}`, onChange = () => {} } = {}) {
   const select = document.createElement("select");
   select.className = "ruling-picker";
   set(select, "picker.label", "aria-label");
-  let open = expanded || (!common.includes(value) && !!R.getRuling(value));
+  let open = catalogue && (expanded || (!common.includes(value) && !!R.getRuling(value)));
   let current = value;
 
   function build() {
     const options = common.map(key => {
       const option = new Option("", key);
-      set(option, `picker.${key}`);
+      set(option, label(key));
       return option;
     });
     select.replaceChildren(...options);
@@ -84,7 +86,7 @@ export function rulingPicker({ value = "lines", common = COMMON, expanded = fals
         set(fewer, "picker.fewer");
         select.append(fewer);
       }
-    } else {
+    } else if (catalogue) {
       const more = new Option("", MORE);
       set(more, "picker.more");
       select.append(more);
@@ -104,6 +106,6 @@ export function rulingPicker({ value = "lines", common = COMMON, expanded = fals
   });
   window.addEventListener("inkcommons-language", build);
   build();
-  Object.defineProperty(select, "paper", { get: () => current, set: v => { current = v; open ||= !common.includes(v); build(); } });
+  Object.defineProperty(select, "paper", { get: () => current, set: v => { current = v; open ||= catalogue && !common.includes(v); build(); } });
   return select;
 }
