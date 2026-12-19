@@ -1,6 +1,6 @@
 // Vendored from InkCommons/inkcommons-core (MIT), dist/rulings.js at commit
-// 519a15adac5a9232f39b0653c02a7ca47c52f320 (notebook rulings). The code below this header is
-// unchanged. SHA-256 of that code: 7c421b1cafe5acbfa883f62f9297bf80fc40c4a479c8e4c3dc29974c729fbf6e
+// 020eb6397f8c59e7364908882784e32ff8361b4e (notebook rulings). The code below this header is
+// unchanged. SHA-256 of that code: bd6d4b92ced0c299aed24093ad1467650693f5d3a23b6348228071465e84539d
 // Update it from the core repo, never by hand (papers/build/atlas.cjs checks it).
 // src/rulings/catalog/latin.ts
 var W = { thin: 0.13, main: 0.2, rule: 0.16, guide: 0.16, margin: 0.24 };
@@ -1020,6 +1020,506 @@ var CALLIGRAPHY_RULINGS = [
   foundational(3.8)
 ];
 
+// src/rulings/catalog/scripts.ts
+var W3 = { thin: 0.13, guide: 0.16, main: 0.22, head: 0.35, cell: 0.24, margin: 0.24 };
+var DASH = [1, 1];
+var DOT = [0.4, 0.8];
+var L3 = (fr, en) => ({ fr, en });
+var line3 = (y, role, colour, weight, dash) => dash ? { y, role, colour, weight, dash } : { y, role, colour, weight };
+var page2 = (top, bottom, extra = {}) => ({ top, bottom, ...extra });
+var r2 = (v) => Math.round(v * 100) / 100;
+function cells(size, guides, extra = {}) {
+  return {
+    width: size,
+    height: size,
+    border: { colour: "major", weight: W3.cell },
+    ...guides?.length ? { guides, guide: { colour: "midline", weight: W3.thin, dash: DASH } } : {},
+    ...extra
+  };
+}
+var S3 = {
+  gb40070: {
+    title: "GB 40070-2021, hygiene requirements of study products for myopia prevention (summary of the mandatory standard)",
+    url: "https://m.thepaper.cn/baijiahao_14845867",
+    note: "Cells of a \u7530\u5B57\u683C exercise book at least 14.0 \xD7 14.0 mm in grades 1\u20132; other cells at least 8.0 \xD7 8.0 mm; ruled English lines at least 9 mm apart in primary."
+  },
+  samr: { title: "National public service platform for standards (full text, search GB 40070)", url: "https://openstd.samr.gov.cn" },
+  languageLog: {
+    title: "Language Log, practice grids for writing Chinese characters",
+    url: "https://languagelog.ldc.upenn.edu/nll/?p=61312",
+    note: "Structure of the \u7530\u5B57\u683C, \u7C73\u5B57\u683C, \u4E5D\u5BAB\u683C and \u56DE\u5BAB\u683C grids."
+  },
+  wikiPinyin: { title: "Pinyin (Wikipedia, en)", url: "https://en.wikipedia.org/wiki/Pinyin", note: "Pinyin is the Latin spelling of Mandarin taught in grade 1." },
+  jis: {
+    title: "JIS S 5508:2010 \u539F\u7A3F\u7528\u7D19 (manuscript paper), standard listing",
+    url: "https://webdesk.jsa.or.jp/books/W11M0090/index/?bunsyo_id=JIS+S+5508%3A2010"
+  },
+  jisCells: {
+    title: "Manuscript paper generator quoting the JIS S 5508 cell and ruby column widths",
+    url: "https://papers.digrart.jp/genkoyoshi/",
+    note: "Cells 10.0, 8.5 or 8.0 mm; ruby columns 4.5, 3.5 or 4.0 mm; 20 \xD7 20 or 10 \xD7 20 layouts."
+  },
+  jaWiki: {
+    title: "\u539F\u7A3F\u7528\u7D19 (Wikipedia, ja)",
+    url: "https://ja.wikipedia.org/wiki/%E5%8E%9F%E7%A8%BF%E7%94%A8%E7%B4%99",
+    note: "Vertical columns written right to left; ruby beside each character; centre fold between columns 10 and 11."
+  },
+  jpSupplies: {
+    title: "Tomakomai city, school supply list (2024): Japanese notebooks by cells per column, with a cross guide",
+    url: "https://www.city.tomakomai.hokkaido.jp/files/00060000/00060069/20240404115259.pdf",
+    note: "Grade 1: 8 to 10 cells per column; grade 2: 12 to 15."
+  },
+  jpSupplies2: { title: "Tobetsu town, school supply list", url: "https://www.town.tobetsu.hokkaido.jp/uploaded/attachment/27209.pdf" },
+  koNotebook: {
+    title: "\uACF5\uCC45 (Namuwiki, ko): square-cell notebooks for early primary",
+    url: "https://namu.wiki/w/%EA%B3%B5%EC%B1%85",
+    note: "8- and 10-cell notebooks; the hanja version adds a small box under each cell."
+  },
+  koWiki: {
+    title: "\uC6D0\uACE0\uC9C0 (Wikipedia, ko)",
+    url: "https://ko.wikipedia.org/wiki/%EC%9B%90%EA%B3%A0%EC%A7%80",
+    note: "Rows of 20 cells, 10 or 20 rows (200 or 400 characters), written left to right, a thin band between rows."
+  },
+  wikiRuledEn: { title: "Ruled paper (Wikipedia, en)", url: "https://en.wikipedia.org/wiki/Ruled_paper", note: "Indian primary notebooks: double ruling about 15 mm, single 8 mm." },
+  devanagari: { title: "Devanagari (Wikipedia, en)", url: "https://en.wikipedia.org/wiki/Devanagari", note: "Letters hang from the headline (shirorekha); vowel signs above it and below the letters." },
+  met: {
+    title: "The Metropolitan Museum of Art, proportional scripts (Ibn Muqla)",
+    url: "https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts",
+    note: "Letters measured in rhombic dots made by the pen; the alif sets the height."
+  },
+  plos: {
+    title: "Alif height in dots across hands and treatises (PLoS ONE, 2020)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7255603/",
+    note: "The number of dots per alif never had one agreed value."
+  },
+  ruqah: {
+    title: "Ruq\u02BFah: a smaller hand, most letters sitting on the line (journal article, ar)",
+    url: "https://jartf.journals.ekb.eg/article_385342_46e35004ac4507466868d95582e57c46.pdf"
+  }
+};
+var CN = ["CN", "SG", "MY"];
+var CN_HK = ["CN", "TW", "HK", "SG", "MY"];
+var pinyinLines = (zone, y = 0) => [
+  line3(y, "ascender", "guide", W3.guide),
+  line3(y + zone, "midline", "guide", W3.guide),
+  line3(y + 2 * zone, "baseline", "red", W3.main),
+  line3(y + 3 * zone, "descender", "guide", W3.guide)
+];
+var pinyinZones = (zone, y = 0) => ({ baseline: y + 2 * zone, xHeight: zone, ascender: 2 * zone, descender: zone });
+function practiceGrid(id, native, fr, en, guides, extra, description, approx = []) {
+  const size = 16;
+  return {
+    id,
+    family: "cn-practice",
+    variant: L3(native, native),
+    names: { fr, en, native, nativeLang: "zh" },
+    region: "CN",
+    countries: CN_HK,
+    level: { fr: "Calligraphie, tous \xE2ges", en: "Calligraphy, all ages", ages: [7, 99] },
+    script: "cjk",
+    direction: "ltr",
+    writing: "horizontal",
+    period: size,
+    lines: [],
+    cells: cells(size, guides, extra),
+    layout: page2(15, 12, { side: 12 }),
+    description,
+    sources: [S3.languageLog],
+    approximate: ["cell size (16 mm here; sheets range from about 12 to 30 mm)", "contiguous rows", "guide dash", ...approx],
+    phase: 3
+  };
+}
+var china = [
+  {
+    id: "cn-pinyin-4",
+    family: "cn-pinyin",
+    variant: L3("4 lignes, 3 zones de 4 mm", "four lines, three 4 mm zones"),
+    names: { fr: "Cahier de pinyin (quatre lignes, trois zones)", en: "Pinyin book (four lines, three zones)", native: "\u62FC\u97F3\u672C \xB7 \u56DB\u7EBF\u4E09\u683C", nativeLang: "zh" },
+    region: "CN",
+    countries: ["CN"],
+    level: { fr: "CP (1re ann\xE9e), premi\xE8res semaines", en: "Grade 1, first weeks", ages: [6, 7] },
+    progression: { id: "cn", step: 1 },
+    script: "latin",
+    direction: "ltr",
+    period: 18,
+    lines: pinyinLines(4),
+    zones: pinyinZones(4),
+    layout: page2(15, 12, { side: 10 }),
+    description: L3(
+      "Quatre lignes, trois zones \xE9gales pour l\u2019\xE9criture du pinyin : a, o, e dans la zone du milieu, i et les lettres hautes montent dans la zone du haut, g et y descendent dans celle du bas. La troisi\xE8me ligne est la ligne de base.",
+      "Four lines, three equal zones for writing pinyin: a, o and e fill the middle zone, i and tall letters rise into the top zone, g and y drop into the bottom one. The third line is the baseline."
+    ),
+    history: L3("Le pinyin, adopt\xE9 en 1958, s\u2019apprend en premi\xE8re ann\xE9e avant les caract\xE8res.", "Pinyin, adopted in 1958, is learnt in grade 1 before the characters."),
+    sources: [S3.wikiPinyin, S3.languageLog],
+    approximate: ["zone height (no published value; 3 to 5 mm in common books)", "gap between line systems", "colour of the baseline"],
+    phase: 3
+  },
+  {
+    id: "cn-pinyin-tianzige",
+    family: "cn-pinyin",
+    variant: L3("pinyin au-dessus du \u7530\u5B57\u683C", "pinyin above a \u7530\u5B57\u683C"),
+    names: { fr: "Cahier pinyin et \u7530\u5B57\u683C", en: "Pinyin and \u7530\u5B57\u683C book", native: "\u62FC\u97F3\u7530\u5B57\u683C\u672C", nativeLang: "zh" },
+    region: "CN",
+    countries: ["CN"],
+    level: { fr: "1re et 2e ann\xE9es", en: "Grades 1\u20132", ages: [6, 8] },
+    progression: { id: "cn", step: 2 },
+    script: "cjk",
+    direction: "ltr",
+    writing: "horizontal",
+    period: 30,
+    lines: pinyinLines(3),
+    zones: pinyinZones(3),
+    cells: cells(14, ["cross"], { y: 11 }),
+    layout: page2(15, 12, { side: 12 }),
+    description: L3(
+      "Une rang\xE9e de quatre lignes pour le pinyin au-dessus d\u2019une rang\xE9e de cases \u7530\u5B57\u683C de 14 mm : on \xE9crit la prononciation au-dessus du caract\xE8re.",
+      "A four-line row for pinyin above a row of 14 mm \u7530\u5B57\u683C cells: the reading goes above the character."
+    ),
+    sources: [S3.gb40070, S3.languageLog],
+    approximate: ["pinyin zone height (3 mm)", "gaps between the pinyin row, the cells and the next row"],
+    phase: 3
+  },
+  {
+    id: "cn-tianzige-14",
+    family: "cn-tianzige",
+    variant: L3("cases de 14 mm", "14 mm cells"),
+    names: { fr: "Cahier \xE0 cases \u7530 (croix m\xE9diane)", en: "\u7530 grid book (cross guide)", native: "\u7530\u5B57\u683C\u672C", nativeLang: "zh" },
+    region: "CN",
+    countries: CN_HK,
+    level: { fr: "1re et 2e ann\xE9es", en: "Grades 1\u20132", ages: [6, 8] },
+    progression: { id: "cn", step: 3 },
+    script: "cjk",
+    direction: "ltr",
+    writing: "horizontal",
+    period: 18,
+    lines: [],
+    cells: cells(14, ["cross"]),
+    layout: page2(15, 12, { side: 12 }),
+    description: L3(
+      "Des cases carr\xE9es partag\xE9es par une croix en pointill\xE9, comme le caract\xE8re \u7530 : l\u2019\xE9l\xE8ve place chaque trait par rapport au centre. La norme impose au moins 14 \xD7 14 mm en 1re et 2e ann\xE9es.",
+      "Square cells split by a dashed cross, like the character \u7530: pupils place each stroke against the centre. The standard requires at least 14 \xD7 14 mm in grades 1\u20132."
+    ),
+    history: L3("GB 40070-2021, obligatoire depuis mars 2022, fixe des tailles minimales de cases pour limiter la myopie.", "GB 40070-2021, mandatory since March 2022, sets minimum cell sizes to limit myopia."),
+    sources: [S3.gb40070, S3.samr, S3.languageLog],
+    approximate: ["cell size is the standard\u2019s minimum", "gap between rows (4 mm)", "guide dash"],
+    phase: 3
+  },
+  {
+    id: "cn-fangge-10",
+    family: "cn-fangge",
+    variant: L3("cases de 10 mm", "10 mm cells"),
+    names: { fr: "Cahier de r\xE9daction \xE0 cases", en: "Composition grid book", native: "\u4F5C\u6587\u672C \xB7 \u65B9\u683C", nativeLang: "zh" },
+    region: "CN",
+    countries: CN,
+    level: { fr: "\xC0 partir de la 3e ann\xE9e", en: "Grade 3 onwards", ages: [8, 15] },
+    progression: { id: "cn", step: 4 },
+    script: "cjk",
+    direction: "ltr",
+    writing: "horizontal",
+    period: 13,
+    lines: [],
+    cells: cells(10, []),
+    layout: page2(18, 14, { side: 12 }),
+    description: L3(
+      "Des cases vides, une par caract\xE8re et par signe de ponctuation, en rang\xE9es s\xE9par\xE9es par une bande : le papier des r\xE9dactions. La norme demande au moins 8 \xD7 8 mm.",
+      "Empty cells, one per character and punctuation mark, in rows separated by a band: composition paper. The standard asks for at least 8 \xD7 8 mm."
+    ),
+    sources: [S3.gb40070],
+    approximate: ["cell size (10 mm, above the 8 mm minimum)", "band between rows (3 mm)"],
+    phase: 3
+  },
+  practiceGrid(
+    "cn-mizige",
+    "\u7C73\u5B57\u683C",
+    "Grille \u7C73 (croix et diagonales)",
+    "\u7C73 grid (cross and diagonals)",
+    ["cross", "diagonal"],
+    {},
+    L3(
+      "Une croix et deux diagonales en pointill\xE9, comme le caract\xE8re \u7C73 : les guides des traits obliques en calligraphie.",
+      "A dashed cross and two diagonals, like the character \u7C73: guides for slanting strokes in calligraphy."
+    )
+  ),
+  practiceGrid(
+    "cn-jiugongge",
+    "\u4E5D\u5BAB\u683C",
+    "Grille \xE0 neuf cases",
+    "Nine-square grid",
+    ["nine"],
+    {},
+    L3(
+      "Chaque case est divis\xE9e en 3 \xD7 3 : le carr\xE9 du milieu porte le c\u0153ur du caract\xE8re. Grille classique des mod\xE8les de calligraphie.",
+      "Each cell is split 3 \xD7 3: the middle square holds the core of the character. The classic grid of calligraphy models."
+    )
+  ),
+  practiceGrid(
+    "cn-huigongge",
+    "\u56DE\u5BAB\u683C",
+    "Grille \u56DE (carr\xE9 int\xE9rieur)",
+    "\u56DE grid (inner square)",
+    ["cross", "inner"],
+    { inner: 0.6 },
+    L3(
+      "Un carr\xE9 int\xE9rieur et une croix : le corps du caract\xE8re remplit le carr\xE9 int\xE9rieur, les traits longs en sortent.",
+      "An inner square and a cross: the body of the character fills the inner square, long strokes reach out of it."
+    ),
+    ["inner square ratio (0.6; 0.5 to 0.618 in use)"]
+  )
+];
+var japan = [
+  {
+    id: "jp-renshucho-10",
+    family: "jp-kokugo",
+    variant: L3("10 cases par colonne", "10 cells per column"),
+    names: { fr: "Cahier de japonais \xE0 cases, 10 par colonne", en: "Japanese grid notebook, 10 cells per column", native: "\u56FD\u8A9E\u7DF4\u7FD2\u5E33 \xB7 10\u30DE\u30B9", nativeLang: "ja" },
+    region: "JP",
+    countries: ["JP"],
+    level: { fr: "1re ann\xE9e", en: "Grade 1", ages: [6, 7] },
+    progression: { id: "jp", step: 1 },
+    script: "cjk",
+    direction: "rtl",
+    writing: "vertical",
+    period: 22,
+    lines: [],
+    cells: cells(22, ["cross"]),
+    layout: page2(14, 14, { side: 10 }),
+    description: L3(
+      "De grandes cases avec une croix en pointill\xE9 ; on \xE9crit en colonnes de haut en bas, de droite \xE0 gauche. Les listes de fournitures d\xE9signent ces cahiers par le nombre de cases par colonne.",
+      "Large cells with a dashed cross; writing runs down columns, right to left. School supply lists name these notebooks by cells per column."
+    ),
+    sources: [S3.jpSupplies, S3.jpSupplies2],
+    approximate: ["cell size (22 mm, derived from 10 cells on a B5 page)"],
+    phase: 3
+  },
+  {
+    id: "jp-renshucho-15",
+    family: "jp-kokugo",
+    variant: L3("15 cases par colonne, colonne de lecture", "15 cells per column, reading column"),
+    names: { fr: "Cahier de kanji \xE0 cases et colonne de lecture", en: "Kanji grid notebook with a reading column", native: "\u6F22\u5B57\u7DF4\u7FD2\u5E33 \xB7 15\u30DE\u30B9", nativeLang: "ja" },
+    region: "JP",
+    countries: ["JP"],
+    level: { fr: "2e et 3e ann\xE9es", en: "Grades 2\u20133", ages: [7, 9] },
+    progression: { id: "jp", step: 2 },
+    script: "cjk",
+    direction: "rtl",
+    writing: "vertical",
+    period: 15,
+    lines: [],
+    cells: cells(15, ["cross"], { ruby: 5 }),
+    layout: page2(14, 14, { side: 10 }),
+    description: L3(
+      "Des cases de 15 mm, chacune suivie d\u2019une \xE9troite colonne \xE0 droite pour la lecture en kana (furigana).",
+      "15 mm cells, each followed on the right by a narrow column for the kana reading (furigana)."
+    ),
+    sources: [S3.jpSupplies, S3.jaWiki],
+    approximate: ["cell size (15 mm, derived from 15 cells on a B5 page)", "reading column width (5 mm)"],
+    phase: 3
+  },
+  {
+    id: "jp-genkoyoshi-20x20",
+    family: "jp-genkoyoshi",
+    variant: L3("20 \xD7 20, cases de 8 mm", "20 \xD7 20, 8 mm cells"),
+    names: { fr: "Papier manuscrit japonais (400 cases)", en: "Japanese manuscript paper (400 cells)", native: "\u539F\u7A3F\u7528\u7D19", nativeLang: "ja" },
+    region: "JP",
+    countries: ["JP"],
+    level: { fr: "De l\u2019\xE9cole \xE0 l\u2019\xE2ge adulte", en: "School to adult", ages: [8, 99] },
+    progression: { id: "jp", step: 3 },
+    script: "cjk",
+    direction: "rtl",
+    writing: "vertical",
+    period: 8,
+    lines: [],
+    cells: cells(8, [], { ruby: 4, count: [20, 20] }),
+    layout: page2(10, 10, { side: 10, orientation: "landscape" }),
+    description: L3(
+      "Vingt colonnes de vingt cases, \xE9crites de haut en bas et de droite \xE0 gauche ; chaque colonne a \xE0 sa droite une bande \xE9troite pour la lecture et les corrections. Une feuille compte 400 caract\xE8res, unit\xE9 des longueurs de texte.",
+      "Twenty columns of twenty cells, written top to bottom and right to left; each column has a narrow band on its right for readings and corrections. A sheet holds 400 characters, the unit for text lengths."
+    ),
+    history: L3("La norme JIS S 5508 fixe les tailles de cases (10, 8,5 ou 8 mm) et de bandes de lecture.", "JIS S 5508 sets the cell sizes (10, 8.5 or 8 mm) and reading bands."),
+    sources: [S3.jis, S3.jisCells, S3.jaWiki],
+    approximate: ["centre fold column (\u7248\u5FC3) between columns 10 and 11 not drawn", "page size (A4 landscape here; B4 in use)"],
+    phase: 3
+  }
+];
+var korea = [
+  {
+    id: "kr-kkakdugi-10",
+    family: "kr-kkakdugi",
+    variant: L3("10 cases par ligne", "10 cells per row"),
+    names: { fr: "Cahier \xE0 cases cor\xE9en", en: "Korean square-cell notebook", native: "\uAE4D\uB450\uAE30 \uACF5\uCC45", nativeLang: "ko" },
+    region: "KR",
+    countries: ["KR"],
+    level: { fr: "1re et 2e ann\xE9es", en: "Grades 1\u20132", ages: [6, 8] },
+    progression: { id: "kr", step: 1 },
+    script: "cjk",
+    direction: "ltr",
+    writing: "horizontal",
+    period: 16,
+    lines: [],
+    cells: cells(16, ["cross"]),
+    layout: page2(15, 12, { side: 10 }),
+    description: L3(
+      "Des cases carr\xE9es, une syllabe hangeul par case, avec une croix l\xE9g\xE8re pour \xE9quilibrer consonnes et voyelles. Le nom vient des cubes de radis (kkakdugi).",
+      "Square cells, one hangul syllable per cell, with a light cross to balance consonants and vowels. The name comes from cubed radish (kkakdugi)."
+    ),
+    sources: [S3.koNotebook],
+    approximate: ["cell size (16 mm)", "cross guide (not on every notebook)", "contiguous rows"],
+    phase: 3
+  },
+  {
+    id: "kr-wongoji-20x20",
+    family: "kr-wongoji",
+    variant: L3("20 \xD7 20, cases de 9 mm", "20 \xD7 20, 9 mm cells"),
+    names: { fr: "Papier manuscrit cor\xE9en (400 cases)", en: "Korean manuscript paper (400 cells)", native: "\uC6D0\uACE0\uC9C0", nativeLang: "ko" },
+    region: "KR",
+    countries: ["KR"],
+    level: { fr: "Primaire \xE0 l\u2019\xE2ge adulte", en: "Primary to adult", ages: [8, 99] },
+    progression: { id: "kr", step: 2 },
+    script: "cjk",
+    direction: "ltr",
+    writing: "horizontal",
+    period: 12,
+    lines: [],
+    cells: cells(9, [], { count: [20, 20] }),
+    layout: page2(10, 10, { side: 10 }),
+    description: L3(
+      "Vingt rang\xE9es de vingt cases \xE9crites de gauche \xE0 droite, s\xE9par\xE9es par une bande \xE9troite ; r\xE8gles d\u2019usage pour les espaces et la ponctuation, une case chacune.",
+      "Twenty rows of twenty cells written left to right, separated by a narrow band; spaces and punctuation take a cell each."
+    ),
+    sources: [S3.koWiki],
+    approximate: ["cell size (9 mm) and band (3 mm): no standard"],
+    phase: 3
+  }
+];
+var india2 = [
+  {
+    id: "in-devanagari-four-line",
+    family: "in-devanagari",
+    variant: L3("4 lignes, ligne de t\xEAte", "four lines, headline"),
+    names: { fr: "Cahier devanagari quatre lignes (ligne de t\xEAte)", en: "Devanagari four-line notebook (headline)", native: "\u0938\u0941\u0932\u0947\u0916 \u092A\u0941\u0938\u094D\u0924\u093F\u0915\u093E", nativeLang: "hi" },
+    region: "IN",
+    countries: ["IN", "NP"],
+    level: { fr: "Maternelle et d\xE9but du primaire (hindi, marathi, n\xE9pali)", en: "Kindergarten and early primary (Hindi, Marathi, Nepali)", ages: [4, 9] },
+    script: "devanagari",
+    direction: "ltr",
+    period: 15,
+    lines: [
+      line3(0, "ascender", "guide", W3.guide),
+      line3(3, "header", "red", W3.head),
+      line3(9, "baseline", "blue", W3.main),
+      line3(12, "descender", "guide", W3.guide)
+    ],
+    zones: { baseline: 9, xHeight: 6, ascender: 9, descender: 3, unit: { mm: 3, name: L3("zone", "zone"), xHeight: 2, ascender: 3, descender: 1 } },
+    layout: page2(15, 10),
+    description: L3(
+      "La ligne de t\xEAte (shirorekha), plus \xE9paisse, porte la barre d\u2019o\xF9 pendent les lettres ; les signes de voyelle montent au-dessus jusqu\u2019\xE0 la premi\xE8re ligne, les formes souscrites descendent sous la ligne de base.",
+      "The thicker headline (shirorekha) carries the bar the letters hang from; vowel signs rise above it to the first line, subscript forms drop below the baseline."
+    ),
+    sources: [S3.devanagari, S3.wikiRuledEn],
+    approximate: ["every dimension (15 mm system from the common double ruling; zones 1 : 2 : 1)", "colours"],
+    phase: 3
+  }
+];
+var AR = ["SA", "EG", "MA", "DZ", "TN", "JO", "LB", "IQ", "AE", "SY"];
+var arMargin = { side: "start", distance: 20, colour: "margin", weight: W3.margin };
+function dotLines(dot, alif, body, down, gap) {
+  const base2 = alif * dot;
+  const lines = [line3(0, "ascender", "guide", W3.guide)];
+  for (let i = 1; i < alif + down; i++) {
+    const y = r2(i * dot);
+    if (i === alif) lines.push(line3(y, "baseline", "major", W3.main));
+    else if (i === alif - body) lines.push(line3(y, "midline", "midline", W3.guide, DASH));
+    else lines.push(line3(y, "minor", "minor", W3.thin, DOT));
+  }
+  lines.push(line3(r2((alif + down) * dot), "descender", "guide", W3.guide));
+  return {
+    period: r2((alif + down + gap) * dot),
+    lines,
+    zones: {
+      baseline: r2(base2),
+      xHeight: r2(body * dot),
+      ascender: r2(base2),
+      descender: r2(down * dot),
+      unit: { mm: dot, name: L3("point de plume (nuqta)", "pen dot (nuqta)"), xHeight: body, ascender: alif, descender: down }
+    }
+  };
+}
+var arabic = [
+  {
+    id: "ar-school-four-line",
+    family: "ar-school",
+    variant: L3("4 lignes", "four lines"),
+    names: { fr: "Cahier arabe \xE0 lignes de r\xE9f\xE9rence", en: "Arabic reference-line notebook", native: "\u0643\u0631\u0627\u0633\u0629 \u0627\u0644\u062E\u0637", nativeLang: "ar" },
+    region: "AR",
+    countries: AR,
+    level: { fr: "D\xE9but du primaire", en: "Early primary", ages: [6, 9] },
+    progression: { id: "ar", step: 1 },
+    script: "arabic",
+    direction: "rtl",
+    period: 20,
+    lines: [
+      line3(0, "ascender", "guide", W3.guide),
+      line3(6, "midline", "midline", W3.guide, DASH),
+      line3(10, "baseline", "major", W3.main),
+      line3(16, "descender", "guide", W3.guide)
+    ],
+    zones: { baseline: 10, xHeight: 4, ascender: 10, descender: 6 },
+    margin: arMargin,
+    layout: page2(20, 10),
+    description: L3(
+      "On \xE9crit de droite \xE0 gauche : la marge est \xE0 droite. La ligne de base porte les lettres, la ligne pointill\xE9e borne le corps des lettres, la premi\xE8re ligne la hauteur de l\u2019alif et la derni\xE8re les jambages (\u0639, \u064A, \u0646).",
+      "Writing runs right to left, so the margin is on the right. The baseline carries the letters, the dashed line bounds their body, the top line the alif height and the bottom line the descenders (\u0639, \u064A, \u0646)."
+    ),
+    sources: [S3.met, S3.plos],
+    approximate: ["every dimension (no ministry ruling found; built on a 2 mm dot: alif 5, body 2, descender 3)", "margin width"],
+    phase: 3
+  },
+  {
+    id: "ar-naskh-dots",
+    family: "ar-calligraphy",
+    variant: L3("naskh, alif de 5 points", "naskh, 5-dot alif"),
+    names: { fr: "R\xE9glure de calligraphie naskh (en points de plume)", en: "Naskh calligraphy ruling (in pen dots)", native: "\u062E\u0637 \u0627\u0644\u0646\u0633\u062E", nativeLang: "ar" },
+    region: "AR",
+    countries: AR,
+    level: { fr: "Calligraphie", en: "Calligraphy", ages: [10, 99] },
+    script: "arabic",
+    direction: "rtl",
+    ...dotLines(2.5, 5, 2, 3, 2),
+    margin: arMargin,
+    layout: page2(20, 10),
+    description: L3(
+      "Les hauteurs se comptent en points losang\xE9s faits par la plume : l\u2019alif monte de 5 points, le corps de 2, les jambages descendent de 3. Une ligne pointill\xE9e marque chaque point ; la largeur de plume r\xE8gle tout.",
+      "Heights are counted in rhombic dots made by the pen: the alif rises 5 dots, the body 2, descenders drop 3. A dotted line marks each dot; the pen width sets everything."
+    ),
+    history: L3("Le syst\xE8me proportionnel attribu\xE9 \xE0 Ibn Muqla (Xe si\xE8cle) mesure les lettres en points et en alif.", "The proportional system credited to Ibn Muqla (10th century) measures letters in dots and alifs."),
+    sources: [S3.met, S3.plos],
+    approximate: ["dots per alif (5 is a convention; hands differ)", "body and descender in dots", "dot size (2.5 mm pen)"],
+    phase: 3
+  },
+  {
+    id: "ar-ruqah-dots",
+    family: "ar-calligraphy",
+    variant: L3("ruq\u02BFa, alif de 3 points", "ruq\u02BFah, 3-dot alif"),
+    names: { fr: "R\xE9glure de calligraphie ruq\u02BFa (en points de plume)", en: "Ruq\u02BFah calligraphy ruling (in pen dots)", native: "\u062E\u0637 \u0627\u0644\u0631\u0642\u0639\u0629", nativeLang: "ar" },
+    region: "AR",
+    countries: AR,
+    level: { fr: "Calligraphie et \xE9criture courante", en: "Calligraphy and everyday hand", ages: [10, 99] },
+    script: "arabic",
+    direction: "rtl",
+    ...dotLines(2.5, 3, 1, 2, 2),
+    margin: arMargin,
+    layout: page2(20, 10),
+    description: L3(
+      "Une main plus petite et rapide : alif de 3 points, la plupart des lettres pos\xE9es sur la ligne, jambages courts.",
+      "A smaller, quicker hand: a 3-dot alif, most letters sitting on the line, short descenders."
+    ),
+    sources: [S3.met, S3.ruqah],
+    approximate: ["dots per alif (3 is a convention)", "body and descender in dots", "dot size (2.5 mm pen)"],
+    phase: 3
+  }
+];
+var SCRIPT_RULINGS = [...china, ...japan, ...korea, ...india2, ...arabic];
+
 // src/rulings/palette.ts
 var PALETTE_IDS = ["colour", "mono", "high-contrast", "non-glare"];
 var colourLight = {
@@ -1213,7 +1713,7 @@ function contrast(a, b) {
 // src/rulings/geometry.ts
 var EPS = 1e-6;
 var MAX_SEGMENTS = 5e4;
-var Z = { minor: 1, grid: 1, vertical: 2, slant: 2, rule: 3, top: 3, bottom: 3, ascender: 3, descender: 3, midline: 3, header: 3, major: 4, baseline: 4, margin: 5 };
+var Z = { "cell-guide": 1, cell: 4, minor: 1, grid: 1, vertical: 2, slant: 2, rule: 3, top: 3, bottom: 3, ascender: 3, descender: 3, midline: 3, header: 3, major: 4, baseline: 4, margin: 5 };
 function resolveMargin(r, option) {
   if (option === false || !r.margin) return void 0;
   const o = typeof option === "object" ? option : {};
@@ -1305,6 +1805,74 @@ function rulingGeometry(r, frame, options = {}) {
           const xb = ox + i * s.spacing;
           const seg = clipSegment([xb + dx * (tb - b), b, xb + dx * (tb - a), a], x0, a, x1, b);
           if (seg) add("slant", s.colour, s.weight, s.dash, seg);
+        }
+      }
+    }
+  }
+  if (r.cells) {
+    const c = r.cells;
+    const pitchX = c.width + (c.gapX ?? 0) + (c.ruby ?? 0);
+    const pitchY = r.period;
+    const cy = c.y ?? 0;
+    const seen = /* @__PURE__ */ new Set();
+    const edge = (role, st, seg) => {
+      const key = `${role}|${seg.map((v) => Math.round(v * 1e3)).join(",")}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const clipped = clipSegment(seg, x0, y0, x1, y1);
+      if (clipped) add(role, st.colour, st.weight, st.dash, clipped);
+    };
+    const runW = (n2) => n2 * pitchX - (c.gapX ?? 0);
+    const cols = c.count ? c.count[0] : Math.max(0, Math.floor((x1 - x0 + (c.gapX ?? 0) + EPS) / pitchX));
+    const spareX = x1 - x0 - runW(cols);
+    const cx = c.count && spareX < 0 ? r.writing === "vertical" ? x1 - runW(cols) : x0 : c.count || options.origin?.x === void 0 ? x0 + spareX / 2 : ox;
+    let ry = oy, kA = kFirst, kB = kLast;
+    if (c.count) {
+      const spareY = y1 - y0 - ((c.count[1] - 1) * pitchY + c.height);
+      ry = (spareY < 0 ? y0 : y0 + spareY / 2) - cy;
+      kA = 0;
+      kB = c.count[1] - 1;
+    }
+    const iFirst = c.count || options.origin?.x === void 0 ? 0 : Math.ceil((x0 - cx) / pitchX - EPS);
+    const iLast = c.count || options.origin?.x === void 0 ? cols - 1 : Math.floor((x1 - cx - c.width - (c.ruby ?? 0)) / pitchX + EPS);
+    const g = c.guide ?? { colour: "minor", weight: 0.13, dash: [1, 1] };
+    for (let k = kA; k <= kB; k++) {
+      const top = ry + k * pitchY + cy, bottom = top + c.height;
+      if (top < y0 - EPS || bottom > y1 + EPS) continue;
+      for (let i = iFirst; i <= iLast; i++) {
+        const left = cx + i * pitchX, right = left + c.width;
+        if (left < x0 - EPS || right + (c.ruby ?? 0) > x1 + EPS) continue;
+        edge("cell", c.border, [left, top, right, top]);
+        edge("cell", c.border, [left, bottom, right, bottom]);
+        edge("cell", c.border, [left, top, left, bottom]);
+        edge("cell", c.border, [right, top, right, bottom]);
+        if (c.ruby) {
+          edge("cell", c.border, [right + c.ruby, top, right + c.ruby, bottom]);
+          edge("cell", c.border, [right, top, right + c.ruby, top]);
+          edge("cell", c.border, [right, bottom, right + c.ruby, bottom]);
+        }
+        const mx = (left + right) / 2, my = (top + bottom) / 2;
+        for (const kind of c.guides ?? []) {
+          if (kind === "cross") {
+            edge("cell-guide", g, [left, my, right, my]);
+            edge("cell-guide", g, [mx, top, mx, bottom]);
+          }
+          if (kind === "diagonal") {
+            edge("cell-guide", g, [left, top, right, bottom]);
+            edge("cell-guide", g, [right, top, left, bottom]);
+          }
+          if (kind === "nine") for (const f2 of [1 / 3, 2 / 3]) {
+            edge("cell-guide", g, [left, top + f2 * c.height, right, top + f2 * c.height]);
+            edge("cell-guide", g, [left + f2 * c.width, top, left + f2 * c.width, bottom]);
+          }
+          if (kind === "inner") {
+            const q = c.inner ?? 0.6, w = c.width * q, h = c.height * q;
+            const a = mx - w / 2, b = my - h / 2;
+            edge("cell-guide", g, [a, b, a + w, b]);
+            edge("cell-guide", g, [a, b + h, a + w, b + h]);
+            edge("cell-guide", g, [a, b, a, b + h]);
+            edge("cell-guide", g, [a + w, b, a + w, b + h]);
+          }
         }
       }
     }
@@ -1435,9 +2003,10 @@ function pdfPagePlan(r, options = {}, index = 0) {
     const rest = height - bottom - y;
     const h = i === sections.length - 1 || !(s.height > 0) ? rest : Math.min(s.height, rest);
     if (h <= 0) return;
-    let side = resolveMargin(s.ruling, options.margin)?.side;
-    if (side && options.mirror && index % 2 === 1) side = side === "left" ? "right" : "left";
-    out.push({ ruling: s.ruling, frame: { x: 0, y, width, height: h }, ...side ? { marginSide: side } : {} });
+    let marginSide = resolveMargin(s.ruling, options.margin)?.side;
+    if (marginSide && options.mirror && index % 2 === 1) marginSide = marginSide === "left" ? "right" : "left";
+    const side = s.ruling.layout.side ?? 0;
+    out.push({ ruling: s.ruling, frame: { x: side, y, width: width - 2 * side, height: h }, ...marginSide ? { marginSide } : {} });
     y += h;
   });
   const separators = !options.sections?.length && model && out.length > 1 ? [out[1].frame.y] : [];
@@ -1488,15 +2057,16 @@ function pageContent(plan, options) {
   if (options.trace) {
     const tr = options.trace;
     const inset = tr.inset ?? 4;
-    let left = 0;
     ops.push(`${rgb(tr.colour ?? "#b8b8b8")} rg`);
     for (const s of plan.sections) {
       const m = resolveMargin(s.ruling, options.margin);
       const side = s.marginSide ?? m?.side;
-      left = m && side === "left" ? m.distance : 0;
+      const rtl = s.ruling.direction === "rtl";
+      const left = m && side === "left" ? m.distance : s.frame.x;
+      const right = m && side === "right" ? plan.width - m.distance : s.frame.x + s.frame.width;
       const rows = rulingRows(s.ruling, s.frame, { y: s.frame.y }).slice(0, tr.rows ?? Infinity);
       for (const row of rows) {
-        const x = left + inset, top = row.baseline - tr.baseline;
+        const x = rtl ? right - inset - tr.widthMm : left + inset, top = row.baseline - tr.baseline;
         ops.push(`q ${f(tr.widthMm * k)} 0 0 ${f(tr.heightMm * k)} ${X(x)} ${Y(top + tr.heightMm)} cm /Trace Do Q`);
       }
     }
@@ -1574,7 +2144,7 @@ ${xref}
 }
 
 // src/rulings/index.ts
-var RULINGS = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS];
+var RULINGS = [...LATIN_RULINGS, ...CALLIGRAPHY_RULINGS, ...SCRIPT_RULINGS];
 var byId = new Map(RULINGS.map((r) => [r.id, r]));
 function getRuling(id) {
   return byId.get(id);
@@ -1615,10 +2185,10 @@ function rulingGroups(rulings = RULINGS) {
 function rulingGuides(r, pxPerMm) {
   const k = (v) => Math.round(v * pxPerMm * 1e3) / 1e3;
   const z = r.zones;
-  return { ruling: r.id, pxPerMm: Math.round(pxPerMm * 1e4) / 1e4, pitch: k(r.period), ...z ? { xHeight: k(z.xHeight), ascender: k(z.ascender), descender: k(z.descender) } : {} };
+  return { ruling: r.id, pxPerMm: Math.round(pxPerMm * 1e4) / 1e4, pitch: k(r.period), ...z ? { xHeight: k(z.xHeight), ascender: k(z.ascender), descender: k(z.descender) } : {}, ...r.cells ? { cell: [k(r.cells.width), k(r.cells.height)] } : {} };
 }
 function pxPerMmForXHeight(r, xHeight) {
-  return r.zones ? xHeight / r.zones.xHeight : xHeight / r.period;
+  return r.zones ? xHeight / r.zones.xHeight : r.cells ? xHeight / r.cells.height : xHeight / r.period;
 }
 export {
   PAGE_SIZES,

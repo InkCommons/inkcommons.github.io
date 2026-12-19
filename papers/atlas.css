@@ -81,3 +81,7 @@ figcaption { font-size: 13px; color: var(--copy); margin-top: 6px }
 .trace { fill: var(--ink); opacity: .22 }
 .try-tools input:not([type]) { font: inherit; color: var(--ink); background: var(--input); border: 1px solid var(--outline); border-radius: 4px; padding: 6px 8px; min-width: 14ch }
 .try-tools { flex-wrap: wrap }
+/* Narrow screens: the zone diagram scales down; form fields stay in their column. */
+.ruling > svg { max-width: 100%; height: auto }
+.pdf label { min-width: 0 }
+.pdf select, .pdf input[type="number"] { width: 100%; max-width: 100% }

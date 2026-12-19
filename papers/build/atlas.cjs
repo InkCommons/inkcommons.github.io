@@ -146,6 +146,42 @@ async function check(browser, base, lang) {
   ({ name, info } = await download());
   assert.match(info.text, /0\.5 w \[\] 0 d [\d. ]+ RG [\d.]+ [\d.]+ m [\d.]+ [\d.]+ l S/, "the rule under the model line");
 
+  // Character grids, Devanagari and Arabic.
+  for (const id of ["cn-tianzige-14", "jp-genkoyoshi-20x20", "in-devanagari-four-line", "ar-school-four-line"]) {
+    await page.goto(url(`papers/?r=${id}`));
+    await page.waitForSelector("#ruling:not([hidden]) .renders svg");
+    assert.equal(await page.locator(".renders svg .ic-ruling").count(), 2, `${id}: light and dark renders`);
+    assert.equal(await page.locator(".try-sheet canvas").count(), 1, `${id}: a pad`);
+    assert.deepEqual(brands(await page.locator("body").innerText()), [], `${id}: no brand names`);
+  }
+  await page.goto(url("papers/?r=cn-tianzige-14"));
+  await page.waitForSelector(".renders svg .ic-ruling-cell");
+  assert(await page.locator(".renders svg .ic-ruling-cell-guide").count() === 2, "cells with their cross guides");
+  assert.equal(await page.locator("#try-model").count(), 0, "no Latin tracing model on a character grid");
+  // Manuscript paper prints landscape by default, as a 20 × 20 grid.
+  await page.goto(url("papers/?r=jp-genkoyoshi-20x20"));
+  await page.waitForSelector("#pdf");
+  assert.equal(await page.locator("#pdf select[name=orientation]").inputValue(), "landscape");
+  ({ name, info } = await download());
+  assert.equal(name, "jp-genkoyoshi-20x20-a4-landscape.pdf");
+  assert(Math.abs(info.boxes[0][0] - 297) < 0.01, "A4 landscape");
+  // Arabic: the margin on the right of the printed page.
+  await page.goto(url("papers/?r=ar-school-four-line"));
+  await page.waitForSelector("#pdf");
+  assert.equal(await page.locator("#ruling .native").getAttribute("dir"), "auto");
+  ({ name, info } = await download());
+  const margin = info.text.match(/0\.871 0\.435 0\.482 RG\n([\d.]+) /);
+  assert(margin && Math.abs(Number(margin[1]) / PT - 190) < 0.01, "margin 20 mm from the right edge");
+
+  // Ruling pages fit a phone screen.
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const id of ["fr-seyes-2", "ar-school-four-line", "jp-genkoyoshi-20x20"]) {
+    await page.goto(url(`papers/?r=${id}`));
+    await page.waitForSelector("#pdf");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id}: no sideways scrolling at 360 px`);
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+
   // Light and dark site themes both work on the catalogue.
   await page.goto(url("papers/"));
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; window.dispatchEvent(new Event("inkcommons-theme")); });
