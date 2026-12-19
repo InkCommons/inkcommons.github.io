@@ -201,20 +201,81 @@ function zoneDiagram(r) {
   return preview(r, 70, z.ascender + z.descender + 6, scale, { top, extra, style: { margin: false } });
 }
 
+// Ruling page settings shared by the pad and the PDF: slant and tracing model.
+const page = { slant: null, model: "" };
+const escapeXml = text => text.replace(/[<&>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+/** SVG text for a tracing model on each writing line of a w × h mm sheet (top: the period's offset). */
+function modelText(r, w, h, scale, top = 4) {
+  if (!page.model || !font || !r.zones || r.script !== "latin") return "";
+  const size = (r.zones.xHeight * scale) / font.x;
+  return R.rulingRows(r, { x: 0, y: 0, width: w, height: h }, { y: top })
+    .map(row => `<text class="trace" x="${(6 * scale).toFixed(1)}" y="${(row.baseline * scale).toFixed(2)}" font-family="${font.family}" font-size="${size.toFixed(2)}">${escapeXml(page.model)}</text>`).join("");
+}
+
+/**
+ * The tracing model as a 1-bit picture for the PDF: the cursive font at
+ * 300 dpi, sized to the ruling's x-height, cropped to the text.
+ */
+function traceMask(r, maxWidthMm) {
+  const dpmm = 300 / 25.4;
+  const z = r.zones;
+  const above = z.ascender * 1.3, below = z.descender * 1.3;
+  const size = (z.xHeight * dpmm) / font.x;
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  ctx.font = `${size}px ${font.family}`;
+  const width = Math.max(8, Math.min(Math.ceil(ctx.measureText(page.model).width + 4 * dpmm), Math.floor(maxWidthMm * dpmm)));
+  const height = Math.ceil((above + below) * dpmm);
+  ctx.canvas.width = width; ctx.canvas.height = height;
+  ctx.font = `${size}px ${font.family}`;
+  ctx.fillText(page.model, 0, above * dpmm);
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  const stride = Math.ceil(width / 8), bits = new Uint8Array(stride * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (pixels[(y * width + x) * 4 + 3] > 96) bits[y * stride + (x >> 3)] |= 0x80 >> (x & 7);
+  }
+  return { width, height, bits, widthMm: width / dpmm, heightMm: height / dpmm, baseline: above };
+}
+
+function pageTools(r, redraw) {
+  const tools = el("div", { class: "try-tools" });
+  if (r.slant?.length) {
+    const slant = el("input", { type: "range", min: "45", max: "90", step: "1", value: String(page.slant ?? r.slant[0].angle), id: "try-slant" });
+    const shown = el("output", { for: "try-slant", text: `${slant.value}°` });
+    slant.addEventListener("input", () => { page.slant = Number(slant.value); shown.textContent = `${slant.value}°`; redraw(); });
+    tools.append(el("label", { for: "try-slant", text: t("papers.slantLabel") }), slant, shown);
+  }
+  if (r.zones && r.script === "latin") {
+    const model = el("input", { id: "try-model", maxlength: "40", autocomplete: "off", spellcheck: "false", placeholder: t("papers.modelPlaceholder") });
+    model.value = page.model;
+    let timer;
+    model.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        page.model = model.value.trim();
+        if (page.model) { try { await cursiveFont(); } catch { /* No model without the font. */ } }
+        redraw();
+      }, 200);
+    });
+    tools.append(el("label", { for: "try-model", text: t("papers.model") }), model);
+  }
+  return tools;
+}
+
 function pad(r) {
   const wrap = el("div", { class: "try" });
   const sheet = el("div", { class: "try-sheet" });
   const canvas = el("canvas", { "aria-label": t("papers.padLabel"), role: "img" });
   const size = el("input", { type: "range", min: "2", max: "12", step: "0.5", value: String(Math.min(8, Math.max(3, 3 * R.PX_PER_MM / (r.zones?.xHeight ?? r.period) * 2))), id: "try-size" });
   const clear = el("button", { type: "button", class: "button-small", text: t("papers.clear") });
-  wrap.append(el("div", { class: "try-tools" }, el("label", { for: "try-size", text: t("papers.size") }), size, clear), sheet);
+  wrap.append(el("div", { class: "try-tools" }, el("label", { for: "try-size", text: t("papers.size") }), size, clear), pageTools(r, () => draw()), sheet);
   const strokes = [];
   let current = null;
   function draw() {
     const width = sheet.clientWidth, height = 260;
     const scale = Number(size.value);
     sheet.querySelector("svg")?.remove();
-    sheet.prepend(preview(r, width / scale, height / scale, scale));
+    sheet.prepend(preview(r, width / scale, height / scale, scale, { style: { slant: page.slant ?? undefined }, extra: modelText(r, width / scale, height / scale, scale) }));
     const ratio = devicePixelRatio || 1;
     canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
     canvas.style.width = width + "px"; canvas.style.height = height + "px";
@@ -277,6 +338,7 @@ function pdfForm(r) {
       check("footer", t("papers.pdf.footer")),
       check("footerUrl", t("papers.pdf.footerUrl")),
     ),
+    r.zones && r.script === "latin" ? el("p", { class: "note", text: t("papers.pdf.traceNote") }) : "",
     el("p", { class: "note", text: t("papers.pdf.note") }),
     el("div", { class: "pdf-actions" },
       el("button", { type: "submit", class: "button primary", name: "download", text: t("papers.pdf.download") }),
@@ -296,6 +358,8 @@ function pdfForm(r) {
       margin, mirror: !!data.get("mirror"), scaleBar: !!data.get("scaleBar"), footer,
       dys: { alternate: !!data.get("alternate"), thickBaseline: !!data.get("thick") },
       title: name,
+      ...(page.slant ? { slant: page.slant } : {}),
+      ...(page.model && font && chosen.zones && chosen.script === "latin" ? { trace: traceMask(chosen, 170) } : {}),
       ...(model ? { sections: [{ ruling: model, height: 2 * model.period }, { ruling: chosen }] } : {}),
     };
     const blob = new Blob([R.rulingPdf(chosen, options)], { type: "application/pdf" });
