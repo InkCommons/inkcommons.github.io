@@ -7,10 +7,10 @@ checks := "cursive/build/*.cjs recognition/build/capture.cjs recognition/build/m
 
 # Checks that read with the pinned preview model in recognition/demo/model/
 # (`just fetch-model`). CI runs them in its model-checks job.
-model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs recognition/build/formula-roundtrip.cjs"
+model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs recognition/build/formula-roundtrip.cjs recognition/build/inkml-open.cjs"
 
 # Checks that open the homepage. The others open the cursive player.
-home_checks := "atlas pad-toolbar capture math-capture evaluate evaluate-adapt evaluate-maths evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen paper-control formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials"
+home_checks := "atlas pad-toolbar inkml-open capture math-capture evaluate evaluate-adapt evaluate-maths evaluate-maths-model check digits maths debug adapt demo-link formula-ui formula-fullscreen paper-control formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials"
 
 # Port used by `check` and `test` for their own server.
 check_port := env("CHECK_PORT", "8765")

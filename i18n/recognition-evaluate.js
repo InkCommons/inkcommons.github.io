@@ -2,6 +2,8 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "evaluate.inkml.lines": "({count} lines)",
+    "evaluate.inkml.reading.wait": "Reading…",
     "evaluate.category.maths": "math formulas",
     "evaluate.category.equation": "equations",
     "evaluate.category.fraction": "fractions",
@@ -80,6 +82,12 @@ window.InkCommonsI18n.add({
     "evaluate.adapter.confirmDelete": "Delete every adapter and example saved by InkCommons in this browser? Downloaded files are not affected.",
   },
   fr: {
+    "evaluate.inkml": "Lire un fichier InkML enregistré",
+    "evaluate.inkml.note": "Ouvrez un fichier InkML de cet appareil, par exemple un tracé enregistré sur la démo. Il est rejoué à la vitesse de l’auteur, le modèle le lit, sur plusieurs lignes s’il en a, et la lecture est comparée au texte annoté dans le fichier. Rien n’est envoyé.",
+    "evaluate.inkml.pad": "Tracé ouvert",
+    "evaluate.inkml.reading": "Le modèle a lu",
+    "evaluate.inkml.lines": "({count} lignes)",
+    "evaluate.inkml.reading.wait": "Lecture…",
     "evaluate.set.maths": "Formules mathématiques",
     "evaluate.category.maths": "formules mathématiques",
     "evaluate.category.equation": "équations",

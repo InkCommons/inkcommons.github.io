@@ -124,3 +124,11 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
 .formula-rewrite input { accent-color: var(--red); width: 18px; height: 18px; margin: 0 }
 #rewrite:enabled { background: var(--ink); color: var(--paper); border-color: var(--ink) }
 #rewrite:enabled:hover { background: var(--red); border-color: var(--red) }
+
+/* Multi-line readings: one group per text line, its candidates inside. */
+li.line-group { display: block; border-bottom: 0; padding: 0 }
+li.line-group li bdi { font-size: 20px }
+li.line-group li:first-child bdi { font-size: 22px }
+.line-group .line-title { font-size: 13px }
+.lines-text { font: 24px Georgia, serif; color: var(--red) }
+.inkml-truth .lines-text { color: var(--ink) }

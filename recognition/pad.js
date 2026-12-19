@@ -199,26 +199,56 @@ export function createPad(pad, changed) {
   }
 
   // Real pen timing inside each stroke. Pauses between strokes keep their
-  // length up to MAX_GAP, so a long hesitation does not stall the replay.
+  // length up to MAX_GAP, so a long hesitation does not stall the replay,
+  // unless `gaps` is Infinity (real time). Ink without times (a generic InkML
+  // file) moves at a uniform speed along the path, the ink's diagonal in
+  // 1.2 s, as in the inbox replay.
   const MAX_GAP = 700;
-  function buildTimeline() {
+  function buildTimeline(gaps = MAX_GAP) {
+    const timed = strokes.every(({ points }) => points.every(p => Number.isFinite(p.t)));
+    let speed = 0;
+    if (!timed) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const { points } of strokes) {
+        for (const { x, y } of points) {
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+      }
+      speed = (Math.hypot(x1 - x0, y1 - y0) || 1) / 1200;
+    }
     let clock = 0;
     return strokes.map(({ points }, s) => {
-      const timed = points.every(p => Number.isFinite(p.t));
-      const start = timed ? points[0].t : 0;
       if (s > 0) {
         const prev = strokes[s - 1].points;
-        const gap = timed && Number.isFinite(prev.at(-1).t) ? points[0].t - prev.at(-1).t : 250;
-        clock += Math.min(Math.max(gap, 60), MAX_GAP);
+        const gap = timed ? points[0].t - prev.at(-1).t : 250;
+        clock += Math.min(Math.max(gap, 60), gaps);
       }
-      const times = points.map((p, i) => clock + (timed ? Math.max(0, p.t - start) : i * 8));
+      let travelled = 0;
+      const times = points.map((p, i) => {
+        if (timed) return clock + Math.max(0, p.t - points[0].t);
+        if (i > 0) travelled += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y) / speed;
+        return clock + travelled;
+      });
       clock = times.at(-1);
       return times;
     });
   }
+  let rate = 1, paused = false, last = null, end = 0;
+  function tick(now) {
+    if (last !== null) playhead += Math.min(now - last, 100) * rate;
+    last = now;
+    draw();
+    if (playhead >= end) {
+      stopPlayback();
+      draw();
+      return;
+    }
+    frameId = requestAnimationFrame(tick);
+  }
   function stopPlayback() {
     cancelAnimationFrame(frameId);
     playhead = timeline = null;
+    paused = false;
     const done = finish;
     finish = null;
     done?.();
@@ -228,29 +258,39 @@ export function createPad(pad, changed) {
     canvas: pad,
     get strokes() { return strokes; },
     get playing() { return playhead !== null; },
-    /** Replay the writer's ink at its recorded speed. Resolves when done or stopped. */
-    play(speed = 1) {
+    get paused() { return paused; },
+    /**
+     * Replay the writer's ink at its recorded speed times `speed`. Pauses
+     * between strokes are capped at 700 ms unless `realTime`. Resolves when
+     * done or stopped.
+     */
+    play(speed = 1, { realTime = false } = {}) {
       stopPlayback();
       if (!strokes.length) return Promise.resolve();
-      timeline = buildTimeline();
-      const end = timeline.at(-1).at(-1);
+      timeline = buildTimeline(realTime ? Infinity : MAX_GAP);
+      end = timeline.at(-1).at(-1);
+      rate = speed;
+      playhead = 0;
+      last = null;
       return new Promise(resolve => {
         finish = resolve;
-        let origin = null;
-        const tick = now => {
-          origin ??= now;
-          playhead = (now - origin) * speed;
-          draw();
-          if (playhead >= end) {
-            stopPlayback();
-            draw();
-            return;
-          }
-          frameId = requestAnimationFrame(tick);
-        };
         frameId = requestAnimationFrame(tick);
       });
     },
+    /** Pause a replay where it is; resume() goes on from there. */
+    pause() {
+      if (playhead === null || paused) return;
+      paused = true;
+      cancelAnimationFrame(frameId);
+    },
+    resume() {
+      if (!paused) return;
+      paused = false;
+      last = null;
+      frameId = requestAnimationFrame(tick);
+    },
+    /** Change the speed of the running replay. */
+    set speed(value) { rate = value; },
     stop() {
       stopPlayback();
       draw();
