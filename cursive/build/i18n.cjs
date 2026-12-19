@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 
 const site = join(__dirname, "../..");
 const pages = ["", "core/", "obsidian/", "cursive/", "recognition/", "recognition/demo/",
-  "recognition/capture/", "recognition/evaluate/", "recognition/school/"];
+  "recognition/capture/", "recognition/evaluate/", "recognition/school/", "initials/", "initials/wall/"];
 const english = ["cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/", "cursive/atlas/",
   ...["hands", "local", "atlas", "opentype", "icgs"].map(name => "cursive/guides/" + name + "/")];
 const note = "Cette page n’est disponible qu’en anglais.";

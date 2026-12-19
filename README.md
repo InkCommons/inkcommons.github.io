@@ -100,6 +100,17 @@ Changing a choice on the page writes `lang`, `set` and `size` to the address and
 
 The Capture page accepts the same `lang`, `size` and `seed` keys with `list=<category>` or `list=mixed`.
 
+### Initials (`/initials/` and `/initials/wall/`)
+
+| Key | Values |
+| --- | --- |
+| `letter` | A capital from `A` to `Z` |
+| `palette` | `azur`, `vermillon`, `vert-de-gris` or `or` |
+| `seed` | An integer from 0 to 2³²−1. The same seed gives the same ornaments. |
+| `families` | A comma list of `vines`, `filigree`, `poisson` and `braid`. Without it, all four. `families=` leaves out every ornament. |
+
+The wall reads `x` and `y`, the column and row at the centre of the view, as integers from −1 000 000 to 1 000 000. It writes them back while you pan, and **Copy link** shares them.
+
 ### Guide size (`xheight`)
 
 The demo, Capture and Evaluate also read `xheight=16` to `96`: the lowercase height of the pad's guides in CSS pixels, for this visit, without changing the remembered choice. See [Pad toolbar and guide size](#pad-toolbar-and-guide-size).
@@ -253,6 +264,21 @@ Run the check with Playwright and Python 3. Set `MATH_CAPTURE_ZIP=/tmp/math.zip`
 
 ```sh
 node recognition/build/math-capture.cjs http://127.0.0.1:8000/
+```
+
+## Initials
+
+[Initials](http://127.0.0.1:8000/initials/) presents decorated capitals that grow from a handwritten gesture, with a generator and an [endless wall](http://127.0.0.1:8000/initials/wall/). Both run [InkCommons Initials](https://github.com/InkCommons/inkcommons-initials) in a module worker (`initials/worker.js`), so the page stays responsive. The worker samples the 26 Lombardic capitals to InkML once, then renders each initial with a pointed pen. The generator draws the InkML trajectory over the letter and downloads the SVG with its exact InkML companion, under one base name such as `B-azur-42`.
+
+Each wall cell takes its letter, palette and seed from a hash of its column and row (`cell` in `initials/lettrine.js`), with the four ornament families. The wall renders the visible cells plus one cell of margin, nearest first, and cancels queued renders for cells that leave. It keeps the SVGs in a least-recently-used cache of at least 160 initials, or 1.5 times the cells in view, and never drops a cell on screen. Drag, scroll, or use the arrow keys, Page Up, Page Down and Home. Enter or a click opens the selected cell in the generator. Reduced motion turns off the fades and the keyboard glide.
+
+### Rebuild the Initials engine
+
+`initials/engine/` holds the wasm-bindgen output, the Lombardic master `lombardes.json`, the reference `B-azur-42.svg` and the licences, built from the commit pinned in `initials/build/rebuild.sh`. The script needs Rustup, which installs the Rust version pinned in the engine's `rust-toolchain.toml`, and wasm-bindgen 0.2.130. It fetches the commit from GitHub, or archives it from `ENGINE_DIR`. Two runs give the same bytes. It writes `REVISION` and `SHA256SUMS`, which `initials/build/engine.cjs` checks in CI with a 1 MiB budget for `initials_bg.wasm` (768 KiB at 25e43d6, 280 KiB gzipped). `initials/build/initials.cjs` checks that the browser renders the B azure of seed 42 exactly like the engine's reference.
+
+```sh
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+sh initials/build/rebuild.sh
 ```
 
 ## Rebuilding the cursive page

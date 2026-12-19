@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1e7">
+  <meta name="description" content="An endless wall of decorated initials, grown in your browser from InkML gestures. Every place keeps its initial." data-i18n-content="wall.meta">
+  <title data-i18n="wall.title">Endless wall of initials — InkCommons</title>
+  <link rel="icon" type="image/png" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=1"></script>
+  <script src="../../i18n/initials.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../initials.css?v=1">
+  <link rel="stylesheet" href="wall.css?v=1">
+  <script type="module" src="wall.js?v=1"></script>
+</head>
+<body class="wall-page">
+  <a class="skip" href="#wall" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="48" height="48"><span>InkCommons<span class="brand-dot">.</span></span></a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../" data-i18n="wall.back">← INITIALS</a><a href="../#generator" data-i18n="initials.nav.generator">Generator</a><a class="nav-link" href="https://github.com/InkCommons/inkcommons-initials">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main" class="wall-main">
+    <h1 class="visually-hidden" data-i18n="wall.h1">The endless wall</h1>
+    <div class="wall" id="wall" tabindex="0" role="application" aria-label="Endless wall of initials" data-i18n-aria-label="wall.label" aria-describedby="wall-help">
+      <div class="wall-cells" id="cells"></div>
+    </div>
+    <div class="wall-bar">
+      <p id="wall-help" data-i18n="wall.help">Drag, scroll or use the arrow keys. Page Up and Page Down jump a screen, Home returns to the origin. Enter opens the selected initial in the generator.</p>
+      <p class="wall-position" id="position" aria-hidden="true"></p>
+      <div class="wall-actions"><button type="button" class="ghost" id="origin" data-i18n="wall.origin">Back to the origin</button><button type="button" class="ghost" id="copy-link" data-i18n="initials.copy">Copy link</button><a class="text-link" id="share-link" href="./?x=0&amp;y=0" data-i18n="wall.share">Link to this place</a></div>
+      <p class="visually-hidden" id="announce" aria-live="polite"></p>
+    </div>
+  </main>
+</body>
+</html>
