@@ -122,6 +122,18 @@ async function check(browser, root, lang, labels) {
   assert.equal(await coverage.getAttribute("rel"), "noopener");
   await set("x^2+1");
   await page.waitForFunction(() => document.querySelector("#ink-message").hidden);
+  // While typing, an empty numerator is an empty box: the formula is still
+  // written, the bar over the denominator.
+  for (const latex of ["f\\left(x\\right)=\\frac{}{\\sin\\left(x\\right)-1}",
+    "f\\left(x\\right)=\\frac{\\placeholder{}}{\\sin\\left(x\\right)-1}"]) {
+    await set("x");
+    await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("1 "));
+    await set(latex);
+    await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("12 "));
+    assert.equal(await page.innerText("#status"), labels.written(12), latex);
+    assert(await page.locator("#ink-message").isHidden());
+    assert(await page.isEnabled("#svg"));
+  }
   assert.deepEqual(external, [], "nothing requested outside this site");
   assert.deepEqual(errors, []);
   await context.close();
@@ -218,12 +230,12 @@ async function penSettings(browser, root) {
     await check(browser, root, "en", {
       h1: "Formulas, by hand.", hand: "Connected", written: n => `${n} symbols written.`, demo: "Recognise and edit it in the Formula demo →",
       vector: "\\overrightarrow (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.",
-      unsupported: "\\aleph (character 3) isn’t supported yet. The maths vocabulary has letters, digits, 19 Greek letters, operators, relations, fractions, roots, sums, integrals and limits.",
+      unsupported: "\\aleph (character 3) isn’t supported yet. The maths vocabulary has letters, digits, 24 Greek letters (six with a second form), operators, relations, fractions, roots, sums, integrals and limits.",
     });
     await check(browser, root, "fr", {
       h1: "Des formules, à la main.", hand: "Liée", written: n => `${n} symboles écrits.`, demo: "La reconnaître et la modifier dans la démo Formule →",
       vector: "\\overrightarrow (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.",
-      unsupported: "\\aleph (caractère 3) n’est pas encore pris en charge. Le vocabulaire mathématique comprend les lettres, les chiffres, 19 lettres grecques, les opérateurs, les relations, les fractions, les racines, les sommes, les intégrales et les limites.",
+      unsupported: "\\aleph (caractère 3) n’est pas encore pris en charge. Le vocabulaire mathématique comprend les lettres, les chiffres, 24 lettres grecques (dont six avec une seconde forme), les opérateurs, les relations, les fractions, les racines, les sommes, les intégrales et les limites.",
     });
     await penSettings(browser, root);
     console.log("Formulas page: MathLive and engine from this site, fixture ink, same seed same ink, errors, SVG and InkML downloads, demo link, in English and French; pen settings: animation (static under reduced motion), paper, weight, capitals, speed, pen tip.");
