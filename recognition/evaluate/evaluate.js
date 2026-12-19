@@ -15,6 +15,7 @@ import { displayText } from "../locale-numbers.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=7";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
+import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
@@ -33,6 +34,8 @@ import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } fr
 // multi-line capture format. Its test texts are never shown here.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
+// The buttons' line icons (../icons.js), next to their labels.
+fillIcons();
 const params = new URLSearchParams(location.search);
 const local = params.has("local");
 if (local) get("demo-link").search = "?local";
@@ -68,13 +71,20 @@ const runToggle = get("run-toggle");
 const runLabel = () => {
   const folded = get("session").classList.contains("run-folded");
   runToggle.setAttribute("aria-expanded", String(!folded));
-  set(runToggle, folded ? "evaluate.run.show" : "evaluate.run.hide");
+  set(runToggle.querySelector(".label"), folded ? "evaluate.run.show" : "evaluate.run.hide");
+  set(runToggle, folded ? "evaluate.run.show" : "evaluate.run.hide", "title");
+  setIcon(runToggle, folded ? "run-show" : "run-hide");
 };
 const fullscreen = createFullscreen({
   target: get("session"),
   button: fullscreenButton,
   toolbar: get("pad-settings"),
-  label: on => set(fullscreenButton, on ? "evaluate.fullscreen.exit" : "evaluate.fullscreen.enter"),
+  label: on => {
+    const key = on ? "evaluate.fullscreen.exit" : "evaluate.fullscreen.enter";
+    set(fullscreenButton.querySelector(".label"), key);
+    set(fullscreenButton, key, "title");
+    setIcon(fullscreenButton, on ? "fullscreen-exit" : "fullscreen-enter");
+  },
   onChange(on) {
     runToggle.hidden = !on;
     get("session").classList.remove("run-folded");
@@ -463,7 +473,7 @@ function reportLines(skipped) {
     shown.className = "lines-text";
     if (record.reading) shown.textContent = record.lines.join("\n");
     else set(shown, "evaluate.nothing");
-    cells[4].append(shown);
+    cells[4].append(sign(!withBreaks.errors), shown);
     if (withBreaks.errors) tr.classList.add("differs");
     cells[5].textContent = number(withBreaks.errors);
   }
@@ -514,7 +524,7 @@ function reportPrompts(skipped) {
     }
     const { reading, edits, exact } = result.rows[row++];
     if (maths) {
-      cells[2].append(formula(record.candidates?.[0]?.mathml, reading, !exact), candidates(record.candidates));
+      cells[2].append(sign(exact), formula(record.candidates?.[0]?.mathml, reading, !exact), candidates(record.candidates));
       if (!exact) tr.className = "differs";
       cells[3].textContent = number(edits);
       continue;
@@ -524,7 +534,7 @@ function reportPrompts(skipped) {
     shown.dir = "auto";
     if (reading) shown.textContent = reading;
     else set(shown, "evaluate.nothing");
-    cells[2].append(shown);
+    cells[2].append(sign(exact), shown);
     if (!exact) tr.className = "differs";
     cells[3].textContent = number(edits);
   }
@@ -544,6 +554,8 @@ function showLast(record) {
   set(last, "");
   if (!record) return;
   const nothing = () => t("evaluate.nothing");
+  // A check or a cross first, then the reading.
+  const shownSign = sign(exactOf(record));
   // A text on several lines: how many lines were found, then each line read.
   if (record.lines) {
     const label = document.createElement("span");
@@ -553,17 +565,19 @@ function showLast(record) {
     lines.lang = running.lang;
     if (record.reading) lines.textContent = record.lines.join("\n");
     else set(lines, "evaluate.nothing");
-    last.replaceChildren(label, " ", lines);
+    last.replaceChildren(shownSign, label, " ", lines);
     return;
   }
   if (!record.candidates) {
-    set(last, () => t("evaluate.last", { prompt: record.prompt, reading: record.reading || nothing() }));
+    const sentence = document.createElement("span");
+    set(sentence, () => t("evaluate.last", { prompt: record.prompt, reading: record.reading || nothing() }));
+    last.replaceChildren(shownSign, sentence);
     return;
   }
   // Split the sentence around its two slots, so the formulas go in as elements.
   const mark = "\u0001";
   const parts = t("evaluate.last.maths", { prompt: `${mark}p${mark}`, reading: `${mark}r${mark}` }).split(mark);
-  last.replaceChildren(...parts.map(part =>
+  last.replaceChildren(shownSign, ...parts.map(part =>
     part === "p" ? formula(record.item.mathml, record.prompt, false, { code: false }) :
       part === "r" ? (record.reading ? formula(record.candidates[0]?.mathml, record.reading, false, { code: false }) : nothing()) :
         part));
@@ -571,6 +585,21 @@ function showLast(record) {
 window.addEventListener("inkcommons-language", () => {
   if (lastShown?.candidates) showLast(lastShown);
 });
+
+// A discreet mark before a reading: a check when it is exact (the same
+// text, the same LaTeX tokens for maths, the same lines and breaks for a
+// text on several lines), a cross otherwise. Named for screen readers.
+function sign(exact) {
+  return resultMark(exact, exact ? "evaluate.mark.ok" : "evaluate.mark.error");
+}
+
+// Whether one reading is exact, as the results table will score it.
+function exactOf(record) {
+  if (record.lines) {
+    return !scoreLines([{ truth: record.prompt, free: record.item.multiline.free, reading: record.reading }]).rows[0].withBreaks.errors;
+  }
+  return (record.candidates ? scoreMaths : score)([{ truth: record.prompt, reading: record.reading }]).rows[0].exact;
+}
 
 // A formula as MathML, as on the demo, with its LaTeX on hover and, in the
 // tables, under it; marked when it differs. A prompt passes its canonical
