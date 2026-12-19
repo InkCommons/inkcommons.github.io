@@ -36,7 +36,7 @@ window.InkCommonsI18n.add({
     "guides.custom": "Custom",
     "pad.settings": "Settings",
     "guides.title": "Height of a lowercase x, between the baseline and the dashed line. The pad's height follows.",
-    "guides.note": "Your ink stays as written: only the guides moved.",
+    "guides.note": "Your ink stays as written: it is shown with its guides, at their new size.",
   },
   fr: {
     "guides.label": "Hauteur des minuscules",
@@ -51,7 +51,7 @@ window.InkCommonsI18n.add({
     "guides.custom": "Personnalisée",
     "pad.settings": "Réglages",
     "guides.title": "Hauteur d’un x minuscule, entre la ligne de base et la ligne pointillée. La hauteur de la zone d’écriture suit.",
-    "guides.note": "Votre encre reste telle que vous l’avez écrite : seuls les guides ont bougé.",
+    "guides.note": "Votre encre reste telle que vous l’avez écrite : elle s’affiche avec ses guides, à leur nouvelle taille.",
   },
 });
 
@@ -212,7 +212,8 @@ export function createGuideControl(after, canvas) {
     note();
   });
 
-  // Only when there is ink to keep: a short note that it was not rescaled.
+  // Only when there is ink to keep: a short note that it was kept, and is
+  // shown with its guides (ink and paper share one frame, pad.js).
   function note() {
     const inked = [...pads].some(pad => pad.canvas === canvas && pad.strokes.length);
     set(message, inked ? "guides.note" : "");

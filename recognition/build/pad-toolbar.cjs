@@ -1,7 +1,8 @@
 // The pad toolbar shared by every pad page: Undo stroke, Clear, the guide
 // size, then the page's own actions. Guide size: default, presets, − and +,
 // slider, persistence in localStorage across pages, ?xheight= deep links,
-// guides redrawn with fixed ratios, ink not rescaled. Clear while a reading
+// guides redrawn with fixed ratios, ink shown with its guides (one frame, the
+// saved ink unchanged). Clear while a reading
 // is pending (Evaluate, with a stand-in worker). Synthetic ink only.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
@@ -165,7 +166,9 @@ async function check(browser) {
   await page.selectOption("#guide-preset", "medium");
   assert.equal(await page.innerText("#guide-note"), "", "no note without ink");
 
-  // Ink is not rescaled: only the guides move. The saved InkML is unchanged.
+  // Ink and paper share one frame: the ink is shown with its guides, at
+  // their new size, in the same place over the baseline. The saved InkML is
+  // unchanged.
   await stroke(page, { y: 0.45 });
   const before = await inkRows(page);
   const baseBefore = (await geometry(page)).baseline;
@@ -181,10 +184,11 @@ async function check(browser) {
   await page.selectOption("#guide-preset", "large");
   const after = await inkRows(page);
   const baseAfter = (await geometry(page)).baseline;
-  assert(Math.abs((after.bottom - after.top) - (before.bottom - before.top)) <= 1, "same ink height");
-  assert(Math.abs((baseAfter - after.bottom) - (baseBefore - before.bottom)) <= 1, "same place over the baseline");
+  const ratio = 80 / 56;
+  assert(Math.abs((after.bottom - after.top) - ratio * (before.bottom - before.top)) <= 2, "ink scaled with its guides");
+  assert(Math.abs((baseAfter - after.bottom) - ratio * (baseBefore - before.bottom)) <= 2, "same place over the baseline");
   assert.equal(await save(), ink);
-  assert.equal(await page.innerText("#guide-note"), "Your ink stays as written: only the guides moved.");
+  assert.equal(await page.innerText("#guide-note"), "Your ink stays as written: it is shown with its guides, at their new size.");
   // Clear removes the ink and the note; Ctrl+Z undoes a stroke.
   await page.click("#clear");
   assert(await page.isDisabled("#clear"));
