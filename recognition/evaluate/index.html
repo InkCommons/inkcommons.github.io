@@ -11,13 +11,13 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=2"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=1"></script>
-  <script src="../../i18n/recognition-consent.js?v=2"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=2"></script>
+  <script src="../../i18n/recognition-consent.js?v=3"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
-  <link rel="stylesheet" href="../consent.css?v=2">
+  <link rel="stylesheet" href="../consent.css?v=3">
   <link rel="stylesheet" href="evaluate.css?v=1">
   <script type="module" src="evaluate.js?v=1"></script>
 </head>
@@ -114,6 +114,7 @@
       <details id="help" class="help">
         <summary><h2 id="help-title" data-i18n="evaluate.help">Help improve the model</h2></summary>
         <p id="help-lead"></p>
+        <fieldset id="input-method"></fieldset>
         <div class="columns">
           <section aria-labelledby="adapt-title">
             <h3 id="adapt-title" data-i18n="evaluate.adapt">Adapt the model on this device</h3>
@@ -124,11 +125,12 @@
               <a class="button" id="adapt-link" href="../adapt/" data-i18n="evaluate.adapt.open">Open Adapt →</a>
             </div>
             <p data-i18n="evaluate.adapt.personal">This ZIP is anonymous, allows no use and is not a contribution. Keep it private.</p>
+            <p id="adapt-hint" role="status"></p>
             <p id="adapt-error" role="alert"></p>
           </section>
           <section aria-labelledby="contribute-title">
             <h3 id="contribute-title" data-i18n="evaluate.contribute">Contribute these samples</h3>
-            <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. Skipped prompts are left out.</p>
+            <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. The manifest also keeps what the model read, its version and settings, and your score. Skipped prompts are left out.</p>
             <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
             <label><span data-i18n="evaluate.device">Device</span>
               <select id="device" autocomplete="off">

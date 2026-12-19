@@ -1,10 +1,11 @@
-import { loadFormulaReader, loadMathReader, loadRecognizer } from "./model.js";
+import { loadFormulaReader, loadMathReader, loadRecognizer, modelInfo } from "./model.js";
 
-let model, local;
+let model, local, language;
 self.onmessage = async ({ data }) => {
   if ("local" in data) {
     try {
       local = data.local;
+      language = data.language;
       model = await loadRecognizer(data.local, data.language);
       self.postMessage({ ready: true });
     } catch {
@@ -17,9 +18,13 @@ self.onmessage = async ({ data }) => {
   if (outputType === "formula") return readFormula(revision, strokes);
   try {
     const reader = await readerFor(outputType);
-    const result = await reader.recognize(strokes, { ...decoding(model.options, outputType), debug });
+    const settings = decoding(model.options, outputType);
+    const result = await reader.recognize(strokes, { ...settings, debug });
     // postMessage copies enumerable properties only: send the hidden debug object (ADR 0029) next to the result.
-    self.postMessage({ revision, result, debug: result.debug });
+    // The model and settings let the evaluate page record how each reading was made.
+    const languageModel = reader === model.reader ? (outputType === "number" ? null : `lm/${language}-4.lm`) : "lm/math-5.lm";
+    self.postMessage({ revision, result, debug: result.debug, model: modelInfo(local),
+      decoding: { ...settings, languageModel } });
   } catch {
     self.postMessage({ revision, error: true });
   }

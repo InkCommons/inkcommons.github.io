@@ -12,14 +12,14 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=1"></script>
   <script src="../../i18n/recognition-capture.js?v=8"></script>
-  <script src="../../i18n/recognition-consent.js?v=2"></script>
+  <script src="../../i18n/recognition-consent.js?v=3"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css">
   <link rel="stylesheet" href="../prompts.css?v=lang1">
-  <link rel="stylesheet" href="../consent.css?v=2">
+  <link rel="stylesheet" href="../consent.css?v=3">
   <link rel="stylesheet" href="capture.css?v=5">
-  <script type="module" src="capture.js?v=4"></script>
+  <script type="module" src="capture.js?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -107,6 +107,7 @@
         <h2 id="summary" data-i18n="capture.summary">Your session</h2>
         <p id="counts" role="status"></p>
         <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
+        <fieldset id="input-method"></fieldset>
         <fieldset id="consent"></fieldset>
         <div id="licence-field">
           <label class="check"><input type="checkbox" id="licence" autocomplete="off">

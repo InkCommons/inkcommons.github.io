@@ -70,6 +70,12 @@ async function check(browser) {
 
   const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these formulas can’t be published.";
   assert(!await page.isChecked("#licence"));
+  // Mouse strokes without a touch screen: "Mouse" is guessed, then confirmed as a trackpad.
+  assert(await page.isChecked("#input-method input[value=mouse]"));
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#export-hint"), "Confirm how you wrote to export.");
+  await page.getByRole("radio", { name: "Trackpad" }).check();
+  assert.equal(await page.innerText("#input-mismatch"), "");
   assert.equal(await page.innerText("#export-hint"), personal);
   assert(await page.isEnabled("#export"));
   const exportZip = async () => {
@@ -103,8 +109,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   const files = await read(download);
   assert.deepEqual(Object.keys(files).sort(), ["formula-0001.inkml", "formula-0002.inkml", "manifest.json", "refs.tsv"]);
   manifest = JSON.parse(files["manifest.json"]);
-  assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "language", "device", "units",
+  assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "language", "device", "input", "units",
     "contributor", "licence", "publishable", "confirmation", "samples"]);
+  assert.deepEqual(manifest.input, { method: "trackpad", guessed: "mouse" });
   assert.equal(manifest.version, 1);
   assert.equal(manifest.kind, "math");
   assert.deepEqual(manifest.prompts, list);
@@ -142,6 +149,12 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.match(await page.innerText("#set option[value='2']"), /Série 2 \(dev\)/);
   assert.match(await page.innerText("#shown-field"), /J’ai écrit cette formule telle qu’affichée/);
   assert.match(await page.innerText("#licence-field"), /CC BY 4\.0, qui autorise tout usage, y compris commercial/);
+  assert.equal(await page.innerText("#input-method legend"), "Comment avez-vous écrit\u202f?");
+  assert.match(await page.innerText("#input-method"),
+    /Stylet sur l’écran \(tablette, téléphone, écran à stylet ou ordinateur 2-en-1\)/);
+  assert.match(await page.innerText("#input-method"), /Tablette graphique sans écran/);
+  assert.match(await page.innerText("#input-method"), /Pavé tactile/);
+  assert.equal(await page.innerText("#input-guess"), "Notre estimation\u202f: Souris.");
   await page.locator(".lang-switch input[value=en]").check();
 
   // Deleting returns to the word lists and forgets the licence choice.
@@ -177,11 +190,15 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await stroke(40, 60, 90, 120);
   await page.check("#shown");
   await page.click("#confirm");
+  // A new page load asks again; "Other" keeps its few words.
+  await page.getByRole("radio", { name: "Other" }).check();
+  await page.fill("#input-detail", "Voice control");
   download = await exportZip();
   assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set2-dev.zip");
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v2.list);
   assert.equal(manifest.samples[0].prompt, "d01");
+  assert.deepEqual(manifest.input, { method: "other", detail: "Voice control", guessed: "mouse" });
   // Set 2: personal without uses and licence, then offered by e-mail with both.
   assert.equal(manifest.publishable, false);
   await checkPersonal(page);

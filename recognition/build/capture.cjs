@@ -115,6 +115,35 @@ async function check(browser) {
   await page.click("#confirm");
   assert.equal(await page.innerText("#counts"), "2 confirmed · 1 skipped");
 
+  // Input method: guessed from the strokes (mostly pen) on a touch screen,
+  // preselected, and required to be confirmed before any export.
+  const stylus = "Stylus on the screen (tablet, phone, pen display or 2-in-1 laptop)";
+  assert.equal(await page.innerText("#input-method legend"), "How did you write?");
+  assert(await page.isChecked("#input-method input[value=stylus-screen]"));
+  assert.equal(await page.innerText("#input-guess"), `Our guess: ${stylus}.`);
+  assert(!await page.isChecked("#input-confirm"));
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#export-hint"), "Confirm how you wrote to export.");
+  assert.equal(await page.innerText("#input-mismatch"), "");
+  // No brand is named anywhere in the choice.
+  assert.doesNotMatch(await page.innerText("#input-method"), /Wacom|Intuos|Cintiq|Apple|Pencil|S Pen|Samsung|Surface|iPad/);
+  // Picking another method confirms it; a pen majority under "Mouse" shows a hint, not a block.
+  await page.getByRole("radio", { name: "Mouse" }).check();
+  assert(await page.isChecked("#input-confirm"));
+  assert.equal(await page.innerText("#input-mismatch"),
+    "Your strokes came from a pen or stylus. Check your choice. You can still export.");
+  assert(await page.isEnabled("#export"));
+  // "Other" needs a few words, without personal or brand information.
+  assert(await page.isHidden("#input-detail"));
+  await page.getByRole("radio", { name: "Other" }).check();
+  assert(await page.isVisible("#input-detail"));
+  assert.equal(await page.innerText("#input-detail-hint"), "No personal or brand information, for example “voice control”.");
+  assert.equal(await page.innerText("#input-mismatch"), "");
+  assert(await page.isDisabled("#export"));
+  assert.equal(await page.innerText("#export-hint"), "Describe the other input method in a few words to export.");
+  await page.fill("#input-detail", " Voice  control ");
+  assert(await page.isEnabled("#export"));
+
   // Consent at export: anonymous preselected, both uses optional and unticked.
   // With none ticked the export is personal. Training needs evaluation.
   const personal = "Personal export: these words are not a contribution.";
@@ -177,8 +206,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(named.version, 2);
   assert.deepEqual(named.contributor, { version: 1, credit: "named", name: "Zoé M.",
     uses: { evaluation: true, training: true } });
-  assert.deepEqual(Object.keys(named), ["version", "list", "language", "device", "units", "contributor", "licence",
-    "publishable", "samples"]);
+  assert.deepEqual(Object.keys(named), ["version", "list", "language", "device", "input", "units", "contributor",
+    "licence", "publishable", "samples"]);
+  assert.deepEqual(named.input, { method: "other", detail: "Voice control", guessed: "stylus-screen" });
   assert.deepEqual(named.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en",
     accepted: true });
   assert.equal(named.publishable, true);
@@ -194,6 +224,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await page.check("#anonymous");
   await page.uncheck("#evaluation");
   await page.uncheck("#licence");
+  await page.getByRole("radio", { name: stylus }).check();
+  assert(await page.isHidden("#input-detail"));
   assert(await page.isHidden("#name"));
   assert.equal(await page.innerText("#purpose"), personal);
   const download = await exportZip();
@@ -207,6 +239,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.equal(files["refs.tsv"], `word-0001\tété\nword-0002\t${correction}\n`);
   const manifest = JSON.parse(files["manifest.json"]);
   assert.equal(manifest.device, "phone");
+  assert.deepEqual(manifest.input, { method: "stylus-screen", guessed: "stylus-screen" });
   assert.equal(manifest.language, "fr");
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: false, training: false } });
   // A personal export has no licence and is not publishable.
@@ -248,9 +281,44 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await defaults();
   assert(!await page.isChecked("#licence"));
   assert.equal(await page.inputValue("#name"), "");
+  assert(!await page.isChecked("#input-confirm"));
+  assert.equal(await page.inputValue("#input-detail"), "");
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
-  console.log("Offline capture, deletion and InkML ZIP passed.");
+  await checkGuesses(browser, root);
+  console.log("Offline capture, input method, deletion and InkML ZIP passed.");
+}
+
+// Without a touch screen a pen is a graphics tablet; with no stroke yet, a
+// fine pointer suggests a mouse and a coarse one a finger.
+async function checkGuesses(browser, root) {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  page.setDefaultTimeout(15000);
+  await page.goto(new URL("recognition/capture/?list=custom", root).href);
+  const guesses = await page.evaluate(async () => {
+    const { guessMethod } = await import(new URL("../input-method.js", location.href).href);
+    return [
+      guessMethod(["pen", "pen", "mouse"], { touchScreen: false }), guessMethod(["pen"], { touchScreen: true }),
+      guessMethod(["touch", "pen", "touch"]), guessMethod(["mouse"]), guessMethod(["unknown"]),
+      guessMethod([], { coarse: true }), guessMethod([], { coarse: false }),
+    ];
+  });
+  assert.deepEqual(guesses, ["pen-tablet", "stylus-screen", "finger", "mouse", "other", "finger", "mouse"]);
+  assert(await page.isChecked("#input-method input[value=mouse]"));
+  await page.fill("#custom", "un");
+  await page.click("#start");
+  const { x, y } = await page.locator("#pad").boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const pen = (type, dx, dy, force) => cdp.send("Input.dispatchMouseEvent", {
+    pointerType: "pen", type, button: "left", buttons: force ? 1 : 0, x: x + dx, y: y + dy, force,
+  });
+  await pen("mousePressed", 40, 60, 0.5);
+  await pen("mouseMoved", 70, 90, 0.5);
+  await pen("mouseReleased", 90, 100, 0);
+  await page.click("#confirm");
+  assert(await page.isChecked("#input-method input[value=pen-tablet]"));
+  assert.equal(await page.innerText("#input-guess"), "Our guess: Graphics tablet without a screen.");
+  await page.close();
 }
 
 (async () => {
