@@ -384,7 +384,7 @@ node cursive/build/navigation.cjs http://127.0.0.1:8000/
 
 The [interactive study](https://inkcommons.github.io/cursive/writing-systems/) loads its own module. It runs locally in the browser. The French player keeps its existing engine. The study has 16 examples, including mixed-direction text and vertical columns. Script coverage is partial.
 
-The study uses [InkCommons Cursive f4fa4d8](https://github.com/InkCommons/inkcommons-cursive/tree/f4fa4d87695fff1c3460201e597ca9e510cda420) and Rust 1.98.1. From a clean checkout of that revision, build the WebAssembly module with the following commands.
+The study uses [InkCommons Cursive 4a22591](https://github.com/InkCommons/inkcommons-cursive/tree/4a2259126aa885604786e127d58437106a3b314b) and Rust 1.98.1. From a clean checkout of that revision, build the WebAssembly module with the following commands.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -437,7 +437,7 @@ Open [Font generator](http://127.0.0.1:8000/cursive/fonts/) to edit a preset, pr
 
 The Capitals menu changes both the preview and the downloaded font. Écriture A and B use plain capitals by default. Other presets use ornate capitals. A manual selection follows you across presets and shared links until you choose **Reset to preset**. In **Ornate at word starts** mode, enable contextual alternates (`calt`) in your application to get a decorated P followed by plain ARIS in PARIS.
 
-The worker uses Rust 1.98.1 and InkCommons Cursive revision `19a8db920d65de0a8e381f4a75851b466d1df6de`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
+The worker uses Rust 1.98.1 and InkCommons Cursive revision `4a2259126aa885604786e127d58437106a3b314b`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
 
 ```sh
 rustup target add wasm32-unknown-unknown
