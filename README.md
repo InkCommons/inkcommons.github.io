@@ -134,6 +134,8 @@ The demo loads each language model on first use. The adaptation step loads the r
 
 **Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11 stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
 
+The Formula pad is 1.5 times taller than the text pad, for fractions, and has its own **Pad guides** (« Guides de la zone d’écriture »): **One faint baseline** (the default), **Light grid** or **No guides**, kept in `localStorage` for later visits. It has no dashed midline, so the lowercase-height control is hidden there (a chosen height still sets the pad's height). The maths recogniser reads the strokes alone, translated and scaled by their median stroke size: the guides are never sent to it and only shape how the formula is written. The maths capture page keeps its two-line guides, so the dev and test sets keep their writing conditions.
+
 The demo downloads `math.wasm` (about 740 kB) and the two models (about 850 kB) the first time a formula is read, and checks the SHA-256 of each model against `recognition/demo/model.js` before use. The published page loads them from `math/` in the Hub repository at the commit of tag `m8.11-math-preview`. The models were trained on synthetic engine ink only. A preview notice says so next to the type, with the [M8.11 results on 40 real formulas](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.11-real-gap.md) (4 read exactly, 9 with at most two errors) (the model card is `math/README.md` at that tag) and to the [maths capture mode](http://127.0.0.1:8000/recognition/capture/?list=math), which collects real formulas for evaluation.
 
 In debug mode, a formula shows a box and its label for each symbol of the best reading, with arrows for superscript, subscript, above, below and inside, and a dotted line between symbols on the same baseline. Below the pad, the panel lists the relations, the score and alternatives of each symbol, unassigned strokes, the model and the reading time.
@@ -174,7 +176,7 @@ The page also accepts a link with the word and settings, for example [`?text=pet
 | `paper` | Clockwise degrees from −90 to 90, positive to the right |
 | `speed` | `0.25`, `0.5`, `1`, `2` |
 
-`recognition/build/formula-ui.cjs` checks the Formula option, its deep link, notice and capture link without a model, and runs in CI. `recognition/build/school.cjs` checks the replay module in Node. `recognition/build/gesture-settings.cjs` checks the panel, links and storage in a browser without a model. Both run in CI.
+`recognition/build/formula-ui.cjs` checks the Formula option, its deep link, notice, pad guides and capture link without a model, and runs in CI. `recognition/build/school.cjs` checks the replay module in Node. `recognition/build/gesture-settings.cjs` checks the panel, links and storage in a browser without a model. Both run in CI.
 
 ### Rebuild recognition
 

@@ -33,6 +33,10 @@ const playInk = document.querySelector("#play-ink");
 const ownReplay = document.querySelector(".own-replay");
 const player = createPlayer(document.querySelector(".school"), highlight);
 const formulaNote = document.querySelector("#formula-note");
+const formulaGuides = document.querySelector("#formula-guides");
+const formulaGuidesField = document.querySelector("#formula-guides-field");
+const formulaGuidesNote = document.querySelector("#formula-guides-note");
+const sheet = document.querySelector("#input .sheet");
 const formulaBest = document.querySelector("#formula-best");
 const formulaMath = document.querySelector("#formula-math");
 const formulaLatex = document.querySelector("#formula-latex");
@@ -57,6 +61,27 @@ if (deepLink.lang) {
 }
 if (deepLink.type) outputType.value = deepLink.type;
 formulaNote.hidden = !isFormula();
+
+// The Formula pad is taller, with one faint baseline, a light grid or no
+// guides (stored for later visits). The maths recogniser reads the strokes
+// alone, scaled by their median size: the guides are never sent to it, so
+// they only shape the writing. The two-line text guides (midline and
+// baseline) push fractions and exponents into one lowercase band.
+const guidesKey = "inkcommons-formula-guides";
+try {
+  const stored = localStorage.getItem(guidesKey);
+  if ([...formulaGuides.options].some(option => option.value === stored)) formulaGuides.value = stored;
+} catch { /* Private mode: the default. */ }
+function showFormulaPad() {
+  formulaNote.hidden = formulaGuidesField.hidden = formulaGuidesNote.hidden = !isFormula();
+  if (isFormula()) sheet.dataset.formula = formulaGuides.value;
+  else delete sheet.dataset.formula;
+}
+formulaGuides.addEventListener("change", () => {
+  try { localStorage.setItem(guidesKey, formulaGuides.value); } catch { /* Keep it for this page. */ }
+  showFormulaPad();
+});
+showFormulaPad();
 
 set(document.querySelector("#pad-title"), "demo.ink");
 
@@ -294,7 +319,7 @@ saveInk.addEventListener("click", () => {
 recognise.addEventListener("click", read);
 // The output type only changes decoding: read the same ink again.
 outputType.addEventListener("change", () => {
-  formulaNote.hidden = !isFormula();
+  showFormulaPad();
   changed();
 });
 retry.addEventListener("click", load);
