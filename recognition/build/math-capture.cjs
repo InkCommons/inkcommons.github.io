@@ -5,17 +5,18 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 // The pad's guides under each sample, in ink coordinates (pad-toolbar.cjs
-// checks the control): default pad, so x-height 26 % and baseline 70 % of it.
+// checks the control): default pad, so the ruling 26 % and baseline 70 % of it.
 // The paper behind the ink (paper.js) is recorded too: by default the writing
 // lines, the fixed guides of the earlier series, one lowercase height apart.
 function checkGuides(guides, paper = "lines", margin) {
   assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit", "paper", "paperSize",
     ...(margin === undefined ? [] : ["margin"])]);
   assert.equal(guides.unit, "CSS px");
-  assert(Math.abs(guides.xHeight - guides.lineHeight * 0.26) < 0.02, JSON.stringify(guides));
+  assert(Math.abs(guides.paperSize - guides.lineHeight * 0.26) < 0.05, JSON.stringify(guides));
   assert(Math.abs(guides.baselineY - guides.lineHeight * 0.7) < 0.02, JSON.stringify(guides));
   assert.equal(guides.paper, paper);
-  assert(Math.abs(guides.paperSize - guides.xHeight) < 0.05, JSON.stringify(guides));
+  // The lowercase height the paper rules: one interline (a quarter square) on Seyès.
+  assert(Math.abs(guides.xHeight - guides.paperSize / (paper === "seyes" ? 4 : 1)) < 0.02, JSON.stringify(guides));
   assert.equal(guides.margin, margin);
 }
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");

@@ -423,8 +423,9 @@ function validateXml(ink, language, pointerTypes) {
 }
 
 // The pad's writing guides when the sample was written, in the ink's own
-// coordinates (CSS px, as X and Y): x-height (baseline to dashed midline),
-// line height (the pad's line box) and the baseline's Y. The writer can change
+// coordinates (CSS px, the frame of X and Y): x-height (the lowercase height
+// the paper rules, one interline on Seyès), line height (one writing line of
+// the pad) and the baseline's Y (a line of the paper; pad.js). The writer can change
 // the guide size; the ink is never rescaled, so this lets normalisation and
 // analysis compare ink with the guides it was written on. Optional: older
 // ZIPs have none and readers must not need it.

@@ -392,10 +392,9 @@ function read() {
   // Keep a copy: the pad replaces its strokes on the next prompt.
   const strokes = pad.strokes.map(({ pointerType, points }) => ({ pointerType, points: points.slice() }));
   const item = prompts[records.length];
-  // The formula pad has no text guides to record (no midline): the maths
-  // sample leaves the optional `guides` out.
+  // The guides under the ink, in its frame; on the formula pad too.
   // When it was written, UTC, for the export (first pen-down, last pen-up).
-  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: formulaPad.on ? null : pad.guides,
+  waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: pad.guides,
     times: writingTimes(strokes) };
   set(get("status"), "evaluate.reading");
   changed();

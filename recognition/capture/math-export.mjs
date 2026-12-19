@@ -152,7 +152,8 @@ export function pressureRange(strokes) {
   return values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 0 };
 }
 
-// The pad's guides under the ink, in its coordinates (CSS px), as in
+// The pad's guides under the ink, in the frame of its X and Y (CSS px; see
+// pad.js for what each value measures), as in
 // ../demo/collection.mjs: { xHeight, lineHeight, baselineY, unit }, and
 // optionally the paper behind the pad: `paper` (none, baseline, lines, grid or
 // seyes), `paperSize` (not for none) and the Seyès `margin`, 0 to 3 squares.
