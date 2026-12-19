@@ -6,11 +6,17 @@ const { chromium } = require("playwright");
 
 // The pad's guides under each sample, in ink coordinates (pad-toolbar.cjs
 // checks the control): default pad, so x-height 26 % and baseline 70 % of it.
-function checkGuides(guides) {
-  assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit"]);
+// The paper behind the ink (paper.js) is recorded too: by default the writing
+// lines, the fixed guides of the earlier series, one lowercase height apart.
+function checkGuides(guides, paper = "lines", margin) {
+  assert.deepEqual(Object.keys(guides), ["xHeight", "lineHeight", "baselineY", "unit", "paper", "paperSize",
+    ...(margin === undefined ? [] : ["margin"])]);
   assert.equal(guides.unit, "CSS px");
   assert(Math.abs(guides.xHeight - guides.lineHeight * 0.26) < 0.02, JSON.stringify(guides));
   assert(Math.abs(guides.baselineY - guides.lineHeight * 0.7) < 0.02, JSON.stringify(guides));
+  assert.equal(guides.paper, paper);
+  assert(Math.abs(guides.paperSize - guides.xHeight) < 0.05, JSON.stringify(guides));
+  assert.equal(guides.margin, margin);
 }
 const { checkMailto, checkPersonal, checkNoBanner } = require("./send.cjs");
 
@@ -87,6 +93,10 @@ async function check(browser) {
   assert(!await page.isChecked("#shown"));
   await page.click("#skip");
   assert.equal(await page.innerText("#formula-latex"), "y = a x + b");
+  // The writer may change paper mid-series: each sample records its own.
+  assert.equal(await page.inputValue("#guide-paper"), "lines", "the earlier series' guides by default");
+  await page.selectOption("#guide-paper", "seyes");
+  await page.selectOption("#guide-margin", "2");
   await stroke(30, 50, 60, 100);
   await stroke(70, 50, 100, 100);
   await page.check("#shown");
@@ -145,7 +155,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await checkMailto(page, { kind: "maths", file: "inkcommons-math-capture-set1-test.zip", count: 2,
     uses: "evaluation", credit: "anonymous (InkCommons volunteers)" });
   assert.equal(manifest.confirmation, "formula");
-  for (const sample of manifest.samples) checkGuides(sample.guides);
+  checkGuides(manifest.samples[0].guides);
+  checkGuides(manifest.samples[1].guides, "seyes", 2);
   assert.deepEqual(manifest.samples.map(({ guides, ...sample }) => sample), [
     { id: "formula-0001", file: "formula-0001.inkml", prompt: "m01", latex: "2 x + 3 = 7", confirmed: true, pointerTypes: ["mouse"],
       pressure: { min: 0.5, max: 0.5 } },

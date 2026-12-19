@@ -25,7 +25,7 @@ async function write(page) {
 }
 
 async function reachable(page, viewport) {
-  for (const selector of ["#undo", "#clear", "#recognise", "#formula-guides", "#fullscreen"]) {
+  for (const selector of ["#undo", "#clear", "#recognise", "#guide-paper", "#fullscreen"]) {
     const { x, y, width, height } = await box(page, selector);
     assert(width > 0 && height > 0, `${selector} is shown`);
     assert(x >= 0 && y >= 0 && x + width <= viewport.width + 1 && y + height <= viewport.height + 1, `${selector} is on screen: ${JSON.stringify({ x, y, width, height })}`);
@@ -43,11 +43,11 @@ async function landscapeAndPortrait(page, lang, labels, portrait = true) {
   await page.waitForFunction(() => document.querySelector(".demo").classList.contains("is-fullscreen"));
   assert.equal(await button.innerText(), labels.exit);
   assert.equal(await button.getAttribute("aria-pressed"), "true");
-  // The guide choice joins the pad's toolbar and still works.
-  assert(await page.locator("#input .controls #formula-guides").isVisible());
-  await page.selectOption("#formula-guides", "grid");
-  assert.equal(await page.locator("#input .sheet").getAttribute("data-formula"), "grid");
-  await page.selectOption("#formula-guides", "baseline");
+  // The Paper control stays in the pad's toolbar and still works.
+  assert(await page.locator("#input .controls #guide-paper").isVisible());
+  await page.selectOption("#guide-paper", "grid");
+  assert.equal(await page.locator("#input .sheet").getAttribute("data-paper"), "grid");
+  await page.selectOption("#guide-paper", "baseline");
   assert(await page.isEnabled("#undo"));
   assert(await page.isEnabled("#clear"));
 
@@ -95,7 +95,7 @@ async function check(browser, root, lang, labels) {
   await page.click("#fullscreen");
   await page.waitForFunction(() => !document.fullscreenElement);
   assert.equal(await active(page), false);
-  assert.equal(await page.locator("#formula-guides-field").evaluate(f => f.closest(".demo")), null, "the guide choice goes back");
+  assert(await page.locator("#input .controls #guide-paper").isVisible(), "the Paper control stays in the toolbar");
   // Esc is the browser's own key for the API: it exits full screen, which
   // the page follows (a synthetic key press cannot exit it in a test).
   await page.click("#fullscreen");

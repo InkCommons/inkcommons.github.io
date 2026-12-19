@@ -10,7 +10,11 @@ const { chromium } = require("playwright");
 const REPORT = "https://github.com/InkCommons/inkcommons-recognition/pull/178";
 
 const padHeight = page => page.locator("#pad").evaluate(pad => pad.getBoundingClientRect().height);
-const guide = (page, property) => page.locator("#input .sheet").evaluate((sheet, p) => getComputedStyle(sheet, "::before")[p], property);
+// The paper behind the pad (paper.js): its kind, and which writing lines it has.
+const paper = page => page.locator("#input .sheet").evaluate(sheet => ({
+  kind: sheet.dataset.paper,
+  lines: [...sheet.querySelectorAll("svg.pad-paper path")].map(path => path.getAttribute("class")).join(" "),
+}));
 
 async function check(browser) {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
@@ -28,9 +32,9 @@ async function check(browser) {
   await page.goto(new URL("recognition/demo/?local&lang=en", root).href);
   assert.equal(await page.inputValue("#output-type"), "auto");
   assert(await page.isHidden("#formula-note"));
-  assert(await page.isHidden("#formula-guides-field"));
+  assert(await page.isHidden("#formula-guides-note"));
   const textPad = await padHeight(page);
-  assert.equal(await guide(page, "borderTopStyle"), "dashed", "text pads keep the dashed midline");
+  assert.deepEqual(await paper(page), { kind: "lines", lines: "ic-paper-midline ic-paper-baseline" }, "text pads keep their writing lines");
   assert(await page.isVisible("#guide-size"));
   assert.equal(await page.locator('#output-type option[value="formula"]').innerText(), "Formula (maths)");
   await page.selectOption("#output-type", "formula");
@@ -50,32 +54,26 @@ async function check(browser) {
   assert.equal(await note.locator("a").nth(1).getAttribute("href"), "../capture/?list=math");
   assert.deepEqual(maths, [], "the maths module loads only for a formula reading");
 
-  // Formula pad: taller, one faint baseline by default, no dashed midline.
-  assert(await page.isVisible("#formula-guides-field"));
+  // Formula pad: taller, one baseline by default from the shared Paper
+  // control (paper-control.cjs checks every paper), no x-height line.
   assert(await page.isVisible("#formula-guides-note"));
-  assert.equal(await page.inputValue("#formula-guides"), "baseline");
-  assert.equal(await page.locator("#formula-guides option").allInnerTexts().then(t => t.join("|")), "One faint baseline|Light grid|No guides|Seyès ruling");
+  assert.equal(await page.inputValue("#guide-paper"), "baseline");
   assert.match(await page.innerText("#formula-guides-note"), /reads your strokes alone/);
   const formulaPad = await padHeight(page);
   assert(Math.abs(formulaPad / textPad - 1.5) < 0.02, `formula pad ${formulaPad} px against ${textPad} px`);
-  assert.equal(await guide(page, "borderTopStyle"), "solid");
-  assert.equal(await guide(page, "height"), "0px");
-  assert.equal(await guide(page, "display"), "block");
-  assert(await page.isHidden("#guide-size"), "no lowercase height without a midline");
-  // A light grid, then none; the choice is kept for the next visit.
-  await page.selectOption("#formula-guides", "grid");
-  assert.match(await guide(page, "backgroundImage"), /linear-gradient.*linear-gradient/);
-  await page.selectOption("#formula-guides", "none");
-  assert.equal(await guide(page, "display"), "none");
+  assert.deepEqual(await paper(page), { kind: "baseline", lines: "ic-paper-baseline" });
+  assert(await page.isVisible("#guide-size"), "the size scales the formula paper too");
+  // No paper, kept for the next visit.
+  await page.selectOption("#guide-paper", "none");
+  assert.deepEqual(await paper(page), { kind: "none", lines: "" });
   await page.reload();
-  assert.equal(await page.inputValue("#formula-guides"), "none");
-  assert.equal(await guide(page, "display"), "none");
-  await page.selectOption("#formula-guides", "baseline");
-  // Back to another type: the text guides and height return.
+  assert.equal(await page.inputValue("#guide-paper"), "none");
+  await page.selectOption("#guide-paper", "baseline");
+  // Back to another type: its writing lines and height return.
   await page.selectOption("#output-type", "auto");
-  assert(await page.isHidden("#formula-guides-field"));
+  assert(await page.isHidden("#formula-guides-note"));
   assert(Math.abs(await padHeight(page) - textPad) < 1);
-  assert.equal(await guide(page, "borderTopStyle"), "dashed");
+  assert.equal((await paper(page)).kind, "lines");
   assert(await page.isVisible("#guide-size"));
   await page.selectOption("#output-type", "formula");
 
@@ -95,8 +93,6 @@ async function check(browser) {
   // The interface follows the browser language.
   assert.equal(await fr.locator('#output-type option[value="formula"]').innerText(), "Formule (maths)");
   assert.match(await fr.innerText("#formula-note"), /^Aperçu\. .*encre synthétique\. Il se trompe encore souvent .*il en a lu 4 exactement/);
-  assert.equal(await fr.locator("#formula-guides option").allInnerTexts().then(t => t.join("|")), "Une ligne de base discrète|Quadrillage léger|Sans guides|Seyès (grands carreaux)");
-  assert.match(await fr.innerText("#formula-guides-field"), /^Guides de la zone d’écriture/);
   assert.match(await fr.innerText("#formula-guides-note"), /lit vos traits seuls/);
   await fr.close();
   console.log("Formula type: option, deep link, notice, pad guides and capture link in English and French.");

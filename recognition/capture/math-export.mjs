@@ -6,7 +6,7 @@ import * as set1 from "./math-prompts.js";
 import * as set2 from "./math-prompts-v2.js";
 import * as set3 from "./math-prompts-v3.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
-import { mathReadingFor } from "../demo/collection.mjs?v=2";
+import { mathReadingFor } from "../demo/collection.mjs?v=3";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
@@ -151,14 +151,25 @@ function pressureRange(strokes) {
 }
 
 // The pad's guides under the ink, in its coordinates (CSS px), as in
-// ../demo/collection.mjs: { xHeight, lineHeight, baselineY, unit }. Optional.
+// ../demo/collection.mjs: { xHeight, lineHeight, baselineY, unit }, and
+// optionally the paper behind the pad: `paper` (none, baseline, lines, grid or
+// seyes), `paperSize` (not for none) and the Seyès `margin`, 0 to 3 squares.
 function guidesFor(value) {
   const fine = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  const paper = value?.paper;
+  const ruled = paper !== undefined && paper !== "none";
   check(value && typeof value === "object" &&
-    Object.keys(value).every(k => ["xHeight", "lineHeight", "baselineY", "unit"].includes(k)) &&
+    Object.keys(value).every(k => ["xHeight", "lineHeight", "baselineY", "unit", "paper", "paperSize", "margin"].includes(k)) &&
     value.unit === "CSS px" && fine(value.xHeight, 1e-3, 1e4) && fine(value.lineHeight, 1e-3, 1e4) &&
-    value.xHeight <= value.lineHeight && fine(value.baselineY, -1e6, 1e6), "guides");
-  return { xHeight: value.xHeight, lineHeight: value.lineHeight, baselineY: value.baselineY, unit: "CSS px" };
+    value.xHeight <= value.lineHeight && fine(value.baselineY, -1e6, 1e6) &&
+    (paper === undefined || ["none", "baseline", "lines", "grid", "seyes"].includes(paper)) &&
+    (value.paperSize === undefined || (ruled && fine(value.paperSize, 1e-3, 1e4))) &&
+    (value.margin === undefined || (paper === "seyes" && Number.isInteger(value.margin) && value.margin >= 0 && value.margin <= 3)),
+    "guides");
+  return { xHeight: value.xHeight, lineHeight: value.lineHeight, baselineY: value.baselineY, unit: "CSS px",
+    ...(paper === undefined ? {} : { paper }),
+    ...(value.paperSize === undefined ? {} : { paperSize: value.paperSize }),
+    ...(value.margin === undefined ? {} : { margin: value.margin }) };
 }
 
 /** Publishable only with CC BY 4.0 accepted and evaluation ticked. */

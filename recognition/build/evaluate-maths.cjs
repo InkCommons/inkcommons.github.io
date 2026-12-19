@@ -137,18 +137,16 @@ async function check(browser) {
   await page.getByText("Model ready.").waitFor();
   await page.check("#input-confirm");
   await page.click("#start");
-  // The demo's formula pad: 1.5 times taller, one faint baseline by default,
-  // a light grid or none, and no lowercase-height control.
-  assert(await page.isVisible("#formula-guides-field"));
-  assert.equal(await page.innerText("#formula-guides-field span"), "Pad guides");
-  assert.equal(await page.inputValue("#formula-guides"), "baseline");
+  // The demo's formula pad: 1.5 times taller, one baseline by default from
+  // the shared Paper control (paper-control.cjs), with its size.
+  assert.equal(await page.inputValue("#guide-paper"), "baseline");
   assert.match(await page.innerText("#formula-guides-note"), /reads your strokes alone/);
-  assert(await page.isHidden("#guide-size"));
-  assert.equal(await page.$eval(".sheet", s => s.dataset.formula), "baseline");
+  assert(await page.isVisible("#guide-size"));
+  assert.equal(await page.$eval(".sheet", s => s.dataset.paper), "baseline");
   const tall = await page.$eval("#pad", c => [c.getBoundingClientRect().height, 1.5 * Math.min(350, Math.max(190, 0.23 * innerWidth))]);
   assert(Math.abs(tall[0] - tall[1]) < 1, String(tall));
-  await page.selectOption("#formula-guides", "grid");
-  assert.equal(await page.$eval(".sheet", s => s.dataset.formula), "grid");
+  await page.selectOption("#guide-paper", "grid");
+  assert.equal(await page.$eval(".sheet", s => s.dataset.paper), "grid");
   const written = 4, wrong = [1];
   for (let i = 0; i < written; i++) {
     // The prompt shows as MathML, with its LaTeX for assistive technology.
@@ -235,11 +233,10 @@ async function check(browser) {
   assert.match(await page.innerText("#maths-note"), /aperçu de recherche .* environ 1 formule sur 10/);
   await page.check("#input-confirm");
   await page.click("#start");
-  // The guide choice is kept for later visits.
-  assert.equal(await page.inputValue("#formula-guides"), "grid");
-  assert.equal(await page.innerText("#formula-guides-field span"), "Guides de la zone d’écriture");
+  // The paper is kept for later visits.
+  assert.equal(await page.inputValue("#guide-paper"), "grid");
+  assert.equal(await page.innerText(".paper-control label"), "Papier");
   assert.match(await page.innerText("#formula-guides-note"), /lit vos traits seuls/);
-  assert(await page.isHidden("#guide-size"));
   for (let i = 0; i < 2; i++) {
     assert.equal(await page.getAttribute("#word math", "alttext"), runs[1][i].text);
     await write(20 + 10 * i, 1);

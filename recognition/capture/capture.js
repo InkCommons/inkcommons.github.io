@@ -4,7 +4,7 @@ import { writeCaptureZip } from "../demo/collection.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=4";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -206,8 +206,11 @@ get("start").addEventListener("click", () => {
   get("session").hidden = false;
   showPrompt();
 });
-// Undo stroke, Clear and the guide size, as on every pad page (Ctrl+Z or Cmd+Z undoes).
-padToolbar(pad, { undo: get("undo"), clear: get("clear"), link: true });
+// Undo stroke, Clear, the Paper control and the guide size, as on every pad
+// page (Ctrl+Z or Cmd+Z undoes). The capture pages remember their own paper
+// ("capture"); by default the writing lines, the fixed guides of the earlier
+// series. Each sample records the paper it was written on in its guides.
+padToolbar(pad, { undo: get("undo"), clear: get("clear"), link: true, paper: "capture" });
 reference.addEventListener("input", changed);
 shown.addEventListener("change", changed);
 licence.addEventListener("change", exportState);

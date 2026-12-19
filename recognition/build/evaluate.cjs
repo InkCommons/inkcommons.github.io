@@ -321,6 +321,9 @@ async function check(browser) {
   const manifest = JSON.parse(files["manifest.json"]);
   // The structure of a Capture manifest, plus the readings and the run summary.
   const { run, ...withoutRun } = manifest;
+  // The guides record the paper behind the pad (paper.js), as in Capture.
+  const papers = manifest.samples.map(({ guides }) => guides && { paper: guides.paper, paperSize: guides.paperSize, margin: guides.margin });
+  assert(papers.every(p => p && p.paper === "lines" && p.paperSize > 0 && p.margin === undefined), JSON.stringify(papers));
   const bare = { ...withoutRun, samples: manifest.samples.map(({ reading, ...sample }) => sample) };
   assert.deepEqual(shape(bare), shape(captureManifest), "Same manifest structure as Capture");
   assert.deepEqual(Object.keys(manifest), [...Object.keys(captureManifest).slice(0, -1), "run", "samples"]);
