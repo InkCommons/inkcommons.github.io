@@ -243,6 +243,7 @@ window.InkCommonsI18n.add({
     "evaluate.retry": "Réessayer le téléchargement",
     "evaluate.privacy": "Confidentialité",
     "evaluate.privacy.1": "Le modèle est téléchargé une fois, puis lit votre encre dans ce navigateur. Votre encre et les lectures ne quittent jamais cet appareil. Une série n’existe que dans cet onglet, sauf si vous l’enchaînez dans «\u202fMa session\u202f», que ce navigateur garde jusqu’à ce que vous la vidiez.",
+    "evaluate.adults": "<strong>Réservé aux personnes majeures : pour contribuer, vous devez avoir au moins 18 ans et être majeur là où vous vivez. Si vous êtes mineur, n’envoyez rien, même avec l’accord d’un parent.</strong>",
     "evaluate.privacy.2": "Rien d’autre n’est conservé, sauf si vous choisissez de télécharger un ZIP à la fin. L’écriture peut vous identifier : évitez d’écrire des informations personnelles.",
     "evaluate.start": "Commencer →",
     "evaluate.pad": "Zone d’écriture",

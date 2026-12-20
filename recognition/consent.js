@@ -115,7 +115,7 @@ const sendMarkup = `
       <li data-i18n="consent.send.publish">Your ink is never published: only anonymous group statistics.</li>
       <li data-i18n="consent.send.withdraw">To withdraw or get a copy, reply to the same address. Everything is erased, except what models already learned and statistics already published.</li>
       <li data-i18n="consent.send.servers">E-mail passes through your provider’s servers and Gmail’s, possibly outside the European Economic Area. We delete it once your ZIP is filed.</li>
-      <li data-i18n="consent.send.adult">By sending, you confirm that you are at least 18 and that this is your own handwriting.</li>
+      <li data-i18n="consent.send.adult">By sending, you confirm that you are at least 18, legally an adult where you live, and that this is your own handwriting.</li>
     </ul>
   </div>`;
 

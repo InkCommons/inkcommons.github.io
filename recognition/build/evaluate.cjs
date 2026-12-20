@@ -170,6 +170,8 @@ async function check(browser) {
 
   // Good run: a mixed English draw, nine read exactly and one with one wrong letter.
   await ready("recognition/evaluate/?seed=101");
+  // Adults only, stated before the first prompt (participant notice 1.0).
+  assert.match(await page.innerText("p.adults"), /^Adults only: to contribute, you must be at least 18/);
   assert.equal(await page.inputValue("#language"), "en");
   assert.equal(await page.inputValue("#set"), "mixed");
   assert.equal(await page.inputValue("#size"), "10");

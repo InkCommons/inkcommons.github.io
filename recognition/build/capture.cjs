@@ -41,6 +41,8 @@ async function check(browser) {
   page.on("pageerror", error => errors.push(error.message));
   const context = page.context();
   await page.goto(new URL("recognition/capture/", root).href);
+  // Adults only, stated before the first prompt (participant notice 1.0).
+  assert.match(await page.innerText("p.adults"), /^Adults only: to contribute, you must be at least 18/);
   const requests = [];
   context.on("request", request => requests.push(request.url()));
   await context.setOffline(true);
@@ -522,6 +524,7 @@ async function checkFrench(browser, root) {
   assert.equal(await page.innerText("#input-method legend"), "Comment écrivez-vous ?");
   assert.equal(await page.innerText("#start-hint"), "Confirmez comment vous écrivez.");
   assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/consent-fr.md");
+  assert.match(await page.textContent("p.adults"), /^Réservé aux personnes majeures\x{202F}: pour contribuer, vous devez avoir au moins 18 ans/);
   await page.getByRole("radio", { name: "Tablette graphique sans écran" }).check();
   await page.fill("#custom", "un");
   await page.click("#start");

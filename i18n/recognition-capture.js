@@ -50,6 +50,7 @@ window.InkCommonsI18n.add({
     "capture.paste": "Collez des mots, un par ligne ou séparés par des virgules",
     "capture.privacy": "Confidentialité et consentement",
     "capture.privacy.1": "Une fois chargée, cette page fonctionne hors ligne. Rien n’est envoyé ni suivi. Votre session n’existe que dans cet onglet : exportez-la avant de le fermer ou de le recharger.",
+    "capture.adults": "<strong>Réservé aux personnes majeures : pour contribuer, vous devez avoir au moins 18 ans et être majeur là où vous vivez. Si vous êtes mineur, n’envoyez rien, même avec l’accord d’un parent.</strong>",
     "capture.privacy.2": "Votre écriture peut vous identifier. Évitez les informations personnelles et les signatures. En commençant, vous acceptez que soient enregistrés sur cet appareil votre encre, son rythme, la pression, les mots, la méthode de saisie et le type de pointeur.",
     "capture.group.draw": "Tirées au hasard",
     "capture.group.fixed": "Listes fixes",
