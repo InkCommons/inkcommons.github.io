@@ -74,6 +74,9 @@ async function destroy() {
   });
 }
 
+/** The session saved in this browser, or null. Opens nothing when none was saved. */
+export const savedSession = () => load();
+
 /** A random session id: 16 lowercase hexadecimal digits. */
 export function sessionId() {
   return [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");

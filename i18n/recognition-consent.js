@@ -109,7 +109,7 @@ window.InkCommonsI18n.add({
     "consent.send.withdraw": "Pour vous retirer ou obtenir une copie, répondez à la même adresse. Tout est effacé, sauf ce que les modèles ont déjà appris et les statistiques déjà publiées.",
     "consent.send.servers": "L’e-mail passe par les serveurs de votre fournisseur et par ceux de Gmail, peut-être hors de l’Espace économique européen. Nous l’effaçons dès que votre ZIP est classé.",
     "consent.send.adult": "En l’envoyant, vous confirmez avoir au moins 18 ans, être légalement adulte là où vous vivez et qu’il s’agit de votre propre écriture.",
-    "consent.send.body": "Bonjour,\n\nVoici ma contribution à InkCommons : {file}, {count} échantillons.\nRappel : joignez le ZIP téléchargé. Un lien e-mail ne peut pas le joindre à votre place.\n\nLicence : CC BY 4.0, tout usage, y compris commercial, avec mention\nUtilisations : {uses}\nMention : {credit}\n\nNotice : version 1.0\nJ’ai au moins 18 ans, je suis légalement adulte là où je vis et il s’agit de ma propre écriture.\nJe peux me retirer en répondant à cette adresse.\n",
+    "consent.send.body": "Bonjour,\n\nVoici ma contribution à InkCommons : {file}, {count} échantillons.\nRappel : joignez le ZIP téléchargé. Un lien e-mail ne peut pas le joindre à votre place.\n\nLicence : CC BY 4.0, tout usage, y compris commercial, avec mention\nUtilisations : {uses}\nMention : {credit}\n\nNotice : version 1.1\nJ’ai au moins 18 ans, je suis légalement adulte là où je vis et il s’agit de ma propre écriture.\nJe peux me retirer en répondant à cette adresse.\n",
     "consent.send.uses.evaluation": "évaluation",
     "consent.send.uses.both": "évaluation et entraînement",
     "consent.send.anonymous": "anonyme (InkCommons volunteers)",

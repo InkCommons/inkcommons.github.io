@@ -13,13 +13,15 @@
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-evaluate.js?v=16"></script>
   <script src="../../i18n/recognition-consent.js?v=6"></script>
+  <script src="../../i18n/recognition-path.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=8">
   <link rel="stylesheet" href="../prompts.css?v=cursive1">
   <link rel="stylesheet" href="../consent.css?v=5">
+  <link rel="stylesheet" href="../path/path.css?v=1">
   <link rel="stylesheet" href="evaluate.css?v=10">
-  <script type="module" src="evaluate.js?v=22"></script>
+  <script type="module" src="evaluate.js?v=23"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -32,6 +34,13 @@
     <h1><span data-i18n="evaluate.h1">Evaluate recognition</span><span class="red">.</span></h1>
     <p class="lead" id="hint" data-i18n="evaluate.hint">Write short prompts drawn at random: letters, words, sentences, numbers or symbols. The demo model reads each one, then you see how many it got right.</p>
     <noscript data-i18n="evaluate.noscript">Enable JavaScript to evaluate recognition.</noscript>
+    <!-- A step of the contributor path (?path=N, ../path-steps.js): its
+         title, the seven steps and the way back to the path. -->
+    <section id="path-banner" class="path-banner" aria-labelledby="path-title" hidden>
+      <h2 id="path-title" tabindex="-1"></h2>
+      <ol id="path-progress" class="path-progress"></ol>
+      <a href="../path/" data-i18n="path.back">← Back to the writing path</a>
+    </section>
     <p id="adapt-intro" class="adapt-intro" hidden data-i18n="evaluate.adapt.intro">Adapt is now part of this page. Write a few prompts first: after the score, choose Adapt to my handwriting to compare the readings before and after.</p>
 
     <div class="columns" id="setup">

@@ -1,0 +1,31 @@
+/* The contributor path: its page and the step banner on Evaluate. */
+.path-audience { max-width: 70ch; margin: 0 0 24px; padding: 12px 16px; border-left: 3px solid var(--red); line-height: 1.6 }
+.path-how { max-width: 72ch; line-height: 1.7; padding-left: 1.2em }
+.path-how li + li { margin-top: 8px }
+#main > section { margin: 40px 0 }
+#main > section > h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 18px }
+#main > section > p { max-width: 72ch; line-height: 1.7; margin: 12px 0 }
+
+.path-steps { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)) }
+.path-step { border: 1px solid var(--rule); border-radius: 4px; padding: 20px; display: flex; flex-direction: column; gap: 10px }
+.path-step h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 22px; letter-spacing: -.02em }
+.path-step p { line-height: 1.6 }
+.path-step .path-meta { color: var(--soft); font-size: 14px }
+.path-step.written { border-color: var(--red) }
+.path-step.written h3::after { content: " ✓"; color: var(--red) }
+.path-step.unavailable { opacity: .75 }
+.path-step .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto }
+.path-step .button { border: 1px solid var(--rule); padding: 12px 16px; gap: 8px }
+.path-step .button:focus-visible, .path-banner a:focus-visible { outline: 2px solid var(--red); outline-offset: 2px }
+
+/* The banner of a path step on Evaluate: title, the seven steps, way back. */
+.path-banner { margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--rule); border-radius: 4px }
+.path-banner h2 { font-size: clamp(24px, 3vw, 32px); margin-bottom: 12px }
+.path-progress { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 0 0 12px; list-style: none; font-size: 13px }
+.path-progress li { color: var(--soft) }
+.path-progress li.written { color: var(--ink) }
+.path-progress a { text-decoration: underline; text-underline-offset: 3px }
+.path-progress [aria-current] { color: var(--red); font-weight: 700 }
+.path-banner > a { font-size: 13px; font-weight: 700 }
+.path-banner > a:hover, .path-progress a:hover { color: var(--red) }
