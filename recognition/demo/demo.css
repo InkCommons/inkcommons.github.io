@@ -132,3 +132,29 @@ li.line-group li:first-child bdi { font-size: 22px }
 .line-group .line-title { font-size: 13px }
 .lines-text { font: 24px Georgia, serif; color: var(--red) }
 .inkml-truth .lines-text { color: var(--ink) }
+
+/* InkML batches keep the chosen drawing on the pad above the contact sheet. */
+#ink-explorer { margin-top: 12px; border-block: 1px solid var(--rule); padding: 8px 0 12px }
+.ink-browse { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 8px }
+.ink-browse h3 { margin: 0 auto 0 0; font: 650 15px system-ui, sans-serif }
+.ink-browse button { width: 40px; min-height: 40px; padding: 0; font-size: 19px }
+#ink-count { color: var(--copy); font: 14px system-ui, sans-serif; font-variant-numeric: tabular-nums; margin-right: 6px }
+.ink-grid {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(auto-fill, minmax(min(126px, 100%), 1fr));
+  gap: 8px;
+  max-height: 266px;
+  overflow: auto;
+  padding: 4px;
+}
+.ink-tile { display: flex; flex-direction: column; justify-content: center; min-width: 0; gap: 4px; padding: 6px; background: var(--sheet) }
+.ink-tile[aria-pressed="true"] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); color: var(--red) }
+.ink-tile bdi { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 13px system-ui, sans-serif }
+.ink-tile span { font-size: 12px; overflow-wrap: anywhere }
+.ink-tile canvas { height: auto; aspect-ratio: 2; pointer-events: none; opacity: .9 }
+[data-theme="dark"] .ink-tile canvas { filter: invert(1) }
+@media (forced-colors: active) {
+  .ink-tile[aria-pressed="true"] { outline: 2px solid Highlight }
+  .ink-tile canvas { background: white; forced-color-adjust: none; filter: none }
+}

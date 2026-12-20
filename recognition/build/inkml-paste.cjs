@@ -190,6 +190,82 @@ async function demo(browser, lang) {
   }
 }
 
+async function explorer(browser, lang) {
+  const { context, page, errors, requests } = await newPage(browser, lang);
+  await page.goto(new URL("recognition/demo/?local", process.argv[2]).href);
+  await page.locator("#language:enabled").waitFor();
+  const picker = page.locator(".inkml-file");
+  assert.equal(await picker.evaluate(el => el.multiple), true);
+  const gallery = page.locator("#ink-explorer");
+  const tiles = gallery.locator(".ink-tile");
+  const drop = files => page.evaluate(files => {
+    const data = new DataTransfer();
+    for (const [name, xml] of files) data.items.add(new File([xml], name));
+    document.querySelector("#pad").dispatchEvent(new DragEvent("drop", {
+      dataTransfer: data, bubbles: true, cancelable: true,
+    }));
+  }, files);
+  await drop([["bad.kml", "<kml/>"], ["a.inkml", text], ["equation.inkml", formula1],
+    ["a.inkml", text.replace(">il<", ">word<")]]);
+  await until(page, "#inkml-status", "a.inkml");
+  assert.equal(await tiles.count(), 4);
+  assert(await tiles.first().isDisabled());
+  assert.equal(await tiles.nth(1).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#inkml-replay").getAttribute("data-state"), "stopped");
+  assert.equal(await gallery.locator("canvas").count(), 3);
+  assert(await gallery.locator("canvas").evaluateAll(items => items.every(c =>
+    c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v))));
+  assert(await page.locator("#ink-prev").isDisabled());
+  await page.locator("#ink-next").click();
+  assert.equal(await page.inputValue("#output-type"), "formula");
+  await until(page, "#truth-text", "2 y");
+  await tiles.last().click();
+  assert.equal(await page.inputValue("#output-type"), "auto");
+  await until(page, "#truth-text", "word");
+  assert(await page.locator("#ink-next").isDisabled());
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await tiles.nth(2).getAttribute("aria-pressed"), "true");
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  const file = (name, body) => ({name, mimeType:"application/inkml+xml", buffer:Buffer.from(body)});
+  await picker.setInputFiles([file("one.inkml",text), file("two.kml",text)]);
+  await until(page, "#inkml-status", "one.inkml");
+  assert.equal(await tiles.count(), 2);
+  await page.locator("#ink-close").click();
+  assert(await gallery.isHidden());
+  assert(await page.locator("#truth-text").isVisible());
+  await drop([["new.inkml",text], ["last.inkml",text]]);
+  await until(page, "#inkml-status", "new.inkml");
+  await picker.setInputFiles(file("single.inkml",text));
+  await until(page, "#inkml-status", "single.inkml");
+  assert(await gallery.isHidden());
+  // A slow batch must never replace a more recent selection.
+  await page.evaluate(() => {
+    const read = File.prototype.text;
+    File.prototype.text = function () {
+      if (this.name !== "slow.inkml") return read.call(this);
+      return new Promise(resolve => { window.resumeRead = () => resolve(read.call(this)); });
+    };
+  });
+  await drop([["slow.inkml",text], ["stale.inkml",text]]);
+  await drop([["fast.inkml",text], ["last.inkml",text]]);
+  await until(page, "#inkml-status", "fast.inkml");
+  await page.evaluate(() => window.resumeRead());
+  await page.waitForTimeout(100);
+  assert.match(await gallery.textContent(), /fast\.inkml/);
+  await drop(Array.from({ length: 101 }, (_, i) => [i + ".inkml",text]));
+  await until(page, "#inkml-status", "100");
+  assert.match(await gallery.textContent(), /fast\.inkml/);
+  await drop([["invalid.inkml", "<ink/>"], ["<img>.kml", "<kml/>"]]);
+  await page.locator(".ink-tile:disabled").first().waitFor();
+  assert.equal(await gallery.locator("img").count(), 0);
+  assert.equal(await gallery.locator("button.ink-tile:disabled").count(), 2);
+  assert.equal(await page.textContent("#truth-text"), "il");
+  assert(!requests.some(method => method !== "GET"));
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function evaluate(browser, lang) {
   const l = L[lang];
   const { context, page, errors } = await newPage(browser, lang);
@@ -224,9 +300,10 @@ async function evaluate(browser, lang) {
   const browser = await chromium.launch();
   try {
     for (const lang of ["en", "fr"]) {
+      await explorer(browser, lang);
       await demo(browser, lang);
       await evaluate(browser, lang);
     }
-    console.log("Paste InkML: clipboard, dialog (labelled, Esc, focus back), page paste, file paste and drop; formulas read and scored as formulas, text as before; malformed and oversized refused; EN and FR.");
+    console.log("Paste InkML: clipboard, dialog (labelled, Esc, focus back), page paste, file paste, batch gallery, selection, stale drops and limits; formulas read and scored as formulas, text as before; malformed and oversized refused; EN and FR.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

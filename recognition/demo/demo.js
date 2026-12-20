@@ -1,3 +1,4 @@
+import { createExplorer } from "./explorer.js";
 import { createPad, padToolbar } from "../pad.js";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
@@ -425,21 +426,29 @@ recognise.addEventListener("click", read);
 // module on the formula pad; other ink by the line reader, on several lines
 // when it has them. Its truth annotation is the expected text or formula.
 replayBar = createReplayBar(document.querySelector("#inkml-replay"), pad);
+function displayInk(ink, name, mode) {
+  const type = ink.formula ? "formula" : mode ?? outputType.value;
+  truthFormula = type === "formula";
+  if (type !== outputType.value) {
+    outputType.value = type;
+    showFormulaPad();
+    toolbar.paper.mode = type;
+  }
+  // The pad can append or undo strokes. Keep the original file intact.
+  pad.reset(ink.strokes.slice(), ink.frame);
+  truth = ink.truth;
+  showTruth(null);
+  set(inkmlStatus, () => t("inkml.opened", { name: name || t("inkml.pasted"), strokes: ink.strokes.length }) +
+    (ink.timed ? "" : " " + t("inkml.untimed")));
+  replayBar.open(mode === undefined);
+}
+const explorer = createExplorer({ display: displayInk, status: inkmlStatus, outputType });
 inkmlButton(document.querySelector("#open-inkml"), {
-  drop: [sheet],
+  drop: [sheet, document.querySelector("#ink-explorer")],
+  onBatch: explorer.open,
   onOpen(ink, name) {
-    truthFormula = ink.formula || isFormula();
-    if (truthFormula && !isFormula()) {
-      outputType.value = "formula";
-      showFormulaPad();
-      toolbar.paper.mode = outputType.value;
-    }
-    pad.reset(ink.strokes, ink.frame);
-    truth = ink.truth;
-    showTruth(null);
-    set(inkmlStatus, () => t("inkml.opened", { name: name || t("inkml.pasted"), strokes: ink.strokes.length }) +
-      (ink.timed ? "" : " " + t("inkml.untimed")));
-    replayBar.open();
+    explorer.close();
+    displayInk(ink, name);
   },
   onError(code) {
     set(inkmlStatus, errorKey(code));
