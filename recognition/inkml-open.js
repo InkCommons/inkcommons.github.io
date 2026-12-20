@@ -1,10 +1,13 @@
 // Open a local InkML file on a pad, with no upload: read it with FileReader,
 // parse it with DOMParser, show the ink, replay it and read it. Shared by the
-// demo and the Evaluate page. Reads the site's own exports (X, Y, T, F and a
+// demo and the Evaluate page. The same file can be pasted (the Paste button,
+// Ctrl/Cmd+V on the page, or its raw XML in a small dialog) or dropped on
+// the pad: nothing is fetched, the same parser and limits apply. Reads the site's own exports (X, Y, T, F and a
 // `truth` annotation) and generic InkML: X and Y, with T and F optional, in
 // any order given by the traceFormat. Malformed or oversized files are
 // rejected with a message, never half loaded.
 import { distance } from "./evaluate/score.mjs";
+import { scoreMaths } from "./evaluate/maths.mjs";
 
 const INKML = "http://www.w3.org/2003/InkML";
 export const LIMITS = { bytes: 5 * 1024 * 1024, strokes: 2000, points: 200000 };
@@ -69,6 +72,7 @@ export function parseInkml(text) {
     .find(e => e.localName === "annotation" && e.getAttribute("type") === type)?.textContent ?? "";
   const truth = annotation("truth").normalize("NFC").slice(0, 2000);
   const language = annotation("language").trim();
+  const source = annotation("source").trim().slice(0, 200);
 
   // Times from the first point, so the site's T (ms from the first point)
   // and other clocks replay alike. A file whose times go back is untimed.
@@ -91,6 +95,7 @@ export function parseInkml(text) {
   }
   return {
     strokes, truth, language: /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language) ? language : "",
+    source, formula: isFormulaInk({ source, truth }),
     timed, frame: { width: x1 - x0 + 2 * margin, height: y1 - y0 + 2 * margin },
   };
 }
@@ -101,11 +106,89 @@ export async function readInkmlFile(file) {
   return parseInkml(await file.text());
 }
 
+/** Sources of formula ink: the maths capture page's exports. */
+export const FORMULA_SOURCES = ["inkcommons-math-capture"];
+
+/**
+ * A formula: from the maths capture, or a truth in canonical LaTeX (a
+ * command such as \\sqrt or \\leq, or a braced group after ^ or _). Text
+ * truths have neither.
+ */
+export function isFormulaInk({ source = "", truth = "" }) {
+  return FORMULA_SOURCES.includes(source) || /\\[A-Za-z]+|[_^]\s*\{/.test(truth);
+}
+
+/**
+ * Text that should be opened as InkML when pasted: an XML declaration or an
+ * <ink> root first (comments allowed before it). Anything else is an
+ * ordinary paste and is left alone.
+ */
+export function looksLikeInkml(text) {
+  return typeof text === "string" &&
+    /^\uFEFF?\s*(<\?xml[\s?][^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<\?xml|<([A-Za-z_][\w.-]*:)?ink[\s>/])/.test(text.slice(0, 4096));
+}
+
+const isInkmlFile = file => /\.(inkml|xml)$/i.test(file?.name ?? "") || /inkml|xml/.test(file?.type ?? "");
+
 /**
  * The "Open InkML" button: a hidden file input that opens on click. `onOpen`
- * gets the parsed ink and the file name; `onError` an InkmlError code.
+ * gets the parsed ink and the file name ("" for pasted text); `onError` an
+ * InkmlError code. Beside it, a "Paste InkML" button: the clipboard's text
+ * when the browser allows it, otherwise a dialog to paste the raw XML into.
+ * Ctrl/Cmd+V on the page (outside text fields) opens InkML text or an InkML
+ * file, and an .inkml file dropped on one of `drop` opens too. Page paste
+ * and drop only act while `button` is shown.
  */
-export function inkmlButton(button, { onOpen, onError }) {
+export function inkmlButton(button, { onOpen, onError, drop = [] }) {
+  const open = async (read, name) => {
+    try {
+      onOpen(await read(), name);
+      return true;
+    } catch (error) {
+      onError(error instanceof InkmlError ? error.code : "xml");
+      return false;
+    }
+  };
+  const shown = () => button.isConnected && button.getClientRects().length > 0;
+  const paste = pasteButton(button, text => open(() => parseInkml(text), ""));
+
+  document.addEventListener("paste", event => {
+    if (!shown() || document.querySelector("dialog[open]")) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, textarea, select, math-field, [contenteditable]:not([contenteditable=false])")) return;
+    const data = event.clipboardData;
+    const file = [...(data?.files ?? [])].find(isInkmlFile);
+    if (file) {
+      event.preventDefault();
+      open(() => readInkmlFile(file), file.name);
+      return;
+    }
+    const text = data?.getData("text/plain") ?? "";
+    if (!looksLikeInkml(text)) return;
+    event.preventDefault();
+    open(() => parseInkml(text), "");
+  });
+
+  for (const zone of drop) {
+    const files = event => [...(event.dataTransfer?.types ?? [])].includes("Files");
+    zone.addEventListener("dragover", event => {
+      if (!files(event) || !shown()) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      zone.classList.add("inkml-drop");
+    });
+    zone.addEventListener("dragleave", () => zone.classList.remove("inkml-drop"));
+    zone.addEventListener("drop", event => {
+      zone.classList.remove("inkml-drop");
+      if (!files(event) || !shown()) return;
+      event.preventDefault();
+      const file = [...event.dataTransfer.files][0];
+      if (!file) return;
+      if (!isInkmlFile(file)) return onError("xml");
+      open(() => readInkmlFile(file), file.name);
+    });
+  }
+
   const input = document.createElement("input");
   input.type = "file";
   input.accept = ".inkml,.xml,application/inkml+xml,application/xml";
@@ -117,13 +200,98 @@ export function inkmlButton(button, { onOpen, onError }) {
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    try {
-      onOpen(await readInkmlFile(file), file.name);
-    } catch (error) {
-      onError(error instanceof InkmlError ? error.code : "xml");
-    }
+    open(() => readInkmlFile(file), file.name);
   });
-  return input;
+  return { input, paste };
+}
+
+// The Paste button after `after`, and its dialog: a labelled textarea for
+// the raw XML, Open and Cancel. Esc closes the dialog; focus goes back to
+// the button. A refused or empty clipboard opens the dialog; pasted text
+// that is not InkML shows its error in the dialog, which stays open.
+function pasteButton(after, open) {
+  const { set } = window.InkCommonsI18n;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "inkml-paste";
+  set(button, "inkml.paste");
+  set(button, "inkml.paste.title", "title");
+  after.after(button);
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "inkml-dialog";
+  const id = `inkml-paste-${Math.random().toString(36).slice(2, 8)}`;
+  dialog.setAttribute("aria-labelledby", `${id}-title`);
+  dialog.setAttribute("aria-describedby", `${id}-hint`);
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const title = document.createElement("h2");
+  title.id = `${id}-title`;
+  set(title, "inkml.paste.dialog");
+  const hint = document.createElement("p");
+  hint.id = `${id}-hint`;
+  set(hint, "inkml.paste.hint");
+  const label = document.createElement("label");
+  label.htmlFor = `${id}-text`;
+  set(label, "inkml.paste.label");
+  const area = document.createElement("textarea");
+  area.id = `${id}-text`;
+  area.rows = 8;
+  area.spellcheck = false;
+  area.autocomplete = "off";
+  area.setAttribute("autocapitalize", "off");
+  area.setAttribute("translate", "no");
+  const error = document.createElement("p");
+  error.className = "inkml-dialog-error";
+  error.setAttribute("role", "alert");
+  const actions = document.createElement("div");
+  actions.className = "inkml-dialog-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  set(cancel, "inkml.paste.cancel");
+  const confirm = document.createElement("button");
+  confirm.type = "submit";
+  confirm.className = "primary";
+  set(confirm, "inkml.paste.open");
+  actions.append(cancel, confirm);
+  form.append(title, hint, label, area, error, actions);
+  dialog.append(form);
+  document.body.append(dialog);
+
+  const show = (text = "", code = "") => {
+    area.value = text;
+    set(error, code ? errorKey(code) : "");
+    if (!dialog.open) dialog.showModal();
+    area.focus();
+  };
+  cancel.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => button.focus());
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    let code = "";
+    try {
+      parseInkml(area.value);
+    } catch (failure) {
+      code = failure instanceof InkmlError ? failure.code : "xml";
+    }
+    if (code) return show(area.value, code);
+    if (await open(area.value)) dialog.close();
+  });
+
+  button.addEventListener("click", async () => {
+    let text = "";
+    try {
+      text = await navigator.clipboard?.readText?.() ?? "";
+    } catch { /* Refused or unavailable: paste in the dialog. */ }
+    if (!text.trim()) return show();
+    try {
+      parseInkml(text);
+    } catch (failure) {
+      return show(text, failure instanceof InkmlError ? failure.code : "xml");
+    }
+    open(text);
+  });
+  return { button, dialog };
 }
 
 /**
@@ -273,6 +441,17 @@ export function createReplayBar(container, pad) {
     },
     stop,
   };
+}
+
+/**
+ * LaTeX token errors of a formula reading against the annotated truth, with
+ * the maths scoring of the Evaluate page (./evaluate/maths.mjs): normalised
+ * LaTeX tokens, the token error rate in `cer`.
+ */
+export function scoreFormulaAgainst(truth, latex) {
+  const { rows: [row], cer } = scoreMaths([{ truth, reading: latex ?? "" }]);
+  const length = row.truth ? row.truth.split(" ").length : 0;
+  return { errors: row.edits, length, ter: cer, exact: row.exact };
 }
 
 /** The message for an InkmlError code (inkml.error.*). */

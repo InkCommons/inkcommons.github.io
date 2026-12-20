@@ -8,7 +8,7 @@ import { createDebugView } from "./debug.js";
 import { createFullscreen } from "./fullscreen.js";
 import { createFormulaEditor } from "./formula-edit.js";
 import { linkedSettings, trackLink } from "./link.js";
-import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
+import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js";
 import { fillIcons, setIcon } from "../icons.js";
 
 // The buttons' line icons (../icons.js), next to their labels.
@@ -176,21 +176,32 @@ function showLines(key, lines, text) {
 }
 
 // The expected text of an opened InkML file, and the reading's score
-// against it. Formulas are scored on the Evaluate page, not here.
-let truth = "";
+// against it. A formula (truthFormula) shows its LaTeX and is scored on
+// LaTeX tokens, as on the Evaluate page; a text on characters.
+let truth = "", truthFormula = false;
+const truthTitle = truthBlock.querySelector("h3"), truthNote = truthBlock.querySelector(".inkml-note");
+for (const element of [truthTitle, truthNote]) element.removeAttribute("data-i18n");
+const percent = rate => number(rate, { style: "percent", maximumFractionDigits: 1 }).replace("\u00a0%", "\u202f%");
 function showTruth(snapshot) {
   truthBlock.hidden = !truth;
   truthText.textContent = truth;
-  truthText.lang = language.value;
-  const reading = snapshot?.kind === "math" ? null : snapshot?.text ?? snapshot?.candidates?.[0]?.text;
-  if (!truth || reading == null) {
+  truthText.lang = truthFormula ? "und" : language.value;
+  truthText.classList.toggle("inkml-latex", truthFormula);
+  set(truthTitle, truthFormula ? "inkml.truth.formula" : "inkml.truth");
+  set(truthNote, truthFormula ? "inkml.truth.formula.note" : "inkml.truth.note");
+  const math = snapshot?.kind === "math";
+  const reading = math ? snapshot.candidates?.[0]?.latex : snapshot?.text ?? snapshot?.candidates?.[0]?.text;
+  if (!truth || reading == null || math !== truthFormula) {
     set(truthScore, "");
     return;
   }
+  if (math) {
+    const { errors, length, ter, exact } = scoreFormulaAgainst(truth, reading);
+    set(truthScore, () => exact ? t("inkml.exact") : t("inkml.score.formula", { errors, length, ter: percent(ter) }));
+    return;
+  }
   const { errors, length, cer, exact } = scoreAgainst(truth, reading);
-  set(truthScore, () => exact ? t("inkml.exact") : t("inkml.score", {
-    errors, length, cer: number(cer, { style: "percent", maximumFractionDigits: 1 }).replace("\u00a0%", "\u202f%"),
-  }));
+  set(truthScore, () => exact ? t("inkml.exact") : t("inkml.score", { errors, length, cer: percent(cer) }));
 }
 
 // A maths result v1: the best reading as native MathML with its LaTeX, then
@@ -407,20 +418,26 @@ saveInk.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 0);
 });
 recognise.addEventListener("click", read);
-// Open InkML: a file from this device, read here and never uploaded. It
-// replaces the pad's ink, replays at the writer's speed and is read, on
-// several lines when it has them. Its truth annotation is the expected text.
+// Open InkML: a file from this device, pasted or dropped on the pad, read
+// here and never uploaded. It replaces the pad's ink, replays at the
+// writer's speed and is read. A formula (a maths capture export or a LaTeX
+// truth), or any ink opened in the Formula type, is read by the maths
+// module on the formula pad; other ink by the line reader, on several lines
+// when it has them. Its truth annotation is the expected text or formula.
 replayBar = createReplayBar(document.querySelector("#inkml-replay"), pad);
 inkmlButton(document.querySelector("#open-inkml"), {
+  drop: [sheet],
   onOpen(ink, name) {
-    if (isFormula()) {
-      outputType.value = "auto";
+    truthFormula = ink.formula || isFormula();
+    if (truthFormula && !isFormula()) {
+      outputType.value = "formula";
       showFormulaPad();
+      toolbar.paper.mode = outputType.value;
     }
     pad.reset(ink.strokes, ink.frame);
     truth = ink.truth;
     showTruth(null);
-    set(inkmlStatus, () => t("inkml.opened", { name, strokes: ink.strokes.length }) +
+    set(inkmlStatus, () => t("inkml.opened", { name: name || t("inkml.pasted"), strokes: ink.strokes.length }) +
       (ink.timed ? "" : " " + t("inkml.untimed")));
     replayBar.open();
   },
