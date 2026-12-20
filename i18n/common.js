@@ -28,6 +28,7 @@ window.InkCommonsI18n.add({
     "inkml.error.encoding": "This InkML file uses a trace encoding the page can’t read (only plain values). Nothing was loaded.",
     "lines.line": "Line {number}",
     "lines.text": "Text",
+    "prompt.cursive.unavailable": "This prompt has a character the cursive model doesn’t write.",
     // What the formula pen cannot write yet (cursive/formulas/coverage.js).
     "maths.unsupported": "{token} ({family}) isn’t supported by the formula generator yet. It is planned: see {link}.",
     "maths.unsupportedOther": "{token} isn’t supported by the formula generator yet: see {link}.",
@@ -67,6 +68,9 @@ window.InkCommonsI18n.add({
     "inkml.error.encoding": "Ce fichier InkML utilise un codage des traits que la page ne lit pas (valeurs simples uniquement). Rien n’a été chargé.",
     "lines.line": "Ligne {number}",
     "lines.text": "Texte",
+    "prompt.cursive": "Afficher aussi en cursive",
+    "prompt.cursive.title": "Afficher aussi la consigne en écriture cursive scolaire, pour distinguer majuscules et minuscules",
+    "prompt.cursive.unavailable": "Cette consigne contient un caractère que le modèle cursif n’écrit pas.",
     "common.skip": "Aller au contenu",
     "common.nav": "Navigation principale",
     "common.home": "Accueil InkCommons",

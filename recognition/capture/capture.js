@@ -11,6 +11,7 @@ import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } fro
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
 import { fillIcons } from "../icons.js";
+import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -35,6 +36,8 @@ const input = createInputMethod(get("input-method"), () => {
 input.summary(get("input-summary"));
 input.penHint(get("pen-mouse"));
 const pad = createPad(get("pad"), changed);
+// The prompt again in school cursive, on request (never recorded).
+const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
 let prompts = [];
 let index = 0;
 const samples = [];
@@ -271,6 +274,9 @@ function showPrompt() {
   get("shown-lines").hidden = !line && (!text || text.free);
   showText(text);
   shown.checked = false;
+  // Words, held-out lines and texts; formulas keep their own handwritten version.
+  cursivePrompt(done || maths ? null : text ? promptRows(text) : [line ? line.text : prompts[index]],
+    { lang: text ? text.language : line ? "fr" : "", wrap: !!text?.free });
   if (done) set(get("word"), "capture.complete");
   else {
     set(get("word"), null);
@@ -416,6 +422,7 @@ get("delete").addEventListener("click", () => {
   lineTexts = [];
   heldoutSplit.value = "dev";
   showText(null);
+  cursivePrompt(null);
   get("shown-lines").hidden = get("shown-free").hidden = true;
   custom.value = "";
   reference.value = "";

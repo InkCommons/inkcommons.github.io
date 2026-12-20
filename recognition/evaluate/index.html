@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="theme-color" content="#f8f5ed">
   <meta name="description" content="Write letters, words, numbers or symbols and see how well the InkCommons research preview reads your handwriting. Everything runs locally." data-i18n-content="evaluate.meta">
   <title data-i18n="evaluate.title">Evaluate recognition — InkCommons Recognition</title>
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
-  <script src="../../i18n/common.js?v=4"></script>
+  <script src="../../i18n/common.js?v=5"></script>
   <script src="../../i18n/recognition-evaluate.js?v=15"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=7">
-  <link rel="stylesheet" href="../prompts.css?v=lang1">
+  <link rel="stylesheet" href="../prompts.css?v=cursive1">
   <link rel="stylesheet" href="../consent.css?v=4">
   <link rel="stylesheet" href="evaluate.css?v=10">
-  <script type="module" src="evaluate.js?v=19"></script>
+  <script type="module" src="evaluate.js?v=20"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -88,6 +88,10 @@
              one writing line per text line and a spare one. -->
         <div id="lines-prompt" class="lines-prompt" hidden></div>
         <p id="lines-free" class="lines-free" hidden data-i18n="evaluate.lines.free">Write this text over several lines, breaking the lines where you like.</p>
+        <!-- Optional: the prompt again in school cursive, where the cases of
+             s z c o v w x u look alike in print. Off by default (its toggle is in
+             the settings), remembered, never recorded (../cursive-prompt.js). -->
+        <div id="cursive-prompt" class="cursive-prompt" hidden></div>
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
         </div>
@@ -106,6 +110,7 @@
         <p id="status" role="status"></p>
         <div class="pad-settings" id="pad-settings" role="group" aria-label="Settings" data-i18n-aria-label="pad.settings">
           <button type="button" id="fullscreen" class="fullscreen-toggle" aria-pressed="false" title="Full screen"><span data-icon="fullscreen-enter"></span><span class="label">Full screen</span></button>
+          <button type="button" id="cursive-toggle" class="cursive-toggle" aria-pressed="false" aria-controls="cursive-prompt" hidden title="Also show the prompt in French school cursive, to tell capitals from lowercase" data-i18n-title="prompt.cursive.title"><span data-icon="pen"></span><span class="label" data-i18n="prompt.cursive">Also show in cursive</span></button>
           <button type="button" id="run-toggle" class="run-toggle" hidden aria-expanded="true" aria-controls="run-panel" title="Hide your run"><span data-icon="run-hide"></span><span class="label">Hide your run</span></button>
         </div>
       </section>

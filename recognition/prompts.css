@@ -37,3 +37,13 @@ button.primary:enabled:hover { background: var(--red); border-color: var(--red) 
   .controls { gap: 6px }
   .controls button { padding-inline: 10px }
 }
+/* The prompt again in school cursive (cursive-prompt.js), off by default. */
+.cursive-toggle[hidden] { display: none }
+.cursive-toggle[aria-pressed="true"] { background: var(--hover); box-shadow: inset 0 -3px 0 var(--red) }
+.cursive-prompt:not([hidden]) { display: block; margin: 0 0 12px; color: var(--ink); overflow-x: auto }
+.cursive-prompt[data-state="loading"] { min-height: 70px }
+.cursive-prompt .cursive-line { display: flex; flex-wrap: wrap; column-gap: 18px; min-height: 1em }
+.cursive-prompt .cursive-line.indent { padding-left: 2.5em }
+.cursive-prompt svg { display: block; max-width: 100%; height: auto; overflow: visible }
+.cursive-prompt path { fill: none; stroke: currentColor; stroke-width: 0.055; stroke-linecap: round; stroke-linejoin: round }
+.cursive-prompt .cursive-note { margin: 0; font-size: 14px; color: var(--copy) }
