@@ -18,8 +18,9 @@ import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
-import { createSession } from "./session.js?v=2";
+import { createSession } from "./session.js?v=3";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
+import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -37,6 +38,9 @@ import { writeSessionZip, sessionZipName } from "./session-export.mjs";
 // multi-line capture format. Its test texts are never shown here.
 // "Chain another set" keeps a finished run in "My session" (./session.js),
 // saved in this browser until the writer removes it or clears the session.
+// ?path=1 to ?path=7 writes one step of the contributor path
+// (../path-steps.js): its prompts in list order, the step's ZIP, and "Next
+// step" keeps the run in My session, then sets up the following step.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
 // The buttons' line icons (../icons.js), next to their labels.
@@ -128,6 +132,25 @@ if (linked.set === "math") linked.set = MATHS;
 if (sets[linked.set] && sets[linked.set].available !== false) choice.value = linked.set;
 if (["10", "20", "40"].includes(linked.size)) size.value = linked.size;
 
+// The contributor path step of ?path=N, when the site has its prompts.
+let pathStep = stepOf(params.get("path"));
+if (pathStep && !stepAvailable(pathStep.step)) pathStep = null;
+// The step's banner: its title, the seven steps (those kept in My session
+// marked as written) and the way back to the path.
+function showPath() {
+  const banner = get("path-banner");
+  banner.hidden = !pathStep;
+  // A step chooses its prompts: no set and no size to choose.
+  choice.closest("label").hidden = size.closest("label").hidden = !!pathStep;
+  // The page's lead says prompts are drawn at random: a step's are not.
+  if (!pathStep) return;
+  set(get("hint"), "path.hint");
+  set(get("path-title"), () => t("path.banner.title", { step: pathStep.step, total: STEPS.length,
+    title: t("path.step." + pathStep.key) }));
+  renderProgress(get("path-progress"), { current: pathStep.step, written: writtenSteps(session?.current),
+    link: step => stepAvailable(step) ? "?path=" + step + (local ? "&local" : "") : null });
+}
+
 // One record per reached prompt: { prompt, item, strokes, reading, model,
 // decoding } or { prompt, item, skipped }. item is the drawn pool prompt;
 // model and decoding say how the worker read it.
@@ -141,11 +164,12 @@ const isLines = () => running?.set === MULTILINE;
 const devLines = lang => linesFor(lang).filter(p => p.split === "dev");
 // The worker loads one model: the maths module for the Math formulas set,
 // the line model otherwise (`reader` in ../demo/worker.js).
-const wanted = () => choice.value === MATHS ? "formula" : "line";
+const wanted = () => (pathStep ? pathStep.kind === "maths" : choice.value === MATHS) ? "formula" : "line";
 let loaded = null;
 
 
 function address() {
+  if (pathStep) return;
   const next = new URLSearchParams(location.search);
   next.set("lang", language.value);
   next.set("set", choice.value);
@@ -206,6 +230,14 @@ function showSize(category, lang) {
 
 function preview() {
   const category = choice.value, lang = language.value;
+  if (pathStep) {
+    const count = stepPrompts(pathStep.step, lang).length;
+    set(get("preview"), () => t("path.preview", { count }));
+    get("maths-note").hidden = pathStep.kind !== "maths";
+    get("lines-note").hidden = true;
+    startState();
+    return;
+  }
   // Several lines: always the same dev texts, so "How many" shows their count.
   const lines = category === MULTILINE;
   showSize(category, lang);
@@ -292,7 +324,12 @@ function receive({ data }) {
   const lines = !multiline ? undefined : data.lines ? data.lines.map(line => line.candidates[0]?.text ?? "") :
     reading ? [reading] : [];
   records.push({ prompt, item, strokes, guides, times, reading, candidates, lines, model: data.model, decoding: data.decoding });
-  showLast(records.at(-1));
+  // A test formula of a path step: its reading waits for the results, so
+  // the ink is never rewritten after seeing it (no redo either).
+  if (item.split === "test") {
+    showLast(null);
+    set(get("last"), "path.test.recorded");
+  } else showLast(records.at(-1));
   next();
 }
 
@@ -305,7 +342,7 @@ function changed() {
   get("clear").disabled = !(pad.strokes.length > 0 && !pad.drawing);
   get("read").disabled = !canEdit || !ready;
   get("skip").disabled = pad.drawing || !!waiting;
-  get("redo").disabled = !records.length || !!waiting;
+  get("redo").disabled = !records.length || !!waiting || records.at(-1).item?.split === "test";
   get("finish").disabled = !!waiting;
   // Ink written during a reading would be cleared with the next prompt.
   get("pad").inert = !!waiting;
@@ -376,7 +413,17 @@ function start() {
   running = { lang: language.value, set: choice.value, size: Number(size.value), seed: linked.seed ?? newSeed(),
     page: window.InkCommonsI18n.lang === "fr" ? "fr" : "en" };
   linked.seed = null;
-  if (running.set === MULTILINE) {
+  if (pathStep) {
+    // A path step: its prompts in list order, never shuffled (seed 0). A
+    // maths step reads as the Math formulas set and exports to its list.
+    const maths = pathStep.kind === "maths";
+    Object.assign(running, { path: pathStep.step, set: maths ? MATHS : runSet(pathStep.step), seed: 0,
+      ...(maths ? { mathsSet: mathsSetOf(pathStep.step) } : {}) });
+    prompts = stepPrompts(pathStep.step, running.lang).map(item => maths ?
+      { ...item, latex: item.text, text: displayLatex(item.text, running.page) } :
+      { ...item, text: displayText(item.text, running.page, item.language) });
+    running.size = prompts.length;
+  } else if (running.set === MULTILINE) {
     // The dev texts only, in list order, read as text. The truth is the
     // prompt's text with its line breaks.
     prompts = devLines(running.lang).map(p => ({ id: p.id, text: p.truth, multiline: p, category: MULTILINE,
@@ -457,7 +504,8 @@ function finish() {
   get("maths-results").hidden = !maths;
   // Below the bar, the ways to help come first and open. Otherwise they stay folded.
   get("help").hidden = !result.count;
-  get("help").open = result.low;
+  // A path step is written to contribute: the export comes open.
+  get("help").open = result.low || !!running.path;
   get("help").classList.toggle("low", result.low);
   set(get("help-lead"), result.low ? "evaluate.help.low" : "evaluate.help.good");
   set(get("export-error"), "");
@@ -470,6 +518,13 @@ function finish() {
   if (!maths && !lines) adaptation.show();
   exportState();
   get("chain").disabled = !samples().length;
+  // On the path, chaining keeps the step and goes on to the next one.
+  const last = running.path === STEPS.length;
+  // Elsewhere the markup keeps its own labels (their English is in the HTML).
+  if (running.path) {
+    set(get("chain").querySelector(".label"), last ? "path.chain.last" : "path.chain");
+    set(get("chain-p"), last ? "path.chain.last.p" : "path.chain.p");
+  }
   session.show(true);
   get("results-title").focus();
 }
@@ -555,9 +610,10 @@ function reportPrompts(skipped) {
   set(get("breakdown"), !result.count ? "" : () => Object.entries(breakdown)
     .map(([category, { exact, count }]) => t("evaluate.breakdown", { category: categoryName(category), exact, count }))
     .join(" · "));
-  set(get("seed"), () => t("evaluate.seed", { seed: running.seed }));
-  const same = new URLSearchParams({ lang: running.lang, set: running.set, size: running.size, seed: running.seed });
-  if (fixedCount(running.set, running.lang) !== null) same.delete("size");
+  set(get("seed"), running.path ? "" : () => t("evaluate.seed", { seed: running.seed }));
+  const same = running.path ? new URLSearchParams({ lang: running.lang, path: running.path }) :
+    new URLSearchParams({ lang: running.lang, set: running.set, size: running.size, seed: running.seed });
+  if (!running.path && fixedCount(running.set, running.lang) !== null) same.delete("size");
   if (local) same.set("local", "");
   get("same").search = "?" + same;
   const body = get("table").tBodies[0];
@@ -768,7 +824,8 @@ function linesSamples(written) {
     strokes, guides, ...times, ...(model && decoding ? { reading: { text: reading, model, decoding } } : {}) }));
 }
 // The drawn run: pool, hash, seed and every drawn prompt id, skipped ones included.
-const drawn = () => drawRecord({ category: running.set, seed: running.seed }, prompts);
+const drawn = () => running.path ? pathDrawRecord(running.path, prompts) :
+  drawRecord({ category: running.set, seed: running.seed }, prompts);
 
 // Same rule as Capture: credit and uses from consent.js. A contribution
 // (evaluation ticked) also needs the CC BY 4.0 licence, written to the ZIP.
@@ -820,6 +877,8 @@ function sessionRun() {
   return {
     kind: maths ? "maths" : lines ? "multiline" : "text",
     set: running.set, lang: running.lang, page: running.page, size: running.size, seed: running.seed,
+    // A path step: its number, and for formulas the list they export to.
+    ...(running.path ? { path: running.path } : {}), ...(running.mathsSet ? { mathsSet: running.mathsSet } : {}),
     finishedAt, list: maths ? "eval" : list(), draw: maths || lines ? null : drawn(),
     skipped: records.length - samples().length,
     samples: samples().map(({ prompt, item, strokes, guides, times, reading, candidates, lines: read, model, decoding }, i) => {
@@ -850,7 +909,9 @@ session = createSession({
   question: get("session-question"), confirm: get("session-ok"), cancel: get("session-cancel"),
   exporter: get("session-export"),
 }, {
-  setName: run => choice.querySelector(`option[value="${run.set}"]`)?.textContent ?? run.set,
+  setName: run => run.path ? t("path.banner.title", { step: run.path, total: STEPS.length,
+    title: t("path.step." + STEPS.find(s => s.step === run.path).key) }) :
+    choice.querySelector(`option[value="${run.set}"]`)?.textContent ?? run.set,
   languageName: lang => language.querySelector(`option[value="${lang}"]`)?.textContent ?? lang,
   // A formula shows as MathML in the run's page language, its LaTeX on hover.
   prompt(sample, run) {
@@ -873,12 +934,17 @@ session = createSession({
   reading: sample => sample.lines ? sample.lines.join("\n") : sample.reading,
   // Shown again: whether there is a run to export. Changed: a session ZIP
   // already written is out of date, so the e-mail step goes.
-  rendered: sessionExportState,
+  rendered: () => {
+    sessionExportState();
+    // The path banner marks the steps kept in My session.
+    if (pathStep) showPath();
+  },
   changed: () => {
     if (get("send").closest("#my-session")) send.hide();
   },
 });
 session.restore();
+showPath();
 
 get("export").addEventListener("click", () => {
   set(get("export-error"), "");
@@ -887,10 +953,10 @@ get("export").addEventListener("click", () => {
     const contributor = consent.contributor();
     if (isMaths()) {
       const written = mathsSamples(samples(), result.rows, running.page);
-      const file = zipName("eval");
-      download(writeMathZip({ set: "eval", device: input.device(), input: input.value(), contributor,
+      const mathsSet = running.mathsSet ?? "eval", file = zipName(mathsSet, running.path ?? null);
+      download(writeMathZip({ set: mathsSet, device: input.device(), input: input.value(), contributor,
         licenceAccepted: licence.checked, samples: written }), file);
-      send.show({ kind: "evaluate maths", file, count: written.length, contributor, licenceAccepted: licence.checked });
+      send.show({ kind: running.path ? "path step " + running.path : "evaluate maths", file, count: written.length, contributor, licenceAccepted: licence.checked });
       return;
     }
     if (isLines()) {
@@ -903,7 +969,7 @@ get("export").addEventListener("click", () => {
     const written = readSamples();
     download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(), contributor,
       licenceAccepted: licence.checked, run: run(), samples: written }), "inkcommons-evaluate.zip");
-    send.show({ kind: "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
+    send.show({ kind: running.path ? "path step " + running.path : "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
       licenceAccepted: licence.checked });
   } catch (error) {
     if (!input.rejected(error) && !consent.rejected(error)) set(get("export-error"), "evaluate.zip");
@@ -918,7 +984,7 @@ const SESSION_KINDS = { text: "words", maths: "math", multiline: "multiline" };
 function sessionRunZip(run, shared) {
   const scoredBy = scorer => scorer(run.samples.map(r => ({ truth: r.prompt, reading: r.reading })));
   if (run.kind === "maths") {
-    return writeMathZip({ set: "eval", ...shared, samples: mathsSamples(run.samples, scoredBy(scoreMaths).rows, run.page) });
+    return writeMathZip({ set: run.mathsSet ?? "eval", ...shared, samples: mathsSamples(run.samples, scoredBy(scoreMaths).rows, run.page) });
   }
   if (run.kind === "multiline") return writeMultilineZip({ language: run.lang, ...shared, samples: linesSamples(run.samples) });
   const scored = scoredBy(score);
@@ -982,12 +1048,29 @@ function setupAgain() {
   preview();
   shareIn(true);
   session.show(true);
-  choice.focus();
+  (pathStep ? get("path-title") : choice).focus();
 }
 get("again").addEventListener("click", setupAgain);
 // Chain another set: keep the finished run in My session, then set up the next.
+// On the path: keep the step, then set up the next step, or after the last
+// one go back to the path.
 get("chain").addEventListener("click", () => {
   if (samples().length) session.add(sessionRun());
+  const step = running?.path;
+  if (step) {
+    const next = STEPS.find(s => s.step > step && stepAvailable(s.step));
+    if (!next) {
+      // Every save has finished before the path page reads the session.
+      session.settled().finally(() => location.assign("../path/" + (local ? "?local" : "")));
+      return;
+    }
+    pathStep = next;
+    const link = new URLSearchParams(location.search);
+    link.set("path", String(next.step));
+    history.replaceState(history.state, "", location.pathname + "?" + link + location.hash);
+    showPath();
+    if (wanted() !== loaded) load();
+  }
   setupAgain();
 });
 
@@ -1010,7 +1093,7 @@ get("finish").addEventListener("click", finish);
 // Evaluate is free writing: the Paper control (paper.js) remembers a paper
 // per Read-as type, shared with the demo. Each set has one: the Read-as type
 // its prompts are mostly read with, "auto" for the mixed set.
-const PAPER_MODES = { multiline: "text", maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
+const PAPER_MODES = { "path-letters": "text", "path-digits": "number", "path-words": "text", "path-units": "alphanumeric", multiline: "text", maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
 const paperMode = () => (running && PAPER_MODES[running.set]) || "auto";
 const toolbar = padToolbar(pad, {
   undo: get("undo"), clear: get("clear"), link: true, paper: "auto", settings: get("pad-settings"),
