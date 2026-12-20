@@ -17,7 +17,8 @@
 // - The minus is U+2212 (the MathML of the prompts already has it).
 //
 // Readings and prompts only keep MathML elements with the module's own
-// attributes, so they can never add script, links or styles to the page.
+// attributes and boolean accent flags, so they can never add script, links
+// or styles to the page.
 
 const MATHML = "http://www.w3.org/1998/Math/MathML";
 /** The French decimal comma as canonical LaTeX tokens. */
@@ -83,7 +84,7 @@ export function mathml(source, { lang, latex, display = false } = {}) {
   const root = new DOMParser().parseFromString(source, "application/xml").documentElement;
   const safe = root.namespaceURI === MATHML && root.localName === "math" &&
     [root, ...root.querySelectorAll("*")].every(element => element.namespaceURI === MATHML &&
-      [...element.attributes].every(({ name }) => name === "xmlns" || name === "data-symbol" || name === "alttext"));
+      [...element.attributes].every(attribute => allowed(element, attribute)));
   if (!safe) return null;
   const math = document.importNode(root, true);
   for (const mo of math.getElementsByTagNameNS(MATHML, "mo")) {
@@ -104,6 +105,7 @@ export function mathml(source, { lang, latex, display = false } = {}) {
     }
   }
   fences(math);
+  arrows(math);
   if (lang) numbers(math, separator(lang));
   differentials(math);
   functions(math);
@@ -114,6 +116,16 @@ export function mathml(source, { lang, latex, display = false } = {}) {
   return math;
 }
 
+// The attributes a prompt or a reading may carry: the module's own, and the
+// accent flags of the generator's decorations (\vec, \overline as
+// <mover accent="true">, \underline as <munder accentunder="true">), with a
+// boolean value only. Anything else rejects the whole element.
+const ACCENTS = { mover: ["accent"], munder: ["accentunder"], munderover: ["accent", "accentunder"] };
+function allowed(element, { name, value }) {
+  if (name === "xmlns" || name === "data-symbol" || name === "alttext") return true;
+  return (ACCENTS[element.localName] ?? []).includes(name) && (value === "true" || value === "false");
+}
+
 // Whether a minus or plus is a sign: first in its row, or after a relation,
 // another operator or an opening bracket.
 function unary(mo) {
@@ -121,6 +133,20 @@ function unary(mo) {
   if (!before) return true;
   if (before.localName !== "mo") return false;
   return !/^[)\]|!′]$/.test(before.textContent);
+}
+
+// A vector arrow (→ or ←) over two letters or more (AB, BC): Chromium does not
+// stretch an operator sideways, so → keeps the width of one letter. The long
+// arrow ⟶ of the maths font spans the group; browsers that stretch (Firefox)
+// stretch it as well. The text alternative keeps \overrightarrow.
+const LONG = { "→": "⟶", "←": "⟵" };
+function arrows(math) {
+  for (const over of math.getElementsByTagNameNS(MATHML, "mover")) {
+    const [base, mark] = over.children;
+    if (mark?.localName === "mo" && LONG[mark.textContent] && base?.localName === "mrow" && base.children.length > 1) {
+      mark.textContent = LONG[mark.textContent];
+    }
+  }
 }
 
 // Elements whose children read in a row. In the others (mfrac, msup,
