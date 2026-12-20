@@ -214,6 +214,7 @@ async function check(browser, lang) {
   await page.getByText(w.ready).waitFor();
   await page.click("#start");
   assert(await page.isHidden("#my-session"));
+  await page.click("#formula-model summary");
   await step(0, 1);
   await step(1, 1);
   await stopAndChain(2);
@@ -264,6 +265,7 @@ async function check(browser, lang) {
 
   // Stored: the session id, each run's export metadata, the samples' ink.
   let saved = await stored(v => v?.runs.length === 3);
+  assert.deepEqual(saved.runs[1].samples.map(s => s.modelShown), [true, false]);
   assert.match(saved.session, /^[0-9a-f]{16}$/);
   assert.deepEqual(saved.runs.map(r => [r.kind, r.set, r.lang, r.page, r.samples.length]),
     [["text", "numbers", lang, lang, 3], ["maths", "maths", lang, lang, 2], ["multiline", "multiline", lang, lang, 3]]);

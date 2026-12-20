@@ -11,14 +11,6 @@ textarea { resize: vertical }
 #formula:not([hidden]) { display: block; margin-bottom: 12px }
 .formula { font-size: 30px; line-height: 1.6; overflow-x: auto; overflow-y: hidden; padding: 4px 0 }
 .formula math { font-size: inherit }
-#formula-latex { display: block; margin-top: 6px; overflow-wrap: anywhere }
-/* The LaTeX code and the handwritten version, folded under the formula. */
-.formula-extras { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 24px }
-.formula-extras details { margin: 4px 0 }
-.formula-extras details[hidden] { display: none }
-.formula-extras summary { cursor: pointer; min-height: 32px; line-height: 32px }
-.formula-extras summary .icon-slot { vertical-align: -4px; margin-inline-end: 6px; color: var(--copy) }
-.formula-model-ink svg { display: block; max-width: 100%; height: auto; max-height: 160px; color: var(--ink) }
 #editor .check, #licence-field .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; cursor: pointer; font-weight: 400 }
 #editor .check input, #licence-field .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red) }
 #shown-field[hidden], #licence-field [hidden] { display: none }

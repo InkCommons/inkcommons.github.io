@@ -47,3 +47,12 @@ button.primary:enabled:hover { background: var(--red); border-color: var(--red) 
 .cursive-prompt svg { display: block; max-width: 100%; height: auto; overflow: visible }
 .cursive-prompt path { fill: none; stroke: currentColor; stroke-width: 0.055; stroke-linecap: round; stroke-linejoin: round }
 .cursive-prompt .cursive-note { margin: 0; font-size: 14px; color: var(--copy) }
+
+#formula-latex { display: block; margin-top: 6px; overflow-wrap: anywhere }
+/* The LaTeX code and the handwritten version, folded under the formula. */
+.formula-extras:not([hidden]) { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 24px }
+.formula-extras details { min-width: 0; max-width: 100%; margin: 4px 0 }
+.formula-extras details[hidden] { display: none }
+.formula-extras summary { cursor: pointer; min-height: 32px; line-height: 32px }
+.formula-extras summary .icon-slot { vertical-align: -4px; margin-inline-end: 6px; color: var(--copy) }
+.formula-model-ink svg { display: block; max-width: 100%; height: auto; max-height: 160px; color: var(--ink) }

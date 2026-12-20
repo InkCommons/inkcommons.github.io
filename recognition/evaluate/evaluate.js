@@ -1,3 +1,4 @@
+import { createFormulaPrompt } from "../formula-prompt.js";
 import { createPad, padToolbar } from "../pad.js";
 import { createFormulaPad } from "../formula-pad.js";
 import { createFullscreen } from "../demo/fullscreen.js";
@@ -72,6 +73,7 @@ const adaptation = createAdaptation({
 });
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
+const formulaPrompt = createFormulaPrompt(document.querySelector(".formula-extras"));
 const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
 // The Math formulas set writes on the demo's formula pad, taller, with its
 // note under the toolbar.
@@ -310,7 +312,7 @@ function receive({ data }) {
   }
   if (opened && data.revision === opened.revision) return showOpened(data);
   if (!waiting || data.revision !== waiting.revision) return;
-  const { prompt, item, strokes, guides, times } = waiting;
+  const { prompt, item, strokes, guides, times, modelShown } = waiting;
   waiting = null;
   if (data.error) {
     set(get("status"), "evaluate.error");
@@ -328,7 +330,7 @@ function receive({ data }) {
     (multiline ? data.text : undefined) ?? data.result.candidates[0]?.text ?? "";
   const lines = !multiline ? undefined : data.lines ? data.lines.map(line => line.candidates[0]?.text ?? "") :
     reading ? [reading] : [];
-  records.push({ prompt, item, strokes, guides, times, reading, candidates, lines, model: data.model, decoding: data.decoding });
+  records.push({ prompt, item, strokes, guides, times, modelShown, reading, candidates, lines, model: data.model, decoding: data.decoding });
   // A test formula of a path step: its reading waits for the results, so
   // the ink is never rewritten after seeing it (no redo either).
   if (item.split === "test") {
@@ -364,9 +366,10 @@ function showPrompt() {
   showLines(prompts[index].multiline);
   get("word").replaceChildren(prompts[index].multiline ? "" : shown || prompts[index].text);
   get("word").lang = prompts[index].language === "und" ? "und" : running.lang;
-  // Texts in school cursive on request (never recorded); formulas as before.
+  formulaPrompt.show(prompts[index].latex, running.page);
+  // Texts use the separate school cursive toggle.
   const text = prompts[index].multiline;
-  cursivePrompt(shown ? null : text ? promptRows(text) : [prompts[index].text], { lang: text ? text.language : get("word").lang, wrap: !!text?.free });
+  cursivePrompt(isMaths() ? null : text ? promptRows(text) : [prompts[index].text], { lang: text ? text.language : get("word").lang, wrap: !!text?.free });
   const skipped = records.filter(r => r.skipped).length;
   set(get("counts"), () => t("evaluate.counts", { read: records.length - skipped, skipped }));
   pad.reset();
@@ -461,7 +464,7 @@ function read() {
   // The guides under the ink, in its frame; on the formula pad too.
   // When it was written, UTC, for the export (first pen-down, last pen-up).
   waiting = { revision: ++revision, prompt: item.text, item, strokes, guides: pad.guides,
-    times: writingTimes(strokes) };
+    times: writingTimes(strokes), ...(isMaths() ? { modelShown: formulaPrompt.shown } : {}) };
   set(get("status"), "evaluate.reading");
   changed();
   // Each prompt is read with its own type: text, number, alphanumeric, inline
@@ -489,6 +492,7 @@ function byCategory(written, scorer = scoreOf) {
 }
 
 function finish() {
+  formulaPrompt.show(null);
   finishedAt = new Date().toISOString();
   const written = records.filter(r => !r.skipped);
   const maths = isMaths(), lines = isLines();
@@ -813,10 +817,10 @@ function runSummary(at, set, skipped, scored, categories) {
 // the maths model read, as LaTeX tokens with its token errors, model and
 // decoding (LaTeX prior on or off).
 function mathsSamples(written, rows, page) {
-  return written.map(({ item, strokes, guides, times, model, decoding }, i) => {
+  return written.map(({ item, strokes, guides, times, modelShown, model, decoding }, i) => {
     const { reading, edits, exact } = rows[i];
     const truth = rows[i].truth.split(" ").length;
-    return { prompt: item.id, strokes, guides, lang: page, ...times, confirmed: true, ...(model && decoding ? {
+    return { prompt: item.id, strokes, guides, modelShown, lang: page, ...times, confirmed: true, ...(model && decoding ? {
       reading: { latex: reading, errors: edits, ter: edits / truth, exact, model, outputType: "formula", decoding } } : {}) };
   });
 }
@@ -886,10 +890,10 @@ function sessionRun() {
     ...(running.path ? { path: running.path } : {}), ...(running.mathsSet ? { mathsSet: running.mathsSet } : {}),
     finishedAt, list: maths ? "eval" : list(), draw: maths || lines ? null : drawn(),
     skipped: records.length - samples().length,
-    samples: samples().map(({ prompt, item, strokes, guides, times, reading, candidates, lines: read, model, decoding }, i) => {
+    samples: samples().map(({ prompt, item, strokes, guides, times, modelShown, reading, candidates, lines: read, model, decoding }, i) => {
       const adapted = maths || lines ? null : adaptation.reading(i);
       return { prompt, item, strokes, guides, times, reading, model, decoding,
-        ...(candidates ? { candidates } : {}), ...(read ? { lines: read } : {}), ...(adapted ? { adapted } : {}) };
+        ...(candidates ? { candidates, modelShown } : {}), ...(read ? { lines: read } : {}), ...(adapted ? { adapted } : {}) };
     }),
   };
 }

@@ -142,6 +142,8 @@ window.InkCommonsI18n.add({
     "evaluate.session.cancel": "Annuler",
     "evaluate.session.confirm": "Supprimer",
     "evaluate.session.clearButton": "Vider",
+    "evaluate.math.latex.show": "Voir le code LaTeX",
+    "evaluate.math.model.show": "Voir l’écriture manuscrite",
     "evaluate.session.current": "Série actuelle",
     "evaluate.session.tab": "Série {number}",
     "evaluate.session.preview": "Aperçu temporaire. Choisissez « {action} » pour garder cette série.",

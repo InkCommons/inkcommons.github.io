@@ -156,6 +156,13 @@ async function check(browser) {
   for (let i = 0; i < written; i++) {
     // The prompt shows as MathML, with its LaTeX for assistive technology.
     assert.equal(await page.getAttribute("#word math", "alttext"), runs[0][i].alt);
+    await page.locator("#formula-model").waitFor();
+    assert(await page.isHidden("#formula-model-ink svg"));
+    if (!i) {
+      await page.click("#formula-model summary");
+      assert(await page.isVisible("#formula-model-ink svg"));
+      await page.click("#formula-model summary");
+    }
     await write(20 + 10 * i, wrong.includes(i) ? 2 : 1);
     await page.click("#read");
     await page.waitForFunction(n => document.querySelector("#counts").textContent.startsWith(String(n)), i + 1);
@@ -213,6 +220,7 @@ async function check(browser) {
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
   assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
   assert.equal(manifest.publishable, true);
+  assert.deepEqual(manifest.samples.map(s => s.model_shown), [true, false, false, false]);
   assert.deepEqual(manifest.samples.map(s => [s.prompt, s.latex, s.confirmed]),
     runs[0].slice(0, written).map(p => [p.id, p.text, true]));
   // The formula pad's guides, in the ink's frame: its baseline at 62 % of the pad.
