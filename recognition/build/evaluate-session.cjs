@@ -153,10 +153,16 @@ async function check(browser, lang) {
   const stopAndChain = async number => {
     await page.click("#finish");
     await page.locator("#results").waitFor();
+    const preview = page.locator('#session-panel-current');
+    assert(await preview.isVisible());
+    assert(await preview.locator("svg.session-ink").first().isVisible());
+    assert.equal(await preview.locator("button").count(), 0);
     assert(await page.isEnabled("#chain"));
     assert.equal(await page.locator("#chain .label").innerText(), w.chain);
     await page.click("#chain");
     await page.locator("#setup").waitFor();
+    assert.equal(await preview.count(), 0);
+    assert(await page.isVisible("#session-panel-" + number));
     assert.equal(await page.innerText("#session-message"), w.added(number));
     assert(await page.isHidden("#session-undo"));
   };
@@ -225,13 +231,22 @@ async function check(browser, lang) {
 
   // The panel: each run with its set and language, its summary, its samples.
   assert.equal(await runs().count(), 3);
-  const headings = await page.locator("#session-runs h3").allInnerTexts();
+  const tab = n => page.locator("#session-tab-" + n);
+  const headings = [], summaries = [];
+  for (const n of [1, 2, 3]) {
+    await tab(n).click();
+    headings.push(await page.innerText("#session-runs h3"));
+    summaries.push(await page.innerText("#session-runs .session-summary"));
+    assert.equal(await page.locator("#session-runs [hidden] svg").count(), 0);
+  }
   assert.deepEqual(headings, [1, 2, 3].map((n, i) =>
     `${lang === "fr" ? "Série" : "Run"} ${n} · ${Object.values(w.sets)[i]} · ${w.language}`));
-  const summaries = await page.locator("#session-runs .session-summary").allInnerTexts();
   assert.match(summaries[0], w.summary(2, 3));
   assert.match(summaries[1], w.maths(2));
   assert.match(summaries[2], w.lines);
+  await tab(3).press("Home");
+  assert(await page.isVisible("#session-panel-1"));
+  assert.equal(await page.locator("#session-runs [role=tabpanel]:visible").count(), 1);
   const first = runs().nth(0).locator(".session-sample");
   assert.equal(await first.count(), 3);
   assert.deepEqual(await first.locator(".session-prompt").allInnerTexts(), data.texts.slice(0, 3));
@@ -241,8 +256,10 @@ async function check(browser, lang) {
   assert.deepEqual(await first.locator("svg.session-ink").evaluateAll(s => s.map(svg => svg.querySelectorAll("polyline").length)), [1, 2, 1]);
   assert(await first.locator("time").evaluateAll(t => t.every(e => /^\d{4}-\d\d-\d\dT.*Z$/.test(e.dateTime) && e.textContent)));
   // Formulas: the prompt as MathML.
+  await tab(1).press("ArrowRight");
   assert.equal(await runs().nth(1).locator(".session-prompt math").count(), 2);
   // Several lines: the reading line by line.
+  await tab(3).click();
   assert.equal(await runs().nth(2).locator(".session-reading bdi").first().innerText(), data.lines[0]);
 
   // Stored: the session id, each run's export metadata, the samples' ink.
@@ -259,6 +276,7 @@ async function check(browser, lang) {
   assert.deepEqual(saved.removed, { runs: 0, samples: 0 });
 
   // Remove the second sample of run 1: Escape cancels and gives focus back.
+  await tab(1).click();
   const target = first.nth(1).locator(".session-remove");
   assert.equal(await target.innerText(), w.remove);
   assert.match(await target.getAttribute("aria-label"), new RegExp(data.texts[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
@@ -292,6 +310,7 @@ async function check(browser, lang) {
   assert.deepEqual(saved.runs[0].samples.map(s => s.prompt), [data.texts[0], data.texts[2]]);
 
   // Remove run 3, then undo it. Its 3 samples count as removed too (ADR 0038).
+  await tab(3).click();
   await runs().nth(2).locator(".session-remove-run").click();
   await page.click("#session-ok");
   assert.equal(await page.innerText("#session-message"), w.runRemoved);
@@ -308,6 +327,7 @@ async function check(browser, lang) {
   assert.deepEqual([saved.runs.length, saved.removed], [3, { runs: 0, samples: 1 }]);
 
   // Remove run 2 (2 samples) for good.
+  await tab(2).click();
   await runs().nth(1).locator(".session-remove-run").click();
   await page.click("#session-ok");
   assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 3));
@@ -320,9 +340,9 @@ async function check(browser, lang) {
   await page.locator("#my-session").waitFor();
   assert.equal(await page.innerText("#session-message"), "");
   assert.equal(await total(), w.total(2, 5, 4) + w.removed(1, 3));
-  assert.deepEqual(await page.locator("#session-runs h3").allInnerTexts(), [
-    `${lang === "fr" ? "Série" : "Run"} 1 · ${w.sets.numbers} · ${w.language}`,
-    `${lang === "fr" ? "Série" : "Run"} 3 · ${w.sets.multiline} · ${w.language}`]);
+  assert.equal(await page.innerText("#session-runs h3"), headings[2]);
+  await tab(1).click();
+  assert.equal(await page.innerText("#session-runs h3"), headings[0]);
   assert.deepEqual(await runs().nth(0).locator(".session-prompt").allInnerTexts(), [data.texts[0], data.texts[2]]);
   saved = await stored();
   assert.deepEqual(saved.removed, { runs: 1, samples: 3 });
@@ -382,6 +402,7 @@ async function check(browser, lang) {
   assert.equal(everything.includes('"math"'), false, "the removed run is not in the ZIP");
   assert(await page.isVisible("#session-export #send"), "the e-mail step follows the export");
   assert(await noScroll(), "no horizontal scroll at 360 px with the export");
+  await tab(1).click();
   await runs().nth(0).locator(".session-remove").first().click();
   assert(await noScroll(), "no horizontal scroll with the dialog open");
   await page.click("#session-cancel");
