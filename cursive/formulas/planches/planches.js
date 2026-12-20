@@ -38,6 +38,12 @@ export const SHEET = [
   ["integralsContinued", ["\\int_0^{\\infty}\\!x^2\\,\\mathrm{d}x", "\\int_0^{\\infty}x^2\\,\\mathrm{d}x"]],
   ["derivatives", ["f'(x)", "f''(x)", "y'", "u'v+uv'", "(f\\circ g)'",
     "f^{\\prime}\\left(x\\right)=\\frac{d}{\\differentialD x}\\sin\\left(x\\right)"]],
+  ["vectors", [
+    "\\vec{u}", "\\vec{k}+\\vec{F}", "\\vec{e}_x", "\\overrightarrow{OM}",
+    "\\overrightarrow{AB}=\\overrightarrow{AC}+\\overrightarrow{CB}", "\\overleftarrow{AB}", "\\overline{z}",
+    "\\underline{x}", "\\lVert\\vec{u}\\rVert", "\\left\\Vert\\vec{u}\\right\\Vert", "\\vec{u}\\cdot\\vec{v}",
+    "\\vec{u}\\wedge\\vec{v}", "\\vec{u}\\perp\\vec{v}", "\\vec{i}+\\vec{j}", "(x\\,;y)", "a:b", "2*3",
+    "\\mathrm{abs}(x)"]],
 ];
 /** The joined and the detached hand. */
 export const SHEET_HANDS = ["connected", "manuscript"];

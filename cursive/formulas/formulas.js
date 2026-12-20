@@ -4,7 +4,7 @@
 // demo's "Rewrite in cursive" (mathfield.js, formula-ink.js).
 import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, formulaSvg, xHeight } from "./formula-ink.js";
 import { createMathField } from "./mathfield.js";
-import { unsupportedHtml } from "./coverage.js";
+import { unsupportedHtml } from "./coverage.js?v=2";
 import { inkmlDocument } from "../../recognition/demo/collection.mjs";
 import { createPaperControl, sheetPaper } from "../../recognition/paper.js";
 

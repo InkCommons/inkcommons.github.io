@@ -112,10 +112,10 @@ async function check(browser, root, lang, labels) {
     field.value = value;
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }, latex);
-  await set("\\overrightarrow{OM}");
+  await set("x\\in E");
   await page.waitForFunction(() => !document.querySelector("#ink-message").hidden &&
-    document.querySelector("#ink-message").textContent.includes("overrightarrow"));
-  assert.equal(await page.innerText("#ink-message"), labels.vector);
+    document.querySelector("#ink-message").textContent.includes("\\in"));
+  assert.equal(await page.innerText("#ink-message"), labels.sets);
   const coverage = page.locator("#ink-message a");
   assert.equal(await coverage.getAttribute("href"),
     "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/maths-symbol-coverage.md");
@@ -229,12 +229,12 @@ async function penSettings(browser, root) {
   try {
     await check(browser, root, "en", {
       h1: "Formulas, by hand.", hand: "Connected", written: n => `${n} symbols written.`, demo: "Recognise and edit it in the Formula demo →",
-      vector: "\\overrightarrow (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.",
+      sets: "\\in (sets) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.",
       unsupported: "\\aleph (character 3) isn’t supported yet. The maths vocabulary has letters, digits, 24 Greek letters (six with a second form), operators, relations, fractions, roots, sums, integrals and limits.",
     });
     await check(browser, root, "fr", {
       h1: "Des formules, à la main.", hand: "Liée", written: n => `${n} symboles écrits.`, demo: "La reconnaître et la modifier dans la démo Formule →",
-      vector: "\\overrightarrow (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.",
+      sets: "\\in (ensembles) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.",
       unsupported: "\\aleph (caractère 3) n’est pas encore pris en charge. Le vocabulaire mathématique comprend les lettres, les chiffres, 24 lettres grecques (dont six avec une seconde forme), les opérateurs, les relations, les fractions, les racines, les sommes, les intégrales et les limites.",
     });
     await penSettings(browser, root);
