@@ -61,6 +61,12 @@ export const SHEET = [
     "\\overrightarrow{AB}\\begin{pmatrix}x_B-x_A\\\\y_B-y_A\\end{pmatrix}",
     "\\begin{pmatrix}\\frac{1}{2}\\\\-3\\end{pmatrix}", "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
     "\\begin{bmatrix}1&0\\\\0&1\\end{bmatrix}", "\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}=ad-bc"]],
+  ["numberSets", [
+    "\\mathbb{N}\\subset\\mathbb{Z}\\subset\\mathbb{D}\\subset\\mathbb{Q}\\subset\\mathbb{R}\\subset\\mathbb{C}",
+    "x\\in\\mathbb{R}\\setminus\\{0\\}", "\\forall n\\in\\mathbb{N}", "\\bar{z}=a-ib", "\\hat{u}", "\\widehat{ABC}",
+    "\\tilde{x}", "\\dot{x}=v", "\\ddot{x}=-\\omega^2x", "\\oint_C f\\,dz", "\\nabla f",
+    "\\sec x=\\frac{1}{\\cos x}", "\\csc x", "\\Kappa\\kappa", "\\char\"0391+\\char\"03A9", "\\char\"0190", "a:b\\Colon c:d", "A\\not\\subset B", "x\\not\\leq y",
+    "P\\not\\Rightarrow Q", "\\vec{u}+\\vec{v}=\\overrightarrow{AB}"]],
 ];
 /** The joined and the detached hand. */
 export const SHEET_HANDS = ["connected", "manuscript"];
