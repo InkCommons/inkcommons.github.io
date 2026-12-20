@@ -1,15 +1,2 @@
 .closing > div { max-width: 100% }
 .closing > .button { flex-shrink: 0 }
-.install-option {
-  max-width: min(34rem, 100%);
-  border-top: 1px solid var(--rule);
-  font-size: 15px;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-.install-option:first-of-type { margin-top: 24px }
-.install-option summary { cursor: pointer; font-weight: 650; padding: 12px 0 }
-.install-option summary:hover, .install-option a { color: var(--red) }
-.install-option a { text-decoration: underline }
-.install-option ol { padding-left: 1.3em }
-.install-option p, .install-option li { color: var(--copy); margin: 0 0 12px }

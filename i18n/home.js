@@ -73,7 +73,7 @@ window.InkCommonsI18n.add({
     "home.f2.p": "Concevez une police TrueType cursive à partir des écritures du moteur et téléchargez-la sous licence SIL Open Font License.",
     "home.f3.kicker": "INTÉGRATION · APPLICATION DE NOTES",
     "home.pr1.h3": "InkCommons pour Obsidian",
-    "home.f3.p": "Un module communautaire en aperçu qui ajoute l’écriture manuscrite, les croquis et les dessins aux notes que vous tenez déjà.",
+    "home.f3.p": "Tapez en cursive, dessinez sur du papier Seyès et copiez vos lignes manuscrites sous forme de texte dans votre coffre.",
     "home.footnote": "InkCommons en est à ses débuts. Les formats et les intégrations continuent d’évoluer.",
     "home.closing.eyebrow": "CONSTRUIT EN OUVERT",
     "home.closing.h2": "Commencez<br><em>par un trait.</em>",

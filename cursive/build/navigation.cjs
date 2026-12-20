@@ -19,7 +19,12 @@ async function check(browser) {
     const url = new URL(route, root);
     await page.goto(url.href);
     if (route === "obsidian/") {
-      for (const id of ["manual", "brat"]) await page.click("#" + id + " summary");
+      const listing = "https://community.obsidian.md/plugins/inkcommons";
+      for (const section of [".obsidian-hero", "#install", ".closing"]) {
+        assert(await page.locator(section + ' a[href="' + listing + '"]').isVisible(), section);
+      }
+      assert.doesNotMatch(await page.innerText("main"), /\b\d+\.\d+\.\d+\b/,
+        "Keep release numbers and requirements on Obsidian Community");
     }
     if (route.startsWith("cursive/guides/")) {
       assert(await page.locator("article").innerText().then(s => s.length > 1500));

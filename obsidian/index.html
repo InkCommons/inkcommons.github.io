@@ -10,9 +10,9 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/obsidian.js?v=1"></script>
+  <script src="../i18n/obsidian.js?v=2"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
-  <link rel="stylesheet" href="install.css">
+  <link rel="stylesheet" href="install.css?v=2">
   <script defer src="../assets/obsidian/player.js"></script>
   <link rel="stylesheet" href="../showcase.css?v=1">
 </head>
@@ -27,9 +27,9 @@
       <div class="obsidian-hero-copy">
         <p class="eyebrow" data-i18n-html="obsidian.eyebrow"><span></span> INKCOMMONS FOR OBSIDIAN</p>
         <h1 data-i18n-html="obsidian.h1">Give your notes<br><em>a hand.</em></h1>
-        <p class="lede" data-i18n="obsidian.lede">Write, sketch and draw alongside your thoughts. Your handwriting stays in your vault, ready to revisit and replay.</p>
+        <p class="lede" data-i18n="obsidian.lede">Type in cursive, sketch on ruled paper and copy handwritten lines as text. Your original strokes stay in your vault.</p>
         <div class="hero-actions"><a class="button primary" href="https://community.obsidian.md/plugins/inkcommons" data-i18n-html="obsidian.community">View on Obsidian Community <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/InkCommons/inkcommons-obsidian" data-i18n-html="obsidian.github">View on GitHub <span aria-hidden="true">↗</span></a></div>
-        <p class="preview-note" data-i18n-html="obsidian.preview"><a href="#live-preview">Compare cursive settings</a> &nbsp; / &nbsp; <a href="#demo">Watch the demo</a> &nbsp; / &nbsp; <a href="#install">Get InkCommons 0.6.0</a></p>
+        <p class="preview-note" data-i18n-html="obsidian.preview"><a href="#live-preview">Compare cursive settings</a> &nbsp; / &nbsp; <a href="#demo">Watch the demo</a> &nbsp; / &nbsp; <a href="#install">Get InkCommons</a></p>
       </div>
       <div class="obsidian-art" aria-hidden="true"><img src="../assets/ink-wash.png" alt=""></div>
     </section>
@@ -39,7 +39,7 @@
         <h2 id="film-title" data-i18n-html="obsidian.film.h2">Follow four notes<br><em>in one vault.</em></h2>
         <p data-i18n="film.p">Replay ten greetings, from right-to-left Persian to vertical Chinese and Japanese columns. Wire an LED circuit, add a Mermaid flowchart and mark a test point. Then bring a reactor snapshot into the same vault and highlight the target temperature.</p>
         <a class="button primary" href="https://github.com/InkCommons/inkcommons-example-vault/releases/download/field-notebook-1/InkCommons-Field-Notebook.zip" data-i18n-html="film.download">Download the demo vault <span aria-hidden="true">↓</span></a>
-        <div class="film-links"><a class="text-link" href="#install" data-i18n="obsidian.film.get">Get InkCommons 0.6.0 ↗</a><a class="text-link" href="../assets/obsidian/InkCommons-Obsidian.mp4" download data-i18n="film.mp4">Download MP4 ↓</a></div>
+        <div class="film-links"><a class="text-link" href="#install" data-i18n="obsidian.film.get">Get InkCommons ↗</a><a class="text-link" href="../assets/obsidian/InkCommons-Obsidian.mp4" download data-i18n="film.mp4">Download MP4 ↓</a></div>
       </div>
       <figure>
         <video controls playsinline preload="none" width="1600" height="900" aria-label="InkCommons in Obsidian, silent demo with English captions" data-i18n-aria-label="film.video" poster="../assets/obsidian/InkCommons-Obsidian.png" src="../assets/obsidian/InkCommons-Obsidian.mp4">
@@ -56,11 +56,11 @@
     </section>
     <section class="showcase compare wrap" id="live-preview" aria-labelledby="compare-title">
       <div>
-        <p class="eyebrow" data-i18n-html="obsidian.compare.eyebrow"><span></span> DEVELOPMENT PREVIEW</p>
+        <p class="eyebrow" data-i18n-html="obsidian.compare.eyebrow"><span></span> LIVE PREVIEW</p>
         <h2 id="compare-title" data-i18n-html="obsidian.compare.h2">One note.<br><em>Different hands.</em></h2>
         <p data-i18n="obsidian.compare.1">Keep the timetable easy to scan and write the reminder in cursive. Switch between real Obsidian screenshots of the same Markdown note.</p>
-        <p data-i18n="obsidian.compare.2">In the development build, you can choose cursive separately for paragraphs, lists, tasks, quotes, headings, tables, callouts and footnotes. A table cell switches back to regular text while you edit it.</p>
-        <p class="availability" data-i18n-html="obsidian.compare.3"><strong>Available in 0.6.0</strong> · Turn on cursive typing in Live Preview. Links keep their usual font by default. Per-content switches are unreleased. The ruled paper view is a local prototype.</p>
+        <p data-i18n="obsidian.compare.2">Choose cursive separately for paragraphs, lists, tasks, quotes, headings, tables, callouts and footnotes. A table cell switches back to regular text while you edit it.</p>
+        <p class="availability" data-i18n-html="obsidian.compare.3"><strong>Try the mixed view.</strong> Enable cursive for paragraphs and leave it off for tables. Links stay clickable and keep their usual font by default.</p>
         <a class="text-link" href="#install" data-i18n="obsidian.compare.link">Set up cursive typing →</a>
       </div>
       <fieldset class="note-views">
@@ -87,17 +87,29 @@
         <label for="display-seyes">Seyès</label>
         <figure>
           <img width="575" height="650" loading="lazy" src="../assets/obsidian/seyes.png" alt="Blue Seyès ruling behind the handwritten paragraph and a red margin" data-i18n-alt="obsidian.seyes.alt">
-          <figcaption data-i18n="obsidian.seyes.caption">Local prototype · Mixed view with Seyès paper.</figcaption>
+          <figcaption data-i18n="obsidian.seyes.caption">Prototype showing Seyès ruling behind typed text. The plugin applies ruling to sketches only.</figcaption>
         </figure>
       </fieldset>
     </section>
+    <div class="showcase teasers wrap">
+      <div id="recognition">
+        <h3 data-i18n="obsidian.recognition.title">From pen to clipboard</h3>
+        <p data-i18n-html="obsidian.recognition.description">In an InkML sketch, select <strong>Copy recognised text</strong> next to the pencil. Paste the result into your note and check it against the ink. Recognition runs locally in French or English. InkCommons asks before downloading the model files.</p>
+        <a class="text-link" href="../recognition/demo/" data-i18n="obsidian.recognition.link">Try recognition in your browser →</a>
+      </div>
+      <div id="paper">
+        <h3 data-i18n="obsidian.paper.title">Choose your paper</h3>
+        <p data-i18n-html="obsidian.paper.description">Open <strong>Settings → InkCommons → Paper</strong> to choose blank, squared, ruled, Seyès or dotted paper. Turn on <strong>Show paper in notes</strong> to see it behind sketches. Press G in the drawing editor to hide the guides without changing the ink.</p>
+        <a class="text-link" href="../papers/" data-i18n="obsidian.paper.link">Explore paper guides →</a>
+      </div>
+    </div>
     <section class="showcase diagram wrap" id="examples" aria-labelledby="examples-title">
       <figure>
         <img src="../assets/obsidian/led-indicator.svg" alt="A five-volt LED circuit with an annotated board, highlighted test point and editable flowchart" data-i18n-alt="obsidian.svg.alt" width="640" height="400" loading="lazy">
         <figcaption data-i18n-html="obsidian.svg.caption"><a href="../assets/obsidian/led-indicator.svg" download>Download the editable SVG ↓</a> · Includes the PNG, ink and Mermaid source.</figcaption>
       </figure>
       <div>
-        <p class="eyebrow" data-i18n-html="obsidian.examples.eyebrow"><span></span> FULL EXAMPLE VAULT · 0.6.0</p>
+        <p class="eyebrow" data-i18n-html="obsidian.examples.eyebrow"><span></span> FULL EXAMPLE VAULT</p>
         <h2 id="examples-title" data-i18n-html="obsidian.examples.h2">Draw on the <em>diagram.</em></h2>
         <p data-i18n-html="obsidian.examples.1">Open <strong>LED indicator</strong> in Reading view and click the pencil. Highlight a component on the board, save a copy and reopen it to edit the strokes.</p>
         <p data-i18n-html="obsidian.examples.2">In <strong>Mermaid schematic</strong>, expand <strong>More tools</strong>, choose <strong>Select</strong>, click the flowchart and open <strong>Mermaid</strong>. Change a label and render it again.</p>
@@ -107,37 +119,23 @@
     </section>
     <section id="install" class="beta-guide wrap" aria-labelledby="install-title">
       <div>
-        <p class="eyebrow" id="beta"><span></span> INKCOMMONS · 0.6.0</p>
+        <p class="eyebrow" id="beta"><span></span> INKCOMMONS</p>
         <h2 id="install-title" data-i18n-html="obsidian.install.h2">Type a line.<br><em>Watch it flow.</em></h2>
-        <p data-i18n="obsidian.install.1">Live Preview draws your words in one of five Latin handwriting styles. Your note stays editable Markdown. Choose ornate capitals at sentence or word starts, always or never. Try amounts like 2,500 € or 20 %. Link labels keep their regular font unless you turn on Cursive links.</p>
-        <p class="compatibility" data-i18n-html="obsidian.install.2">The ten greetings in the film are prerecorded InkML strokes. In <a href="https://github.com/InkCommons/inkcommons-obsidian/releases/tag/0.6.0">version 0.6.0</a> you can also annotate PNG and JPEG images and edit simple Mermaid flowcharts.</p>
+        <p data-i18n="obsidian.install.1">Live Preview draws your words in the Latin handwriting style you choose. Your note stays editable Markdown. Choose ornate capitals at sentence or word starts, always or never. Try amounts like 2,500 € or 20 %. Link labels keep their regular font unless you turn on Cursive links.</p>
+        <p class="compatibility" data-i18n-html="obsidian.install.2">The ten greetings in the film are prerecorded InkML strokes. Live typing supports Latin script. You can also annotate PNG and JPEG images and edit simple Mermaid flowcharts.</p>
       </div>
       <div>
         <img class="pen-example" loading="lazy" src="../assets/obsidian/typing.png" alt="Bonjour InkCommons typed in Live Preview with the pen resting to the right of the last letter" data-i18n-alt="obsidian.typing.alt">
         <ol>
           <li data-i18n-html="obsidian.step.1">Extract the <a href="https://github.com/InkCommons/inkcommons-example-vault/releases/download/field-notebook-1/InkCommons-Field-Notebook.zip">demo vault</a>. Open the extracted folder as a new vault in Obsidian.</li>
-          <li data-i18n-html="obsidian.step.2">In <strong>Settings → Community plugins</strong>, install and enable <a href="https://community.obsidian.md/plugins/inkcommons">InkCommons</a>. If you pinned a test build in BRAT, switch to <strong>Latest version</strong>.</li>
+          <li data-i18n-html="obsidian.step.2">Install <a href="https://community.obsidian.md/plugins/inkcommons">InkCommons</a> and enable it in <strong>Settings → Community plugins</strong>.</li>
           <li data-i18n-html="obsidian.step.3">Open a new note in Live Preview. Run <strong>InkCommons: Toggle cursive typing in Live Preview</strong> and start typing.</li>
           <li data-i18n="obsidian.step.4">In Settings → InkCommons, try the pen cursor, switch hands or change when accents, dots and crossbars appear.</li>
         </ol>
         <p class="compatibility" data-i18n-html="obsidian.circuit">To edit the circuit, open <strong>03 LED indicator</strong> in Reading view and click the pencil. Under <strong>More tools</strong>, select the flowchart and click <strong>Mermaid</strong>.</p>
       </div>
     </section>
-    <section class="closing wrap"><div><p class="eyebrow" data-i18n="obsidian.closing.eyebrow">GET STARTED</p><h2 data-i18n-html="obsidian.closing.h2">A place for<br><em>every line.</em></h2><p class="obsidian-install" data-i18n-html="obsidian.closing.p">The stable plugin requires Obsidian 1.6.6 or later. Follow the <a href="#install">demo vault walkthrough</a> or use the installation options below.</p>
-      <details class="install-option" id="manual">
-        <summary data-i18n="obsidian.manual">Manual installation</summary>
-        <p data-i18n-html="obsidian.manual.1">Download <code>main.js</code>, <code>manifest.json</code> and <code>styles.css</code> from the <a href="https://github.com/InkCommons/inkcommons-obsidian/releases/latest">latest release</a>. In your vault, create the folder <code>.obsidian/plugins/inkcommons/</code> and place all three files there.</p>
-        <p data-i18n-html="obsidian.manual.2">Enable <strong>InkCommons</strong> under <strong>Settings → Community plugins</strong>. Restart Obsidian if the plugin does not appear.</p>
-      </details>
-      <details class="install-option" id="brat">
-        <summary data-i18n="obsidian.brat">Install and update with BRAT</summary>
-        <ol>
-          <li data-i18n-html="obsidian.brat.1">In <strong>Settings → Community plugins</strong>, install and enable BRAT 1.1.0 or later.</li>
-          <li data-i18n-html="obsidian.brat.2">Open the command palette and run <strong>BRAT: Add a beta plugin for testing</strong>.</li>
-          <li data-i18n-html="obsidian.brat.3">Enter <code>InkCommons/inkcommons-obsidian</code>. Choose <strong>Latest version</strong> to follow new releases.</li>
-          <li data-i18n="obsidian.brat.4">Enable InkCommons under Community plugins. Use BRAT to check for updates.</li>
-        </ol>
-      </details>
+    <section class="closing wrap"><div><p class="eyebrow" data-i18n="obsidian.closing.eyebrow">GET STARTED</p><h2 data-i18n-html="obsidian.closing.h2">A place for<br><em>every line.</em></h2><p class="obsidian-install" data-i18n="obsidian.closing.p">See Obsidian Community for the latest release and compatibility details.</p>
     </div><a class="button primary" href="https://community.obsidian.md/plugins/inkcommons" data-i18n-html="obsidian.listing">Open the community listing <span aria-hidden="true">↗</span></a></section>
   </main>
   <footer class="wrap footer"><a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="38" height="38"><span>InkCommons<span class="brand-dot">.</span></span></a><p data-i18n="common.tagline">Open tools for the way ideas take shape.</p><a href="https://github.com/InkCommons">GITHUB ↗</a></footer>
