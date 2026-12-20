@@ -390,6 +390,10 @@ node "$ENGINE_DIR/docs/references/verify-atlas.cjs" cursive/atlas/index.html
 node cursive/build/navigation.cjs http://127.0.0.1:8000/
 ```
 
+## Licence notices of the WebAssembly modules
+
+Each Cursive WebAssembly module ships a notices file with the licence of every Rust crate compiled into it: `cursive/notices.txt` (player), `cursive/fonts/notices.txt`, `cursive/writing-systems/notices.txt`, `cursive/formulas/notices.txt` and `cursive/opentype/notices.txt`. `cursive/build/wasm-deps.json` lists those crates per module, with the pinned engine revision and the module's SHA-256. `node cursive/build/wasm-deps.mjs ENGINE_DIR` regenerates it from the locked Cargo graph (normal dependencies on `wasm32-unknown-unknown` with the module's features, proc-macros excluded since they run only at build time). `cursive/build/notices.cjs` runs with the other checks and fails when a listed crate has no `name version` heading in the notices file, or when a module or its pin changed without regenerating the list. After rebuilding a module, run the generator, then add any new crate's licence text.
+
 ## Writing systems
 
 The [interactive study](https://inkcommons.github.io/cursive/writing-systems/) loads its own module. It runs locally in the browser. The French player keeps its existing engine. The study has 16 examples, including mixed-direction text and vertical columns. Script coverage is partial.
