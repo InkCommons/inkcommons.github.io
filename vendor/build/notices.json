@@ -33,6 +33,16 @@
         "LICENSE",
         "LICENSES"
       ]
+    },
+    "generators": {
+      "url": "https://github.com/InkCommons/generators",
+      "archive": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "crates",
+        "rust-toolchain.toml",
+        "LICENSE"
+      ]
     }
   },
   "bundles": {
@@ -359,6 +369,51 @@
         "zmij 1.0.23"
       ],
       "sha256": "8be4343c88a47e4c6e77ea1844638ff8c423b2c8a33b7908a9f0daec88d5a9a4"
+    },
+    "generators": {
+      "engine": "generators",
+      "wasm": "generators/bindings_bg.wasm",
+      "notices": "generators/THIRD_PARTY_NOTICES.txt",
+      "pin": {
+        "file": "README.md",
+        "pattern": "pinned to\\s+commit `([0-9a-f]{40})`"
+      },
+      "cargo": [
+        "-p",
+        "inkcommons-gen-wasm"
+      ],
+      "revision": "7f9749d1d1b577da2ce1061120bfa5fa3e92ad3b",
+      "crates": [
+        "block-buffer 0.10.4",
+        "cfg-if 1.0.5",
+        "crypto-common 0.1.7",
+        "digest 0.10.7",
+        "futures-core 0.3.34",
+        "futures-task 0.3.34",
+        "futures-util 0.3.34",
+        "generic-array 0.14.7",
+        "inkcommons-gen-core 0.1.0",
+        "inkcommons-gen-math 0.1.0",
+        "inkcommons-gen-science 0.1.0",
+        "inkcommons-gen-text 0.1.0",
+        "inkcommons-gen-wasm 0.1.0",
+        "itoa 1.0.19",
+        "js-sys 0.3.107",
+        "memchr 2.8.4",
+        "pin-project-lite 0.2.19",
+        "serde 1.0.228",
+        "serde_core 1.0.228",
+        "serde_json 1.0.150",
+        "sha2 0.10.9",
+        "slab 0.4.12",
+        "typenum 1.20.1",
+        "unicode-ident 1.0.27",
+        "unicode-segmentation 1.13.3",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130",
+        "zmij 1.0.23"
+      ],
+      "sha256": "66daa6c7dc3bf7678bf8ae3fd7f06fd6830655b9e3f4724cb9274cdd9e70e0dc"
     }
   },
   "assets": [
@@ -518,6 +573,20 @@
       "notices": {
         "cursive/notices.txt": [
           "inkcommons-cursive 0.1.0"
+        ]
+      }
+    },
+    {
+      "name": "Generator STIX Two Math",
+      "paths": [
+        "generators/STIXTwoMath-Regular.woff2",
+        "generators/OFL.txt",
+        "generators/VERSION"
+      ],
+      "notices": {
+        "generators/OFL.txt": [
+          "STIX Fonts Project",
+          "SIL OPEN FONT LICENSE Version 1.1"
         ]
       }
     }
