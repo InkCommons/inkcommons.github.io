@@ -295,7 +295,7 @@ function receive({ data }) {
 
 function changed() {
   // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
-  input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes].map(s => s.pointerType));
+  input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes]);
   const canEdit = pad.strokes.length > 0 && !pad.drawing && !waiting;
   get("undo").disabled = !canEdit;
   // Clear also cancels a pending reading of this prompt.

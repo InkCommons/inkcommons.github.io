@@ -374,8 +374,19 @@ async function checkGuesses(browser, root) {
   page.setDefaultTimeout(15000);
   await page.goto(new URL("recognition/capture/?list=custom", root).href);
   const guesses = await page.evaluate(async () => {
-    const { guessMethod, deviceFor, penAsMouse } = await import(new URL("../input-method.js", location.href).href);
+    const { guessMethod, deviceFor, penAsMouse, strokeType } = await import(new URL("../input-method.js", location.href).href);
+    // Synthetic strokes: a tablet driver sending "mouse" with real pressure, a
+    // real mouse (0.5 pressed, 0 at lift) and a pen.
+    const stroke = (pointerType, ...pressures) => ({ pointerType, points: pressures.map(pressure => ({ pressure })) });
+    const tabletAsMouse = stroke("mouse", 0.0001, 0.31, 0.67, 0);
+    const mouse = stroke("mouse", 0.5, 0.5, 0);
+    const pen = stroke("pen", 0.2, 0.4);
     return [
+      strokeType(tabletAsMouse), strokeType(mouse), strokeType(stroke("mouse", 0.42)), strokeType(stroke("touch", 0.3)),
+      guessMethod([tabletAsMouse, tabletAsMouse, pen], { touchScreen: false }),
+      guessMethod([tabletAsMouse, mouse, tabletAsMouse], { touchScreen: false }),
+      guessMethod([mouse, mouse, tabletAsMouse]), guessMethod([tabletAsMouse], { touchScreen: true }),
+      penAsMouse("pen-tablet", [tabletAsMouse, pen]), penAsMouse("pen-tablet", [pen, mouse]),
       guessMethod(["pen", "pen", "mouse"], { touchScreen: false }), guessMethod(["pen"], { touchScreen: true }),
       guessMethod(["touch", "pen", "touch"]), guessMethod(["mouse"]), guessMethod(["unknown"]),
       guessMethod([], { coarse: true }), guessMethod([], { coarse: false }),
@@ -385,10 +396,13 @@ async function checkGuesses(browser, root) {
       penAsMouse("pen-tablet", ["pen"]), penAsMouse("mouse", ["mouse"]),
     ];
   });
-  assert.deepEqual(guesses, ["pen-tablet", "stylus-screen", "finger", "mouse", "other", "finger", "mouse",
+  assert.deepEqual(guesses, ["pen", "mouse", "pen", "touch", "pen-tablet", "pen-tablet", "mouse", "stylus-screen", false, true,
+    "pen-tablet", "stylus-screen", "finger", "mouse", "other", "finger", "mouse",
     "computer", "computer", "computer", "unspecified", "phone", "tablet", true, true, false, false]);
   assert(await page.isChecked("#input-method input[value=mouse]"));
-  assert.equal(await page.innerText("#input-guess"), "Our guess: Mouse.");
+  // Before any stroke the guess is only the screen's: it says so.
+  assert.equal(await page.innerText("#input-guess"),
+    "Provisional guess, before any stroke: Mouse. Your first strokes will refine it.");
   await page.check("#input-confirm");
   await page.fill("#custom", "un");
   await page.click("#start");
