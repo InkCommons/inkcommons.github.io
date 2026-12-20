@@ -112,9 +112,9 @@ async function check(browser, root, lang, labels) {
   await page.click("#rewrite");
   assert.equal(await page.innerText("#formula-roundtrip"), labels.other("\\aleph"));
   assert.equal(await count(page), beside);
-  await type("x\\in E");
+  await type("A\\setminus B");
   await page.click("#rewrite");
-  assert.equal(await page.innerText("#formula-roundtrip"), labels.sets("\\in"));
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.sets("\\setminus"));
   // While typing, an empty slot of the editor is an empty box: the rest of
   // the formula is written.
   await type("f\\left(x\\right)=\\frac{\\placeholder{}}{\\sin\\left(x\\right)-1}");

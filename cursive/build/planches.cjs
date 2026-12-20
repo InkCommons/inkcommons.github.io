@@ -6,8 +6,8 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
-const COUNT = 124;
-const CATEGORIES = 17;
+const COUNT = 168;
+const CATEGORIES = 21;
 
 async function check(browser, root, lang, labels) {
   const context = await browser.newContext({ locale: lang === "fr" ? "fr-FR" : "en-US", viewport: { width: 1280, height: 900 } });
@@ -59,8 +59,8 @@ async function check(browser, root, lang, labels) {
   const root = new URL("../", new URL(process.argv[2] || "http://127.0.0.1:8000/cursive/"));
   const browser = await chromium.launch();
   try {
-    await check(browser, root, "en", { h1: "Review sheets.", first: "Fractions", caption: "Connected · seed 7", status: /^124 formulas; \d not yet/ });
-    await check(browser, root, "fr", { h1: "Les planches.", first: "Fractions", caption: "Liée · graine 7", status: /^124 formules\u202f; \d pas encore/ });
-    console.log("Review sheets: 124 numbered formulas in 17 categories, MathML references in STIX Two Math, ink in two hands and two seeds from the pinned engine, same ink on reload, linked from the Formulas page, in English and French, nothing from elsewhere.");
+    await check(browser, root, "en", { h1: "Review sheets.", first: "Fractions", caption: "Connected · seed 7", status: /^168 formulas; \d not yet/ });
+    await check(browser, root, "fr", { h1: "Les planches.", first: "Fractions", caption: "Liée · graine 7", status: /^168 formules\u202f; \d pas encore/ });
+    console.log("Review sheets: 168 numbered formulas in 21 categories, MathML references in STIX Two Math, ink in two hands and two seeds from the pinned engine, same ink on reload, linked from the Formulas page, in English and French, nothing from elsewhere.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -44,6 +44,23 @@ export const SHEET = [
     "\\underline{x}", "\\lVert\\vec{u}\\rVert", "\\left\\Vert\\vec{u}\\right\\Vert", "\\vec{u}\\cdot\\vec{v}",
     "\\vec{u}\\wedge\\vec{v}", "\\vec{u}\\perp\\vec{v}", "\\vec{i}+\\vec{j}", "(x\\,;y)", "a:b", "2*3",
     "\\mathrm{abs}(x)"]],
+  ["logic", [
+    "A\\Rightarrow B", "P\\Leftarrow Q", "a=b\\Leftrightarrow b=a", "x\\leftarrow 0", "f:x\\mapsto x^2",
+    "u\\leftrightarrow v", "\\forall x\\in E", "\\exists n\\in\\mathbb{N}", "\\nexists x", "\\neg p\\vee q",
+    "x\\notin A", "E\\ni x", "A\\cup B", "A\\cap B", "A\\subset B", "A\\subseteq E", "\\complement_E A",
+    "A\\cap B=\\emptyset"]],
+  ["calculus", [
+    "\\frac{\\partial f}{\\partial x}", "\\frac{\\partial^2 f}{\\partial x\\partial y}", "\\iint_D f(x,y)\\,dx\\,dy",
+    "\\iiint_V f\\,dV", "\\arcsin x", "\\arccos\\left(\\frac{1}{2}\\right)", "\\arctan x", "\\sin^{-1}x", "\\cosh x",
+    "\\lim_{x\\to\\infty}\\frac{1}{x}=0", "\\lim_{n\\to+\\infty}u_n"]],
+  ["greekContinued", [
+    "\\zeta\\eta\\iota\\kappa", "\\varkappa\\kappa", "\\nu\\xi\\upsilon\\chi", "\\omicron o", "\\Xi\\Upsilon",
+    "\\eta=\\frac{1}{\\zeta}", "\\chi^2", "\\xi_n\\to\\nu"]],
+  ["matrices", [
+    "\\begin{pmatrix}1\\\\2\\end{pmatrix}", "\\vec{u}\\begin{pmatrix}x\\\\y\\\\z\\end{pmatrix}",
+    "\\overrightarrow{AB}\\begin{pmatrix}x_B-x_A\\\\y_B-y_A\\end{pmatrix}",
+    "\\begin{pmatrix}\\frac{1}{2}\\\\-3\\end{pmatrix}", "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+    "\\begin{bmatrix}1&0\\\\0&1\\end{bmatrix}", "\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}=ad-bc"]],
 ];
 /** The joined and the detached hand. */
 export const SHEET_HANDS = ["connected", "manuscript"];
