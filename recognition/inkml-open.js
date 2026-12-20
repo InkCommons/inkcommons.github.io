@@ -139,16 +139,35 @@ const isInkmlFile = file => /\.(inkml|xml)$/i.test(file?.name ?? "") || /inkml|x
  * file, and an .inkml file dropped on one of `drop` opens too. Page paste
  * and drop only act while `button` is shown.
  */
-export function inkmlButton(button, { onOpen, onError, drop = [] }) {
+export function inkmlButton(button, { onOpen, onError, onBatch, drop = [] }) {
+  let generation = 0;
   const open = async (read, name) => {
+    const request = ++generation;
     try {
-      onOpen(await read(), name);
+      const ink = await read();
+      if (request !== generation) return false;
+      onOpen(ink, name);
       return true;
     } catch (error) {
-      onError(error instanceof InkmlError ? error.code : "xml");
+      if (request === generation) onError(error instanceof InkmlError ? error.code : "xml");
       return false;
     }
   };
+  // Snapshot before the drop event ends or the picker resets. Evaluate
+  // retains its single-file workflow. Only the demo opts into batches.
+  function choose(files, dropped = false) {
+    if (!files?.length) return;
+    if (onBatch && files.length > 1) {
+      const request = ++generation;
+      return onBatch(Array.from(files), () => request === generation);
+    }
+    const file = files[0];
+    if (dropped && !isInkmlFile(file) && !(onBatch && /\.kml$/i.test(file.name))) {
+      generation++;
+      return onError("xml");
+    }
+    return open(() => readInkmlFile(file), file.name);
+  }
   const shown = () => button.isConnected && button.getClientRects().length > 0;
   const paste = pasteButton(button, text => open(() => parseInkml(text), ""));
 
@@ -182,25 +201,22 @@ export function inkmlButton(button, { onOpen, onError, drop = [] }) {
       zone.classList.remove("inkml-drop");
       if (!files(event) || !shown()) return;
       event.preventDefault();
-      const file = [...event.dataTransfer.files][0];
-      if (!file) return;
-      if (!isInkmlFile(file)) return onError("xml");
-      open(() => readInkmlFile(file), file.name);
+      choose(event.dataTransfer.files, true);
     });
   }
 
   const input = document.createElement("input");
   input.type = "file";
   input.accept = ".inkml,.xml,application/inkml+xml,application/xml";
+  input.multiple = !!onBatch;
+  if (onBatch) input.accept += ",.kml";
   input.hidden = true;
   input.className = "inkml-file";
   button.after(input);
   button.addEventListener("click", () => input.click());
-  input.addEventListener("change", async () => {
-    const file = input.files?.[0];
+  input.addEventListener("change", () => {
+    choose(input.files);
     input.value = "";
-    if (!file) return;
-    open(() => readInkmlFile(file), file.name);
   });
   return { input, paste };
 }
@@ -431,8 +447,9 @@ export function createReplayBar(container, pad) {
   label();
   return {
     /** Show the bar for newly loaded ink and play it once (not with reduced motion). */
-    open() {
+    open(autoplay = true) {
       container.hidden = false;
+      if (!autoplay) return stop();
       return start();
     },
     close() {

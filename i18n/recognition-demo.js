@@ -2,6 +2,9 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "demo.files.count": "{index} of {total}",
+    "demo.files.none": "No readable InkML files.",
+    "demo.files.limit": "Choose up to 100 files, 32 MiB and 400,000 points in total.",
     "demo.ink": "Your ink",
     "demo.playInk": "Replay my gesture",
     "demo.stopInk": "Stop",
@@ -78,6 +81,14 @@ window.InkCommonsI18n.add({
     "demo.math.candidates": "Candidates",
   },
   fr: {
+    "demo.files.open": "Choisissez un ou plusieurs fichiers InkML ou déposez-les sur la feuille. Les fichiers restent dans ce navigateur.",
+    "demo.files": "Fichiers InkML",
+    "demo.files.count": "{index} sur {total}",
+    "demo.files.prev": "Fichier précédent",
+    "demo.files.next": "Fichier suivant",
+    "demo.files.close": "Fermer l’explorateur de fichiers",
+    "demo.files.none": "Aucun fichier InkML lisible.",
+    "demo.files.limit": "Choisissez au maximum 100 fichiers, 32 Mio et 400 000 points au total.",
     "demo.title": "Démo de reconnaissance · InkCommons Recognition",
     "demo.meta": "Essayez la reconnaissance d’écriture InkCommons avec un stylet, le doigt ou la souris. Votre encre reste dans ce navigateur.",
     "demo.h1": "Écrivez un mot",
