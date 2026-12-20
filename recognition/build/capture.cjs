@@ -216,7 +216,8 @@ async function check(browser) {
   await defaults();
   await checkNoBanner(page);
   assert.match(await page.innerText("#consent-note"), /^To contribute, tick at least one use and the CC BY 4\.0 licence/);
-  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/consent-en.md");
+  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
+  assert.match(await page.innerText("#consent"), /docs\/data\/consent-en\.md/);
   assert.match(await page.innerText("#consent"), /information notice, version 1\.0/);
   assert(await page.isHidden("#send"));
   assert(await page.isEnabled("#export"));
@@ -523,8 +524,9 @@ async function checkFrench(browser, root) {
   await page.goto(new URL("recognition/capture/?list=custom", root).href);
   assert.equal(await page.innerText("#input-method legend"), "Comment écrivez-vous ?");
   assert.equal(await page.innerText("#start-hint"), "Confirmez comment vous écrivez.");
-  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/data/consent-fr.md");
-  assert.match(await page.textContent("p.adults"), /^Réservé aux personnes majeures\x{202F}: pour contribuer, vous devez avoir au moins 18 ans/);
+  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
+  assert.match(await page.textContent("#consent"), /docs\/data\/consent-fr\.md/);
+  assert.match(await page.textContent("p.adults"), /^Réservé aux personnes majeures\u202F: pour contribuer, vous devez avoir au moins 18 ans/);
   await page.getByRole("radio", { name: "Tablette graphique sans écran" }).check();
   await page.fill("#custom", "un");
   await page.click("#start");
