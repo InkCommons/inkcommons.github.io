@@ -1,8 +1,8 @@
 Cursive player — licences
 
 engine.wasm is built from InkCommons Cursive at the revision pinned in
-build/rebuild.sh, with the player bridge build/web.rs. It contains the
-following Rust crates.
+build/rebuild.sh, with the player bridge build/web.rs. engine-wasm.mjs holds
+the same bytes in base64. It contains the following Rust crates.
 
 inkcommons-cursive 0.1.0
 

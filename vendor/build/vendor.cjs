@@ -50,6 +50,10 @@ assert(statSync(join(engine, "formula.wasm")).size > 100_000);
 // formula-wasm.mjs holds the same bytes, for pages that allow no fetch.
 const inline = readFileSync(join(engine, "formula-wasm.mjs"), "utf8").match(/^export default "([A-Za-z0-9+/=]+)";$/m)?.[1];
 assert(inline && Buffer.from(inline, "base64").equals(readFileSync(join(engine, "formula.wasm"))), "engine/formula-wasm.mjs differs from formula.wasm");
+// cursive/engine-wasm.mjs holds the cursive player's engine, for the cursive
+// copy of a prompt on pages that allow no fetch.
+const player = readFileSync(join(root, "cursive/engine-wasm.mjs"), "utf8").match(/^export default "([A-Za-z0-9+/=]+)";$/m)?.[1];
+assert(player && Buffer.from(player, "base64").equals(readFileSync(join(root, "cursive/engine.wasm"))), "cursive/engine-wasm.mjs differs from cursive/engine.wasm");
 
 // STIX Two Math (SIL OFL 1.1): the pinned release commit, its font and licence.
 const stix = join(root, "vendor/stix-two-math");

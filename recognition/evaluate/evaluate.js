@@ -16,6 +16,7 @@ import { writeMathZip, zipName } from "../capture/math-export.mjs?v=7";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
+import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
 import { createSession } from "./session.js?v=2";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
@@ -65,6 +66,8 @@ const adaptation = createAdaptation({
   changed: exportState,
 });
 const pad = createPad(get("pad"), changed);
+// The prompt again in school cursive, on request (never recorded).
+const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
 // The Math formulas set writes on the demo's formula pad, taller, with its
 // note under the toolbar.
 const formulaPad = createFormulaPad(get("pad").closest(".sheet"), { after: get("pad-settings") });
@@ -319,6 +322,9 @@ function showPrompt() {
   showLines(prompts[index].multiline);
   get("word").replaceChildren(prompts[index].multiline ? "" : shown || prompts[index].text);
   get("word").lang = prompts[index].language === "und" ? "und" : running.lang;
+  // Texts in school cursive on request (never recorded); formulas as before.
+  const text = prompts[index].multiline;
+  cursivePrompt(shown ? null : text ? promptRows(text) : [prompts[index].text], { lang: text ? text.language : get("word").lang, wrap: !!text?.free });
   const skipped = records.filter(r => r.skipped).length;
   set(get("counts"), () => t("evaluate.counts", { read: records.length - skipped, skipped }));
   pad.reset();

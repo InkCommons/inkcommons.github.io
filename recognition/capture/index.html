@@ -10,7 +10,7 @@
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
-  <script src="../../i18n/common.js?v=4"></script>
+  <script src="../../i18n/common.js?v=5"></script>
   <script src="../../i18n/recognition-capture.js?v=13"></script>
   <script src="../../i18n/recognition-consent.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
@@ -21,10 +21,10 @@
   <link rel="preload" href="../../vendor/stix-two-math/STIXTwoMath-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="../../cursive/formulas/formula-ink.js">
   <link rel="modulepreload" href="../../cursive/formulas/engine/formula-wasm.mjs">
-  <link rel="stylesheet" href="../prompts.css?v=lang1">
+  <link rel="stylesheet" href="../prompts.css?v=cursive1">
   <link rel="stylesheet" href="../consent.css?v=4">
   <link rel="stylesheet" href="capture.css?v=8">
-  <script type="module" src="capture.js?v=15"></script>
+  <script type="module" src="capture.js?v=16"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -143,6 +143,10 @@
                with one writing line per text line and a spare one. -->
           <div id="lines-prompt" class="lines-prompt" hidden></div>
           <p id="lines-free" class="aside" hidden data-i18n="capture.lines.free">Write this text over several lines, breaking the lines where you like.</p>
+          <!-- Optional: the prompt again in school cursive, where the cases of
+               s z c o v w x u look alike in print. Off by default (its toggle is in
+               the settings), remembered, never recorded (../cursive-prompt.js). -->
+          <div id="cursive-prompt" class="cursive-prompt" hidden></div>
           <div class="sheet">
             <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="capture.pad" aria-describedby="hint task" data-i18n="capture.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
           </div>
@@ -169,7 +173,9 @@
             </div>
           </div>
           <p id="pen-mouse" class="pen-mouse" role="status"></p>
-          <div class="pad-settings" id="pad-settings" role="group" aria-label="Settings" data-i18n-aria-label="pad.settings"></div>
+          <div class="pad-settings" id="pad-settings" role="group" aria-label="Settings" data-i18n-aria-label="pad.settings">
+            <button type="button" id="cursive-toggle" class="cursive-toggle" aria-pressed="false" aria-controls="cursive-prompt" hidden title="Also show the prompt in French school cursive, to tell capitals from lowercase" data-i18n-title="prompt.cursive.title"><span data-icon="pen"></span><span class="label" data-i18n="prompt.cursive">Also show in cursive</span></button>
+          </div>
         </div>
       </section>
       <section aria-labelledby="summary">
