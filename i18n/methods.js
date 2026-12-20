@@ -128,7 +128,7 @@ window.InkCommonsI18n.add({
     "methods.s6.p": "Les décisions vont dans un registre privé où l’on ne fait qu’ajouter. Chaque ligne est datée en UTC et nomme la capture et son empreinte : un fichier modifié n’a plus d’orientation. La dernière décision pour un échantillon l’emporte.",
     "methods.s7.tab": "Effacement",
     "methods.s7.h3": "7. Effacement",
-    "methods.s7.p": "Une contribution est effacée quand la personne qui l’a écrite se retire, quand elle atteint la fin de sa durée de conservation (trois ans après la dernière contribution de cette personne) ou quand elle est refusée. Tout part : l’e-mail, le ZIP conservé, les entrées d’index et d’orientation, les copies qui ont servi à construire des jeux de test, toute copie temporaire d’entraînement et les sauvegardes à leur expiration. Ce que les modèles ont déjà appris et les statistiques anonymes déjà publiées restent.",
+    "methods.s7.p": "Une contribution est effacée quand la personne qui l’a écrite se retire, quand elle atteint la fin de sa durée de conservation (trois ans après la dernière contribution de cette personne) ou quand elle est refusée. Tout part : l’e-mail, le ZIP conservé, les entrées d’index et d’orientation, les copies qui ont servi à construire des jeux de test et toute copie temporaire d’entraînement. Ce que les modèles ont déjà appris et les statistiques anonymes déjà publiées restent.",
     "methods.s7.proof": "Chaque effacement laisse une ligne dans un journal privé, sans encre, ni nom, ni adresse : la date, une empreinte de la capture qui ne permet pas de la retrouver, ce qui a déclenché l’effacement, où il a eu lieu et la vérification que rien ne reste.",
     "methods.s7.at": "Date (UTC)",
     "methods.s7.capture": "Empreinte de la capture",
