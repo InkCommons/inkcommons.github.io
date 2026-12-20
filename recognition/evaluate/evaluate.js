@@ -1,10 +1,11 @@
 import { createPad, padToolbar } from "../pad.js";
 import { createFormulaPad } from "../formula-pad.js";
 import { createFullscreen } from "../demo/fullscreen.js";
-import { writeCaptureZip } from "../demo/collection.mjs?v=4";
+import { writeCaptureZip } from "../demo/collection.mjs?v=5";
 import { writingTimes } from "../writing-time.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
+import { createWriterProfile } from "../writer-profile.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
 import { sets, MULTILINE } from "./sets.js?v=3";
 import { score, threshold, distance } from "./score.mjs";
@@ -12,12 +13,12 @@ import { createAdaptation } from "./adaptation.js?v=m811d";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
 import { compactLatex, displayLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
-import { writeMathZip, zipName } from "../capture/math-export.mjs?v=8";
+import { writeMathZip, zipName } from "../capture/math-export.mjs?v=9";
 import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
-import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=2";
+import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
 import { createSession } from "./session.js?v=3";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
 import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js";
@@ -117,6 +118,10 @@ const input = createInputMethod(get("input-method"), () => {
 });
 input.summary(get("input-summary"));
 input.penHint(get("pen-mouse"));
+// About the writer's handwriting (optional, ADR 0042): asked at setup,
+// summarised before the exports, written in every ZIP and session.
+const profile = createWriterProfile(get("writer-profile"));
+profile.summary(get("writer-summary"));
 
 // Deep links: ?lang=en|fr, ?set=<category>|mixed, ?size=10|20|40 and
 // ?seed=<0…2³²−1> to draw the same prompts again. Invalid values are ignored.
@@ -955,20 +960,20 @@ get("export").addEventListener("click", () => {
       const written = mathsSamples(samples(), result.rows, running.page);
       const mathsSet = running.mathsSet ?? "eval", file = zipName(mathsSet, running.path ?? null);
       download(writeMathZip({ set: mathsSet, device: input.device(), input: input.value(), contributor,
-        licenceAccepted: licence.checked, samples: written }), file);
+        licenceAccepted: licence.checked, writer: profile.value(), samples: written }), file);
       send.show({ kind: running.path ? "path step " + running.path : "evaluate maths", file, count: written.length, contributor, licenceAccepted: licence.checked });
       return;
     }
     if (isLines()) {
       const written = linesSamples(samples());
       download(writeMultilineZip({ language: running.lang, device: input.device(), input: input.value(), contributor,
-        licenceAccepted: licence.checked, samples: written }), linesZipName);
+        licenceAccepted: licence.checked, writer: profile.value(), samples: written }), linesZipName);
       send.show({ kind: "evaluate multiline", file: linesZipName, count: written.length, contributor, licenceAccepted: licence.checked });
       return;
     }
     const written = readSamples();
     download(writeCaptureZip({ list: list(), device: input.device(), input: input.value(), draw: drawn(), contributor,
-      licenceAccepted: licence.checked, run: run(), samples: written }), "inkcommons-evaluate.zip");
+      licenceAccepted: licence.checked, writer: profile.value(), run: run(), samples: written }), "inkcommons-evaluate.zip");
     send.show({ kind: running.path ? "path step " + running.path : "evaluate " + running.set, file: "inkcommons-evaluate.zip", count: written.length, contributor,
       licenceAccepted: licence.checked });
   } catch (error) {
@@ -1001,7 +1006,8 @@ get("session-export-button").addEventListener("click", async () => {
   if (!current?.runs.length) return;
   try {
     const contributor = consent.contributor();
-    const shared = { device: input.device(), input: input.value(), contributor, licenceAccepted: licence.checked };
+    const shared = { device: input.device(), input: input.value(), contributor, licenceAccepted: licence.checked,
+      writer: profile.value() };
     const runs = current.runs.map(run => ({ kind: SESSION_KINDS[run.kind], removed: run.removed, zip: sessionRunZip(run, shared) }));
     download(await writeSessionZip({ session: current.session, removed: current.removed, runs }), sessionZipName);
     send.show({ kind: "evaluate session", file: sessionZipName, count: current.runs.reduce((n, run) => n + run.samples.length, 0),

@@ -41,7 +41,7 @@ async function check(browser) {
   page.on("pageerror", error => errors.push(error.message));
   const context = page.context();
   await page.goto(new URL("recognition/capture/", root).href);
-  // Adults only, stated before the first prompt (participant notice 1.0).
+  // Adults only, stated before the first prompt (participant notice 1.1).
   assert.match(await page.innerText("p.adults"), /^Adults only: to contribute, you must be at least 18/);
   const requests = [];
   context.on("request", request => requests.push(request.url()));
@@ -218,10 +218,10 @@ async function check(browser) {
   assert.match(await page.innerText("#consent-note"), /^To contribute, tick at least one use and the CC BY 4\.0 licence/);
   assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
   assert.match(await page.innerText("#consent"), /docs\/data\/consent-en\.md/);
-  // The evaluation box carries the consent sentence of notice 1.0.
+  // The evaluation box carries the consent sentence of notice 1.1.
   assert.equal(await page.textContent("label:has(#evaluation) span"),
     "Use for evaluation: I have read this notice and freely consent to the evaluation described using my samples. Required to contribute.");
-  assert.match(await page.innerText("#consent"), /information notice, version 1\.0/);
+  assert.match(await page.innerText("#consent"), /information notice, version 1\.1/);
   assert(await page.isHidden("#send"));
   assert(await page.isEnabled("#export"));
   assert.equal(await page.innerText("#purpose"), personal);
@@ -271,11 +271,13 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(named.contributor, { version: 1, credit: "named", name: "Zoé M.",
     uses: { evaluation: true, training: true } });
   assert.deepEqual(Object.keys(named), ["version", "list", "language", "device", "input", "units", "contributor",
-    "licence", "publishable", "samples"]);
+    "licence", "publishable", "writer", "samples"]);
   assert.deepEqual(named.input, { method: "other", detail: "Voice control", guessed: "stylus-screen" });
   assert.deepEqual(named.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en",
     accepted: true });
   assert.equal(named.publishable, true);
+  // The writer profile left at "prefer not to say": asked, skipped (writer-profile.cjs).
+  assert.deepEqual(named.writer, { version: 1 });
   // Uses and licence ticked: the page offers to send the ZIP by e-mail.
   await checkMailto(page, { kind: "words", file: "inkcommons-capture.zip", count: 2,
     uses: "evaluation and training", credit: "Zoé M." });
@@ -318,7 +320,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   // The site's own reader accepts the ZIP, with each sample's paper.
   const bytes = [...require("node:fs").readFileSync(await download.path())];
   const reread = await page.evaluate(async bytes => {
-    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=4", location.href).href);
+    const { readCaptureZip } = await import(new URL("../demo/collection.mjs?v=5", location.href).href);
     return (await readCaptureZip(new Uint8Array(bytes))).samples.map(({ guides, startedAt, endedAt }) => [guides?.paper, startedAt, endedAt]);
   }, bytes);
   assert.deepEqual(reread, manifest.samples.map(({ guides, startedAt, endedAt }) => [guides.paper, startedAt, endedAt]));

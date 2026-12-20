@@ -1,6 +1,6 @@
 // The contributor path, in English and French, with synthetic mouse ink and a
 // stand-in for the demo worker, so the check runs offline and in CI:
-// - the path page: the adults-only paragraph (notice 1.0), seven steps in order, steps 1 to
+// - the path page: the adults-only paragraph (notice 1.1), seven steps in order, steps 1 to
 //   4 linked to Evaluate (`?path=N`) with their prompt counts, a cursive
 //   player link of at most 128 characters, steps without prompts on this
 //   site shown as not available, no horizontal scroll at 360 px;
@@ -8,7 +8,7 @@
 // - Evaluate `?path=1`: the step banner and its seven steps, no set or size
 //   to choose, the step's prompts in list order, the export (a word capture
 //   ZIP whose draw names path-v1, seed 0, every prompt of the step, run set
-//   `path-letters`), the e-mail subject and its notice 1.0 lines, then "Next step", which keeps the
+//   `path-letters`), the e-mail subject and its notice 1.1 lines, then "Next step", which keeps the
 //   run in My session (with its step) and sets up step 2;
 // - back on the path page, step 1 marked as written;
 // - step 4: a decimal with a unit in the page's convention (3,5 km, 3.5 km);
@@ -49,7 +49,7 @@ self.onmessage = ({ data }) => {
 const words = {
   en: {
     adults: /^Adults only: to contribute, you must be at least 18 and legally an adult where you live\./,
-    notice: ["Notice: version 1.0", "I am at least 18, legally an adult where I live, and this is my own handwriting."],
+    notice: ["Notice: version 1.1", "I am at least 18, legally an adult where I live, and this is my own handwriting."],
     step: (n, title) => `Step ${n}: ${title}`, titles: ["Letters and joins", "Digits and signs", "Words and sentences",
       "Numbers and units", "Simple formulas", "Structured formulas", "Mathematical sentences"],
     count: n => `${n} prompts, always the same, in order`, unavailable: "Not available yet: its formulas are on the way.",
@@ -60,7 +60,7 @@ const words = {
   },
   fr: {
     adults: /^Réservé aux personnes majeures\u202f: pour contribuer, vous devez avoir au moins 18 ans/,
-    notice: ["Notice\u202f: version 1.0", "J’ai au moins 18 ans, je suis légalement adulte là où je vis et il s’agit de ma propre écriture."],
+    notice: ["Notice\u202f: version 1.1", "J’ai au moins 18 ans, je suis légalement adulte là où je vis et il s’agit de ma propre écriture."],
     step: (n, title) => `Étape ${n} : ${title}`, titles: ["Lettres et liaisons", "Chiffres et signes", "Mots et phrases",
       "Nombres et unités", "Formules simples", "Formules structurées", "Phrases mathématiques"],
     count: n => `${n} consignes, toujours les mêmes, dans l’ordre`, unavailable: "Pas encore disponible\u202f: ses formules arrivent.",
@@ -86,7 +86,7 @@ async function check(browser, lang) {
   await page.goto(url("recognition/path/"));
   const steps = page.locator("#steps > li");
   await steps.first().waitFor();
-  // The adults-only paragraph of the participant notice 1.0, shared with Evaluate.
+  // The adults-only paragraph of the participant notice 1.1, shared with Evaluate.
   assert.match(await page.innerText("main > p.adults"), w.adults);
   assert.equal(await steps.count(), 7);
   assert.deepEqual(await page.locator("#steps h3").allInnerTexts(), w.titles.map((title, i) => w.step(i + 1, title)));
@@ -128,7 +128,7 @@ async function check(browser, lang) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal scroll at 360 px");
   await page.setViewportSize({ width: 1152, height: 900 });
 
-  // Every step states adults only (notice 1.0) before its first prompt:
+  // Every step states adults only (notice 1.1) before its first prompt:
   // the paragraph comes before Start, and no prompt is shown yet.
   for (let step = 1; step <= 7; step++) {
     await page.goto(url(`recognition/evaluate/?path=${step}`));
@@ -193,6 +193,7 @@ async function check(browser, lang) {
   if (process.env.PATH_ZIP) fs.writeFileSync(`${process.env.PATH_ZIP}-${lang}.zip`, bytes);
   const manifest = JSON.parse(unzip(bytes).get("manifest.json"));
   assert.equal(manifest.list, lang);
+  assert.deepEqual(manifest.writer, { version: 1 });
   assert.equal(manifest.draw.pool, "inkcommons-path-prompts");
   assert.equal(manifest.draw.version, 1);
   assert.match(manifest.draw.sha256, /^[0-9a-f]{64}$/);
@@ -208,7 +209,7 @@ async function check(browser, lang) {
   assert(manifest.samples.every(s => s.reading && s.lang === lang));
   const mail = decodeURIComponent(await page.getAttribute("#send-mail", "href"));
   assert.match(mail, /subject=\[InkCommons\] Contribution – path step 1 – \d{4}-\d\d-\d\d/);
-  // The e-mail names the participant notice 1.0, as on the other pages.
+  // The e-mail names the participant notice 1.1, as on the other pages.
   const body = new URL(await page.getAttribute("#send-mail", "href")).searchParams.get("body").split("\n");
   for (const line of w.notice) assert(body.includes(line), line);
 

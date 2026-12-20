@@ -12,16 +12,16 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-evaluate.js?v=16"></script>
-  <script src="../../i18n/recognition-consent.js?v=5"></script>
+  <script src="../../i18n/recognition-consent.js?v=6"></script>
   <script src="../../i18n/recognition-path.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=8">
   <link rel="stylesheet" href="../prompts.css?v=cursive1">
-  <link rel="stylesheet" href="../consent.css?v=4">
+  <link rel="stylesheet" href="../consent.css?v=5">
   <link rel="stylesheet" href="../path/path.css?v=1">
   <link rel="stylesheet" href="evaluate.css?v=10">
-  <script type="module" src="evaluate.js?v=22"></script>
+  <script type="module" src="evaluate.js?v=23"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -78,6 +78,7 @@
         <p id="maths-note" class="maths-note" hidden data-i18n="evaluate.maths.note">Math formulas are read by a separate model, a research preview trained on synthetic ink: it reads about 1 formula in 10 exactly. The score compares LaTeX tokens. Adapting to your handwriting isn’t available for formulas.</p>
         <p id="lines-note" class="maths-note" hidden data-i18n="evaluate.lines.note">Copy each text line by line, as shown: two to four lines, with short and long lines, numbers and an indented line. For one text you choose where the lines break. The model finds the lines, then reads each one. Adapting to your handwriting isn’t available for texts on several lines.</p>
         <fieldset id="input-method"></fieldset>
+        <fieldset id="writer-profile"></fieldset>
         <p id="model" role="status"></p>
         <button type="button" id="retry" hidden data-i18n="evaluate.retry">Retry download</button>
       </section>
@@ -271,6 +272,7 @@
         <summary><h2 id="help-title" data-i18n="evaluate.contribute">Contribute these samples</h2></summary>
         <p id="help-lead"></p>
         <div id="input-summary" class="input-summary"></div>
+        <div id="writer-summary" class="writer-summary"></div>
         <section aria-labelledby="help-title">
           <p data-i18n="evaluate.contribute.1">Your ink can help train and test the shared model. The ZIP has the same format as the Capture page: one InkML file per written prompt, a reference table and a manifest. The manifest also keeps what the model read, its version and settings, and your score. Skipped prompts are left out.</p>
           <p id="export-adapted" role="status"></p>

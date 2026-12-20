@@ -68,7 +68,7 @@ async function check(browser) {
   const probe = await context.newPage();
   await probe.goto(url("recognition/capture/"));
   const refused = await probe.evaluate(async ({ model, decoding }) => {
-    const { writeMultilineZip } = await import("/recognition/capture/multiline-export.mjs?v=2");
+    const { writeMultilineZip } = await import("/recognition/capture/multiline-export.mjs?v=3");
     const strokes = [{ pointerType: "pen", points: [{ x: 1, y: 2, t: 0, pressure: 0.5 }] }];
     const reading = { text: "The lamp is on.\nThe cat is asleep.", model, decoding };
     const zip = r => { try { writeMultilineZip({ language: "en", contributor: { credit: "anonymous", uses: { evaluation: false, training: false } },

@@ -89,7 +89,7 @@ async function run(browser, root, { locale, split }) {
   assert.deepEqual(Object.keys(files).sort(), ["line-0001.inkml", "line-0002.inkml", "manifest.json", "refs.tsv"]);
   const manifest = JSON.parse(files["manifest.json"]);
   assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "split", "language", "device", "input",
-    "units", "contributor", "licence", "publishable", "confirmation", "samples"]);
+    "units", "contributor", "licence", "publishable", "writer", "confirmation", "samples"]);
   assert.equal(manifest.kind, "line");
   assert.deepEqual(manifest.prompts, { list: "inkcommons-line-heldout", version: 1, sha256: list.sha256 });
   assert.equal(manifest.split, split);

@@ -23,7 +23,7 @@ async function check(browser) {
 
   const report = await page.evaluate(async modules => {
     const { mathml } = await import("/recognition/math-display.mjs");
-    const { sets } = await import("/recognition/capture/math-export.mjs?v=8");
+    const { sets } = await import("/recognition/capture/math-export.mjs?v=9");
     const lists = new Map(Object.entries(sets).map(([key, set]) => [set.prompts, "set " + key]));
     const unregistered = [];
     for (const file of modules) {
