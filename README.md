@@ -357,9 +357,12 @@ node cursive/build/marks.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/size.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/stability.cjs http://127.0.0.1:8000/cursive/
 node cursive/build/line-breaks.cjs http://127.0.0.1:8000/cursive/
+node cursive/build/drawing.cjs http://127.0.0.1:8000/cursive/
 ```
 
 The player breaks a long row where the pen first passes the right margin, at the last space before it. Shaping costs about as much as the text is long, so it first shapes a short probe, one word past where the previous row overflowed, instead of up to 120 characters. Up to the start of the probe's last word, its letters are placed as in the whole row, so the break is the same; otherwise the whole row is shaped as before. `line-breaks.cjs` checks, with the probe and without it (`shapeProbe`), that every hand, sheet width, view and a few settings give the same rows, ink and timing.
+
+The canvas leaves out the ink and the sheets wholly outside the part it shows, since they would leave no pixel, and a fit letter's tries are laid out without drawing: only the chosen size is drawn. `drawing.cjs` checks that paged, scrolled, compared and half-written sheets hold the same pixels with and without leaving out unseen ink (`drawCull`), and that a fit relayout draws once.
 
 ## Comparing gestures
 

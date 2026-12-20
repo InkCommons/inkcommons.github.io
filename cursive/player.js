@@ -1053,10 +1053,20 @@ function update(event) {
     slant: ranges[0].valueAsNumber,
     space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
   });
-  redraw();
+  if (!drawPaused) redraw();
 }
 
 let activeLine = 0;
+// While set (link.js trying sheet sizes for a letter), update() lays out
+// without drawing; the caller draws the chosen layout once.
+let drawPaused = false;
+// The part of the sheet the canvas shows, in sheet units ({ top, bottom }),
+// while render() draws: ink and sheets wholly outside it are not drawn,
+// since they would leave no pixel.
+let drawView = null;
+// Only the drawing check turns this off, to compare with drawing everything.
+let drawCull = true;
+
 function render(canvas, follow = false) {
   if (canvas === paper && $("#preview-window").hidden) return;
   const { originY, lineBox } = sheet;
@@ -1170,12 +1180,18 @@ function render(canvas, follow = false) {
     ctx.beginPath();
     ctx.rect(0, 0, paper.width, height);
     ctx.clip();
+    const above = compare ? header + (stacked ? row * item.side : 0) : 0;
+    drawView = drawCull && {
+      top: viewport.scrollTop / ratio / factor - above,
+      bottom: (canvas.height + viewport.scrollTop / ratio) / factor - above,
+    };
     drawPath(
       ctx,
       item,
       pixel / canvas.ownerDocument.defaultView.devicePixelRatio,
       pixel,
     );
+    drawView = null;
     ctx.restore();
   }
 }
@@ -1196,6 +1212,7 @@ function traceInk(
   const plan = wipe ? null : typing?.plans.get(side);
   const alpha = ctx.globalAlpha,
     soft = wipe && Math.max(wipe.xHeight * 0.35, 1);
+  const view = drawView;
   let tip = null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
@@ -1219,13 +1236,16 @@ function traceInk(
     const limit = drawing ? plan.progress : until;
     if (start > limit) continue;
     const t = Math.min(1, (limit - start) / (end - start));
-    ctx.lineWidth = Math.max(pixel, (a[2] + b[2]) / 2);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
+    const width = Math.max(pixel, (a[2] + b[2]) / 2);
+    ctx.lineWidth = width;
     const x = a[0] + (b[0] - a[0]) * t,
       y = a[1] + (b[1] - a[1]) * t;
-    ctx.lineTo(x, y);
     if (drawing || (!typing && end >= limit)) tip = [x, y];
+    // A segment wholly above or below the view, round cap included.
+    if (view && (Math.max(a[1], y) < view.top - width - 2 || Math.min(a[1], y) > view.bottom + width + 2)) continue;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(x, y);
     ctx.stroke();
   }
   ctx.globalAlpha = alpha;
@@ -1248,6 +1268,7 @@ function drawRuling(ctx, baselines, height, pixel) {
   };
   if (sheet.height) {
     for (let top = 0; top < height; top += sheet.height + pageGap) {
+      if (drawView && (top + sheet.height < drawView.top - pixel || top > drawView.bottom + pixel)) continue;
       ctx.fillStyle = palette.sheet;
       ctx.fillRect(0, top, sheet.width, sheet.height);
       if (pattern === "lines") {
