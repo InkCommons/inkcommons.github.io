@@ -55,3 +55,10 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
 #session.is-fullscreen #task { flex: none; margin: 0 0 8px }
 #session.is-fullscreen .sheet { flex: none }
 #session.is-fullscreen .lines-prompt { margin-bottom: 6px }
+
+/* One-line prompts (one-line.mjs): may not fit, or written on two rows. */
+.line-note:not([hidden]) { display: block; margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--red); background: var(--hover); font-size: 14px }
+.line-note p { margin: 0 0 8px; max-width: 62ch; color: var(--ink) }
+.line-note-actions { display: flex; flex-wrap: wrap; gap: 8px }
+.line-note-actions button { min-height: 36px; padding: 6px 12px; font-size: 14px }
+.line-note-actions button[hidden] { display: none }

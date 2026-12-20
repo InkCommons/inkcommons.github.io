@@ -13,6 +13,9 @@ import { displayText } from "../locale-numbers.mjs";
 import { fillIcons, setIcon } from "../icons.js";
 import { createFullscreen } from "../demo/fullscreen.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
+import { chosen as chosenSize, choose, xHeightOf, X_HEIGHT } from "../guides.js";
+import { paperOf } from "../paper.js";
+import { fit, countRows } from "./one-line.mjs";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -36,6 +39,8 @@ const input = createInputMethod(get("input-method"), () => {
 });
 input.summary(get("input-summary"));
 input.penHint(get("pen-mouse"));
+// The current one-line prompt (see checkFit), or "".
+let oneLineText = "";
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
 const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
@@ -188,6 +193,7 @@ function changed() {
   get("undo").disabled = get("clear").disabled = !canEdit;
   get("confirm").disabled = !canEdit || !!error || (checked() && !shown.checked);
   get("skip").disabled = pad.drawing;
+  checkRows();
 }
 
 // Credit and uses live in ../consent.js. A named credit needs a name.
@@ -274,6 +280,53 @@ async function handwritten(latex) {
   return ink.formulaSvg(ink.placeInk(written.strokes, { size: 36 }), { colour: "currentColor", width: 2 });
 }
 
+// One-line prompts (held-out lines, words, drawn and custom prompts; not
+// formulas, not texts on several lines) must be written on one row: a
+// second row from the left margin is read as one line and fails. Before
+// writing, warn when the prompt may not fit at this size and offer a
+// smaller size or full screen; after writing, warn when the ink is on
+// several rows. Only a notice: nothing is recorded.
+const padCanvas = get("pad"), padSheet = padCanvas.closest(".sheet");
+// The pad's spacing (the size setting) and lowercase height, as pad.guides.
+function sizes() {
+  const paper = paperOf(padSheet);
+  const spacing = paper ? paper.spacing : Math.max(8, chosenSize() ?? xHeightOf(padCanvas));
+  return { spacing, xHeight: paper?.kind === "seyes" ? spacing / 4 : spacing };
+}
+function checkFit() {
+  const note = get("fit-note");
+  if (!oneLineText || !padCanvas.clientWidth) {
+    note.hidden = true;
+    return;
+  }
+  const { spacing, xHeight } = sizes();
+  // After the margin, less one lowercase height at the right edge.
+  const usable = padCanvas.clientWidth - (paperOf(padSheet)?.start ?? 0) - xHeight;
+  const result = fit(oneLineText, xHeight, usable);
+  note.hidden = result.fits;
+  // The size that fits, on the size setting's steps, if the setting goes that low.
+  const target = Math.floor(spacing * result.fitting / xHeight / X_HEIGHT.step) * X_HEIGHT.step;
+  get("fit-smaller").hidden = target < X_HEIGHT.min;
+  get("fit-smaller").dataset.size = String(target);
+  get("fit-fullscreen").hidden = fullscreen.active;
+}
+get("fit-smaller").addEventListener("click", () => {
+  choose(Number(get("fit-smaller").dataset.size));
+  checkFit();
+});
+get("fit-fullscreen").addEventListener("click", () => fullscreen.enter());
+new ResizeObserver(checkFit).observe(padCanvas);
+get("pad-settings").addEventListener("change", () => requestAnimationFrame(checkFit));
+function checkRows() {
+  const guides = !pad.drawing && pad.strokes.length && oneLineText ? pad.guides : null;
+  get("rows-note").hidden = !guides || countRows(pad.strokes, guides.xHeight) < 2;
+}
+get("rows-redo").addEventListener("click", () => {
+  pad.reset();
+  changed();
+  padCanvas.focus();
+});
+
 function showPrompt() {
   const done = index === prompts.length;
   // The list is done: back to the page, where the export is.
@@ -298,6 +351,8 @@ function showPrompt() {
   showText(text);
   shown.checked = false;
   // Words, held-out lines and texts; formulas keep their own handwritten version.
+  oneLineText = done || maths || lines ? "" : line ? line.text : prompts[index] ?? "";
+  checkFit();
   cursivePrompt(done || maths ? null : text ? promptRows(text) : [line ? line.text : prompts[index]],
     { lang: text ? text.language : line ? "fr" : "", wrap: !!text?.free });
   if (done) set(get("word"), "capture.complete");
@@ -446,6 +501,8 @@ get("delete").addEventListener("click", () => {
   lineTexts = [];
   heldoutSplit.value = "dev";
   fullscreen.exit();
+  oneLineText = "";
+  checkFit();
   showText(null);
   cursivePrompt(null);
   get("shown-lines").hidden = get("shown-free").hidden = true;
