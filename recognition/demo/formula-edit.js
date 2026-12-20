@@ -9,7 +9,7 @@ import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk, xHeig
 import { paperOf, alignment, paperBaseline } from "../paper.js";
 import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
-import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=3";
+import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=4";
 
 const { t, set } = window.InkCommonsI18n;
 

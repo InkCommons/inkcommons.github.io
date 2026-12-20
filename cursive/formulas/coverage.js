@@ -5,12 +5,7 @@ export const COVERAGE_URL =
   "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/maths-symbol-coverage.md";
 
 const FAMILIES = {
-  sets: ["\\not", "\\setminus"],
-  decorations: ["\\bar", "\\hat", "\\tilde", "\\dot", "\\ddot", "\\widehat"],
-  calculus: ["\\oint", "\\nabla"],
-  functions: ["\\sec", "\\csc"],
-  greek: ["\\Kappa"],
-  punctuation: ["\\Colon"],
+  sets: ["\\not"],
 };
 const BY_TOKEN = new Map(Object.entries(FAMILIES).flatMap(([family, tokens]) => tokens.map(token => [token, family])));
 
