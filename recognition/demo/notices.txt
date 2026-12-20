@@ -1,23 +1,31 @@
-InkCommons School Replay · school-replay.mjs and school-replay.wasm
-https://github.com/InkCommons/inkcommons-recognition/tree/99bcea4aeb80bda1cadbbf0ef19a988be23d3f54
-https://github.com/InkCommons/inkcommons-cursive/tree/9bc97a189994a275aac14e375d14781eeaebfa84
+InkCommons Recognition · recognizer.wasm, math.wasm, school-replay.wasm and
+their modules (recognizer.mjs, math.mjs, school-replay.mjs, persistence.mjs,
+collection.mjs), built by ../build/rebuild.sh from
+https://github.com/InkCommons/inkcommons-recognition/tree/9e6a863ed44b600cc4588ec4b126b85aa85e1b37
 
-Both projects use the MIT licence in ../school/LICENSE. The WebAssembly
-dependency notices below cover the reader and the school player. The
-standalone player uses no recognition model or training data.
+First-party Rust crates compiled into these modules, all under the MIT
+licence below (Copyright (c) 2026 Sébastien Celles): inkcommons-wasm 0.1.0,
+inkcommons-recognizer 0.1.0, inkcommons-inkml 0.1.0, inkcommons-math 0.1.0,
+inkcommons-gesture 0.1.0 and inkcommons-cursive 0.1.0 (InkCommons Cursive at
+https://github.com/InkCommons/inkcommons-cursive/tree/d594bb49aa94a91e0290432362c2fd064c145ea8).
+The third-party crates and their licences follow the model notices. The
+school player (../school/) uses these modules and no recognition model.
 
-InkCommons Recognition · math.mjs, math.wasm and the M8.8 maths stroke model
-https://github.com/InkCommons/inkcommons-recognition/tree/2779fcd39fd1a5ea0e7153295dfba46903cb92a8
-https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m8.10-math-preview/math
-
-The maths module and its pair and context models use the MIT licence below.
-The models were trained only on synthetic ink written by InkCommons Cursive
-(MIT) at d594bb49aa94a91e0290432362c2fd064c145ea8, from formulas the
-generator computes itself. No third-party training data. The WebAssembly
-dependency notices below also cover math.wasm.
+Models, loaded by model.js from the Hugging Face Hub at pinned revisions
+(not stored on this site). The weights, alphabets, language models and the
+LaTeX prior are released under the MIT licence below.
 
 InkCommons Recognition · M2.9 preview model with the M2.7g maths LM
-https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.9-preview
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/de5948a364cc02f1810d943100232207c6586239
+Trained on InkCommons synthetic ink (MIT) and PluColl (CC BY 4.0, credit
+below). No other ink was used in training.
+
+InkCommons Recognition · M8.11d maths models (pairs and context) and the
+M8.11c LaTeX prior
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/965393b16ddd5ee1591a12df9d3378c16bbe3893/math
+Trained on synthetic ink written by InkCommons Cursive (MIT), then
+fine-tuned with a little real ink from a single consenting writer, which is
+not published. No third-party training data.
 
 MIT License
 
@@ -52,6 +60,21 @@ https://creativecommons.org/licenses/by/4.0/
 We selected and pseudonymised samples, converted them to InkML, reconstructed
 timing and flipped Y on working copies for training and evaluation. The
 original dataset remains under CC BY 4.0. No handwriting is bundled.
+
+Vendored code and fonts used by the recognition pages
+
+../vendor/inkcommons-core-paper.js, ../vendor/inkcommons-core-rulings.js
+  InkCommons Core (MIT): ../vendor/LICENSE.
+../../vendor/mathlive/ (formula editor)
+  MathLive by Arno Gourdol and contributors (MIT):
+  ../../vendor/mathlive/LICENSE.txt. Its KaTeX fonts (Design Science and
+  Khan Academy) are under the SIL Open Font License 1.1:
+  ../../vendor/mathlive/fonts/OFL.txt.
+../../vendor/stix-two-math/ (typeset formulas)
+  STIX Two Math, The STIX Fonts Project Authors, SIL Open Font License 1.1:
+  ../../vendor/stix-two-math/OFL.txt.
+../../cursive/formulas/engine/ (handwritten formulas)
+  InkCommons Cursive (MIT): ../../cursive/formulas/notices.txt.
 
 Third-party WebAssembly dependencies
 
