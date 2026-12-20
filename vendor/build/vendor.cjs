@@ -45,7 +45,8 @@ const engine = join(root, "cursive/formulas/engine");
 const revision = readFileSync(join(root, "cursive/formulas/build/rebuild.sh"), "utf8").match(/^revision=([0-9a-f]{40})$/m)?.[1];
 assert(revision, "No revision in cursive/formulas/build/rebuild.sh");
 assert.equal(readFileSync(join(engine, "REVISION"), "utf8").trim(), revision, "engine/REVISION differs from rebuild.sh");
-const fe = checkSums(engine, 768 * 1024);
+// The wasm and its base64 copy: about 2.35 times the wasm.
+const fe = checkSums(engine, 1024 * 1024);
 assert(statSync(join(engine, "formula.wasm")).size > 100_000);
 // formula-wasm.mjs holds the same bytes, for pages that allow no fetch.
 const inline = readFileSync(join(engine, "formula-wasm.mjs"), "utf8").match(/^export default "([A-Za-z0-9+/=]+)";$/m)?.[1];

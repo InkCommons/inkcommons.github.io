@@ -129,12 +129,12 @@
       "cargo": [
         "--no-default-features"
       ],
-      "revision": "5e3ac9640f8ea1661db6fa3621751b491740d731",
+      "revision": "8ba9f21e383ef6f836b545e8061de655fe110214",
       "crates": [
         "inkcommons-cursive 0.1.0",
         "oxilangtag 0.1.6"
       ],
-      "sha256": "00171b2263a315b9fbc24d868aa29ef8b2646f210ffe59656bdb83d77108fae8",
+      "sha256": "7a4c1737cd7b689aaa22334f816313d2217273b10ec59d1fbdceaea0dde80871",
       "engine": "inkcommons-cursive"
     },
     "opentype": {
