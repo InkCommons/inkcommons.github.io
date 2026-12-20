@@ -150,7 +150,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(Object.keys(files).sort(), ["formula-0001.inkml", "formula-0002.inkml", "manifest.json", "refs.tsv"]);
   manifest = JSON.parse(files["manifest.json"]);
   assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "language", "device", "input", "units",
-    "contributor", "licence", "publishable", "confirmation", "samples"]);
+    "contributor", "licence", "publishable", "writer", "confirmation", "samples"]);
   assert.deepEqual(manifest.input, { method: "trackpad", guessed: "mouse" });
   assert.equal(manifest.version, 1);
   assert.equal(manifest.kind, "math");

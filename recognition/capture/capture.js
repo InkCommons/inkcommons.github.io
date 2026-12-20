@@ -1,12 +1,13 @@
 import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
-import { writeCaptureZip } from "../demo/collection.mjs?v=4";
+import { writeCaptureZip } from "../demo/collection.mjs?v=5";
 import { writingTimes } from "../writing-time.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
+import { createWriterProfile } from "../writer-profile.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=8";
-import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=2";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=9";
+import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=3";
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
@@ -36,6 +37,10 @@ const input = createInputMethod(get("input-method"), () => {
 });
 input.summary(get("input-summary"));
 input.penHint(get("pen-mouse"));
+// About the writer's handwriting (optional, ADR 0042): asked at setup,
+// summarised before the export, written in every ZIP.
+const profile = createWriterProfile(get("writer-profile"));
+profile.summary(get("writer-summary"));
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
 const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
@@ -413,16 +418,16 @@ get("export").addEventListener("click", () => {
   set(get("export-error"), "");
   consent.clearError();
   try {
-    const device = input.device(), contributor = consent.contributor(), method = input.value();
+    const device = input.device(), contributor = consent.contributor(), method = input.value(), writer = profile.value();
     // A drawn run is captured in its language, with the record of the draw.
     downloadURL = URL.createObjectURL(maths ?
-      writeMathZip({ set: mathSet, device, input: method, contributor, licenceAccepted: licence.checked, samples }) :
+      writeMathZip({ set: mathSet, device, input: method, contributor, licenceAccepted: licence.checked, writer, samples }) :
       lines ? writeMultilineZip({ language: sessionLang, device, input: method, contributor,
-        licenceAccepted: licence.checked, samples }) :
+        licenceAccepted: licence.checked, writer, samples }) :
       heldout ? writeLineZip({ split: lineSplit, device, input: method, contributor,
-        licenceAccepted: licence.checked, samples }) :
+        licenceAccepted: licence.checked, writer, samples }) :
       writeCaptureZip({ list: drawn ? drawn.language : list.value, device, input: method, draw: drawn?.record,
-        contributor, licenceAccepted: licence.checked, samples }));
+        contributor, licenceAccepted: licence.checked, writer, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = maths ? zipName(mathSet, mathStep) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";

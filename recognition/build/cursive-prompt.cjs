@@ -86,7 +86,7 @@ async function capture(browser, root) {
   const files = read(await (await pending).path());
   const manifest = JSON.parse(files["manifest.json"]);
   assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "split", "language", "device", "input",
-    "units", "contributor", "licence", "publishable", "confirmation", "samples"]);
+    "units", "contributor", "licence", "publishable", "writer", "confirmation", "samples"]);
   assert.deepEqual(manifest.prompts, { list: "inkcommons-line-heldout", version: 1, sha256: list.sha256 });
   assert.equal(manifest.samples.length, 1);
   for (const [name, body] of Object.entries(files)) assert(!/cursive/i.test(body), `${name} mentions the cursive copy`);

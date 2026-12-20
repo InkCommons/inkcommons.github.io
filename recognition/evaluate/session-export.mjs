@@ -7,12 +7,17 @@
 // code and holds the same files. Its files then move to `run-NN/`, and its
 // manifest leaves out the six shared keys, stated once in the session
 // manifest. Removed samples and runs are not in the ZIP: only their counts.
-import { zip } from "../capture/math-export.mjs?v=8";
+import { zip } from "../capture/math-export.mjs?v=9";
 
 export const sessionZipName = "inkcommons-evaluate-session.zip";
 
 /** The manifest keys a session states once for all its runs. */
 export const SHARED = ["device", "input", "units", "contributor", "licence", "publishable"];
+/**
+ * Shared keys a session may leave out: the writer profile (ADR 0042). When
+ * the runs state it, they state the same one, written once in the session.
+ */
+export const OPTIONAL_SHARED = ["writer"];
 /** The run kinds of a session manifest: `words` is the capture format without a `kind`. */
 export const KINDS = ["words", "math", "multiline", "line"];
 const MAX_RUNS = 64;
@@ -69,7 +74,8 @@ export async function writeSessionZip({ session, removed, runs }) {
     const manifest = JSON.parse(named.get("manifest.json"));
     check((manifest.kind ?? "words") === run.kind, "run kind");
     // One answer for the whole session: every run states the same.
-    for (const key of SHARED) {
+    for (const key of [...SHARED, ...OPTIONAL_SHARED]) {
+      if (OPTIONAL_SHARED.includes(key)) check(i === 0 || (key in shared) === (key in manifest), key);
       if (!(key in manifest)) continue;
       check(!(key in shared) || same(shared[key], manifest[key]), key);
       shared[key] = manifest[key];
@@ -85,7 +91,8 @@ export async function writeSessionZip({ session, removed, runs }) {
   check(SHARED.every(key => key in shared) && shared.publishable === (shared.licence.accepted === true &&
     shared.contributor?.uses?.evaluation === true), "shared keys");
   check(removed.samples >= inRuns, "removed count");
-  const manifest = { version: 1, kind: "session", session, ...Object.fromEntries(SHARED.map(k => [k, shared[k]])),
+  const stated = [...SHARED, ...OPTIONAL_SHARED.filter(k => k in shared)];
+  const manifest = { version: 1, kind: "session", session, ...Object.fromEntries(stated.map(k => [k, shared[k]])),
     removed: { runs: removed.runs, samples: removed.samples }, runs: listed };
   files.push(["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
   return zip(files);

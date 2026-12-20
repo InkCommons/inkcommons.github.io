@@ -12,7 +12,7 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=5"></script>
   <script src="../../i18n/recognition-capture.js?v=16"></script>
-  <script src="../../i18n/recognition-consent.js?v=5"></script>
+  <script src="../../i18n/recognition-consent.js?v=6"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=7">
@@ -22,9 +22,9 @@
   <link rel="modulepreload" href="../../cursive/formulas/formula-ink.js">
   <link rel="modulepreload" href="../../cursive/formulas/engine/formula-wasm.mjs">
   <link rel="stylesheet" href="../prompts.css?v=cursive1">
-  <link rel="stylesheet" href="../consent.css?v=4">
+  <link rel="stylesheet" href="../consent.css?v=5">
   <link rel="stylesheet" href="capture.css?v=9">
-  <script type="module" src="capture.js?v=18"></script>
+  <script type="module" src="capture.js?v=19"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -116,6 +116,7 @@
         <p class="adults" data-i18n-html="capture.adults"><strong>Adults only: to contribute, you must be at least 18 and legally an adult where you live. If you are a minor, send nothing, even with a parent’s agreement.</strong></p>
         <p data-i18n="capture.privacy.2">Handwriting can identify you. Avoid personal details and signatures. By starting, you agree to record your ink, timing, pressure, words, input method and pointer type locally.</p>
         <fieldset id="input-method"></fieldset>
+        <fieldset id="writer-profile"></fieldset>
         <button id="start" type="button" class="primary" disabled data-i18n="capture.start">Agree and start →</button>
         <p id="start-hint" role="status"></p>
       </section>
@@ -188,6 +189,7 @@
         <p id="counts" role="status"></p>
         <p data-i18n="capture.export.p">Download one InkML file per confirmed word, a reference table and a manifest. You can export at any time.</p>
         <div id="input-summary" class="input-summary"></div>
+        <div id="writer-summary" class="writer-summary"></div>
         <fieldset id="consent"></fieldset>
         <div id="licence-field">
           <label class="check"><input type="checkbox" id="licence" autocomplete="off">

@@ -24,7 +24,7 @@ const markup = `
   <label class="check"><input type="checkbox" id="training" autocomplete="off" disabled>
     <span data-i18n="consent.training">Also allow training models (optional, with evaluation)</span></label>
   <p id="purpose" role="status"></p>
-  <p data-i18n-html="consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Read the information notice, version 1.0, before you contribute: <code>docs/data/consent-en.md</code> in <a href="https://github.com/InkCommons/inkcommons-recognition">InkCommons Recognition ↗</a>.</p>`;
+  <p data-i18n-html="consent.more">You can change or withdraw these choices later. Training already done can’t be undone. Read the information notice, version 1.1, before you contribute: <code>docs/data/consent-en.md</code> in <a href="https://github.com/InkCommons/inkcommons-recognition">InkCommons Recognition ↗</a>.</p>`;
 
 // Fill an empty <fieldset> and call changed() after every choice. Pages that
 // can't record a licence, like Adapt, pass { contribute: false }.

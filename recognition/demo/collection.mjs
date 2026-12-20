@@ -1,5 +1,6 @@
 // ADR 0019. Deliberately limited to the capture page's store-only ZIP32 dialect.
 import { isUtcTime, timesOf, timestampOf, timestampXml } from '../writing-time.mjs';
+import { writerFor } from '../writer-profile.js';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const maxBytes = 64 * 1024 * 1024;
@@ -585,8 +586,8 @@ export async function readCaptureZip(file) {
     const manifest = JSON.parse(files.get('manifest.json'));
     const { version, list, language, device, samples } = manifest;
     check(keys(manifest, ['version', 'list', 'language', 'device', 'input', 'draw', 'units', 'samples',
-        'contributor', 'licence', 'publishable', 'run']) &&
-        (version === 1 ? ['contributor', 'licence', 'publishable', 'input', 'draw', 'run'].every(k => !(k in manifest)) :
+        'contributor', 'licence', 'publishable', 'run', 'writer']) &&
+        (version === 1 ? ['contributor', 'licence', 'publishable', 'input', 'draw', 'run', 'writer'].every(k => !(k in manifest)) :
             version === 2 && 'contributor' in manifest) &&
         language === languageFor(list, device) &&
         Object.keys(units).every(k => manifest.units?.[k] === units[k]) &&
@@ -599,12 +600,15 @@ export async function readCaptureZip(file) {
     check(samples.every(s => keys(s, ['id', 'file', 'prompt', 'corrected', 'pointerTypes', 'pressure', 'guides',
         'promptId', 'category', 'outputType', 'reading', 'adaptedReading', 'lang', 'startedAt', 'endedAt'])), 'sample fields');
     const draw = 'draw' in manifest ? drawFor(manifest.draw) : null;
+    // The optional writer profile (writer-profile.js); null when not asked.
+    const writer = 'writer' in manifest ? writerFor(manifest.writer) : null;
+    check(writer === null || JSON.stringify(writer) === JSON.stringify(manifest.writer), 'writer');
     const readings = samples.map(s => ('reading' in s ? readingFor(s.reading) : undefined));
     const adapted = adaptedReadings(samples, readings);
     const drawn = drawnSamples(samples.map((s, i) => ({ ...s, reading: readings[i] })), draw);
     const run = 'run' in manifest ? runFor(manifest.run, readings.map((reading, i) => ({ reading, drawn: drawn[i] }))) : null;
     return { list, language, device, input, draw, contributor, licenceAccepted,
-        publishable: publishable(contributor, licenceAccepted), run,
+        publishable: publishable(contributor, licenceAccepted), run, writer,
         samples: samples.map(({ id, file, prompt, corrected, pointerTypes, pressure, guides, lang, ...rest }, i) => {
         metadata(prompt, pointerTypes);
         check(lang === undefined || pageLanguages.includes(lang), 'sample language');
@@ -632,10 +636,11 @@ export async function readCaptureZip(file) {
  * Write selected samples as a v2 capture. Only capture fields leave the local
  * collection. Without a contributor, write a personal export: anonymous, no uses.
  * `licenceAccepted` records the writer's CC BY 4.0 licence. Without it the
- * manifest has no licence and is not publishable.
+ * manifest has no licence and is not publishable. `writer` is the optional
+ * writer profile (writer-profile.js); without it the manifest has none.
  */
 export function writeCaptureZip({ list, device = 'unspecified', input, draw, contributor,
-    licenceAccepted = false, run, samples }) {
+    licenceAccepted = false, run, writer, samples }) {
     const language = languageFor(list, device);
     check(Array.isArray(samples) && samples.length && samples.length <= 65532, 'sample count');
     check(typeof licenceAccepted === 'boolean', 'licence');
@@ -648,6 +653,7 @@ export function writeCaptureZip({ list, device = 'unspecified', input, draw, con
     Object.assign(manifest, { units, contributor: who });
     if (licenceAccepted) manifest.licence = { ...licence, accepted: true };
     manifest.publishable = publishable(who, licenceAccepted);
+    if (writer !== undefined && writer !== null) manifest.writer = writerFor(writer);
     const readings = samples.map(s => (s.reading === undefined || s.reading === null ? undefined : readingFor(s.reading)));
     const adapted = adaptedReadings(samples, readings);
     const prompts = drawnSamples(samples.map((s, i) => {

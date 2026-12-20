@@ -8,9 +8,10 @@ import * as set3 from "./math-prompts-v3.js";
 import * as set4 from "./math-prompts-v4.js";
 import * as set5 from "./math-prompts-v5.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
-import { mathReadingFor } from "../demo/collection.mjs?v=4";
+import { mathReadingFor } from "../demo/collection.mjs?v=5";
 import { displayLatex } from "../math-display.mjs";
 import { timesOf, timestampXml } from "../writing-time.mjs";
+import { writerFor } from "../writer-profile.js";
 
 const encoder = new TextEncoder();
 const maxBytes = 64 * 1024 * 1024;
@@ -193,7 +194,7 @@ export function publishable(contributor, accepted) {
  * UTC (../writing-time.mjs); the InkML context records the start as its timestamp. `reading` is what the Evaluate page's maths model read
  * (mathReadingFor in ../demo/collection.mjs). Without `input` the method reads as unknown.
  */
-export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
+export function writeMathZip({ set = 2, device = "unspecified", input, contributor, licenceAccepted = false, writer, samples }) {
   check(Object.hasOwn(sets, set), "set");
   const { list: promptList, prompts } = sets[set];
   const byId = new Map(prompts.map(p => [p.id, p]));
@@ -205,7 +206,10 @@ export function writeMathZip({ set = 2, device = "unspecified", input, contribut
     version: 1, kind: "math", prompts: { ...promptList }, language: "und", device,
     ...(input == null || input.method === "unknown" ? {} : { input: inputFor(input) }), units,
     contributor: who, licence: { ...licence, accepted: licenceAccepted },
-    publishable: publishable(who, licenceAccepted), confirmation: "formula", samples: [],
+    publishable: publishable(who, licenceAccepted),
+    // The optional writer profile (../writer-profile.js).
+    ...(writer == null ? {} : { writer: writerFor(writer) }),
+    confirmation: "formula", samples: [],
   };
   const files = [], refs = [];
   for (const [i, sample] of samples.entries()) {

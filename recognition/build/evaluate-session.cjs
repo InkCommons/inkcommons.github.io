@@ -354,7 +354,7 @@ async function check(browser, lang) {
     "run-01/manifest.json", "run-01/refs.tsv", "run-01/word-0001.inkml", "run-01/word-0002.inkml",
     "run-02/lines-0001.inkml", "run-02/lines-0002.inkml", "run-02/lines-0003.inkml", "run-02/manifest.json", "run-02/refs.tsv"]);
   const manifest = JSON.parse(files.get("manifest.json"));
-  assert.deepEqual(Object.keys(manifest), ["version", "kind", "session", ...SHARED, "removed", "runs"]);
+  assert.deepEqual(Object.keys(manifest), ["version", "kind", "session", ...SHARED, "writer", "removed", "runs"]);
   assert.deepEqual([manifest.version, manifest.kind, manifest.session, manifest.removed, manifest.runs],
     [1, "session", saved.session, { runs: 1, samples: 3 },
       [{ dir: "run-01", kind: "words", removed: 1 }, { dir: "run-02", kind: "multiline" }]]);
@@ -362,8 +362,10 @@ async function check(browser, lang) {
   assert.deepEqual(manifest.contributor, { version: 1, credit: "anonymous", uses: { evaluation: true, training: false } });
   assert.deepEqual(manifest.licence, { id: "CC-BY-4.0", url: "https://creativecommons.org/licenses/by/4.0/legalcode.en", accepted: true });
   assert.equal(manifest.publishable, true);
+  // The writer profile, stated once for the session (writer-profile.cjs).
+  assert.deepEqual(manifest.writer, { version: 1 });
   const [wordsRun, linesRun] = ["run-01", "run-02"].map(dir => JSON.parse(files.get(`${dir}/manifest.json`)));
-  for (const run of [wordsRun, linesRun]) assert.deepEqual(SHARED.filter(k => k in run), [], "shared keys only once");
+  for (const run of [wordsRun, linesRun]) assert.deepEqual([...SHARED, "writer"].filter(k => k in run), [], "shared keys only once");
   // The words run as its own export: the kept prompts, its draw and summary.
   assert.equal(wordsRun.kind, undefined);
   assert.equal(wordsRun.list, lang);

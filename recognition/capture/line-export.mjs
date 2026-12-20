@@ -5,8 +5,9 @@
 // prompts of one split of line-heldout-v1. No reading: the page does not read
 // the ink.
 import * as heldout from "./line-heldout-prompts.js";
-import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=8";
+import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=9";
 import { timesOf, timestampXml } from "../writing-time.mjs";
+import { writerFor } from "../writer-profile.js";
 
 export const { list, prompts } = heldout;
 export const zipName = "inkcommons-line-heldout-capture.zip";
@@ -53,7 +54,7 @@ ${traceData.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join("\n
  * (../writing-time.mjs), the start also in the InkML. Without `input` the
  * method reads as unknown.
  */
-export function writeLineZip({ split, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
+export function writeLineZip({ split, device = "unspecified", input, contributor, licenceAccepted = false, writer, samples }) {
   check(SPLITS.includes(split), "split");
   check(["unspecified", "computer", "phone", "tablet"].includes(device), "device");
   check(Array.isArray(samples) && samples.length && samples.length <= 65532, "sample count");
@@ -66,7 +67,10 @@ export function writeLineZip({ split, device = "unspecified", input, contributor
     prompts: { list: list.list, version: list.version, sha256: list.sha256 }, split, language, device,
     ...(input == null || input.method === "unknown" ? {} : { input: inputFor(input) }), units,
     contributor: who, licence: { ...licence, accepted: licenceAccepted },
-    publishable: publishable(who, licenceAccepted), confirmation: "sample", samples: [],
+    publishable: publishable(who, licenceAccepted),
+    // The optional writer profile (../writer-profile.js).
+    ...(writer == null ? {} : { writer: writerFor(writer) }),
+    confirmation: "sample", samples: [],
   };
   const files = [], refs = [];
   for (const [i, sample] of samples.entries()) {

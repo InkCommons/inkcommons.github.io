@@ -165,7 +165,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   assert.deepEqual(Object.keys(files).sort(), ["lines-0001.inkml", "lines-0002.inkml", "manifest.json", "refs.tsv"]);
   const manifest = JSON.parse(files["manifest.json"]);
   assert.deepEqual(Object.keys(manifest), ["version", "kind", "prompts", "language", "device", "input", "units",
-    "contributor", "licence", "publishable", "confirmation", "samples"]);
+    "contributor", "licence", "publishable", "writer", "confirmation", "samples"]);
   assert.equal(manifest.kind, "multiline");
   assert.deepEqual(manifest.prompts, list);
   assert.equal(manifest.language, "en");

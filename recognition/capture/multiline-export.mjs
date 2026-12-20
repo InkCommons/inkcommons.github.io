@@ -4,9 +4,10 @@
 // capture profile as the maths capture (./math-export.mjs); the truth is the
 // prompt's text with its line breaks.
 import * as multiline from "./multiline-prompts.js";
-import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=8";
+import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=9";
 import { timesOf, timestampXml } from "../writing-time.mjs";
-import { multilineReadingFor } from "../demo/collection.mjs?v=4";
+import { writerFor } from "../writer-profile.js";
+import { multilineReadingFor } from "../demo/collection.mjs?v=5";
 
 export const { list, prompts } = multiline;
 export const zipName = "inkcommons-multiline-capture.zip";
@@ -59,7 +60,7 @@ ${traceData.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join("\n
  * lines joined by "\n" (multilineReadingFor in ../demo/collection.mjs). Without `input` the
  * method reads as unknown.
  */
-export function writeMultilineZip({ language, device = "unspecified", input, contributor, licenceAccepted = false, samples }) {
+export function writeMultilineZip({ language, device = "unspecified", input, contributor, licenceAccepted = false, writer, samples }) {
   check(language === "fr" || language === "en", "language");
   check(["unspecified", "computer", "phone", "tablet"].includes(device), "device");
   check(Array.isArray(samples) && samples.length && samples.length <= 65532, "sample count");
@@ -70,7 +71,10 @@ export function writeMultilineZip({ language, device = "unspecified", input, con
     version: 1, kind: "multiline", prompts: { ...list }, language, device,
     ...(input == null || input.method === "unknown" ? {} : { input: inputFor(input) }), units,
     contributor: who, licence: { ...licence, accepted: licenceAccepted },
-    publishable: publishable(who, licenceAccepted), confirmation: "sample", samples: [],
+    publishable: publishable(who, licenceAccepted),
+    // The optional writer profile (../writer-profile.js).
+    ...(writer == null ? {} : { writer: writerFor(writer) }),
+    confirmation: "sample", samples: [],
   };
   const files = [], refs = [];
   for (const [i, sample] of samples.entries()) {
