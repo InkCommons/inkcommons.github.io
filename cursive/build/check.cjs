@@ -82,11 +82,15 @@ async function check(browser) {
   await input.fill("");
   assert.equal(await ink(display), 0);
   assert.ok(await page.isDisabled("#play"));
+  await page.selectOption("#sample", { label: "10 µA ± 2 µA" });
+  assert.equal(await input.inputValue(), "10 µA ± 2 µA");
+  assert.equal(await page.innerText("#message"), "");
   for (const phrase of [
     "« L’Œuvre d’Éloïse »\nÀ Noël, ça coûte 12,50 € !",
     "Æsir, ex æquo à L’Haÿ-les-Roses.",
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
     "ÉÈÊËÀÂÄÔÖÎÏÙÛÜÇŸ œ æ",
+    "12 m² ± 2 µA, 24 cm³ ÷ 3, ≤ ≥ ⩽ ⩾",
     "é".repeat(128),
   ]) {
     await input.fill(phrase);

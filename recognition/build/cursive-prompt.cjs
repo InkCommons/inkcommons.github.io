@@ -109,11 +109,15 @@ async function capture(browser, root) {
   assert(await page.isHidden("#cursive-toggle"));
   assert(await page.isHidden("#cursive-prompt"));
 
-  // A character the engine does not write: a note instead of ink. Then off.
+  // Powers and units now render. An unsupported character still gets a note.
   await page.goto(new URL("recognition/capture/?list=custom", root).href);
-  await page.fill("#custom", "x²\nsoc");
+  await page.fill("#custom", "x² ± 2 µA\nx☃\nsoc");
   await start(page);
   await page.waitForSelector(ready);
+  assert.equal((await ink(page)).state, "ready");
+  assert.ok((await ink(page)).path);
+  await page.click("#skip");
+  await page.waitForSelector("#cursive-prompt[data-state=unavailable]");
   assert.equal((await ink(page)).state, "unavailable");
   assert.equal(await page.innerText("#cursive-prompt"), "This prompt has a character the cursive model doesn’t write.");
   await page.click("#skip");

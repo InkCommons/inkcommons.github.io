@@ -32,6 +32,8 @@ const { chromium } = require("playwright");
       assert.equal(sentence[i], (ornate ? always : never)[i]);
       assert.equal(word[i], (letter === "GPT" ? never : always)[i]);
     }
+    await page.fill("#text", "LED TP1 5 V ± 2 µA");
+    assert.deepEqual(await strokes("2"), await strokes("3"));
     await page.fill("#text", "Alice ".repeat(18).trim());
     const a = await strokes("0");
     const plain = await strokes("3");
