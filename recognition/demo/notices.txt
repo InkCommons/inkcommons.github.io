@@ -15,10 +15,11 @@ Models, loaded by model.js from the Hugging Face Hub at pinned revisions
 (not stored on this site). The weights, alphabets, language models and the
 LaTeX prior are released under the MIT licence below.
 
-InkCommons Recognition · M2.9 preview model with the M2.7g maths LM
-https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/de5948a364cc02f1810d943100232207c6586239
+InkCommons Recognition · M2.10 preview model with the M2.7g maths LM
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/c864e49dde807e672387cb8f9a6e5f5ab3cf75cf
 Trained on InkCommons synthetic ink (MIT) and PluColl (CC BY 4.0, credit
-below). No other ink was used in training.
+below), then fine-tuned with real ink from a single consenting writer, which
+is not published. No other ink was used in training.
 
 InkCommons Recognition · M8.11d maths models (pairs and context) and the
 M8.11c LaTeX prior

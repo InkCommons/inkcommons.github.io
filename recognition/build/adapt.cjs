@@ -3,7 +3,7 @@
 // A rebuild with its held-out split, the readings before and after, the
 // adapter's checksum in the contribution ZIP (never the .icwa itself), the
 // .icwa download, saving, loading and reset, and the refusal of an adapter
-// made for the M2.8 preview.
+// made for the M2.9 preview.
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
@@ -51,11 +51,11 @@ async function check(browser) {
   }
   await page.click("#finish");
   await page.locator("#results").waitFor();
-  // An adapter bound to the M2.8 preview (ADR 0018: the base weights' SHA-256
+  // An adapter bound to the M2.9 preview (ADR 0018: the base weights' SHA-256
   // at bytes 8–40), saved in this browser or imported as a file, is refused
   // with an explanation and leaves the base model working.
-  const m28 = "1dba15855c0857e03d73d835f5e6ba1c6c1e04087c786ee0942fd7948860fdd3";
-  const oldAdapter = Buffer.concat([Buffer.from("ICWA"), Buffer.from([1, 0, 0, 0]), Buffer.from(m28, "hex"), Buffer.alloc(64)]);
+  const m29 = "a9fca0f86f48871a7b47e6655a3ba1accc2a3a75f8ec8b1015244eaf57613106";
+  const oldAdapter = Buffer.concat([Buffer.from("ICWA"), Buffer.from([1, 0, 0, 0]), Buffer.from(m29, "hex"), Buffer.alloc(64)]);
   await page.evaluate(async ([baseHash, bytes]) => {
     const { openAdapterStore } = await import("/recognition/demo/persistence.mjs");
     const store = await openAdapterStore();
@@ -64,13 +64,13 @@ async function check(browser) {
     } finally {
       store.close();
     }
-  }, [m28, [...oldAdapter]]);
+  }, [m29, [...oldAdapter]]);
   await page.click("#personal > summary");
   const outdated = "This adapter was made for another model. Adapt again with this run to start fresh.";
   await page.click("#adapter-load");
   await page.waitForFunction(text => document.querySelector("#adapter-status").textContent === text, outdated);
   await page.$eval("#adapter-status", status => { status.textContent = ""; });
-  await page.setInputFiles("#adapter-file", { name: "m28.icwa", mimeType: "application/octet-stream", buffer: oldAdapter });
+  await page.setInputFiles("#adapter-file", { name: "m29.icwa", mimeType: "application/octet-stream", buffer: oldAdapter });
   await page.waitForFunction(text => document.querySelector("#adapter-status").textContent === text, outdated);
   assert(await page.isHidden("#adapt-report"));
   await page.click("#personal > summary");
@@ -145,7 +145,7 @@ async function check(browser) {
 
   assert.deepEqual(errors, []);
   await context.close();
-  console.log("Adapt step with the preview model: M2.8 adapter refused, rebuild, held-out split, .icwa checksum in the ZIP, save, load and reset passed.");
+  console.log("Adapt step with the preview model: M2.9 adapter refused, rebuild, held-out split, .icwa checksum in the ZIP, save, load and reset passed.");
 }
 
 (async () => {

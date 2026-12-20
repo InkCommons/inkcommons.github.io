@@ -1,9 +1,9 @@
 import { createMathRecognizer } from "./math.mjs";
 import { createRecognizer } from "./recognizer.mjs";
 
-// M2.9 preview bundle with the M2.7g maths LM on the Hugging Face Hub (tag
-// m2.9-preview). Pin the commit so every file comes from one revision.
-const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/de5948a364cc02f1810d943100232207c6586239/";
+// M2.10 preview bundle with the M2.7g maths LM on the Hugging Face Hub (tag
+// m2.10-preview). Pin the commit so every file comes from one revision.
+const MODEL_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/c864e49dde807e672387cb8f9a6e5f5ab3cf75cf/";
 // The Hub repository and commit, recorded with each reading of the evaluate page.
 const [, MODEL_REPO, MODEL_COMMIT] = /^https:\/\/huggingface\.co\/(.+)\/resolve\/([0-9a-f]{40})\/$/.exec(MODEL_BASE_URL);
 export function modelInfo(local) {
