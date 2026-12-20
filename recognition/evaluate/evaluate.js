@@ -13,7 +13,7 @@ import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./
 import { compactLatex, displayLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=8";
-import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
+import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
@@ -1059,33 +1059,49 @@ let opened = null, openedCount = 0;
 function readOpened() {
   opened.pending = !ready || !worker;
   if (opened.pending) return;
-  worker.postMessage({ revision: opened.revision, outputType: "auto", multiline: true,
-    strokes: inkmlPad.strokes.map(s => s.points) });
+  // A formula goes to the maths module (as the Math formulas set), text to
+  // the line reader on several lines.
+  worker.postMessage({ revision: opened.revision, strokes: inkmlPad.strokes.map(s => s.points),
+    ...(opened.formula ? { outputType: "formula" } : { outputType: "auto", multiline: true }) });
 }
 function showOpened(data) {
-  const text = data.error ? "" : data.text ?? data.result.candidates[0]?.text ?? "";
+  const math = !data.error && data.result?.kind === "math";
+  const text = data.error ? "" : math ? data.result.candidates[0]?.latex ?? "" :
+    data.text ?? data.result.candidates[0]?.text ?? "";
   get("inkml-reading").textContent = text || t("evaluate.nothing");
-  get("inkml-reading").lang = opened.language || language.value;
+  get("inkml-reading").lang = math ? "und" : opened.language || language.value;
+  get("inkml-reading").classList.toggle("inkml-latex", math);
   const count = data.lines?.length ?? 1;
   set(get("inkml-lines"), count > 1 ? () => t("evaluate.inkml.lines", { count }) : "");
   get("inkml-view").dataset.lines = String(count);
   if (!opened.truth) return;
+  if (opened.formula) {
+    const { errors, length, ter, exact } = scoreFormulaAgainst(opened.truth, math ? text : "");
+    set(get("truth-score"), () => exact ? t("inkml.exact") : t("inkml.score.formula", { errors, length, ter: percent(ter) }));
+    return;
+  }
   const { errors, length, cer, exact } = scoreAgainst(opened.truth, text);
   set(get("truth-score"), () => exact ? t("inkml.exact") : t("inkml.score", { errors, length, cer: percent(cer) }));
 }
+const truthTitle = get("truth").querySelector("h3"), truthNote = get("truth").querySelector(".inkml-note");
+for (const element of [truthTitle, truthNote]) element.removeAttribute("data-i18n");
 inkmlButton(get("open-inkml"), {
+  drop: [get("inkml")],
   onOpen(ink, name) {
-    opened = { revision: -(++openedCount), truth: ink.truth, language: ink.language };
+    opened = { revision: -(++openedCount), truth: ink.truth, language: ink.language, formula: ink.formula };
+    set(truthTitle, ink.formula ? "inkml.truth.formula" : "inkml.truth");
+    set(truthNote, ink.formula ? "inkml.truth.formula.note" : "inkml.truth.note");
+    get("truth-text").classList.toggle("inkml-latex", ink.formula);
     get("inkml-view").hidden = false;
     delete get("inkml-view").dataset.lines;
     inkmlPad.reset(ink.strokes, ink.frame);
-    set(get("inkml-status"), () => t("inkml.opened", { name, strokes: ink.strokes.length }) +
+    set(get("inkml-status"), () => t("inkml.opened", { name: name || t("inkml.pasted"), strokes: ink.strokes.length }) +
       (ink.timed ? "" : " " + t("inkml.untimed")));
     set(get("inkml-reading"), "evaluate.inkml.reading.wait");
     set(get("inkml-lines"), "");
     get("truth").hidden = !ink.truth;
     get("truth-text").textContent = ink.truth;
-    get("truth-text").lang = ink.language || language.value;
+    get("truth-text").lang = ink.formula ? "und" : ink.language || language.value;
     set(get("truth-score"), "");
     inkmlReplay.open();
     readOpened();

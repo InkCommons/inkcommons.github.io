@@ -13,7 +13,7 @@ const pages = {
   // Under the pad, Undo and Clear then the page's actions (the primary one
   // last, at the pad's right edge); then the settings row (pad-layout.cjs):
   // the Paper control, the size, then the page's own settings.
-  demo: { path: "recognition/demo/", paper: true, actions: ["pad-primary"], settings: ["save-ink", "open-inkml"] },
+  demo: { path: "recognition/demo/", paper: true, actions: ["pad-primary"], settings: ["save-ink", "open-inkml", "inkml-paste"] },
   // Capture's maths check, Skip and Confirm sit in one group (#actions).
   capture: { path: "recognition/capture/", paper: true, actions: ["actions"], settings: ["fullscreen"] },
   evaluate: { path: "recognition/evaluate/", paper: true, actions: ["pad-primary"], settings: ["fullscreen"] },

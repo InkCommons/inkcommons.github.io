@@ -145,3 +145,17 @@ button:has(> .icon-slot):not([hidden]) { display: inline-flex; align-items: cent
 .result-mark.is-ok { color: var(--mark-ok) }
 .result-mark.is-error { color: var(--mark-error) }
 .result-mark.is-error .icon { stroke-width: 2 }
+/* Paste InkML (inkml-open.js): its dialog, a LaTeX truth or reading, and a
+   pad an .inkml file is dragged over. */
+.inkml-dialog { width: min(640px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--outline); border-radius: 6px; background: var(--paper); color: var(--ink) }
+.inkml-dialog::backdrop { background: rgb(0 0 0 / .35) }
+.inkml-dialog h2 { margin: 0 0 8px; font-size: 22px }
+.inkml-dialog p { margin: 0 0 10px; font-size: 14px; color: var(--copy) }
+.inkml-dialog label { display: block; font-weight: 650; font-size: 14px }
+.inkml-dialog textarea { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 10px; padding: 8px; min-height: 10em;
+  font: 13px/1.4 ui-monospace, monospace; color: var(--ink); background: var(--input); border: 1px solid var(--outline); border-radius: 4px; resize: vertical }
+.inkml-dialog .inkml-dialog-error { color: var(--red) }
+.inkml-dialog .inkml-dialog-error:empty { display: none }
+.inkml-dialog-actions { display: flex; justify-content: flex-end; gap: 10px }
+:is(#truth-text, #inkml-reading).inkml-latex { font-family: ui-monospace, monospace; font-size: .9em }
+.inkml-drop { outline: 3px dashed var(--red); outline-offset: 2px }
