@@ -302,7 +302,7 @@ async function check(browser, root, lang, labels, theme) {
   // earlier series. capture.cjs and math-capture.cjs check that each sample
   // records its paper in the exported ZIP.
   const addresses = ["recognition/capture/?set=1", "recognition/capture/?set=2", "recognition/capture/?set=3",
-    "recognition/capture/?set=4",
+    "recognition/capture/?set=4", "recognition/capture/?set=5",
     "recognition/capture/?list=fr", "recognition/capture/?list=en"];
   for (const [i, address] of addresses.entries()) {
     await page.goto(url(`${address}&lang=${lang}`));

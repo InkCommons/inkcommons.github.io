@@ -99,6 +99,7 @@ window.InkCommonsI18n.add({
     "capture.math.set.2": "Série 2 (dev)",
     "capture.math.set.3": "Série 3 (test)",
     "capture.math.set.4": "Série 4 (dev et test)",
+    "capture.math.set.5": "Série 5 : diagnostic maths (dev et test)",
     "capture.math.note.1": "Recopiez chaque formule telle qu’elle est affichée, puis cochez « J’ai écrit cette formule telle qu’affichée ». Vous pouvez l’effacer et la réécrire, ou la passer.",
     "capture.math.note.2": "Pour l’instant, vous confirmez chaque formule entière, pas chaque symbole. Les 40 formules couvrent équations, fractions, puissances, racines, sommes, intégrales, limites, fonctions, lettres grecques et physique avec unités.",
     "capture.math.latex.show": "Voir le code LaTeX",
