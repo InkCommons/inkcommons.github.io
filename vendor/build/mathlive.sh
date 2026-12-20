@@ -1,7 +1,7 @@
 #!/bin/sh
 # Vendor MathLive (MIT) from the npm registry at the pinned version, after
 # checking the tarball against its published sha512 integrity. Only the ES
-# module, its KaTeX fonts and the licence are kept: no sounds, no CDN. The
+# module, its KaTeX fonts and their licences are kept: no sounds, no CDN. The
 # pages set MathfieldElement.fontsDirectory to vendor/mathlive/fonts/.
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,5 +17,7 @@ rm -rf mathlive
 mkdir -p mathlive/fonts
 cp "$tmp/package/mathlive.min.mjs" "$tmp/package/LICENSE.txt" mathlive/
 cp "$tmp/package/fonts/"*.woff2 mathlive/fonts/
+# The KaTeX fonts are under the SIL OFL 1.1, not MathLive's MIT licence.
+cp build/KaTeX-fonts-OFL.txt mathlive/fonts/OFL.txt
 echo "$version" > mathlive/VERSION
 (cd mathlive && find . -type f ! -name SHA256SUMS | sed 's#^\./##' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)

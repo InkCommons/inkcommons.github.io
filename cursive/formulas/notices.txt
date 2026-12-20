@@ -12,7 +12,8 @@ engine/formula.wasm
   vendored from the npm registry by vendor/build/mathlive.sh after checking the
   tarball's sha512 integrity. MIT licence: vendor/mathlive/LICENSE.txt.
   The fonts in vendor/mathlive/fonts/ are the KaTeX fonts that MathLive
-  bundles (KaTeX, MIT licence, https://github.com/KaTeX/KaTeX).
+  bundles (Design Science and Khan Academy, https://github.com/KaTeX/KaTeX),
+  under the SIL Open Font License 1.1: vendor/mathlive/fonts/OFL.txt.
 
 ../../recognition/demo/collection.mjs
   The InkML writer of InkCommons Recognition (MIT), used for downloads.

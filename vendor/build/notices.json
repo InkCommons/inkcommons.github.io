@@ -1,0 +1,542 @@
+{
+  "engines": {
+    "inkcommons-cursive": {
+      "url": "https://github.com/InkCommons/inkcommons-cursive",
+      "archive": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "src",
+        "examples",
+        "LICENSE"
+      ]
+    },
+    "inkcommons-recognition": {
+      "url": "https://github.com/InkCommons/inkcommons-recognition",
+      "archive": [
+        "crates",
+        "data",
+        "docs",
+        "eval",
+        "Cargo.toml",
+        "Cargo.lock",
+        "LICENSE"
+      ]
+    },
+    "inkcommons-initials": {
+      "url": "https://github.com/InkCommons/inkcommons-initials",
+      "archive": [
+        "src",
+        "data",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "LICENSE",
+        "LICENSES"
+      ]
+    }
+  },
+  "bundles": {
+    "player": {
+      "wasm": "cursive/engine.wasm",
+      "notices": "cursive/notices.txt",
+      "pin": {
+        "file": "cursive/build/rebuild.sh",
+        "pattern": "revision=([0-9a-f]{40})"
+      },
+      "cargo": [
+        "--no-default-features"
+      ],
+      "revision": "4a2259126aa885604786e127d58437106a3b314b",
+      "crates": [
+        "inkcommons-cursive 0.1.0",
+        "oxilangtag 0.1.6"
+      ],
+      "sha256": "658b4c08c80fac26509cb9e1df19a7c5bced14c4e8be8f537a9925a60f842419",
+      "engine": "inkcommons-cursive"
+    },
+    "fonts": {
+      "wasm": "cursive/fonts/engine.wasm",
+      "notices": "cursive/fonts/notices.txt",
+      "pin": {
+        "file": "cursive/build/rebuild-fonts.sh",
+        "pattern": "revision=([0-9a-f]{40})"
+      },
+      "cargo": [
+        "--no-default-features",
+        "--features",
+        "font"
+      ],
+      "revision": "543d2945fe70d0570f2d4978c49b441204730a1b",
+      "crates": [
+        "arrayvec 0.7.9",
+        "bytemuck 1.25.2",
+        "equivalent 1.0.3",
+        "foldhash 0.2.0",
+        "font-types 0.12.7",
+        "hashbrown 0.17.2",
+        "i_float 5.0.0",
+        "i_key_sort 0.12.0",
+        "i_overlay 9.3.0",
+        "i_shape 5.0.0",
+        "i_tree 0.20.0",
+        "indexmap 2.15.0",
+        "inkcommons-cursive 0.1.0",
+        "kurbo 0.13.1",
+        "libm 0.2.16",
+        "log 0.4.35",
+        "once_cell 1.21.4",
+        "oxilangtag 0.1.6",
+        "polycool 0.4.0",
+        "read-fonts 0.47.0",
+        "smallvec 1.16.6",
+        "stable_deref_trait 1.2.1",
+        "write-fonts 0.56.0",
+        "yoke 0.8.4",
+        "zerofrom 0.1.8"
+      ],
+      "sha256": "7498e315c7f636cfc86cc3bb00a6671f914d603bee13be93278c3557e2bde562",
+      "engine": "inkcommons-cursive"
+    },
+    "writing-systems": {
+      "wasm": "cursive/writing-systems/engine.wasm",
+      "notices": "cursive/writing-systems/notices.txt",
+      "pin": {
+        "file": "README.md",
+        "pattern": "The study uses \\[InkCommons Cursive [0-9a-f]+\\]\\(https://github.com/InkCommons/inkcommons-cursive/tree/([0-9a-f]{40})\\)"
+      },
+      "cargo": [],
+      "revision": "4a2259126aa885604786e127d58437106a3b314b",
+      "crates": [
+        "inkcommons-cursive 0.1.0",
+        "oxilangtag 0.1.6",
+        "tinyvec 1.13.3",
+        "unicode-bidi 0.3.18",
+        "unicode-bidi-mirroring 0.4.0",
+        "unicode-normalization 0.1.26",
+        "unicode-segmentation 1.14.0",
+        "unicode-vo 0.1.0"
+      ],
+      "sha256": "56ff1714a5ffad93e02ff9eb618563a436cc41945b6d21029dfcfc433c9fe9a9",
+      "engine": "inkcommons-cursive"
+    },
+    "formulas": {
+      "wasm": "cursive/formulas/engine/formula.wasm",
+      "notices": "cursive/formulas/notices.txt",
+      "pin": {
+        "file": "cursive/formulas/engine/REVISION",
+        "pattern": "^([0-9a-f]{40})"
+      },
+      "cargo": [
+        "--no-default-features"
+      ],
+      "revision": "5e3ac9640f8ea1661db6fa3621751b491740d731",
+      "crates": [
+        "inkcommons-cursive 0.1.0",
+        "oxilangtag 0.1.6"
+      ],
+      "sha256": "00171b2263a315b9fbc24d868aa29ef8b2646f210ffe59656bdb83d77108fae8",
+      "engine": "inkcommons-cursive"
+    },
+    "opentype": {
+      "notices": "cursive/opentype/notices.txt",
+      "pin": {
+        "file": "README.md",
+        "pattern": "comparison\\]\\(https://inkcommons.github.io/cursive/opentype/\\) uses \\[InkCommons Cursive [0-9a-f]+\\]\\(https://github.com/InkCommons/inkcommons-cursive/tree/([0-9a-f]{40})\\)"
+      },
+      "cargo": [
+        "--no-default-features",
+        "--features",
+        "opentype"
+      ],
+      "revision": "417d86ccc56b7c5ff464e53dfc8ced6c597cfdd6",
+      "crates": [
+        "bitflags 2.13.2",
+        "bytemuck 1.25.2",
+        "foldhash 0.2.0",
+        "font-types 0.12.7",
+        "harfrust 0.16.2",
+        "inkcommons-cursive 0.1.0",
+        "once_cell 1.21.4",
+        "read-fonts 0.47.0",
+        "smallvec 1.16.6",
+        "stable_deref_trait 1.2.1",
+        "yoke 0.8.4",
+        "zerofrom 0.1.8"
+      ],
+      "engine": "inkcommons-cursive"
+    },
+    "recognizer": {
+      "engine": "inkcommons-recognition",
+      "wasm": "recognition/demo/recognizer.wasm",
+      "notices": "recognition/demo/notices.txt",
+      "pin": {
+        "file": "recognition/build/rebuild.sh",
+        "pattern": "revision=([0-9a-f]{40})"
+      },
+      "cargo": [
+        "-p",
+        "inkcommons-wasm"
+      ],
+      "revision": "9e6a863ed44b600cc4588ec4b126b85aa85e1b37",
+      "crates": [
+        "allocator-api2 0.2.22",
+        "block-buffer 0.10.4",
+        "cfg-if 1.0.5",
+        "crypto-common 0.1.7",
+        "digest 0.10.7",
+        "equivalent 1.0.3",
+        "foldhash 0.2.0",
+        "generic-array 0.14.7",
+        "hashbrown 0.16.1",
+        "inkcommons-inkml 0.1.0",
+        "inkcommons-math 0.1.0",
+        "inkcommons-recognizer 0.1.0",
+        "inkcommons-wasm 0.1.0",
+        "itoa 1.0.19",
+        "memchr 2.8.4",
+        "oxilangtag 0.1.6",
+        "roxmltree 0.21.3",
+        "safetensors 0.8.0",
+        "serde 1.0.230",
+        "serde_core 1.0.230",
+        "serde_json 1.0.157",
+        "sha2 0.10.9",
+        "tinyvec 1.13.3",
+        "typenum 1.20.1",
+        "unicode-normalization 0.1.26",
+        "zmij 1.0.23"
+      ],
+      "sha256": "3fea0f6c494bb586f2d13fe8fb30559bd4a8672391b71a9091fd917c63fa95dd"
+    },
+    "math": {
+      "engine": "inkcommons-recognition",
+      "wasm": "recognition/demo/math.wasm",
+      "notices": "recognition/demo/notices.txt",
+      "pin": {
+        "file": "recognition/build/rebuild.sh",
+        "pattern": "revision=([0-9a-f]{40})"
+      },
+      "cargo": [
+        "-p",
+        "inkcommons-wasm"
+      ],
+      "edges": "normal,dev,no-proc-macro",
+      "revision": "9e6a863ed44b600cc4588ec4b126b85aa85e1b37",
+      "crates": [
+        "allocator-api2 0.2.22",
+        "block-buffer 0.10.4",
+        "cfg-if 1.0.5",
+        "crypto-common 0.1.7",
+        "digest 0.10.7",
+        "equivalent 1.0.3",
+        "foldhash 0.2.0",
+        "generic-array 0.14.7",
+        "hashbrown 0.16.1",
+        "inkcommons-cursive 0.1.0",
+        "inkcommons-gesture 0.1.0",
+        "inkcommons-inkml 0.1.0",
+        "inkcommons-math 0.1.0",
+        "inkcommons-recognizer 0.1.0",
+        "inkcommons-wasm 0.1.0",
+        "itoa 1.0.19",
+        "memchr 2.8.4",
+        "oxilangtag 0.1.6",
+        "roxmltree 0.21.3",
+        "safetensors 0.8.0",
+        "serde 1.0.230",
+        "serde_core 1.0.230",
+        "serde_json 1.0.157",
+        "sha2 0.10.9",
+        "tinyvec 1.13.3",
+        "typenum 1.20.1",
+        "unicode-normalization 0.1.26",
+        "zmij 1.0.23"
+      ],
+      "sha256": "f46a91cb44a42608f98d8694cf03108147d6ab27faf5c9eb95bb9a668124875b"
+    },
+    "school-replay": {
+      "engine": "inkcommons-recognition",
+      "wasm": "recognition/school/school-replay.wasm",
+      "notices": "recognition/demo/notices.txt",
+      "pin": {
+        "file": "recognition/build/rebuild.sh",
+        "pattern": "revision=([0-9a-f]{40})"
+      },
+      "cargo": [
+        "-p",
+        "inkcommons-wasm"
+      ],
+      "edges": "normal,dev,no-proc-macro",
+      "revision": "9e6a863ed44b600cc4588ec4b126b85aa85e1b37",
+      "crates": [
+        "allocator-api2 0.2.22",
+        "block-buffer 0.10.4",
+        "cfg-if 1.0.5",
+        "crypto-common 0.1.7",
+        "digest 0.10.7",
+        "equivalent 1.0.3",
+        "foldhash 0.2.0",
+        "generic-array 0.14.7",
+        "hashbrown 0.16.1",
+        "inkcommons-cursive 0.1.0",
+        "inkcommons-gesture 0.1.0",
+        "inkcommons-inkml 0.1.0",
+        "inkcommons-math 0.1.0",
+        "inkcommons-recognizer 0.1.0",
+        "inkcommons-wasm 0.1.0",
+        "itoa 1.0.19",
+        "memchr 2.8.4",
+        "oxilangtag 0.1.6",
+        "roxmltree 0.21.3",
+        "safetensors 0.8.0",
+        "serde 1.0.230",
+        "serde_core 1.0.230",
+        "serde_json 1.0.157",
+        "sha2 0.10.9",
+        "tinyvec 1.13.3",
+        "typenum 1.20.1",
+        "unicode-normalization 0.1.26",
+        "zmij 1.0.23"
+      ],
+      "sha256": "58cc51b2537b2daf14e9ff0b05136d1e6814a85c70003fe7a11341cabdaef16d"
+    },
+    "initials": {
+      "engine": "inkcommons-initials",
+      "wasm": "initials/engine/initials_bg.wasm",
+      "notices": "initials/notices.txt",
+      "pin": {
+        "file": "initials/build/rebuild.sh",
+        "pattern": "revision=([0-9a-f]{40})"
+      },
+      "cargo": [],
+      "revision": "25e43d62e2210b38b5a7b948e6a244499d816a22",
+      "crates": [
+        "arrayvec 0.7.9",
+        "bitflags 2.13.2",
+        "block-buffer 0.12.2",
+        "bytemuck 1.25.2",
+        "cfg-if 1.0.5",
+        "crypto-common 0.2.2",
+        "digest 0.11.3",
+        "equivalent 1.0.3",
+        "foldhash 0.2.0",
+        "font-types 0.12.7",
+        "hashbrown 0.17.2",
+        "hybrid-array 0.4.16",
+        "i_float 5.0.0",
+        "i_key_sort 0.12.0",
+        "i_overlay 9.3.0",
+        "i_shape 5.0.0",
+        "i_tree 0.20.0",
+        "indexmap 2.15.0",
+        "inkcommons-cursive 0.1.0",
+        "inkcommons-initials 0.1.0",
+        "itoa 1.0.19",
+        "kurbo 0.13.2",
+        "libm 0.2.16",
+        "log 0.4.35",
+        "memchr 2.8.4",
+        "once_cell 1.21.4",
+        "oxilangtag 0.1.6",
+        "pdf-writer 0.16.0",
+        "polycool 0.4.0",
+        "read-fonts 0.47.0",
+        "roxmltree 0.21.3",
+        "ryu 1.0.23",
+        "serde 1.0.230",
+        "serde_core 1.0.230",
+        "serde_json 1.0.157",
+        "sha2 0.11.3",
+        "smallvec 1.16.6",
+        "stable_deref_trait 1.2.1",
+        "typenum 1.20.1",
+        "unicode-ident 1.0.27",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130",
+        "write-fonts 0.56.0",
+        "yoke 0.8.4",
+        "zerofrom 0.1.8",
+        "zmij 1.0.23"
+      ],
+      "sha256": "8be4343c88a47e4c6e77ea1844638ff8c423b2c8a33b7908a9f0daec88d5a9a4"
+    }
+  },
+  "assets": [
+    {
+      "name": "MathLive",
+      "paths": [
+        "vendor/mathlive/mathlive.min.mjs",
+        "vendor/mathlive/LICENSE.txt",
+        "vendor/mathlive/VERSION",
+        "vendor/mathlive/SHA256SUMS"
+      ],
+      "notices": {
+        "vendor/mathlive/LICENSE.txt": [
+          "Arno Gourdol",
+          "Permission is hereby granted"
+        ],
+        "cursive/formulas/notices.txt": [
+          "MathLive"
+        ],
+        "recognition/demo/notices.txt": [
+          "MathLive"
+        ]
+      }
+    },
+    {
+      "name": "KaTeX fonts",
+      "paths": [
+        "vendor/mathlive/fonts/"
+      ],
+      "notices": {
+        "vendor/mathlive/fonts/OFL.txt": [
+          "Khan Academy",
+          "Design Science",
+          "SIL OPEN FONT LICENSE Version 1.1"
+        ],
+        "cursive/formulas/notices.txt": [
+          "vendor/mathlive/fonts/OFL.txt"
+        ]
+      }
+    },
+    {
+      "name": "STIX Two Math",
+      "paths": [
+        "vendor/stix-two-math/"
+      ],
+      "notices": {
+        "vendor/stix-two-math/OFL.txt": [
+          "STIX Fonts Project",
+          "SIL OPEN FONT LICENSE Version 1.1"
+        ],
+        "recognition/demo/notices.txt": [
+          "stix-two-math/OFL.txt"
+        ]
+      }
+    },
+    {
+      "name": "InkCommons Core",
+      "paths": [
+        "recognition/vendor/"
+      ],
+      "notices": {
+        "recognition/vendor/LICENSE": [
+          "MIT License",
+          "Permission is hereby granted"
+        ],
+        "recognition/demo/notices.txt": [
+          "../vendor/LICENSE"
+        ]
+      }
+    },
+    {
+      "name": "Recognition modules",
+      "paths": [
+        "recognition/demo/recognizer.mjs",
+        "recognition/demo/math.mjs",
+        "recognition/demo/persistence.mjs",
+        "recognition/demo/collection.mjs",
+        "recognition/demo/LICENSE",
+        "recognition/school/school-replay.mjs",
+        "recognition/school/LICENSE"
+      ],
+      "notices": {
+        "recognition/demo/notices.txt": [
+          "recognizer.mjs",
+          "school-replay.mjs"
+        ]
+      },
+      "pins": [
+        {
+          "file": "recognition/build/rebuild.sh",
+          "pattern": "revision=([0-9a-f]{40})",
+          "in": "recognition/demo/notices.txt"
+        }
+      ]
+    },
+    {
+      "name": "Recognition models",
+      "paths": [],
+      "notices": {
+        "recognition/demo/notices.txt": [
+          "PluColl",
+          "CC BY 4.0"
+        ]
+      },
+      "pins": [
+        {
+          "file": "recognition/demo/model.js",
+          "pattern": "MODEL_BASE_URL = \"https://huggingface\\.co/[^\"]+/resolve/([0-9a-f]{40})/\"",
+          "in": "recognition/demo/notices.txt"
+        },
+        {
+          "file": "recognition/demo/model.js",
+          "pattern": "MATH_BASE_URL = \"https://huggingface\\.co/[^\"]+/resolve/([0-9a-f]{40})/math/\"",
+          "in": "recognition/demo/notices.txt"
+        }
+      ]
+    },
+    {
+      "name": "Initials engine files",
+      "paths": [
+        "initials/engine/"
+      ],
+      "notices": {
+        "initials/engine/LICENSE.txt": [
+          "MIT License"
+        ],
+        "initials/engine/OFL-1.1.txt": [
+          "SIL OPEN FONT LICENSE"
+        ],
+        "initials/engine/Initialis-MIT.txt": [
+          "Permission is hereby granted"
+        ],
+        "initials/notices.txt": [
+          "wasm-bindgen 0.2.130"
+        ]
+      }
+    },
+    {
+      "name": "Formula engine files",
+      "paths": [
+        "cursive/formulas/engine/"
+      ],
+      "notices": {
+        "cursive/formulas/engine/LICENSE": [
+          "MIT License"
+        ],
+        "cursive/formulas/notices.txt": [
+          "engine/formula.wasm"
+        ]
+      }
+    },
+    {
+      "name": "Cursive player licence",
+      "paths": [
+        "cursive/LICENSE"
+      ],
+      "notices": {
+        "cursive/notices.txt": [
+          "inkcommons-cursive 0.1.0"
+        ]
+      }
+    }
+  ],
+  "coverage": {
+    "dirs": [
+      "vendor/",
+      "recognition/vendor/",
+      "initials/engine/",
+      "cursive/formulas/engine/"
+    ],
+    "extensions": [
+      ".wasm",
+      ".woff",
+      ".woff2",
+      ".ttf",
+      ".otf",
+      ".safetensors",
+      ".onnx"
+    ]
+  }
+}

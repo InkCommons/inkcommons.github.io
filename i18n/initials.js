@@ -86,7 +86,7 @@ window.InkCommonsI18n.add({
     "initials.closing.h2": "À chaque endroit,<br><em>sa lettrine.</em>",
     "initials.closing.p": "Parcourez un mur sans fin. Chaque case tire sa lettre, sa palette et sa graine de sa position\u202f: partagez un endroit et vous y retrouverez les mêmes lettrines.",
     "initials.closing.button": "Ouvrir le mur <span aria-hidden=\"true\">→</span>",
-    "initials.licences": "Code du moteur sous <a href=\"engine/LICENSE.txt\">licence MIT</a>. La croissance des ornements adapte Initialis, d’Azlen Elza (<a href=\"engine/Initialis-MIT.txt\">notice MIT</a>). Polices Rubricelle sous <a href=\"engine/OFL-1.1.txt\">SIL OFL 1.1</a>. Modèles lombards d’après des planches du domaine public.",
+    "initials.licences": "Code du moteur sous <a href=\"engine/LICENSE.txt\">licence MIT</a>. La croissance des ornements adapte Initialis, d’Azlen Elza (<a href=\"engine/Initialis-MIT.txt\">notice MIT</a>). Polices Rubricelle sous <a href=\"engine/OFL-1.1.txt\">SIL OFL 1.1</a>. Modèles lombards d’après des planches du domaine public. <a href=\"notices.txt\">Notices des composants tiers</a>.",
     "wall.title": "Mur infini de lettrines · InkCommons",
     "wall.meta": "Un mur de lettrines ornées sans fin, produites dans votre navigateur à partir de gestes InkML. Chaque position garde sa lettrine.",
     "wall.back": "← LETTRINES",
