@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="A writing path for adult contributors: seven short steps, from letters to mathematical sentences, to help improve the InkCommons recognition models." data-i18n-content="path.meta">
+  <title data-i18n="path.title">Writing path — InkCommons Recognition</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=5"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=16"></script>
+  <script src="../../i18n/recognition-path.js?v=1"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../guide.css?v=lang1">
+  <link rel="stylesheet" href="path.css?v=1">
+  <script type="module" src="path.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../" aria-label="InkCommons home" data-i18n-aria-label="common.home"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../../cursive/">Cursive</a><a href="../../obsidian/">Obsidian</a><a href="../../methods/" data-i18n="common.methods">How it works</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
+    <h1><span data-i18n="path.h1">Writing path</span><span class="red">.</span></h1>
+    <p class="lead" data-i18n="path.lead">Help improve the recognition models step by step, from letters to mathematical sentences. Each step is one short writing session and one ZIP to send.</p>
+    <p class="adults path-audience" data-i18n-html="evaluate.adults"><strong>Adults only: to contribute, you must be at least 18 and legally an adult where you live. If you are a minor, send nothing, even with a parent’s agreement.</strong></p>
+    <noscript data-i18n="path.noscript">Enable JavaScript to follow the writing path.</noscript>
+
+    <section aria-labelledby="how">
+      <h2 id="how" data-i18n="path.how">How it works</h2>
+      <ul class="path-how">
+        <li data-i18n="path.how.1">Each step opens the Evaluate page with its own prompts, always the same ones, in order. Write each one, then choose Read and continue: you see what the model read as you go.</li>
+        <li data-i18n="path.how.2">At the end of a step, export its ZIP and send it by e-mail, with the credit, uses and licence you choose there. As on every Evaluate export, the ZIP also keeps what the model read.</li>
+        <li data-i18n="path.how.3">Next step keeps the step in My session, in this browser, and opens the following one. This page marks the steps kept there.</li>
+        <li data-i18n="path.how.4">Under the pad, choose the paper (writing lines, Seyès and others), write in full screen, or also show the prompt in school cursive.</li>
+      </ul>
+      <p data-i18n="path.privacy">Each step uses the Evaluate page: its privacy notice and its consent choices apply as they are written there.</p>
+    </section>
+
+    <section aria-labelledby="steps-title">
+      <h2 id="steps-title" data-i18n="path.steps">The seven steps</h2>
+      <p id="progress" role="status"></p>
+      <ol id="steps" class="path-steps"></ol>
+    </section>
+
+    <footer>
+      <a href="../" data-i18n="common.about">← About Recognition</a>
+      <a href="../evaluate/" data-i18n="path.evaluate">Evaluate recognition</a>
+      <a href="../capture/" data-i18n="common.capture">Capture handwriting</a>
+    </footer>
+  </main>
+</body>
+</html>
