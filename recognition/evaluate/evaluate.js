@@ -20,7 +20,7 @@ import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
-import { createSession } from "./session.js?v=4";
+import { createSession } from "./session.js?v=5";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
 import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js";
 
@@ -529,6 +529,8 @@ function finish() {
   get("chain").disabled = !samples().length;
   // On the path, chaining keeps the step and goes on to the next one.
   const last = running.path === STEPS.length;
+  get("keep-export").hidden = !last || !written.length;
+  if (running.path) set(get("export"), "path.export.single");
   // Elsewhere the markup keeps its own labels (their English is in the HTML).
   if (running.path) {
     set(get("chain").querySelector(".label"), last ? "path.chain.last" : "path.chain");
@@ -953,7 +955,7 @@ session = createSession({
     if (get("send").closest("#my-session")) send.hide();
   },
 });
-session.restore();
+const restored = session.restore();
 showPath();
 
 get("export").addEventListener("click", () => {
@@ -1051,6 +1053,7 @@ function setupAgain() {
   adaptation.stop();
   // The answer to "How are you writing?" stays for the session.
   input.home();
+  profile.home();
   get("results").hidden = true;
   get("setup").hidden = false;
   get("inkml").hidden = false;
@@ -1062,17 +1065,53 @@ function setupAgain() {
   (pathStep ? get("path-title") : choice).focus();
 }
 get("again").addEventListener("click", setupAgain);
+// A shortcut from the last step or the path overview. Use the same export
+// form, including its input, optional profile and consent checks. Keep the
+// session in this tab even when the browser cannot persist it.
+const exporter = get("session-export");
+const adultNotice = get("setup").querySelector(".adults");
+function prepareSessionZip() {
+  get("setup").hidden = get("inkml").hidden = get("hint").hidden = true;
+  get("session-back").hidden = false;
+  get("session-runs").before(exporter);
+  get("session-consent-slot").before(adultNotice, get("input-method"), get("writer-profile"));
+  get("my-session-title").focus();
+}
+get("session-back").addEventListener("click", () => {
+  get("session-back").hidden = true;
+  get("session-clear").before(exporter);
+  get("privacy").nextElementSibling.after(adultNotice);
+  get("hint").hidden = false;
+  const url = new URL(location.href);
+  url.searchParams.delete("export");
+  history.replaceState(history.state, "", url);
+  setupAgain();
+  if (!worker) load();
+});
+get("keep-export").addEventListener("click", () => {
+  if (!running || !samples().length) return;
+  session.add(sessionRun());
+  setupAgain();
+  prepareSessionZip();
+});
 // Chain another set: keep the finished run in My session, then set up the next.
 // On the path: keep the step, then set up the next step, or after the last
 // one go back to the path.
 get("chain").addEventListener("click", () => {
-  if (samples().length) session.add(sessionRun());
+  if (!running || !samples().length) return;
+  session.add(sessionRun());
   const step = running?.path;
   if (step) {
     const next = STEPS.find(s => s.step > step && stepAvailable(s.step));
     if (!next) {
       // Every save has finished before the path page reads the session.
-      session.settled().finally(() => location.assign("../path/" + (local ? "?local" : "")));
+      get("chain").disabled = get("again").disabled = get("keep-export").disabled = true;
+      session.saved().then(saved => {
+        if (saved) return location.assign("../path/" + (local ? "?local" : ""));
+        get("again").disabled = get("keep-export").disabled = false;
+        setupAgain();
+        prepareSessionZip();
+      });
       return;
     }
     pathStep = next;
@@ -1141,7 +1180,14 @@ window.addEventListener("inkcommons-language", () => {
   language.value = lang;
   load();
 });
-load();
+if (params.get("export") === "session") {
+  // A saved session is sufficient. No recognition worker or model download.
+  restored.then(() => {
+    if (session.current?.runs.length) return prepareSessionZip();
+    get("session-empty").hidden = false;
+    load();
+  });
+} else load();
 
 // Read a saved InkML file: open it from this device (never uploaded), show
 // it on its own pad, replay it, read it with the demo's worker, on several

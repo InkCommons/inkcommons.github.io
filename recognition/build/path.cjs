@@ -41,6 +41,12 @@ self.onmessage = ({ data }) => {
   if ("local" in data) { lang = data.language; self.postMessage({ ready: true }); return; }
   const { revision, strokes, outputType } = data;
   const i = Math.round((strokes[0][0].x - 20) / 10);
+  if (outputType === "formula") {
+    const candidates = [{ latex: "1", mathml: "<math><mn>1</mn></math>", score: 0.9 }];
+    self.postMessage({ revision, result: { kind: "math", version: 1, candidates }, model,
+      decoding: { maxCandidates: 5, latexPrior: false, priorWeight: null } });
+    return;
+  }
   const text = strokes.length === 1 ? texts[i] : "zz";
   self.postMessage({ revision, outputType, result: { candidates: [{ text, score: 0.9 }] }, model,
     decoding: { languages: [lang], maxCandidates: 4, outputType, languageModel: null } });
@@ -124,6 +130,7 @@ async function check(browser, lang) {
   const text = cursive.searchParams.get("text");
   assert(text.length > 40 && text.length <= 128 && text.startsWith("a  b  d"), text);
   assert.equal(await page.innerText("#progress"), w.progress(0));
+  assert(await page.isHidden("#path-export"));
   await page.setViewportSize({ width: 360, height: 800 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal scroll at 360 px");
   await page.setViewportSize({ width: 1152, height: 900 });
@@ -221,7 +228,7 @@ async function check(browser, lang) {
   assert.equal(await page.innerText("#preview"), w.preview(33));
   await page.waitForFunction(() => document.querySelector('#path-progress li[data-step="1"]').classList.contains("written"));
   const saved = await page.evaluate(async () => {
-    const { savedSession } = await import("/recognition/evaluate/session.js?v=4");
+    const { savedSession } = await import("/recognition/evaluate/session.js?v=5");
     for (let i = 0; i < 50; i++) {
       const session = await savedSession();
       if (session?.runs.length) return session;
@@ -264,7 +271,7 @@ async function check(browser, lang) {
   assert.equal(await tabs.count(), 1);
   assert.equal(await panel.locator(".session-sample").count(), 3);
   assert.deepEqual(await page.evaluate(async () => {
-    const { savedSession } = await import("/recognition/evaluate/session.js?v=4");
+    const { savedSession } = await import("/recognition/evaluate/session.js?v=5");
     return (await savedSession()).runs.map(r => r.path);
   }), [1], "reviewing a run does not store it");
 
@@ -293,6 +300,58 @@ async function check(browser, lang) {
   assert.equal(await page.innerText("#last"), w.test);
   assert(await page.isDisabled("#redo"), "no redo after a test formula");
 
+  // Finish steps 2 to 7, keeping one sample from each. The first run
+  // is already stored. Its archive and the final one must both be present.
+  await page.goto(url(`recognition/evaluate/?path=2&lang=${lang}`));
+  await page.getByText(w.ready).waitFor();
+  await page.check("#input-confirm");
+  for (let step = 2; step <= 7; step++) {
+    await page.click("#start");
+    await write(0, 1);
+    await page.click("#finish");
+    await page.locator("#results").waitFor();
+    assert.equal(await page.isVisible("#keep-export"), step === 7);
+    if (step < 7) await page.click("#chain");
+  }
+  await page.click("#keep-export");
+  assert(await page.isVisible("#session-export #input-confirm"));
+  assert.equal(await tabs.count(), 7);
+  assert(await page.isChecked("#input-confirm"));
+  assert(await page.isHidden("#setup"));
+  const downloadSession = async () => {
+    await page.check("#evaluation");
+    assert(await page.isDisabled("#session-export-button"));
+    await page.check("#licence");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#session-export-button")]);
+    assert.equal(download.suggestedFilename(), "inkcommons-evaluate-session.zip");
+    const files = unzip(fs.readFileSync(await download.path()));
+    const manifest = JSON.parse(files.get("manifest.json"));
+    assert.deepEqual(manifest.runs.map(r => r.kind), ["words", "words", "words", "words", "math", "math", "math"]);
+    for (const { dir } of manifest.runs) {
+      assert(files.has(dir + "/manifest.json") && files.has(dir + "/refs.tsv"));
+      assert([...files.keys()].some(k => k.startsWith(dir + "/") && k.endsWith(".inkml")));
+    }
+    return manifest.session;
+  };
+  const id = await downloadSession();
+  await page.goto(url("recognition/path/"));
+  await page.locator("#path-export a").waitFor();
+  assert.equal(await page.innerText("#progress"), w.progress(7));
+  await page.setViewportSize({ width: 360, height: 800 });
+  let workers = 0;
+  page.on("worker", () => workers++);
+  await page.click("#path-export a");
+  await page.locator("#session-export #input-confirm").waitFor();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "session export fits at 360 px");
+  assert(await page.isDisabled("#session-export-button"));
+  await page.check("#input-confirm");
+  assert.equal(await downloadSession(), id);
+  assert.equal(workers, 0, "restored export needs no recognition model");
+  await page.click("#session-back");
+  await page.getByText(w.ready).waitFor();
+  assert(await page.isVisible("#setup #input-method"));
+  assert(await page.isVisible("#setup #writer-profile"));
+  assert(await page.isVisible("#setup .adults"));
   assert.deepEqual(errors, []);
   await context.close();
 }

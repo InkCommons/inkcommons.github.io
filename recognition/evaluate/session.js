@@ -439,6 +439,11 @@ export function createSession(elements, view) {
       exporting = on;
       render();
     },
+    /** True only after the last queued write succeeded. */
+    async saved() {
+      await queue;
+      return !failed;
+    },
     /** For checks: the session as stored, once every save has finished. */
     async settled() {
       await queue;

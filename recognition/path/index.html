@@ -12,11 +12,11 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=5"></script>
   <script src="../../i18n/recognition-evaluate.js?v=16"></script>
-  <script src="../../i18n/recognition-path.js?v=1"></script>
+  <script src="../../i18n/recognition-path.js?v=2"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="path.css?v=1">
-  <script type="module" src="path.js?v=1"></script>
+  <script type="module" src="path.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -27,7 +27,7 @@
   <main class="wrap" id="main">
     <a class="eyebrow" href="../">← INKCOMMONS RECOGNITION</a>
     <h1><span data-i18n="path.h1">Writing path</span><span class="red">.</span></h1>
-    <p class="lead" data-i18n="path.lead">Help improve the recognition models step by step, from letters to mathematical sentences. Each step is one short writing session and one ZIP to send.</p>
+    <p class="lead" data-i18n="path.lead">Help improve the recognition models step by step, from letters to mathematical sentences. Save each step and download your session as one ZIP.</p>
     <p class="adults path-audience" data-i18n-html="evaluate.adults"><strong>Adults only: to contribute, you must be at least 18 and legally an adult where you live. If you are a minor, send nothing, even with a parent’s agreement.</strong></p>
     <noscript data-i18n="path.noscript">Enable JavaScript to follow the writing path.</noscript>
 
@@ -35,8 +35,8 @@
       <h2 id="how" data-i18n="path.how">How it works</h2>
       <ul class="path-how">
         <li data-i18n="path.how.1">Each step opens the Evaluate page with its own prompts, always the same ones, in order. Write each one, then choose Read and continue: you see what the model read as you go.</li>
-        <li data-i18n="path.how.2">At the end of a step, export its ZIP and send it by e-mail, with the credit, uses and licence you choose there. As on every Evaluate export, the ZIP also keeps what the model read.</li>
-        <li data-i18n="path.how.3">Next step keeps the step in My session, in this browser, and opens the following one. This page marks the steps kept there.</li>
+        <li data-i18n="path.how.2">Choose Next step to keep your writing in this browser. After step 7, keep the last step and prepare one ZIP for the entire session.</li>
+        <li data-i18n="path.how.3">You can also download the steps already saved from this page, or export a single step from its results. Nothing is sent automatically.</li>
         <li data-i18n="path.how.4">Under the pad, choose the paper (writing lines, Seyès and others), write in full screen, or also show the prompt in school cursive.</li>
       </ul>
       <p data-i18n="path.privacy">Each step uses the Evaluate page: its privacy notice and its consent choices apply as they are written there.</p>
@@ -45,6 +45,7 @@
     <section aria-labelledby="steps-title">
       <h2 id="steps-title" data-i18n="path.steps">The seven steps</h2>
       <p id="progress" role="status"></p>
+      <p id="path-export" hidden><a class="button primary" href="../evaluate/?export=session" data-i18n="path.export">Export my session (.zip)</a></p>
       <ol id="steps" class="path-steps"></ol>
     </section>
 
