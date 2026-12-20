@@ -487,3 +487,15 @@ Set `ALL_FONTS=1` to test every preset or `FONT_IMAGES=/tmp` to capture desktop 
 [`/methods/`](http://127.0.0.1:8000/methods/) (« Nos méthodes ») presents the techniques in plain language: capture as gestures, recognition, evaluation discipline and generation, each with a small inline SVG diagram and links to the pages that go further. The home page, the recognition overview and the recognition tools link to it.
 
 Its last section walks through the private intake inbox in seven steps (upload, checks, viewer with replay, analysis, routing, registry, erasure) with **demonstration data only**: the ink is written in the browser by the formula engine (`cursive/formulas/formula-ink.js`), and the sample IDs, readings and decisions are invented. Formulas use `recognition/math-display.mjs`. The page's Content-Security-Policy keeps every request on the site's origin. `methods/build/methods.cjs` checks both languages, every step, 360 px, that no request leaves the origin, and a denylist (internal names, local hostnames and addresses, private paths, e-mail addresses) over the rendered page and its sources. Keep the inbox generic on this page: no tool, host or machine names.
+
+### Practice reference generator
+
+The `/generators/` page is the static browser application from
+[InkCommons Generators](https://github.com/InkCommons/generators), pinned to
+commit `ff333870d4f2fc5d18e8983a4fa78ad636c29bef`. Its archive
+`generators-static.tgz` has SHA-256
+`2409831dc314e0d77c4631a1efd5dd1dd342f746c6d6f065f75f105f00c9034f`.
+The checked-in files are extracted unchanged, including the scoped offline
+service worker, WebAssembly module, STIX Two Math font and its licence. To
+update them, build and test a published generator revision, verify its archive,
+replace the directory as a whole, and update the revision and hash here.
