@@ -12,7 +12,7 @@ import { createAdaptation } from "./adaptation.js?v=m811d";
 import { MATHS, drawMaths, offeredMaths, scoreMaths, mathml, readable } from "./maths.mjs";
 import { compactLatex, displayLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
-import { writeMathZip, zipName } from "../capture/math-export.mjs?v=7";
+import { writeMathZip, zipName } from "../capture/math-export.mjs?v=8";
 import { inkmlButton, createReplayBar, scoreAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";

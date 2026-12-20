@@ -5,7 +5,7 @@ import { writingTimes } from "../writing-time.mjs";
 import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=7";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=8";
 import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=2";
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
@@ -97,13 +97,18 @@ if (["10", "20", "40"].includes(params.get("size"))) size.value = params.get("si
 let linkedSeed = parseSeed(params.get("seed"));
 drawLanguage.value = [...drawLanguage.options].some(o => o.value === params.get("lang")) ?
   params.get("lang") : window.InkCommonsI18n.lang;
-// ?set=1, ?set=2, ?set=3 or ?set=4 opens maths mode on that formula set.
+// ?set=1 to ?set=5 opens maths mode on that formula set. Set 5, the maths
+// diagnostic list, can be written one step of the writing path at a time:
+// &step=5 (simple formulas), 6 (structured) or 7 (mathematical sentences).
 const deepSet = params.get("set");
-if (deepSet === "1" || deepSet === "2" || deepSet === "3" || deepSet === "4") {
+if (["1", "2", "3", "4", "5"].includes(deepSet)) {
   list.value = "math";
   formulaSet.value = deepSet;
   chosen = true;
 }
+let mathStep = deepSet === "5" && ["5", "6", "7"].includes(params.get("step")) ? Number(params.get("step")) : null;
+/** The prompts of a formula set, of one step only when one was chosen. */
+const setPrompts = set => sets[set].prompts.filter(p => mathStep === null || Number(set) !== 5 || p.step === mathStep);
 // ?set=multiline opens the « Plusieurs lignes » mode.
 if (deepSet === "multiline") {
   list.value = "multiline";
@@ -142,7 +147,7 @@ function preview() {
     return;
   }
   prompts = pasted ? custom.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean) :
-    math ? sets[formulaSet.value].prompts.map(f => f.id) :
+    math ? setPrompts(formulaSet.value).map(f => f.id) :
     multiline ? promptsFor(pageLang()).map(p => p.id) :
     lineList ? heldoutFor(heldoutSplit.value).map(p => p.id) : lists[list.value];
   const count = prompts.length;
@@ -325,7 +330,8 @@ window.addEventListener("inkcommons-language", () => {
 });
 custom.addEventListener("input", preview);
 heldoutSplit.addEventListener("change", preview);
-formulaSet.addEventListener("change", preview);
+// Choosing a set by hand writes all of it.
+formulaSet.addEventListener("change", () => { mathStep = null; preview(); });
 for (const select of [drawLanguage, size]) {
   select.addEventListener("change", () => {
     linkedSeed = null;
@@ -352,7 +358,7 @@ get("start").addEventListener("click", () => {
   }
   maths = list.value === "math";
   mathSet = Number(formulaSet.value);
-  formulas = sets[mathSet].prompts;
+  formulas = setPrompts(mathSet);
   lines = list.value === "multiline";
   texts = lines ? promptsFor(sessionLang) : [];
   if (lines) prompts = texts.map(p => p.id);
@@ -419,7 +425,7 @@ get("export").addEventListener("click", () => {
         contributor, licenceAccepted: licence.checked, samples }));
     const link = document.createElement("a");
     link.href = downloadURL;
-    link.download = maths ? zipName(mathSet) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";
+    link.download = maths ? zipName(mathSet, mathStep) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";
     link.click();
     send.show({ kind: maths ? "maths" : lines ? "multiline" : heldout ? "line-heldout " + lineSplit : "words", file: link.download, count: samples.length, contributor,
       licenceAccepted: licence.checked });
@@ -457,6 +463,7 @@ get("delete").addEventListener("click", () => {
   chosen = false;
   list.value = window.InkCommonsI18n.lang;
   formulaSet.value = "2";
+  mathStep = null;
   drawn = null;
   drawLanguage.value = window.InkCommonsI18n.lang;
   get("session").hidden = true;

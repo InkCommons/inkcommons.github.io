@@ -4,7 +4,7 @@
 // capture profile as the maths capture (./math-export.mjs); the truth is the
 // prompt's text with its line breaks.
 import * as multiline from "./multiline-prompts.js";
-import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=7";
+import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=8";
 import { timesOf, timestampXml } from "../writing-time.mjs";
 import { multilineReadingFor } from "../demo/collection.mjs?v=4";
 

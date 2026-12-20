@@ -312,6 +312,35 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v4.list);
   assert.equal(manifest.samples[0].prompt, "u01");
+
+  // ?set=5 opens the maths diagnostic list: 59 formulas, each with its own
+  // split and its category, writing-path step and vocabulary.
+  await page.goto(new URL("recognition/capture/?lang=en&set=5", root).href);
+  const v5 = await page.evaluate(() => import("./math-prompts-v5.js").then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(v5.prompts.length, 59);
+  assert.equal(v5.list.version, 5);
+  assert(v5.prompts.every((p, i) => p.id === `g${String(i + 1).padStart(2, "0")}`));
+  assert(v5.prompts.every(p => ["dev", "test"].includes(p.split) && [5, 6, 7].includes(p.step) && ["v1", "v2"].includes(p.vocabulary)));
+  assert(v5.prompts.every(p => !v1.has(p.latex) && ![v2, v3, v4].some(l => l.prompts.some(q => q.latex === p.latex))));
+  assert.equal(await page.inputValue("#set"), "5");
+  assert.equal(await page.innerText("#preview"), "59 formulas");
+  // &step=7: the mathematical sentences only, in their own ZIP.
+  await page.goto(new URL("recognition/capture/?lang=en&set=5&step=7", root).href);
+  const sentences = v5.prompts.filter(p => p.step === 7);
+  assert.equal(await page.innerText("#preview"), `${sentences.length} formulas`);
+  await page.getByRole("radio", { name: "Other" }).check();
+  await page.fill("#input-detail", "Voice control");
+  await page.click("#start");
+  assert.equal(await page.textContent("#formula-latex"), await written(sentences[0].latex));
+  assert.match(await page.textContent("#formula-latex"), /^\\forall x \\in I, f\(x\) \\geq 0$/);
+  await stroke(40, 60, 90, 120);
+  await page.check("#shown");
+  await page.click("#confirm");
+  download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set5-step7-dev-test.zip");
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.deepEqual(manifest.prompts, v5.list);
+  assert.equal(manifest.samples[0].prompt, sentences[0].id);
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }

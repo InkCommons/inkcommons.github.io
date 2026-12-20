@@ -5,7 +5,7 @@
 // prompts of one split of line-heldout-v1. No reading: the page does not read
 // the ink.
 import * as heldout from "./line-heldout-prompts.js";
-import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=7";
+import { zip, traces, contributorFor, inputFor, pressureRange, guidesFor, publishable, licence } from "./math-export.mjs?v=8";
 import { timesOf, timestampXml } from "../writing-time.mjs";
 
 export const { list, prompts } = heldout;

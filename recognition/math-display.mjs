@@ -41,7 +41,8 @@ export function displayLatex(latex, lang) {
 
 // Binary operators and relations: a space on each side in written LaTeX.
 const SPACED = new Set(["=", "+", "-", "<", ">", "\\leq", "\\geq", "\\le", "\\ge", "\\neq", "\\approx",
-  "\\times", "\\pm", "\\to", "\\cdot", "\\div", "\\equiv", "\\in"]);
+  "\\times", "\\pm", "\\to", "\\cdot", "\\div", "\\equiv", "\\in", "\\notin", "\\Rightarrow",
+  "\\Leftarrow", "\\Leftrightarrow"]);
 // After these a minus or plus is unary (a sign): -3x, (-1), = -5.
 const OPENING = new Set(["(", "[", "{", "^", "_", ",", "|"]);
 
@@ -58,6 +59,9 @@ export function compactLatex(latex) {
     const spaced = SPACED.has(token) && !sign;
     // A decimal comma is written {,} so LaTeX sets no space after it.
     if (token === "," && digit(previous ?? "") && digit(tokens[i + 1] ?? "")) { out += "{,}"; previous = token; continue; }
+    // Any other comma ends a clause or separates a pair: a space after it,
+    // \forall x \in E, f(x) = 0.
+    if (token === ",") { out += ", "; previous = token; continue; }
     if (spaced && out) out += " ";
     // A command name followed by a letter needs its space.
     else if (/\\[A-Za-z]+$/.test(out) && /^[A-Za-z]/.test(token)) out += " ";

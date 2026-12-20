@@ -7,7 +7,7 @@
 // code and holds the same files. Its files then move to `run-NN/`, and its
 // manifest leaves out the six shared keys, stated once in the session
 // manifest. Removed samples and runs are not in the ZIP: only their counts.
-import { zip } from "../capture/math-export.mjs?v=7";
+import { zip } from "../capture/math-export.mjs?v=8";
 
 export const sessionZipName = "inkcommons-evaluate-session.zip";
 
