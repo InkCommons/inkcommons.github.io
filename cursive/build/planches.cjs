@@ -27,6 +27,9 @@ async function check(browser, root, lang, labels) {
   assert.equal(await page.locator("h1").innerText(), labels.h1);
   assert.equal(await page.locator("html").getAttribute("data-planches-ready"), String(COUNT));
   assert.equal(await page.locator("section.category").count(), CATEGORIES);
+  // Each category has its own key and heading.
+  const headings = await page.locator(".category h2").allInnerTexts();
+  assert.equal(new Set(headings).size, CATEGORIES, `duplicate headings: ${headings}`);
   assert.equal(await page.locator(".category h2").first().innerText(), labels.first);
   assert.equal(await page.locator(".row").count(), COUNT);
   assert.equal(await page.locator(".row .number").last().innerText(), `#${COUNT}`);

@@ -67,7 +67,7 @@ export const SHEET = [
     "\\tilde{x}", "\\dot{x}=v", "\\ddot{x}=-\\omega^2x", "\\oint_C f\\,dz", "\\nabla f",
     "\\sec x=\\frac{1}{\\cos x}", "\\csc x", "\\Kappa\\kappa", "\\char\"0391+\\char\"03A9", "\\char\"0190", "a:b\\Colon c:d", "A\\not\\subset B", "x\\not\\leq y",
     "P\\not\\Rightarrow Q", "\\vec{u}+\\vec{v}=\\overrightarrow{AB}"]],
-  ["logic", [
+  ["quantifiers", [
     "\\forall x \\in \\mathbb{R},\\ x^{2} \\geqslant 0",
     "\\nexists x \\in \\mathbb{Q},\\ x^{2} = 2",
     "\\exists!\\, x \\in \\mathbb{R},\\ e^{x} = 2",
