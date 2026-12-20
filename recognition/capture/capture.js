@@ -1,3 +1,4 @@
+import { createFormulaPrompt } from "../formula-prompt.js";
 import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
@@ -9,7 +10,7 @@ import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from
 import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=9";
 import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=3";
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
-import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
+import { mathml } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
 import { fillIcons, setIcon } from "../icons.js";
 import { createFullscreen } from "../demo/fullscreen.js";
@@ -49,6 +50,7 @@ profile.summary(get("writer-summary"));
 let oneLineText = "";
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
+const formulaPrompt = createFormulaPrompt(document.querySelector(".formula-extras"));
 const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
 // Full screen, as on Evaluate: the prompt, pad, actions and settings fill
 // the screen, the session panel waits. The pad keeps its ink and its frame
@@ -254,38 +256,6 @@ function showText(text) {
   sheet.style.setProperty("--lines", String(count));
 }
 
-// The handwritten version of a formula (inkcommons-cursive, school
-// conventions), folded at each prompt and never remembered. Opening it
-// marks the sample (model_shown). A formula the engine cannot write has no
-// such option.
-const model = { shown: false, formula: null };
-get("formula-model").addEventListener("toggle", () => {
-  if (!get("formula-model").open) return;
-  model.shown = true;
-});
-async function showModel(formula) {
-  const box = get("formula-model");
-  box.open = false;
-  box.hidden = true;
-  model.shown = false;
-  model.formula = formula;
-  get("formula-model-ink").replaceChildren();
-  if (!formula) return;
-  const svg = await handwritten(displayLatex(formula.latex, sessionLang)).catch(() => null);
-  if (model.formula !== formula || !svg) return;
-  get("formula-model-ink").innerHTML = svg;
-  box.hidden = false;
-}
-let cursive = null;
-async function handwritten(latex) {
-  // The page allows no fetch: the engine comes as a module (no network).
-  cursive ??= import("../../cursive/formulas/formula-ink.js").then(async ink => ({ ink, engine: await ink.loadFormulaEngine({ module: true }) }));
-  const { ink, engine } = await cursive;
-  const written = ink.writeFormula(engine, latex, { seed: 7, hand: ink.HANDS.indexOf("ecole") });
-  if (written.error) return null;
-  return ink.formulaSvg(ink.placeInk(written.strokes, { size: 36 }), { colour: "currentColor", width: 2 });
-}
-
 // One-line prompts (held-out lines, words, drawn and custom prompts; not
 // formulas, not texts on several lines) must be written on one row: a
 // second row from the left margin is read as one line and fails. Before
@@ -348,8 +318,7 @@ function showPrompt() {
   const lang = sessionLang;
   const math = formula && mathml(formula.mathml, { lang, latex: formula.latex, display: true });
   get("formula-math").replaceChildren(...(math ? [math] : []));
-  get("formula-latex").textContent = formula ? compactLatex(displayLatex(formula.latex, lang)) : "";
-  showModel(formula);
+  formulaPrompt.show(formula?.latex, lang);
   const text = lines && !done ? texts[index] : null;
   const line = heldout && !done ? lineTexts[index] : null;
   get("shown-free").hidden = !text?.free;
@@ -456,7 +425,7 @@ get("confirm").addEventListener("click", () => {
   // When it was written, UTC: first pen-down and last pen-up.
   const times = writingTimes(pad.strokes);
   samples.push(maths ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, lang,
-    modelShown: model.shown, ...times } :
+    modelShown: formulaPrompt.shown, ...times } :
     lines || heldout ? { prompt: prompts[index], confirmed: shown.checked, strokes: pad.strokes, guides, ...times } :
     { prompt: prompts[index], text: reference.value, strokes: pad.strokes, guides, lang, ...times,
       ...(item && { promptId: item.id, category: item.category, outputType: item.outputType }) });
@@ -518,7 +487,7 @@ get("delete").addEventListener("click", () => {
   licence.checked = false;
   get("formula").hidden = true;
   get("formula-math").innerHTML = "";
-  get("formula-latex").textContent = "";
+  formulaPrompt.show(null);
   get("reference-field").hidden = false;
   get("shown-field").hidden = true;
   licenceMode();

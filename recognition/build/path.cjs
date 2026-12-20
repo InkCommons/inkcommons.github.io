@@ -243,6 +243,7 @@ async function check(browser, lang) {
   await page.check("#input-confirm");
   await page.click("#start");
   assert.equal(await page.innerText("#word"), w.unit);
+  assert(await page.isHidden(".formula-extras"));
   await write(0, 2);
   await page.click("#finish");
   await page.locator("#results").waitFor();
@@ -275,8 +276,20 @@ async function check(browser, lang) {
   assert.equal(await page.innerText("#path-title"), w.banner(6, w.titles[5]));
   await page.check("#input-confirm");
   await page.click("#start");
+  assert.equal(await page.innerText("#formula-code summary"), lang === "fr" ? "Voir le code LaTeX" : "Show LaTeX code");
+  await page.locator("#formula-model").waitFor();
+  assert.equal(await page.innerText("#formula-model summary"), lang === "fr" ? "Voir l’écriture manuscrite" : "Show handwritten version");
+  assert(await page.isHidden("#formula-latex"));
+  assert(await page.isHidden("#formula-model-ink svg"));
+  await page.click("#formula-code summary");
+  assert.equal(await page.innerText("#formula-latex"), await page.getAttribute("#word math", "alttext"));
+  await page.click("#formula-model summary");
+  assert(await page.isVisible("#formula-model-ink svg"));
+  assert(await page.locator("#formula-model-ink path").count() > 5);
   const first = splits.indexOf("test");
   for (let i = 0; i <= first; i++) await write(i, 1);
+  assert(await page.isHidden("#formula-latex"));
+  assert(await page.isHidden("#formula-model-ink svg"));
   assert.equal(await page.innerText("#last"), w.test);
   assert(await page.isDisabled("#redo"), "no redo after a test formula");
 

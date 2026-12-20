@@ -11,17 +11,17 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=17"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=18"></script>
   <script src="../../i18n/recognition-consent.js?v=6"></script>
   <script src="../../i18n/recognition-path.js?v=1"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=8">
-  <link rel="stylesheet" href="../prompts.css?v=cursive1">
+  <link rel="stylesheet" href="../prompts.css?v=2">
   <link rel="stylesheet" href="../consent.css?v=5">
   <link rel="stylesheet" href="../path/path.css?v=1">
   <link rel="stylesheet" href="evaluate.css?v=11">
-  <script type="module" src="evaluate.js?v=24"></script>
+  <script type="module" src="evaluate.js?v=25"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -95,6 +95,16 @@
     <div class="columns" id="session" hidden>
       <section aria-labelledby="task">
         <h2 id="task" tabindex="-1"><span id="fs-progress" class="fs-progress"></span><span id="position"></span><bdi id="word"></bdi></h2>
+        <div class="formula-extras" hidden>
+          <details id="formula-code" class="aside">
+            <summary><span data-icon="code"></span><span class="label" data-i18n="evaluate.math.latex.show">Show LaTeX code</span></summary>
+            <code id="formula-latex" translate="no"></code>
+          </details>
+          <details id="formula-model" class="aside" hidden>
+            <summary><span data-icon="pen"></span><span class="label" data-i18n="evaluate.math.model.show">Show handwritten version</span></summary>
+            <div id="formula-model-ink" class="formula-model-ink"></div>
+          </details>
+        </div>
         <!-- Several lines: the text with its line breaks, then the pad with
              one writing line per text line and a spare one. -->
         <div id="lines-prompt" class="lines-prompt" hidden></div>
