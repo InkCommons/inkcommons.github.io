@@ -271,7 +271,8 @@ function useSheet(next) {
 // Lay out the letter for its overflow mode: whole sheets for page, one roll
 // for scroll, and for fit the largest writing that holds the letter on one
 // sheet. Below 6 CSS pixels of x-height, fit falls back to pages.
-function letterLayout() {
+// `draw`: draw a fitted letter at once; relayoutLetter draws it itself.
+function letterLayout(draw = true) {
   letterOverflow = letterRequested;
   letterPage = null;
   $("#letter-note").hidden = true;
@@ -290,11 +291,25 @@ function letterLayout() {
     return;
   }
   const widest = (20 * innerWidth) / 6;
-  for (let width = base; ; width = Math.min(widest, width * 1.2)) {
-    useSheet(letterSheet(width, true));
-    update();
-    if (!scene || scene.pixelsHigh <= sheet.height) return;
-    if (width >= widest) break;
+  // Each try lays out without drawing; the chosen one is drawn once.
+  let fitted = false;
+  drawPaused = true;
+  try {
+    for (let width = base; ; width = Math.min(widest, width * 1.2)) {
+      useSheet(letterSheet(width, true));
+      update();
+      if (!scene || scene.pixelsHigh <= sheet.height) {
+        fitted = true;
+        break;
+      }
+      if (width >= widest) break;
+    }
+  } finally {
+    drawPaused = false;
+  }
+  if (fitted) {
+    if (draw) redraw();
+    return;
   }
   letterOverflow = "page";
   useSheet(letterSheet(base, true));
@@ -309,8 +324,9 @@ function relayoutLetter() {
     ended = !scene || elapsed >= scene.end;
   let letter = 0;
   for (const p of scene?.points ?? []) if (p[3] <= elapsed) letter = p[5];
-  letterLayout();
-  if (!scene) return;
+  letterLayout(false);
+  // A blank letter: draw its empty sheet.
+  if (!scene) return redraw();
   if (!ended) elapsed = scene.points.find((p) => p[5] >= letter)?.[3] ?? scene.end;
   stop();
   if (playing) toggle();
