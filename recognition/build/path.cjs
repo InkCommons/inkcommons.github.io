@@ -221,7 +221,7 @@ async function check(browser, lang) {
   assert.equal(await page.innerText("#preview"), w.preview(33));
   await page.waitForFunction(() => document.querySelector('#path-progress li[data-step="1"]').classList.contains("written"));
   const saved = await page.evaluate(async () => {
-    const { savedSession } = await import("/recognition/evaluate/session.js?v=3");
+    const { savedSession } = await import("/recognition/evaluate/session.js?v=4");
     for (let i = 0; i < 50; i++) {
       const session = await savedSession();
       if (session?.runs.length) return session;
@@ -243,6 +243,29 @@ async function check(browser, lang) {
   await page.check("#input-confirm");
   await page.click("#start");
   assert.equal(await page.innerText("#word"), w.unit);
+  await write(0, 2);
+  await page.click("#finish");
+  await page.locator("#results").waitFor();
+  // Review step 4 alongside the previously saved step 1 before chaining.
+  const tabs = page.locator("#session-runs [role=tab]");
+  const panel = page.locator("#session-runs [role=tabpanel]:visible");
+  assert.equal(await tabs.count(), 2);
+  assert.equal(await tabs.last().getAttribute("aria-selected"), "true");
+  assert.equal(await panel.locator(".session-prompt").innerText(), w.unit);
+  assert.equal(await panel.locator(".session-ink polyline").count(), 2);
+  assert.equal(await panel.locator("button").count(), 0);
+  await tabs.last().press("ArrowLeft");
+  assert.equal(await panel.locator(".session-sample").count(), 3);
+  assert.equal(await tabs.first().getAttribute("aria-selected"), "true");
+  await tabs.first().press("End");
+  assert.equal(await panel.locator(".session-prompt").innerText(), w.unit);
+  await page.click("#again");
+  assert.equal(await tabs.count(), 1);
+  assert.equal(await panel.locator(".session-sample").count(), 3);
+  assert.deepEqual(await page.evaluate(async () => {
+    const { savedSession } = await import("/recognition/evaluate/session.js?v=4");
+    return (await savedSession()).runs.map(r => r.path);
+  }), [1], "reviewing a run does not store it");
 
   // Step 6: formulas; the first test formula shows no reading and no redo.
   const splits = await page.evaluate(async () => (await import("/recognition/path-steps.js")).stepPrompts(6, "fr").map(p => p.split));

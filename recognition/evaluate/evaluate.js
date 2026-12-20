@@ -19,7 +19,7 @@ import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
-import { createSession } from "./session.js?v=3";
+import { createSession } from "./session.js?v=4";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
 import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js";
 
@@ -530,7 +530,7 @@ function finish() {
     set(get("chain").querySelector(".label"), last ? "path.chain.last" : "path.chain");
     set(get("chain-p"), last ? "path.chain.last.p" : "path.chain.p");
   }
-  session.show(true);
+  session.show(true, written.length ? sessionRun() : null);
   get("results-title").focus();
 }
 
@@ -914,6 +914,7 @@ session = createSession({
   question: get("session-question"), confirm: get("session-ok"), cancel: get("session-cancel"),
   exporter: get("session-export"),
 }, {
+  keepLabel: () => get("chain").querySelector(".label").textContent,
   setName: run => run.path ? t("path.banner.title", { step: run.path, total: STEPS.length,
     title: t("path.step." + STEPS.find(s => s.step === run.path).key) }) :
     choice.querySelector(`option[value="${run.set}"]`)?.textContent ?? run.set,

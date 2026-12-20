@@ -91,11 +91,17 @@ function thumbnail(strokes) {
   svg.setAttribute("class", "session-ink");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
-  const points = strokes.flatMap(s => s.points);
-  if (!points.length) return svg;
-  const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  const left = Math.min(...xs), top = Math.min(...ys);
-  const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const stroke of strokes) {
+    for (const point of stroke.points) {
+      left = Math.min(left, point.x);
+      top = Math.min(top, point.y);
+      right = Math.max(right, point.x);
+      bottom = Math.max(bottom, point.y);
+    }
+  }
+  if (!Number.isFinite(left)) return svg;
+  const width = right - left, height = bottom - top;
   const pad = Math.max(width, height, 1) * 0.06 + 2;
   svg.setAttribute("viewBox", `${left - pad} ${top - pad} ${width + 2 * pad} ${height + 2 * pad}`);
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
@@ -121,6 +127,8 @@ export function createSession(elements, view) {
   const { t } = window.InkCommonsI18n;
   const { panel, title, total, runs, message, undo, clear, dialog, question, confirm, cancel, exporter } = elements;
   let session = null;
+  // A results preview never joins the saved runs or their export until Add.
+  let preview = null, selected = null;
   // Whether the panel offers the session export (at setup).
   let exporting = false;
   // Hidden while the writer writes a run.
@@ -153,7 +161,7 @@ export function createSession(elements, view) {
 
   function render() {
     const has = !!session?.runs.length;
-    panel.hidden = !visible || (!has && !said && !pending);
+    panel.hidden = !visible || (!has && !preview && !said && !pending);
     clear.hidden = !session;
     if (said) message.textContent = t(said.key, said.extra);
     undo.hidden = !pending;
@@ -163,26 +171,86 @@ export function createSession(elements, view) {
     const removed = session?.removed;
     if (removed && (removed.runs || removed.samples)) parts.push(t("evaluate.session.removed", removed));
     total.textContent = session ? parts.join(" · ") : "";
-    runs.replaceChildren(...(session?.runs ?? []).map(renderRun));
+    if (session && preview) total.textContent = t("evaluate.session.kept", { total: total.textContent });
+    renderTabs();
     if (exporter) exporter.hidden = !exporting || !has;
     view.rendered?.();
   }
 
-  function renderRun(run, runIndex) {
-    const item = document.createElement("article");
-    item.className = "session-run";
-    item.dataset.run = String(run.number);
+  function renderTabs() {
+    const entries = [...(session?.runs ?? [])];
+    if (preview) entries.push(preview);
+    runs.replaceChildren();
+    if (!visible || !entries.length) return;
+    const tabs = document.createElement("div");
+    tabs.className = "session-tabs";
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-labelledby", title.id);
+    const panels = entries.map((run, i) => {
+      const current = run === preview;
+      const key = current ? "current" : run.number;
+      const item = document.createElement("article");
+      item.className = "session-run";
+      item.dataset.run = String(key);
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.id = "session-tab-" + key;
+      tab.setAttribute("role", "tab");
+      tab.textContent = current ? t("evaluate.session.current") : t("evaluate.session.tab", { number: key });
+      tab.title = view.setName(run);
+      item.id = "session-panel-" + key;
+      item.setAttribute("role", "tabpanel");
+      item.setAttribute("aria-labelledby", tab.id);
+      item.tabIndex = 0;
+      tab.setAttribute("aria-controls", item.id);
+      tab.addEventListener("click", () => select(i, true));
+      tab.addEventListener("keydown", event => {
+        const n = entries.length;
+        const next = { ArrowLeft: (i + n - 1) % n, ArrowRight: (i + 1) % n, Home: 0, End: n - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        select(next, true);
+      });
+      tabs.append(tab);
+      return item;
+    });
+    function select(index, focus) {
+      selected = entries[index].number ?? "current";
+      panels.forEach((item, i) => {
+        // Only the visible run needs SVGs, including on long writing paths.
+        item.hidden = i !== index;
+        if (item.hidden) item.replaceChildren();
+        else if (!item.hasChildNodes()) renderRun(item, entries[i], entries[i] === preview ? null : i);
+        tabs.children[i].setAttribute("aria-selected", String(i === index));
+        tabs.children[i].tabIndex = i === index ? 0 : -1;
+      });
+      if (focus) tabs.children[index].focus();
+    }
+    runs.append(tabs, ...panels);
+    const active = entries.findIndex(run => (run.number ?? "current") === selected);
+    select(active < 0 ? entries.length - 1 : active, false);
+  }
+
+  function renderRun(item, run, runIndex) {
+    const current = runIndex === null;
     const heading = document.createElement("h3");
-    heading.id = `session-run-${run.number}`;
-    heading.textContent = t("evaluate.session.run", { number: run.number, set: view.setName(run),
+    heading.id = `session-run-${item.dataset.run}`;
+    heading.textContent = current ? view.setName(run) : t("evaluate.session.run", { number: run.number, set: view.setName(run),
       lang: view.languageName(run.lang) });
     const summary = document.createElement("p");
     summary.className = "session-summary";
     summary.textContent = run.samples.length ? view.summary(run) : t("evaluate.session.empty");
     const when = document.createElement("p");
     when.className = "session-meta";
-    when.textContent = t("evaluate.session.meta", { count: run.samples.length, at: dateTime(run.finishedAt),
-      removed: run.removed });
+    when.textContent = current ? t("evaluate.session.preview", { action: view.keepLabel() }) :
+      t("evaluate.session.meta", { count: run.samples.length, at: dateTime(run.finishedAt),
+        removed: run.removed });
+    const list = document.createElement("ol");
+    list.className = "session-samples";
+    list.setAttribute("aria-labelledby", heading.id);
+    list.append(...run.samples.map((sample, i) => renderSample(run, runIndex, sample, i)));
+    item.append(heading, summary, when, list);
+    if (current) return;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "session-remove-run";
@@ -190,12 +258,7 @@ export function createSession(elements, view) {
     remove.setAttribute("aria-describedby", heading.id);
     remove.addEventListener("click", () => ask(t("evaluate.session.confirmRun", { number: run.number, count: run.samples.length }),
       remove, () => removeRun(runIndex)));
-    const list = document.createElement("ol");
-    list.className = "session-samples";
-    list.setAttribute("aria-labelledby", heading.id);
-    list.append(...run.samples.map((sample, i) => renderSample(run, runIndex, sample, i)));
-    item.append(heading, summary, when, list, remove);
-    return item;
+    item.append(remove);
   }
 
   function renderSample(run, runIndex, sample, index) {
@@ -218,6 +281,11 @@ export function createSession(elements, view) {
       time.dateTime = sample.times.startedAt;
       time.textContent = dateTime(sample.times.startedAt);
     }
+    const body = document.createElement("div");
+    body.className = "session-text";
+    body.append(prompt, reading, time);
+    row.append(thumbnail(sample.strokes ?? []), body);
+    if (runIndex === null) return row;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "session-remove";
@@ -225,10 +293,7 @@ export function createSession(elements, view) {
     remove.setAttribute("aria-label", t("evaluate.session.removeSample", { number: index + 1, run: run.number, prompt: sample.prompt }));
     remove.addEventListener("click", () => ask(t("evaluate.session.confirmSample", { prompt: sample.prompt }),
       remove, () => removeSample(runIndex, index)));
-    const body = document.createElement("div");
-    body.className = "session-text";
-    body.append(prompt, reading, time);
-    row.append(thumbnail(sample.strokes ?? []), body, remove);
+    row.append(remove);
     return row;
   }
 
@@ -349,16 +414,23 @@ export function createSession(elements, view) {
     },
     /** Keep a finished run; a new session starts with the first one. */
     add(run) {
+      preview = null;
       pending = null;
       session ??= { version: 1, session: sessionId(), createdAt: new Date().toISOString(), next: 1, runs: [],
         removed: { runs: 0, samples: 0 } };
+      selected = session.next;
       session.runs.push({ ...run, number: session.next++, removed: 0 });
       persist();
       say("evaluate.session.added", { number: session.next - 1 });
       render();
     },
     /** Show the panel (at setup and on the results), or hide it while writing. */
-    show(on) {
+    show(on, current = null) {
+      preview = current;
+      if (preview) {
+        selected = "current";
+        if (said?.key === "evaluate.session.added") say(null);
+      }
       visible = on;
       render();
     },

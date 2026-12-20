@@ -153,7 +153,12 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
 .my-session:not([hidden]) { display: block; margin: 36px 0 44px; padding-top: 8px; border-top: 1px solid var(--rule) }
 .session-notice { color: var(--copy) }
 .session-total { font-weight: 650; color: var(--ink) !important; font-variant-numeric: tabular-nums }
-.session-run { margin: 20px 0; padding: 12px 0; border-top: 1px solid var(--rule) }
+.session-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--rule) }
+.session-tabs button[role="tab"] { padding: 8px 12px; color: var(--copy); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none }
+.session-tabs button[aria-selected="true"] { border-color: var(--red); color: var(--ink); font-weight: 650 }
+.session-tabs button:hover { color: var(--red) }
+.session-run { margin: 0 0 20px; padding: 16px 0 }
+.session-run[hidden] { display: none }
 .session-run h3 { font: 400 22px/1.25 Georgia, serif; letter-spacing: -.01em; margin: 0 0 6px; overflow-wrap: anywhere }
 .session-summary { color: var(--ink) !important; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
 .session-meta { font-size: 14px; color: var(--copy) }
