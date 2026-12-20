@@ -5,19 +5,18 @@ export const COVERAGE_URL =
   "https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/maths-symbol-coverage.md";
 
 const FAMILIES = {
-  vectors: ["\\vec", "\\overrightarrow", "\\overleftarrow", "\\lVert", "\\rVert", "\\Vert", "\\|", "\\wedge", "\\perp",
-    "\\imath", "\\jmath", "\\begin{pmatrix}", "\\begin{bmatrix}", "\\begin{matrix}"],
+  vectors: ["\\begin{pmatrix}", "\\begin{bmatrix}", "\\begin{matrix}"],
   sets: ["\\in", "\\notin", "\\ni", "\\owns", "\\not", "\\cup", "\\cap", "\\subset", "\\subseteq", "\\supset",
     "\\supseteq", "\\complement", "\\emptyset", "\\varnothing", "\\setminus"],
-  logic: ["\\exists", "\\nexists", "\\forall", "\\neg", "\\lnot", "\\land", "\\lor", "\\Rightarrow", "\\Leftarrow",
+  logic: ["\\exists", "\\nexists", "\\forall", "\\neg", "\\lnot", "\\lor", "\\Rightarrow", "\\Leftarrow",
     "\\Leftrightarrow", "\\implies", "\\impliedby", "\\iff", "\\leftarrow", "\\gets", "\\leftrightarrow", "\\larr",
     "\\lArr", "\\rArr", "\\lrArr", "\\Larr", "\\Rarr", "\\mapsto"],
-  decorations: ["\\overline", "\\underline", "\\bar", "\\hat", "\\tilde", "\\dot", "\\ddot", "\\widehat"],
+  decorations: ["\\bar", "\\hat", "\\tilde", "\\dot", "\\ddot", "\\widehat"],
   calculus: ["\\partial", "\\iint", "\\iiint", "\\oint", "\\nabla"],
   functions: ["\\arcsin", "\\arccos", "\\arctan", "\\sinh", "\\cosh", "\\tanh", "\\cot", "\\sec", "\\csc"],
-  greek: ["\\zeta", "\\eta", "\\iota", "\\kappa", "\\nu", "\\xi", "\\upsilon", "\\chi", "\\psi", "\\omicron",
-    "\\varkappa", "\\Gamma", "\\Theta", "\\Lambda", "\\Xi", "\\Upsilon", "\\varUpsilon", "\\Phi", "\\Psi", "\\Kappa"],
-  punctuation: [";", ":", "\\colon", "\\Colon"],
+  greek: ["\\zeta", "\\eta", "\\iota", "\\kappa", "\\nu", "\\xi", "\\upsilon", "\\chi", "\\omicron",
+    "\\varkappa", "\\Xi", "\\Upsilon", "\\varUpsilon", "\\Kappa"],
+  punctuation: ["\\Colon"],
 };
 const BY_TOKEN = new Map(Object.entries(FAMILIES).flatMap(([family, tokens]) => tokens.map(token => [token, family])));
 

@@ -112,9 +112,9 @@ async function check(browser, root, lang, labels) {
   await page.click("#rewrite");
   assert.equal(await page.innerText("#formula-roundtrip"), labels.other("\\aleph"));
   assert.equal(await count(page), beside);
-  await type("\\vec{u}+\\vec{v}");
+  await type("x\\in E");
   await page.click("#rewrite");
-  assert.equal(await page.innerText("#formula-roundtrip"), labels.vector("\\vec"));
+  assert.equal(await page.innerText("#formula-roundtrip"), labels.sets("\\in"));
   // While typing, an empty slot of the editor is an empty box: the rest of
   // the formula is written.
   await type("f\\left(x\\right)=\\frac{\\placeholder{}}{\\sin\\left(x\\right)-1}");
@@ -159,13 +159,13 @@ async function check(browser, root, lang, labels) {
       edit: "Edit", editLabel: `Edit this reading: ${READ}`, title: "Edit the formula", rewrite: "Rewrite in cursive",
       same: "Read back as the same formula.", different: `Read back differently: ${READ}`,
       other: token => `${token} isn’t supported by the formula generator yet: see the symbol coverage.`,
-      vector: token => `${token} (vectors) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.`,
+      sets: token => `${token} (sets) isn’t supported by the formula generator yet. It is planned: see the symbol coverage.`,
     });
     await check(browser, root, "fr", {
       edit: "Modifier", editLabel: `Modifier cette lecture : ${READ}`, title: "Modifier la formule", rewrite: "Réécrire en cursive",
       same: "Relue comme la même formule.", different: `Relue autrement : ${READ}`,
       other: token => `${token} n’est pas encore pris en charge par le générateur de formules\u202f: voir la couverture des symboles.`,
-      vector: token => `${token} (vecteurs) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.`,
+      sets: token => `${token} (ensembles) n’est pas encore pris en charge par le générateur de formules. C’est prévu\u202f: voir la couverture des symboles.`,
     });
     console.log("Formula MathField: readings to the field, rewrite in cursive replacing or beside the ink, read-back status, errors, ?latex= deep link, in English and French.");
   } finally { await browser.close(); }
