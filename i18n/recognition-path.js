@@ -3,6 +3,7 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "path.export.single": "Export this step only (.zip)",
     "path.progress.step": "Step {step}: {title}",
     "path.progress.written": "(written)",
     "path.progress": ({ done, total }) => `${done} of ${total} steps kept in My session on this device.`,
@@ -47,15 +48,20 @@ window.InkCommonsI18n.add({
     "evaluate.category.vectors-sets": "vectors and sets",
   },
   fr: {
+    "path.export": "Exporter ma session (.zip)",
+    "path.keepExport": "Garder cette étape et préparer le ZIP de la session",
+    "path.export.back": "Revenir à l’évaluation",
+    "path.export.single": "Exporter cette étape seule (.zip)",
+    "path.export.empty": "Aucune série à exporter dans ce navigateur. Ouvrez le parcours dans le profil où vous avez gardé vos tracés.",
     "path.meta": "Un parcours d’écriture pour les contributeurs adultes : sept courtes étapes, des lettres aux phrases mathématiques, pour aider à améliorer les modèles de reconnaissance d’InkCommons.",
     "path.title": "Parcours d’écriture · InkCommons Recognition",
     "path.h1": "Parcours d’écriture",
-    "path.lead": "Aidez à améliorer les modèles de reconnaissance étape par étape, des lettres aux phrases mathématiques. Chaque étape est une courte séance d’écriture et un ZIP à envoyer.",
+    "path.lead": "Aidez à améliorer la reconnaissance, des lettres aux phrases mathématiques. Gardez chaque étape et téléchargez votre session en un seul ZIP.",
     "path.noscript": "Activez JavaScript pour suivre le parcours d’écriture.",
     "path.how": "Comment ça marche",
     "path.how.1": "Chaque étape ouvre la page Évaluer avec ses propres consignes, toujours les mêmes, dans l’ordre. Écrivez chacune, puis choisissez « Lire et continuer » : vous voyez au fur et à mesure ce que le modèle a lu.",
-    "path.how.2": "À la fin d’une étape, exportez son ZIP et envoyez-le par e-mail, avec la mention, les utilisations et la licence que vous y choisissez. Comme tout export de la page Évaluer, le ZIP garde aussi ce que le modèle a lu.",
-    "path.how.3": "« Étape suivante » garde l’étape dans « Ma session », dans ce navigateur, et ouvre la suivante. Cette page signale les étapes qui y sont gardées.",
+    "path.how.2": "Choisissez « Étape suivante » pour garder vos tracés dans ce navigateur. Après l’étape 7, gardez la dernière étape et préparez un seul ZIP pour toute la session.",
+    "path.how.3": "Vous pouvez aussi récupérer les étapes déjà gardées depuis cette page ou exporter une seule étape depuis ses résultats. Aucun envoi automatique.",
     "path.how.4": "Sous la zone d’écriture, choisissez le papier (lignes d’écriture, Seyès et d’autres), écrivez en plein écran ou affichez aussi la consigne en cursive scolaire.",
     "path.privacy": "Chaque étape utilise la page Évaluer : sa notice de confidentialité et ses choix de consentement s’appliquent tels qu’ils y sont écrits.",
     "path.steps": "Les sept étapes",

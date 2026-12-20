@@ -13,7 +13,7 @@
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-evaluate.js?v=18"></script>
   <script src="../../i18n/recognition-consent.js?v=6"></script>
-  <script src="../../i18n/recognition-path.js?v=1"></script>
+  <script src="../../i18n/recognition-path.js?v=2"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=8">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="../consent.css?v=5">
   <link rel="stylesheet" href="../path/path.css?v=1">
   <link rel="stylesheet" href="evaluate.css?v=11">
-  <script type="module" src="evaluate.js?v=25"></script>
+  <script type="module" src="evaluate.js?v=26"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -43,6 +43,7 @@
     </section>
     <p id="adapt-intro" class="adapt-intro" hidden data-i18n="evaluate.adapt.intro">Adapt is now part of this page. Write a few prompts first: after the score, choose Adapt to my handwriting to compare the readings before and after.</p>
 
+    <p id="session-empty" role="status" hidden data-i18n="path.export.empty">No runs to export in this browser. Open the writing path in the profile where you saved your writing.</p>
     <div class="columns" id="setup">
       <section aria-labelledby="choose">
         <h2 id="choose" data-i18n="evaluate.choose">Choose your prompts</h2>
@@ -174,6 +175,7 @@
       <section aria-labelledby="results-title">
         <h2 id="results-title" tabindex="-1" data-i18n="evaluate.results">Results</h2>
         <p id="summary" class="summary"></p>
+        <button type="button" class="primary" id="keep-export" hidden data-i18n="path.keepExport">Keep this step and prepare the session ZIP</button>
         <p id="breakdown" class="breakdown"></p>
         <p id="verdict" class="verdict"></p>
         <p id="threshold" data-i18n="evaluate.threshold">We call a score low when fewer than 7 in 10 prompts are read exactly, or when more than 10% of the characters are wrong (character error rate above 10%).</p>
@@ -314,6 +316,7 @@
       <h2 id="my-session-title" tabindex="-1" data-i18n="evaluate.session">My session</h2>
       <p class="session-notice" data-i18n="evaluate.session.notice">Only runs you choose to keep stay in this browser after a reload. Nothing is sent anywhere.</p>
       <p id="session-total" class="session-total"></p>
+      <button type="button" id="session-back" hidden data-i18n="path.export.back">Back to evaluation</button>
       <div id="session-runs" class="session-runs"></div>
       <div class="session-undo">
         <p id="session-message" role="status"></p>
@@ -322,11 +325,11 @@
       <!-- At setup: one ZIP of every run. The consent, licence and e-mail
            blocks of the results come here (evaluate.js). -->
       <section id="session-export" class="session-export" aria-labelledby="session-export-title" hidden>
-        <h3 id="session-export-title" data-i18n="evaluate.session.export">Export my session</h3>
+        <h3 tabindex="-1" id="session-export-title" data-i18n="evaluate.session.export">Export my session</h3>
         <p data-i18n="evaluate.session.export.p">One ZIP with every run of this session, each in its own folder, with the answers below given once for all. Removed samples and runs are not in it: only how many were removed.</p>
         <p data-i18n-html="evaluate.contribute.upload"><strong>This site uploads nothing.</strong> The ZIP is saved on your device. To contribute, you send it yourself by e-mail.</p>
         <div id="session-consent-slot"></div>
-        <button type="button" id="session-export-button" data-i18n="evaluate.session.exportButton">Export my session (.zip)</button>
+        <button type="button" class="primary" id="session-export-button" data-i18n="evaluate.session.exportButton">Export my session (.zip)</button>
         <p id="session-export-hint" role="status"></p>
         <p id="session-export-error" role="alert"></p>
         <div id="session-send-slot"></div>

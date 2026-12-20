@@ -4,7 +4,7 @@
 // school hand. A step whose run is kept in My session (the Evaluate page's
 // session, in this browser) is marked as written. This page stores nothing.
 import { STEPS, stepPrompts, available, writtenSteps } from "../path-steps.js";
-import { savedSession } from "../evaluate/session.js?v=3";
+import { savedSession } from "../evaluate/session.js?v=5";
 import { displayText } from "../locale-numbers.mjs";
 
 const get = id => document.getElementById(id);
@@ -31,6 +31,9 @@ function cursiveLink(step) {
 const evaluateLink = step => "../evaluate/?" + new URLSearchParams({ path: String(step), lang: pageLang(), ...(local ? { local: "" } : {}) });
 
 function render() {
+  const exporter = get("path-export");
+  exporter.hidden = !written.size;
+  exporter.querySelector("a").href = "../evaluate/?" + new URLSearchParams({ export: "session", lang: pageLang(), ...(local ? { local: "" } : {}) });
   const list = get("steps");
   list.replaceChildren();
   for (const { step, key, kind } of STEPS) {
