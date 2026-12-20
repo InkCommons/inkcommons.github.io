@@ -138,7 +138,7 @@ async function check(browser) {
   await page.locator(".lang-switch input[value=en]").check();
 
   // Export: personal without the licence and evaluation, then publishable.
-  const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these texts can’t be published.";
+  const personal = "Personal export: without the CC BY 4.0 licence and evaluation, these texts are not a contribution.";
   assert.match(await page.innerText("#licence-field"), /I license my texts under CC BY 4\.0/);
   assert.equal(await page.innerText("#export-hint"), personal);
   const exportZip = async () => {

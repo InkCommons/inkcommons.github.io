@@ -11,7 +11,7 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=5"></script>
-  <script src="../i18n/methods.js?v=1"></script>
+  <script src="../i18n/methods.js?v=2"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
   <link rel="stylesheet" href="../guide.css?v=lang1">
   <link rel="stylesheet" href="methods.css?v=1">
@@ -128,6 +128,7 @@
             <li><button type="button" data-step="3"><span>4</span> <span data-i18n="methods.s4.tab">Analysis</span></button></li>
             <li><button type="button" data-step="4"><span>5</span> <span data-i18n="methods.s5.tab">Routing</span></button></li>
             <li><button type="button" data-step="5"><span>6</span> <span data-i18n="methods.s6.tab">Registry</span></button></li>
+            <li><button type="button" data-step="6"><span>7</span> <span data-i18n="methods.s7.tab">Erasure</span></button></li>
           </ol>
 
           <section class="panel" data-panel="0" aria-labelledby="s1-title">
@@ -174,6 +175,20 @@
               <thead><tr><th data-i18n="methods.s6.at">Date (UTC)</th><th data-i18n="methods.s6.sample">Sample</th><th data-i18n="methods.s6.route">Route</th><th data-i18n="methods.s6.split">Split</th></tr></thead>
               <tbody></tbody>
             </table></div>
+          </section>
+
+          <section class="panel" data-panel="6" aria-labelledby="s7-title" hidden>
+            <h3 id="s7-title" tabindex="-1" data-i18n="methods.s7.h3">7. Erasure</h3>
+            <p data-i18n="methods.s7.p">A contribution is erased when its writer withdraws, when it reaches the end of its retention (three years after the writer’s last contribution), or when it is rejected. Everything goes: the e-mail, the stored ZIP, the index and routing entries, the copies used to build test sets and any temporary copy for training. What models already learned and anonymous statistics already published stay.</p>
+            <p data-i18n="methods.s7.proof">Each erasure leaves one line in a private log, without ink, name or address: the date, a fingerprint of the capture that can’t be turned back into it, what triggered the erasure, where it was erased and the check that nothing is left.</p>
+            <div class="table-wrap"><table id="erasures">
+              <thead><tr><th data-i18n="methods.s7.at">Date (UTC)</th><th data-i18n="methods.s7.capture">Capture fingerprint</th><th data-i18n="methods.s7.reason">Trigger</th><th data-i18n="methods.s7.places">Erased from</th><th data-i18n="methods.s7.check">Check</th></tr></thead>
+              <tbody>
+                <tr><td><time datetime="2029-03-04T09:12:00Z">2029-03-04T09:12:00Z</time></td><td translate="no">9c41…e07b</td><td data-i18n="methods.s7.withdrawal">Withdrawal</td><td data-i18n="methods.s7.everywhere">E-mail, ZIP, index, test sets, training copies</td><td data-i18n="methods.s7.clean">Nothing left</td></tr>
+                <tr><td><time datetime="2029-12-20T08:00:00Z">2029-12-20T08:00:00Z</time></td><td translate="no">5d02…a6f1</td><td data-i18n="methods.s7.expiry">End of retention</td><td data-i18n="methods.s7.everywhere">E-mail, ZIP, index, test sets, training copies</td><td data-i18n="methods.s7.clean">Nothing left</td></tr>
+              </tbody>
+            </table></div>
+            <p class="status" data-i18n="methods.s7.note">Demonstration: these two lines are invented.</p>
           </section>
 
           <div class="walk-nav">

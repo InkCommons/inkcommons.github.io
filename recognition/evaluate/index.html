@@ -11,8 +11,8 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=15"></script>
-  <script src="../../i18n/recognition-consent.js?v=4"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=16"></script>
+  <script src="../../i18n/recognition-consent.js?v=5"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=8">
@@ -75,6 +75,7 @@
       <section aria-labelledby="privacy">
         <h2 id="privacy" data-i18n="evaluate.privacy">Privacy</h2>
         <p data-i18n="evaluate.privacy.1">The model is downloaded once, then reads your ink in this browser. Your ink and the readings never leave this device. A run lives only in this tab, unless you chain it into My session, which this browser keeps until you clear it.</p>
+        <p class="adults" data-i18n-html="evaluate.adults"><strong>Adults only: to contribute, you must be at least 18 and legally an adult where you live. If you are a minor, send nothing, even with a parent’s agreement.</strong></p>
         <p data-i18n="evaluate.privacy.2">Nothing else is stored unless you choose to download a ZIP at the end. Handwriting can identify you, so avoid writing personal details.</p>
         <button id="start" type="button" class="primary" data-i18n="evaluate.start">Start →</button>
         <p id="start-hint" role="status"></p>
@@ -269,7 +270,7 @@
           <div id="licence-field">
             <label class="check"><input type="checkbox" id="licence" autocomplete="off">
               <span data-i18n="evaluate.licence">I license my samples under CC BY 4.0, which allows any use, including commercial, with credit</span></label>
-            <p data-i18n-html="evaluate.licence.more">A contribution needs this licence, because the shared model must allow commercial use. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
+            <p data-i18n-html="evaluate.licence.more">A contribution needs this licence, because the shared model must allow commercial use. Your samples themselves are never published. The ZIP records your choice. Read the <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0 licence ↗</a>.</p>
           </div>
           <button type="button" id="export" data-i18n="evaluate.export">Export InkML (.zip)</button>
           <p id="export-hint" role="status"></p>

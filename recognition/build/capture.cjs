@@ -41,6 +41,8 @@ async function check(browser) {
   page.on("pageerror", error => errors.push(error.message));
   const context = page.context();
   await page.goto(new URL("recognition/capture/", root).href);
+  // Adults only, stated before the first prompt (participant notice 1.0).
+  assert.match(await page.innerText("p.adults"), /^Adults only: to contribute, you must be at least 18/);
   const requests = [];
   context.on("request", request => requests.push(request.url()));
   await context.setOffline(true);
@@ -215,6 +217,11 @@ async function check(browser) {
   await checkNoBanner(page);
   assert.match(await page.innerText("#consent-note"), /^To contribute, tick at least one use and the CC BY 4\.0 licence/);
   assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
+  assert.match(await page.innerText("#consent"), /docs\/data\/consent-en\.md/);
+  // The evaluation box carries the consent sentence of notice 1.0.
+  assert.equal(await page.textContent("label:has(#evaluation) span"),
+    "Use for evaluation: I have read this notice and freely consent to the evaluation described using my samples. Required to contribute.");
+  assert.match(await page.innerText("#consent"), /information notice, version 1\.0/);
   assert(await page.isHidden("#send"));
   assert(await page.isEnabled("#export"));
   assert.equal(await page.innerText("#purpose"), personal);
@@ -520,6 +527,11 @@ async function checkFrench(browser, root) {
   await page.goto(new URL("recognition/capture/?list=custom", root).href);
   assert.equal(await page.innerText("#input-method legend"), "Comment écrivez-vous ?");
   assert.equal(await page.innerText("#start-hint"), "Confirmez comment vous écrivez.");
+  assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
+  assert.match(await page.textContent("#consent"), /docs\/data\/consent-fr\.md/);
+  assert.equal(await page.textContent("label:has(#evaluation) span"),
+    "Utiliser pour l’évaluation : j’ai lu cette notice et je consens librement à l’évaluation décrite avec mes tracés. Nécessaire pour contribuer.");
+  assert.match(await page.textContent("p.adults"), /^Réservé aux personnes majeures\u202F: pour contribuer, vous devez avoir au moins 18 ans/);
   await page.getByRole("radio", { name: "Tablette graphique sans écran" }).check();
   await page.fill("#custom", "un");
   await page.click("#start");
