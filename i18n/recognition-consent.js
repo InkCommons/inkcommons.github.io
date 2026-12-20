@@ -35,7 +35,7 @@ window.InkCommonsI18n.add({
     "consent.named": "Avec le nom ou le pseudonyme de mon choix",
     "consent.name": "Nom ou pseudonyme pour la liste des contributeurs",
     "consent.honest": "Anonyme signifie sans votre nom, pas introuvable. L’écriture elle-même peut vous faire reconnaître par les personnes qui la connaissent.",
-    "consent.evaluation": "Utiliser pour l’évaluation (facultatif)",
+    "consent.evaluation": "Utiliser pour l’évaluation : j’ai lu cette notice et je consens librement à l’évaluation décrite avec mes tracés. Nécessaire pour contribuer.",
     "consent.training": "Autoriser aussi l’entraînement de modèles (facultatif, avec l’évaluation)",
     "consent.more": "Vous pourrez modifier ou retirer ces choix plus tard. Un entraînement déjà effectué ne peut pas être annulé. Lisez la notice d’information, version 1.0, avant de contribuer : <code>docs/data/consent-fr.md</code> dans <a href=\"https://github.com/InkCommons/inkcommons-recognition\">InkCommons Recognition ↗</a>.",
     "consent.personal": "Export personnel : ces mots ne sont pas une contribution.",

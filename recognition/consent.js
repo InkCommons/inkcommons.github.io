@@ -20,7 +20,7 @@ const markup = `
   <p id="name-error" role="alert"></p>
   <p data-i18n="consent.honest">Anonymous means without your name, not untraceable. Handwriting itself can identify you to people who know it.</p>
   <label class="check"><input type="checkbox" id="evaluation" autocomplete="off">
-    <span data-i18n="consent.evaluation">Use for evaluation (optional)</span></label>
+    <span data-i18n="consent.evaluation">Use for evaluation: I have read this notice and freely consent to the evaluation described using my samples. Required to contribute.</span></label>
   <label class="check"><input type="checkbox" id="training" autocomplete="off" disabled>
     <span data-i18n="consent.training">Also allow training models (optional, with evaluation)</span></label>
   <p id="purpose" role="status"></p>
