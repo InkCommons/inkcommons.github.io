@@ -30,3 +30,28 @@ textarea { resize: vertical }
 .lines-prompt.free .prompt-line { white-space: normal; max-width: 60ch }
 #lines-free:not([hidden]) { display: block; margin: 0 0 10px }
 #editor .check [hidden] { display: none }
+
+/* Full screen (../demo/fullscreen.js), every mode: the prompt on top, then
+   the pad, the actions and the settings, centred; the session panel (counts,
+   licence, export) waits until the writer leaves full screen. */
+.fullscreen-toggle[hidden] { display: none }
+#session.is-fullscreen {
+  box-sizing: border-box;
+  height: 100vh; height: 100dvh;
+  width: auto; max-width: none;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+}
+#session.is-fullscreen::backdrop { background: var(--paper) }
+#session.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 1000 }
+html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidden }
+#session.is-fullscreen > section:first-child { display: flex; flex-direction: column; justify-content: safe center; min-height: 0; overflow: auto; border-top: 0; padding-top: 0 }
+#session.is-fullscreen > section:last-child { display: none }
+#session.is-fullscreen #task { flex: none; margin: 0 0 8px }
+#session.is-fullscreen .sheet { flex: none }
+#session.is-fullscreen .lines-prompt { margin-bottom: 6px }

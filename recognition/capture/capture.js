@@ -10,7 +10,8 @@ import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multil
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml, displayLatex, compactLatex } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
-import { fillIcons } from "../icons.js";
+import { fillIcons, setIcon } from "../icons.js";
+import { createFullscreen } from "../demo/fullscreen.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 
 const get = id => document.getElementById(id);
@@ -38,6 +39,21 @@ input.penHint(get("pen-mouse"));
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
 const cursivePrompt = createCursivePrompt(get("cursive-toggle"), get("cursive-prompt"), { set });
+// Full screen, as on Evaluate: the prompt, pad, actions and settings fill
+// the screen, the session panel waits. The pad keeps its ink and its frame
+// (pad.js), so the recorded points and guides do not depend on it.
+const fullscreenButton = get("fullscreen");
+const fullscreen = createFullscreen({
+  target: get("session"),
+  button: fullscreenButton,
+  toolbar: get("pad-settings"),
+  label: on => {
+    const key = on ? "capture.fullscreen.exit" : "capture.fullscreen.enter";
+    set(fullscreenButton.querySelector(".label"), key);
+    set(fullscreenButton, key, "title");
+    setIcon(fullscreenButton, on ? "fullscreen-exit" : "fullscreen-enter");
+  },
+});
 let prompts = [];
 let index = 0;
 const samples = [];
@@ -255,6 +271,8 @@ async function handwritten(latex) {
 
 function showPrompt() {
   const done = index === prompts.length;
+  // The list is done: back to the page, where the export is.
+  if (done) fullscreen.exit();
   get("editor").hidden = done;
   const position = { number: index + 1, total: prompts.length };
   const key = maths ? "capture.math.position" : lines || heldout ? "capture.lines.position" : drawn ? "capture.drawn.position" : "capture.position";
@@ -421,6 +439,7 @@ get("delete").addEventListener("click", () => {
   heldout = false;
   lineTexts = [];
   heldoutSplit.value = "dev";
+  fullscreen.exit();
   showText(null);
   cursivePrompt(null);
   get("shown-lines").hidden = get("shown-free").hidden = true;

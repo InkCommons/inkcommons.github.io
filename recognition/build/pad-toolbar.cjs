@@ -15,7 +15,7 @@ const pages = {
   // the Paper control, the size, then the page's own settings.
   demo: { path: "recognition/demo/", paper: true, actions: ["pad-primary"], settings: ["save-ink", "open-inkml"] },
   // Capture's maths check, Skip and Confirm sit in one group (#actions).
-  capture: { path: "recognition/capture/", paper: true, actions: ["actions"], settings: [] },
+  capture: { path: "recognition/capture/", paper: true, actions: ["actions"], settings: ["fullscreen"] },
   evaluate: { path: "recognition/evaluate/", paper: true, actions: ["pad-primary"], settings: ["fullscreen"] },
 };
 
