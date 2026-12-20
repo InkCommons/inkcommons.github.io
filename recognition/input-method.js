@@ -11,6 +11,25 @@ const expected = {
   mouse: ["mouse"], trackpad: ["mouse"], other: null,
 };
 
+/**
+ * Whether a stroke's pressure comes from a pen. The Pointer Events spec has a
+ * mouse report 0.5 while a button is down and 0 otherwise; any other value
+ * comes from a pressure sensor.
+ */
+export function penPressure(points) {
+  return points.some(({ pressure: p }) => Number.isFinite(p) && p > 0 && p !== 0.5);
+}
+
+/**
+ * The pointer type a stroke is counted as for the guess. Some tablet drivers
+ * send pen strokes as "mouse" with real pressure: those count as "pen". Raw
+ * types stay in the manifest. A string is taken as is.
+ */
+export function strokeType(stroke) {
+  if (typeof stroke === "string") return stroke;
+  return stroke.pointerType === "mouse" && penPressure(stroke.points ?? []) ? "pen" : stroke.pointerType;
+}
+
 /** The most common known pointer type of the strokes, or null. */
 export function dominant(pointerTypes) {
   const counts = new Map();
@@ -23,10 +42,13 @@ export function dominant(pointerTypes) {
 }
 
 /**
- * Guess the method. A pen on a touch screen is a stylus on the screen, a pen
- * without one a graphics tablet. With no strokes, a coarse pointer suggests a finger.
+ * Guess the method from the majority of the strokes (pointer types, or strokes
+ * with points, see strokeType). A pen on a touch screen is a stylus on the
+ * screen, a pen without one a graphics tablet without a screen. With no
+ * strokes, a coarse pointer suggests a finger.
  */
-export function guessMethod(pointerTypes, { touchScreen = false, coarse = false } = {}) {
+export function guessMethod(strokes, { touchScreen = false, coarse = false } = {}) {
+  const pointerTypes = strokes.map(strokeType);
   const type = dominant(pointerTypes);
   if (type === "pen") return touchScreen ? "stylus-screen" : "pen-tablet";
   if (type === "touch") return "finger";
@@ -50,9 +72,12 @@ export function deviceFor(method, shortSide = Math.min(window.screen.width, wind
   return "unspecified";
 }
 
-/** A pen method whose strokes arrive as mouse events: the tablet driver is in mouse mode. */
-export function penAsMouse(method, pointerTypes) {
-  return ["pen-tablet", "stylus-screen"].includes(method) && pointerTypes.includes("mouse");
+/**
+ * A pen method whose strokes arrive as mouse events without pen pressure: the
+ * tablet driver is in mouse mode and pressure is lost.
+ */
+export function penAsMouse(method, strokes) {
+  return ["pen-tablet", "stylus-screen"].includes(method) && strokes.map(strokeType).includes("mouse");
 }
 
 const markup = `
@@ -102,8 +127,8 @@ export function methodLabel(method) {
 }
 
 // Fill an empty <fieldset>, the setup question, and call changed() after
-// every choice. Call observe() with the pointer types written so far,
-// including the strokes on the pad, after each stroke.
+// every choice. Call observe() with the strokes written so far ({ pointerType,
+// points } with pressure), including the strokes on the pad, after each stroke.
 export function createInputMethod(fieldset, changed = () => {}) {
   const { t, set, translate } = window.InkCommonsI18n;
   fieldset.innerHTML = markup;
@@ -122,7 +147,7 @@ export function createInputMethod(fieldset, changed = () => {}) {
   // A pen reaching the browser as a mouse gets its own hint, not the generic mismatch.
   const hint = () => {
     if (penAsMouse(method(), types)) return "consent.input.pen-mouse";
-    const type = dominant(types), allowed = expected[method()];
+    const type = dominant(types.map(strokeType)), allowed = expected[method()];
     return type && allowed && !allowed.includes(type) ? mismatches[type] : "";
   };
   const written = () => {
@@ -133,7 +158,9 @@ export function createInputMethod(fieldset, changed = () => {}) {
   function render() {
     const other = method() === "other";
     get("input-detail-field").hidden = get("input-detail-hint").hidden = !other;
-    set(get("input-guess"), () => t("consent.input.guess", { method: t(labels[guessed]) }));
+    // Before any stroke the guess comes from the screen only: say it is provisional.
+    const key = types.length ? "consent.input.guess" : "consent.input.guess.provisional";
+    set(get("input-guess"), () => t(key, { method: t(labels[guessed]) }));
     set(get("input-mismatch"), hint());
     for (const element of summaries) {
       set(element.querySelector("#input-written"), written);
@@ -204,8 +231,8 @@ export function createInputMethod(fieldset, changed = () => {}) {
       render();
     },
     // Strokes refine the guess. An unconfirmed choice follows it.
-    observe(pointerTypes) {
-      guess(pointerTypes);
+    observe(strokes) {
+      guess(strokes);
       changed();
     },
     reset() {
@@ -220,8 +247,8 @@ export function createInputMethod(fieldset, changed = () => {}) {
       return true;
     },
   };
-  function guess(pointerTypes) {
-    types = [...pointerTypes];
+  function guess(strokes) {
+    types = [...strokes];
     guessed = guessMethod(types, screenInfo());
     if (!confirm.checked) select(guessed);
     render();

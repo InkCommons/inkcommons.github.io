@@ -156,7 +156,7 @@ function startState() {
 
 function changed() {
   // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
-  input.observe([...samples.flatMap(s => s.strokes), ...pad.strokes].map(s => s.pointerType));
+  input.observe([...samples.flatMap(s => s.strokes), ...pad.strokes]);
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
   const error = checked() ? "" : invalid.test(reference.value) ? "capture.invalid" :
     !reference.value.trim() && canEdit ? "capture.empty" : "";
