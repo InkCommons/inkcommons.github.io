@@ -9,7 +9,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const { checkMailto } = require("./send.cjs");
 
-const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "de5948a364cc02f1810d943100232207c6586239" };
+const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "c864e49dde807e672387cb8f9a6e5f5ab3cf75cf" };
 
 // Both stand-ins find the prompt from where the first stroke starts: the
 // run from the height, the prompt from the left edge (as in evaluate.cjs).

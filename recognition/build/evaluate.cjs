@@ -26,7 +26,7 @@ self.onmessage = ({ data }) => {
     decoding: { languages: [lang], maxCandidates: 4, outputType, languageModel: outputType === "number" ? null : "lm/" + lang + "-4.lm" } });
 };`;
 
-const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "de5948a364cc02f1810d943100232207c6586239" };
+const model = { id: "InkCommons/inkcommons-recognition-preview", revision: "c864e49dde807e672387cb8f9a6e5f5ab3cf75cf" };
 
 // A synthetic capture written before contributor choices (manifest v1, "hi").
 const captureV1 = Buffer.from(
