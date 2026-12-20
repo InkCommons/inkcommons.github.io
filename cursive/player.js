@@ -382,6 +382,10 @@ function paragraphs(source) {
   });
 }
 
+// The short first shaping of long rows in layout(). Only the line break
+// check turns it off, to compare with shaping whole rows.
+let shapeProbe = true;
+
 function layout(source, side) {
   const { scale, originX } = sheet;
   const { position, bar, paperAngle, penAngle } = writers[side];
@@ -424,6 +428,9 @@ function layout(source, side) {
     return path;
   }
   const lines = paragraphs(source);
+  // Where the last row overflowed (a letter index): the next row's probe
+  // goes a few letters and one word beyond.
+  let overflow = 0;
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i];
     row.firstPoint = points.length;
@@ -444,16 +451,55 @@ function layout(source, side) {
       remainder = row.line.slice(cut);
       row.line = row.line.slice(0, cut);
     }
-    let path = shape(row.line, i);
-    if (!path) return null;
+    // Shaping costs about as much as the text is long, and on a narrow sheet
+    // a row ends long before 120 characters. So a long row is first shaped
+    // from a probe that ends one word after where the last row overflowed,
+    // plus a few letters. Up to the start of the probe's last word, its
+    // letters are placed as in the whole row: an overflow there gives the
+    // same cut as the whole row would, and the row is cut at once. Otherwise
+    // the whole row is shaped, as before.
+    let path = null,
+      blank = false,
+      probed = false;
+    const after = overflow ? row.line.indexOf(" ", overflow + 3) : -1;
+    const probeEnd = after > 0 ? row.line.indexOf(" ", after + 1) : -1;
+    const lastWord = after + 1;
+    if (shapeProbe && probeEnd > 0 && row.line.slice(0, lastWord).trim()) {
+      const probe = shape(row.line.slice(0, probeEnd), i);
+      let fit = probeEnd;
+      for (let j = 0; probe && j < probe.length; j += 6) {
+        if (originX + probe[j] * scale > paper.width - sheet.right) fit = Math.min(fit, probe[j + 5]);
+      }
+      if (fit < lastWord) {
+        overflow = fit;
+        probed = true;
+        const space = row.line.lastIndexOf(" ", fit);
+        const cut = space > 0 ? space : Math.max(1, fit);
+        remainder = row.line.slice(cut) + remainder;
+        row.line = row.line.slice(0, cut);
+        blank = !row.line.trim();
+        if (!blank) {
+          path = shape(row.line, i);
+          if (!path) return null;
+        }
+      }
+    }
+    if (!path && !blank) {
+      path = shape(row.line, i);
+      if (!path) return null;
+    }
     // Fit by actual pen extent. A very long word can break without losing
     // a character. Recheck the terminal flourish after each split.
-    while (row.line.length > 1) {
+    // The row's own first overflow, when the probe did not find it.
+    let first = !probed;
+    while (!blank && row.line.length > 1) {
       let fit = row.line.length;
       for (let j = 0; j < path.length; j += 6) {
         if (originX + path[j] * scale > paper.width - sheet.right) fit = Math.min(fit, path[j + 5]);
       }
       if (fit === row.line.length) break;
+      if (first) overflow = fit;
+      first = false;
       const space = row.line.lastIndexOf(" ", fit);
       const cut = space > 0 ? space : Math.max(1, fit);
       remainder = row.line.slice(cut) + remainder;
