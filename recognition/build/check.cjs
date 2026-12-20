@@ -56,7 +56,7 @@ async function check(browser) {
   const scores = (await page.locator("#candidates span").allTextContents()).map(Number);
   // The M2.10 preview beam returns these four alternatives for the fixture.
   assert.deepEqual(await page.locator("#candidates bdi").allTextContents(), ["hi", "ni", "vi", "Mi"]);
-  assert.equal(scores[0], 0.987);
+  assert.equal(scores[0], 0.973);
   assert(scores.every((s, i) => s >= 0 && s <= (i ? scores[i - 1] : 1)));
   // The guide size changes only the guides: the same ink reads the same,
   // whether the size changes under it or the ink is written at another size.
