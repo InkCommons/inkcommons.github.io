@@ -1,4 +1,4 @@
-InkCommons Cursive
+InkCommons Cursive (inkcommons-cursive 0.1.0)
 
 MIT License
 
