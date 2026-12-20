@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 
 const site = join(__dirname, "../..");
 const pages = ["", "core/", "obsidian/", "cursive/", "cursive/formulas/", "cursive/formulas/planches/", "recognition/", "recognition/demo/",
-  "recognition/capture/", "recognition/evaluate/", "recognition/school/", "initials/", "initials/wall/", "methods/"];
+  "recognition/capture/", "recognition/evaluate/", "recognition/path/", "recognition/school/", "initials/", "initials/wall/", "methods/"];
 const english = ["cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/", "cursive/atlas/",
   ...["hands", "local", "atlas", "opentype", "icgs"].map(name => "cursive/guides/" + name + "/")];
 const note = "Cette page n’est disponible qu’en anglais.";
@@ -54,7 +54,7 @@ function scriptKeys(all) {
   for (const file of files) {
     const source = readFileSync(file, "utf8");
     // Markup built by a script keeps its English inline, like the HTML.
-    for (const [, markup, key] of source.matchAll(/(data-i18n[\w-]*=)?"((?:demo|school|capture|consent|adapt|collection|editor|rebuild|evaluate|prompt)\.[\w.-]+)"/g)) {
+    for (const [, markup, key] of source.matchAll(/(data-i18n[\w-]*=)?"((?:demo|school|capture|consent|adapt|collection|editor|rebuild|evaluate|prompt|path)\.[\w.-]+)"/g)) {
       if (/\.$/.test(key)) continue;
       assert(key in all.fr && (markup || key in all.en), "Missing key " + key + " in " + file);
       count++;
