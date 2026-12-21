@@ -1,12 +1,45 @@
 {
   "robustness": [
-    {"model":"M2.7b","published":"2026-12-18T16:46:12+01:00","cer":3.68},
-    {"model":"M2.8","published":"2026-12-18T21:38:23+01:00","cer":2.40},
-    {"model":"M2.9","published":"2026-12-19T14:12:32+01:00","cer":1.98}
+    {
+      "model": "M2.7b",
+      "published": "2026-12-18T16:46:12+01:00",
+      "cer": 3.68,
+      "cardCommit": "88aefe425f4b3bebdad2ebdeb13c849933e9f1fa"
+    },
+    {
+      "model": "M2.8",
+      "published": "2026-12-18T21:38:23+01:00",
+      "cer": 2.4,
+      "cardCommit": "67f86907f2a54da9667ecac67ebe63d60b7272a5"
+    },
+    {
+      "model": "M2.9",
+      "published": "2026-12-19T14:12:32+01:00",
+      "cer": 1.98,
+      "cardCommit": "ae40deba6adec67bab4337f9fd8eb89b4372d200"
+    }
   ],
   "syntheticGuard": [
-    {"model":"M2.9 preview","cer":[3.38,3.71,2.68]},
-    {"model":"M2.10 r30 seed 7","cer":[2.95,2.32,0.56]}
+    {
+      "model": "M2.9 preview",
+      "cer": [
+        3.38,
+        3.71,
+        2.68
+      ],
+      "published": "2026-12-19T14:12:32+01:00",
+      "cardCommit": "ae40deba6adec67bab4337f9fd8eb89b4372d200"
+    },
+    {
+      "model": "M2.10 r30 seed 7",
+      "cer": [
+        2.95,
+        2.32,
+        0.56
+      ],
+      "published": "2026-12-20T12:47:26+01:00",
+      "cardCommit": "c342cd73c8bf3fa0d2bd591b783f96db5fcbab8c"
+    }
   ],
   "sources": [
     "https://github.com/InkCommons/inkcommons-recognition/blob/b58a2c27dc46857e4fe0d99168be0efed80cd789/eval/reports/m2.8-robustness.md",

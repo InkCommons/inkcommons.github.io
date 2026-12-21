@@ -5,9 +5,9 @@
   <title data-i18n="progress.title">Recognition progress · InkCommons</title>
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script><script src="../../lang.js?v=1"></script>
-  <script src="../../i18n/common.js?v=5"></script><script src="../../i18n/progress.js"></script>
+  <script src="../../i18n/common.js?v=5"></script><script src="../../i18n/progress.js?v=2"></script><script defer src="timeline.js"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1"><link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="progress.css">
+  <link rel="stylesheet" href="progress.css?v=2">
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -17,9 +17,18 @@
     <h1 data-i18n="progress.heading">How recognition has changed</h1>
     <p class="lead" data-i18n="progress.intro">These published experiments track character error rate (CER): the number of character edits divided by reference characters. Lower is better.</p>
     <p class="note" data-i18n="progress.limit">Generated handwriting only. These validation results do not estimate accuracy on human handwriting. Each chart has its own dataset and decoder; do not join the two.</p>
-    <h2 data-i18n="progress.robust">Robustness across milestones</h2>
+    <h2 data-i18n="progress.robust">Recognition over time</h2>
+    <div id="scale" hidden>
+      <fieldset class="scale">
+        <legend data-i18n="progress.axis">Horizontal axis</legend>
+        <label><input type="radio" name="scale" value="time" checked><span data-i18n="progress.time">Timeline</span></label>
+        <label><input type="radio" name="scale" value="milestones"><span data-i18n="progress.steps">Milestones</span></label>
+      </fieldset>
+      <p class="scale-note" data-i18n="progress.timeNote">Both charts use elapsed time between model card publications in Brussels time. Evaluations may have run on other dates.</p>
+      <p class="scale-note" hidden data-i18n="progress.stepsNote">Milestones are equally spaced in publication order.</p>
+    </div>
     <p data-i18n="progress.milestones">Mean CER on the same broken, print and mouse-like synthetic views, French and English, validation hand “anglaise”. Three training seeds (7, 17, 27) are pooled. The demo decoder uses beam 4, a four-gram language model and strokes mark order.</p>
-    <figure><svg viewBox="0 0 640 260" role="img" aria-labelledby="chart1title chart1desc"><title id="chart1title" data-i18n="progress.chart1">Robustness CER by milestone</title><desc id="chart1desc" data-i18n="progress.chart1desc">M2.7b: 3.68%; M2.8: 2.40%; M2.9: 1.98%. Lower is better.</desc><g class="grid"><path d="M80 30H610M80 70H610M80 110H610M80 150H610M80 190H610M80 230H610"/></g><g class="axis"><text x="45" y="35">5%</text><text x="45" y="75">4%</text><text x="45" y="115">3%</text><text x="45" y="155">2%</text><text x="45" y="195">1%</text><text x="45" y="235">0%</text></g><polyline class="line a" points="120,82.8 340,134 560,150.8"/><g class="a points"><circle cx="120" cy="82.8" r="5"/><circle cx="340" cy="134" r="5"/><circle cx="560" cy="150.8" r="5"/></g><g class="axis labels"><text x="120" y="252">M2.7b</text><text x="340" y="252">M2.8</text><text x="560" y="252">M2.9</text><text x="120" y="72">3.68%</text><text x="340" y="123">2.40%</text><text x="560" y="140">1.98%</text></g></svg><figcaption data-i18n="progress.dates">Milestones follow publication order (18–19 December 2026); spacing is categorical, not elapsed time. Values pool three seeds, not the individual published checkpoint.</figcaption></figure>
+    <figure><svg viewBox="0 0 640 260" role="img" aria-labelledby="chart1title chart1desc"><title id="chart1title" data-i18n="progress.chart1">Robustness CER</title><desc id="chart1desc" data-i18n="progress.chart1desc">M2.7b: 3.68%; M2.8: 2.40%; M2.9: 1.98%. Lower is better.</desc><g class="grid"><path d="M80 30H610M80 70H610M80 110H610M80 150H610M80 190H610M80 230H610"/></g><g class="axis"><text x="45" y="35">5%</text><text x="45" y="75">4%</text><text x="45" y="115">3%</text><text x="45" y="155">2%</text><text x="45" y="195">1%</text><text x="45" y="235">0%</text></g><polyline class="line a" points="120,82.8 340,134 560,150.8"/><g class="a points"><circle cx="120" cy="82.8" r="5"/><circle cx="340" cy="134" r="5"/><circle cx="560" cy="150.8" r="5"/></g><g class="axis labels"><text x="120" y="252">M2.7b</text><text x="340" y="252">M2.8</text><text x="560" y="252">M2.9</text><text x="120" y="72">3.68%</text><text x="340" y="123">2.40%</text><text x="560" y="140">1.98%</text></g></svg><figcaption data-i18n="progress.dates">Each point combines three training seeds.</figcaption></figure>
     <div class="table-wrap" tabindex="0"><table><caption data-i18n="progress.robustTable">Robustness validation CER</caption><thead><tr><th data-i18n="progress.model">Milestone</th><th>CER</th></tr></thead><tbody><tr><th scope="row">M2.7b</th><td>3.68%</td></tr><tr><th scope="row">M2.8</th><td>2.40%</td></tr><tr><th scope="row">M2.9</th><td>1.98%</td></tr></tbody></table></div>
     <h2 data-i18n="progress.guard">A separate synthetic guard</h2>
     <p data-i18n="progress.guardText">M2.9 preview compared with M2.10 r30, seed 7: strict validation CER with greedy decoding and strokes order. The three lines are different synthetic sets. M2.10 was also trained with human handwriting; these measurements are synthetic.</p>

@@ -30,3 +30,17 @@ test('page provides accessible plots, values and methodological limits', () => {
     assert(html.includes(value.toFixed(2) + '%'), `missing table value ${value}`);
   }
 });
+
+test('both plots have strictly increasing dated releases with evidence', () => {
+  const data = JSON.parse(fs.readFileSync(path.join(root, 'results.json'), 'utf8'));
+  for (const series of [data.robustness, data.syntheticGuard]) {
+    let last = 0;
+    for (const sample of series) {
+      const t = Date.parse(sample.published);
+      assert(t > last);
+      assert.match(sample.cardCommit, /^[a-f0-9]{40}$/);
+      last = t;
+    }
+  }
+  assert.equal(data.robustness.at(-1).published, data.syntheticGuard[0].published);
+});
