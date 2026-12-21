@@ -18,7 +18,10 @@ function key(text) {
 
 export function fuseLine(read, strokes, language, outputType, result) {
   try {
-    const decision = read(inkml(strokes), { language, mode: outputType === "number" ? "numbers" : "text" });
+    // Two digits suggest a numeric line. A single letter misread as a
+    // digit should not disable the prose model for the entire line.
+    const numeric = outputType === "number" || (outputType === "auto" && /[0-9].*[0-9]/u.test(result.candidates[0]?.text ?? ""));
+    const decision = read(inkml(strokes), { language, mode: numeric ? "numbers" : "text" });
     // The preview has no hard alphabet masks. In constrained modes, only
     // consider labels also present in the masked trajectory beam.
     const options = decision.candidates.flatMap((text, i) => {

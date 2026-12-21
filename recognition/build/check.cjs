@@ -14,6 +14,21 @@ async function check(browser) {
 
   // Exercise reranking, hard alphabet constraints and review separately.
   const strokes = [[{ x: 1, y: 2, t: 99, pressure: 0.3 }]];
+  // Auto routes the line using the first pen suggestion, even if the
+  // character set includes units. A single uncertain glyph is insufficient.
+  for (const [type, text, expected] of [
+    ["auto", "s1ze", "text"], ["auto", "T2-3", "numbers"],
+    ["text", "T2-3", "text"], ["number", "3", "numbers"],
+  ]) {
+    let selected;
+    const read = (_, { mode }) => {
+      selected = mode;
+      return { candidates: [text], probabilities: [1] };
+    };
+    const result = { candidates: [{ text, score: 1 }] };
+    assert.equal(fuseLine(read, strokes, "fr", type, result), "fusion");
+    assert.equal(selected, expected);
+  }
   const pen = { candidates: [{ text: "1", score: 1, spans: [0] }] };
   const proposal = (xml, { mode }) => {
     assert.equal(mode, "numbers");
