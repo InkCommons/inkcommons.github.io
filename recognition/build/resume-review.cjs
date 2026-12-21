@@ -37,7 +37,7 @@ async function check(browser) {
   }));
   await page.context().setOffline(true);
   const archive = { name: "original.zip", mimeType: "application/zip", buffer: zip };
-  const open = async (buffer, suggestions) => {
+  const selectFiles = async (buffer, suggestions) => {
     if (!await page.isVisible("#review-zip")) await page.click("#review-resume summary");
     await page.setInputFiles("#review-zip", archive);
     await page.setInputFiles("#review-json", buffer ?
@@ -47,6 +47,9 @@ async function check(browser) {
       await page.setInputFiles("#review-suggestions",
         { name: "suggestions.json", mimeType: "application/json", buffer: suggestions });
     }
+  };
+  const open = async (buffer, suggestions) => {
+    await selectFiles(buffer, suggestions);
     await page.click("#review-load");
   };
   const save = async () => {
@@ -174,12 +177,26 @@ async function check(browser) {
   assert.deepEqual(JSON.parse(await save()), expected);
   await close();
 
+  // Starting a recording discards even a preview that was never opened.
+  await selectFiles(partial, suggestions);
+  assert(await page.isEnabled("#review-load"));
   await page.check('input[name="input-method"][value="trackpad"]');
   await page.click("#start");
   assert(await page.isDisabled("#export"));
   assert(await page.isHidden("#review-panel"));
   assert.equal(await page.isChecked("#licence"), false);
   assert.equal(await page.isChecked("#evaluation"), false);
+  assert(await page.isDisabled("#review-load"));
+  page.once("dialog", dialog => dialog.accept());
+  await page.click("#delete");
+  await page.selectOption("#list", "math");
+  if (!await page.isVisible("#review-zip")) await page.click("#review-resume summary");
+  for (const id of ["zip", "json", "suggestions"]) {
+    assert.equal(await page.locator("#review-" + id).evaluate(input => input.files.length), 0);
+  }
+  assert(await page.isHidden("#review-suggestions-label"));
+  assert(await page.isHidden("#review-load-error"));
+  assert(await page.isDisabled("#review-load"));
   assert.deepEqual(errors, []);
 
   if (process.env.SYMBOL_REVIEW_DIR) {

@@ -1,5 +1,5 @@
 import { separator } from "../math-display.mjs";
-import { readReviewZip } from "./review-import.mjs";
+import { readReviewZip } from "./review-import.mjs?v=2";
 import { canSuggest, makeReview, readReview, readSuggestions } from "./review-data.mjs";
 // Confirm whole traces on the writer's own device, one symbol at a time.
 // Only use the bundled prompt MathML, before display-specific regrouping.
@@ -39,6 +39,7 @@ export function createReview() {
     prompts = list;
     panel.hidden = !items.length;
     if (!items.length) {
+      clearSelection();
       reviewed.clear();
       suggestions.clear();
       dirty = false;
@@ -58,6 +59,13 @@ export function createReview() {
   function choose() {
     error.hidden = true;
     load.disabled = !chosen;
+  }
+  function clearSelection() {
+    chosen = null;
+    // Clearing the ZIP input also invalidates a read still in flight below.
+    zipInput.value = jsonInput.value = suggestionsInput.value = "";
+    suggestionsLabel.hidden = true;
+    choose();
   }
   jsonInput.onchange = suggestionsInput.onchange = choose;
   zipInput.onchange = async () => {
@@ -97,9 +105,7 @@ export function createReview() {
       panel.open = true;
       setup.hidden = true;
       workspace.hidden = false;
-      chosen = null;
-      zipInput.value = jsonInput.value = suggestionsInput.value = "";
-      suggestionsLabel.hidden = true;
+      clearSelection();
       get("heading").focus();
     } catch {
       error.hidden = false;
@@ -243,5 +249,5 @@ export function createReview() {
       if (revision === token) get("error").hidden = false;
     }
   };
-  return { show, bind(zip) { if (workspace.hidden) bind(zip); } };
+  return { show, clearSelection, bind(zip) { if (workspace.hidden) bind(zip); } };
 }

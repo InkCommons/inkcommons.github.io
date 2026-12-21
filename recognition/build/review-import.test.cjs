@@ -21,6 +21,35 @@ const assert = require("node:assert/strict");
   }
 
   const prompt = sets[3].prompts.find(p => p.latex.includes(" . ")).id;
+  const withoutTimes = (set, prompt, lang) => writeMathZip({
+    set, contributor, samples: [{ prompt, lang, strokes, confirmed: true }],
+  });
+  const editManifest = async (archive, change) => {
+    const files = await readMathCaptureFiles(archive);
+    const manifest = JSON.parse(files.get("manifest.json"));
+    change(manifest);
+    files.set("manifest.json", JSON.stringify(manifest));
+    return zip([...files]);
+  };
+  // The original Set 3 pin and the current one differ only by a TOML comment.
+  const oldPin = m => m.prompts.sha256 = "d0f0f6f50d31758a9c27979a56e63935281a1e02791d9ee9acc390d4781e6574";
+  const plain = withoutTimes(3, prompt);
+  const old = await editManifest(plain, oldPin);
+  const legacy = await readReviewZip(old);
+  assert.equal(legacy.prompts, sets[3].prompts);
+  assert.deepEqual(legacy.samples, [{ prompt, lang: undefined, strokes }]);
+  const dev = withoutTimes(2, sets[2].prompts[0].id);
+  await assert.rejects(readReviewZip(await editManifest(dev, oldPin)), /prompt list/);
+  await assert.rejects(readReviewZip(await editManifest(old, m => m.samples[0].prompt = "unknown")), /truth/);
+
+  const french = await editManifest(withoutTimes(3, prompt, "fr"), m => delete m.samples[0].lang);
+  assert.deepEqual((await readReviewZip(french)).samples, [{ prompt, lang: "fr", strokes }]);
+  await assert.rejects(readReviewZip(await editManifest(plain, m => m.samples[0].lang = "fr")), /truth/);
+  for (const fields of [{ startedAt: null }, { endedAt: null }, { startedAt: null, endedAt: null }]) {
+    const invalid = await editManifest(plain, m => Object.assign(m.samples[0], fields));
+    await assert.rejects(readReviewZip(invalid), /sample time/);
+  }
+
   const sample = { prompt, lang: "fr", strokes, confirmed: true,
     startedAt: "2026-01-01T00:00:00.000Z", endedAt: "2026-01-01T00:00:00.008Z" };
   const archive = writeMathZip({ set: 3, contributor, samples: [sample] });

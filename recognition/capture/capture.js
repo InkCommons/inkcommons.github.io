@@ -1,4 +1,4 @@
-import { createReview } from "./symbol-review.js?v=2";
+import { createReview } from "./symbol-review.js?v=3";
 import { createFormulaPrompt } from "../formula-prompt.js";
 import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
@@ -375,6 +375,7 @@ for (const select of [drawLanguage, size]) {
 preview();
 get("start").addEventListener("click", () => {
   if (input.missing) return;
+  review.clearSelection();
   // A linked seed draws the same prompts again; otherwise a new one.
   drawn = null;
   // Prompts show in the page language at start (numbers, decimal comma),
