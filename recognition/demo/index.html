@@ -11,14 +11,14 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-school.js?v=2"></script>
-  <script src="../../i18n/recognition-demo.js?v=16"></script>
+  <script src="../../i18n/recognition-demo.js?v=17"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=8">
   <link rel="stylesheet" href="demo.css?v=5">
   <link rel="stylesheet" href="debug.css?v=2">
   <link rel="stylesheet" href="../school/school.css">
-  <script type="module" src="demo.js?v=9"></script>
+  <script type="module" src="demo.js?v=10"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -100,6 +100,7 @@
         </div>
         <div role="status" aria-atomic="true">
           <p id="message"></p>
+          <p id="reading-method" class="debug-note" hidden></p>
           <div id="formula-best" class="formula-best" hidden>
             <div id="formula-math" class="formula-math"></div>
             <p class="formula-latex"><span data-i18n="demo.formula.latex">LaTeX</span> <code id="formula-latex"></code></p>
@@ -228,12 +229,12 @@
               <tbody></tbody>
             </table>
           </div>
-          <p class="debug-note" data-i18n="demo.debug.candidates.note">Total = optical + language model + numbers + bonuses + lexicon, in natural log units. Optical is how well the ink matches the reading. The score compares the totals of the candidates shown.</p>
+          <p class="debug-note" data-i18n="demo.debug.candidates.note">Total = optical + language model + numbers + bonuses + lexicon, in natural log units. Optical is how well the ink matches the reading. Totals describe the pen reading. Combining it with the image can change the scores and order.</p>
         </section>
       </div>
     </section>
     <p class="notice"><a class="text-link" id="adapt" href="../evaluate/?adapt=1" data-i18n="demo.adapt">Adapt to my handwriting →</a></p>
-    <p class="notice" data-i18n-html="demo.notice"><strong>Research preview.</strong> Isolated English words work best. We’ve tested French only on synthetic ink. Digits, numbers and the symbols * &lt; = &gt; ^ × ° are now read too, but tested mostly on synthetic ink: choose Number for figures only. Writing with a mouse is harder than using a pen or finger.</p>
+    <p class="notice" data-i18n-html="demo.notice"><strong>Research preview.</strong> The reader combines the pen movement with an image of the same strokes, one line at a time. Our synthetic trials found fewer errors overall. Check isolated numbers carefully. Your ink stays on this device.</p>
     <footer>
       <a href="../" data-i18n="common.about">← About Recognition</a>
       <a href="../capture/" data-i18n="common.capture">Capture handwriting</a>

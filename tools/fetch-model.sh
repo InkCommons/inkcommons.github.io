@@ -7,6 +7,8 @@
 # recognition/demo/model.js.
 set -eu
 
+FUSION_REVISION=b15ff6c2cc19a77c10d37800d5f21761564291a1
+FUSION_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$FUSION_REVISION"
 REVISION=c864e49dde807e672387cb8f9a6e5f5ab3cf75cf
 # The M8.11d maths models under math/ (tag m8.11d-math-preview) and the
 # unchanged M8.11c LaTeX prior next to them, for the Formula type.
@@ -14,6 +16,8 @@ MATH_REVISION=965393b16ddd5ee1591a12df9d3378c16bbe3893
 BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$REVISION"
 MATH_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$MATH_REVISION"
 FILES="
+087ef2066496047c00bdf26ad6b372160be52c73cc8d2ff11957d2118ffeb99b fusion/reader.wasm
+1b8f1caf81c95dd390c02927c125e3b30c68eab52024a757a4c2e4bab244f4c2 fusion/model.safetensors
 5c3a2c1097428c2fbae88b7da9ba7a6939bca05f2740de89235ceb3bdb46e354 model.safetensors
 ed1260366d9dd503af7c00ec5aea8cbc778be2aff827bd29d033bdeefc9ccc76 model.alphabet.txt
 2d53e7af2e08c7309b2a335cd645fda1766395a162db6f207e69aa1bbe3539d3 lm/en-4.lm
@@ -41,15 +45,17 @@ if ! grep -q "resolve/$MATH_REVISION/math/" "$root/recognition/demo/model.js"; t
   exit 1
 fi
 
+grep -q "resolve/$FUSION_REVISION/" "$root/recognition/demo/model.js" || exit 1
+
 # Print the revisions for cache keys.
 if [ "${1:-}" = "--revision" ]; then
-  echo "$REVISION-$MATH_REVISION"
+  echo "$REVISION-$MATH_REVISION-$FUSION_REVISION"
   exit 0
 fi
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
-mkdir -p "$dir/lm" "$dir/math"
+mkdir -p "$dir/fusion" "$dir/lm" "$dir/math"
 echo "$FILES$MATH_FILES" | while read -r hash file; do
   [ -n "$file" ] || continue
   target="$dir/$file"
@@ -59,6 +65,8 @@ echo "$FILES$MATH_FILES" | while read -r hash file; do
   fi
   part="$target.part"
   case $file in
+    fusion/model.safetensors) url="$FUSION_BASE/model.safetensors" ;;
+    fusion/*) url="$FUSION_BASE/$file" ;;
     math/*) url="$MATH_BASE/$file" ;;
     *) url="$BASE/$file" ;;
   esac

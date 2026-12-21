@@ -414,10 +414,10 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
       bdi.textContent = c.text;
       word.append(bdi);
       row.append(word);
-      [c.score, c.total, c.optical, c.language.lm, c.language.numeric,
-        c.language.wordBonus, c.language.charBonus, c.language.lexicon].forEach((value, column) => {
+      [c.score, c.total, c.optical, c.language?.lm, c.language?.numeric,
+        c.language?.wordBonus, c.language?.charBonus, c.language?.lexicon].forEach((value, column) => {
         const cell = document.createElement("td");
-        set(cell, () => fixed(value, column ? 2 : 3));
+        set(cell, () => value == null ? "–" : fixed(value, column ? 2 : 3));
         row.append(cell);
       });
       return row;
@@ -425,7 +425,7 @@ export function createDebugView({ pad, canvas, onToggle, linked = null }) {
 
     const r = debug.request;
     const rows = [
-      ["demo.debug.model", () => `${debug.model.id} ${debug.model.version}`],
+      ["demo.debug.model", () => debug.readerLabel ?? `${debug.model.id} ${debug.model.version}`],
       ["demo.debug.classes", () => t("demo.debug.classesValue", { classes: debug.model.classes, allowed: r.allowed.length })],
       ["demo.debug.decoder", () => r.decoder === "greedy" ? t("demo.debug.greedy")
         : t("demo.debug.beam", { width: r.beamWidth })],

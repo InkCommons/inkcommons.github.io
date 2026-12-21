@@ -28,16 +28,34 @@ async function bytes(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function loadRecognizer(local, language) {
+// M2.12 reranks M2.11 proposals. Keep Evaluate and personal adapters on
+// their own checkpoint so their stored model identity stays accurate.
+const FUSION_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/b15ff6c2cc19a77c10d37800d5f21761564291a1/";
+export function fusionInfo() {
+  return { id: MODEL_REPO, revision: FUSION_BASE_URL.split("/").at(-2) };
+}
+
+export async function loadFusion(local) {
+  const url = local ? new URL("./model/fusion/reader.wasm", import.meta.url)
+    : new URL("fusion/reader.wasm", FUSION_BASE_URL);
+  return cached(url, async () => {
+    const { createReader } = await import("./fusion-reader.mjs");
+    return createReader(await checked(url, "087ef2066496047c00bdf26ad6b372160be52c73cc8d2ff11957d2118ffeb99b"));
+  });
+}
+
+export async function loadRecognizer(local, language, demo = false) {
   if (language !== "en" && language !== "fr") throw new RangeError("Unsupported language");
   const base = local ? new URL("./model/", import.meta.url) : MODEL_BASE_URL;
+  const trajectory = demo ? (local ? new URL("fusion/", base) : FUSION_BASE_URL) : base;
   // Each reader owns one LM. Keep the reader instead of a second copy of the LM bytes.
-  return cached(new URL(`lm/${language}-4.lm`, base), async url => {
+  return cached(new URL(`lm/${language}-4.lm`, trajectory), async () => {
     const [wasm, weights, alphabet, lm] = await Promise.all([
       cached(new URL("./recognizer.wasm", import.meta.url), async url => WebAssembly.compile(await bytes(url))),
-      cached(new URL("model.safetensors", base), bytes),
+      cached(new URL("model.safetensors", trajectory), demo
+        ? url => checked(url, "1b8f1caf81c95dd390c02927c125e3b30c68eab52024a757a4c2e4bab244f4c2") : bytes),
       cached(new URL("model.alphabet.txt", base), bytes),
-      bytes(url),
+      bytes(new URL(`lm/${language}-4.lm`, base)),
     ]);
     const reader = await createRecognizer(wasm, { weights, alphabet, lm });
     const options = {
