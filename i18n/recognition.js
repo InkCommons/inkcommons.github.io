@@ -3,6 +3,7 @@
 window.InkCommonsI18n.add({
   en: {},
   fr: {
+    "recognition.progress": "Voir l’évolution de la reconnaissance au fil des jalons publiés →",
     "recognition.study": "Comparer la reconnaissance par tracé et par image, avec courbes ROC et précision-rappel →",
     "recognition.meta": "Suivez l’avancement d’InkCommons Recognition : la reconnaissance d’écriture à partir d’InkML, qui conserve l’encre et fonctionne sur votre appareil.",
     "recognition.lead": "Transformer des traits manuscrits en texte, en commençant par le français et l’anglais. L’encre reste la référence. La reconnaissance fonctionne sur votre appareil et ajoute ses résultats à côté des traits, jamais à leur place.",

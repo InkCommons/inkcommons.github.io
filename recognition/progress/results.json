@@ -1,0 +1,16 @@
+{
+  "robustness": [
+    {"model":"M2.7b","published":"2026-12-18T16:46:12+01:00","cer":3.68},
+    {"model":"M2.8","published":"2026-12-18T21:38:23+01:00","cer":2.40},
+    {"model":"M2.9","published":"2026-12-19T14:12:32+01:00","cer":1.98}
+  ],
+  "syntheticGuard": [
+    {"model":"M2.9 preview","cer":[3.38,3.71,2.68]},
+    {"model":"M2.10 r30 seed 7","cer":[2.95,2.32,0.56]}
+  ],
+  "sources": [
+    "https://github.com/InkCommons/inkcommons-recognition/blob/b58a2c27dc46857e4fe0d99168be0efed80cd789/eval/reports/m2.8-robustness.md",
+    "https://github.com/InkCommons/inkcommons-recognition/blob/b58a2c27dc46857e4fe0d99168be0efed80cd789/eval/reports/m2.9-real-delayed-marks.md",
+    "https://github.com/InkCommons/inkcommons-recognition/blob/b58a2c27dc46857e4fe0d99168be0efed80cd789/eval/reports/m2.10-real.md"
+  ]
+}
