@@ -498,3 +498,13 @@ The checked-in distribution is copied unchanged, including the scoped offline
 service worker, WebAssembly module, STIX Two Math font and its licence. To
 update them, build and test a published generator revision, verify its distribution and notices,
 replace the directory as a whole, and update the revision and hash here.
+### Recognition progress
+
+`recognition/progress/` presents two separate, aggregate-only synthetic validation
+series. The first pools three seeds with the demo decoder across the M2.7b–M2.9
+milestones; the second compares the M2.9 preview and M2.10 r30 seed 7 with
+greedy decoding. Milestone spacing is categorical, and the published model
+dates are not measurement dates. The page links to reports at the pinned
+recognition commit and offers the aggregate values in `results.json`.
+Run `node --test recognition/build/progress-data.test.cjs` to check the data,
+tables and chart coordinates. These validation results are not human-ink accuracy.

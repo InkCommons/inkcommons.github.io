@@ -1,0 +1,30 @@
+window.InkCommonsI18n.add({
+  en: {},
+  fr: {
+    'progress.title': 'Évolution de la reconnaissance · InkCommons',
+    'progress.kicker': '← RECONNAISSANCE / RECHERCHE',
+    'progress.heading': 'Comment la reconnaissance évolue',
+    'progress.intro': 'Ces expériences publiées suivent le taux d’erreur par caractère (CER) : le nombre de modifications divisé par le nombre de caractères de référence. Plus il est bas, mieux c’est.',
+    'progress.limit': 'Écriture générée uniquement. Ces résultats de validation ne prédisent pas la précision sur l’écriture humaine. Chaque graphique utilise ses propres jeux et son décodeur : ne les reliez pas.',
+    'progress.robust': 'Robustesse au fil des jalons',
+    'progress.milestones': 'CER moyen sur les mêmes variantes synthétiques à traits interrompus, caractères détachés et mouvements de souris, en français et en anglais, avec la main de validation « anglaise ». Trois graines d’entraînement (7, 17, 27) sont regroupées. Le décodeur de la démo utilise un faisceau de 4, un modèle de langue à quatre caractères et l’ordre des traits « strokes ».',
+    'progress.chart1': 'CER de robustesse par jalon',
+    'progress.chart1desc': 'M2.7b : 3,68 % ; M2.8 : 2,40 % ; M2.9 : 1,98 %. Plus bas est meilleur.',
+    'progress.dates': 'Les jalons suivent l’ordre de publication (18–19 décembre 2026) ; leur espacement est catégoriel, sans proportion au temps écoulé. Les valeurs regroupent trois graines et ne représentent pas le seul modèle publié.',
+    'progress.robustTable': 'CER de validation de robustesse',
+    'progress.model': 'Jalon',
+    'progress.guard': 'Un contrôle synthétique distinct',
+    'progress.guardText': 'Comparaison de M2.9 preview et M2.10 r30, graine 7 : CER strict de validation, décodage glouton et ordre des traits « strokes ». Les trois lignes correspondent à des jeux synthétiques distincts. M2.10 a aussi été entraîné sur de l’écriture humaine ; les mesures ici sont synthétiques.',
+    'progress.chart2': 'CER du contrôle synthétique',
+    'progress.chart2desc': 'Variantes robustes : de 3,38 à 2,95 % ; variantes numériques : de 3,71 à 2,32 % ; nombres longs : de 2,68 à 0,56 %.',
+    'progress.guardCaption': 'Le rapport M2.10 a été publié le 20 décembre 2026. Le changement de décodeur et de jeux interdit de prolonger la première courbe.',
+    'progress.guardTable': 'CER strict de validation (%) par jeu synthétique',
+    'progress.set': 'Jeu synthétique',
+    'progress.robustTwins': 'Variantes robustes',
+    'progress.numericTwins': 'Variantes numériques',
+    'progress.long': 'Nombres longs',
+    'progress.sources': 'Sources et données',
+    'progress.sourceText': 'Les rapports publiés décrivent les partitions, la sélection et les limites. Le fichier contient uniquement ces scores agrégés.',
+    'progress.download': 'Télécharger les résultats agrégés (JSON)'
+  }
+});

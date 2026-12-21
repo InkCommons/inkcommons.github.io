@@ -1,0 +1,13 @@
+figure { margin: 1.5rem 0; }
+figure svg { display: block; width: 100%; max-width: 700px; height: auto; overflow: visible; }
+.grid { fill: none; stroke: currentColor; opacity: .2; }
+.axis { fill: currentColor; font: 16px system-ui, sans-serif; }
+.labels { text-anchor: middle; font-size: 15px; }
+.line { fill: none; stroke-width: 4; }
+.a { stroke: #087c79; fill: #087c79; }
+.b { stroke: #bd5a13; fill: #bd5a13; stroke-dasharray: 9 5; }
+.c { stroke: #8151ad; fill: #8151ad; stroke-dasharray: 2 5; }
+.points circle { stroke: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 1rem; }
+.legend span::before { content: '━━ '; font-weight: bold; }
+.legend-a::before { color: #087c79; }.legend-b::before { color: #bd5a13; }.legend-c::before { color: #8151ad; }
