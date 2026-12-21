@@ -2,6 +2,11 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "demo.method.fusion": "Pen and image",
+    "demo.method.review": "Check the reading. The combined reader was unsure and kept the pen reading.",
+    "demo.method.mask": "Pen reading used to respect the selected character set.",
+    "demo.method.limit": "Pen reading used. The image reader could not process this line.",
+    "demo.method.offline": "Image reader unavailable. Showing the pen reading.",
     "demo.files.count": "{index} of {total}",
     "demo.files.none": "No readable InkML files.",
     "demo.files.limit": "Choose up to 100 files, 32 MiB and 400,000 points in total.",
@@ -81,6 +86,11 @@ window.InkCommonsI18n.add({
     "demo.math.candidates": "Candidates",
   },
   fr: {
+    "demo.method.fusion": "Tracé et image",
+    "demo.method.review": "Lecture à vérifier. En cas de doute, le lecteur conserve la proposition du tracé.",
+    "demo.method.mask": "Lecture du tracé pour respecter les caractères autorisés.",
+    "demo.method.limit": "Lecture du tracé. Le lecteur d’image n’a pas pu traiter cette ligne.",
+    "demo.method.offline": "Lecteur d’image indisponible. Lecture du tracé uniquement.",
     "demo.files.open": "Choisissez un ou plusieurs fichiers InkML ou déposez-les sur la feuille. Les fichiers restent dans ce navigateur.",
     "demo.files": "Fichiers InkML",
     "demo.files.count": "{index} sur {total}",
@@ -127,7 +137,7 @@ window.InkCommonsI18n.add({
     "demo.assess": "Cette démonstration n’évalue pas votre écriture.",
     "demo.back": "← Retour aux résultats",
     "demo.adapt": "Adapter à mon écriture →",
-    "demo.notice": "<strong>Préversion de recherche.</strong> Les mots anglais isolés donnent les meilleurs résultats. Le français n’a été testé que sur de l’encre synthétique. Les chiffres, les nombres et les symboles * &lt; = &gt; ^ × ° sont maintenant lus, mais surtout testés sur de l’encre synthétique : choisissez Nombre pour des chiffres seuls. Écrire à la souris est plus difficile qu’au stylet ou au doigt.",
+    "demo.notice": "<strong>Préversion de recherche.</strong> Le lecteur combine le mouvement du stylet et une image du même tracé, ligne par ligne. Nos essais synthétiques montrent moins d’erreurs dans l’ensemble. Vérifiez les nombres isolés avec attention. Votre encre reste sur cet appareil.",
     "demo.ink": "Votre encre",
     "demo.gesture": "Votre geste",
     "demo.recognising": "Reconnaissance en cours…",
@@ -160,7 +170,7 @@ window.InkCommonsI18n.add({
     "demo.debug.col.word": "Bonus de mot",
     "demo.debug.col.char": "Bonus de lettre",
     "demo.debug.col.lexicon": "Lexique",
-    "demo.debug.candidates.note": "Total = optique + modèle de langue + nombres + bonus + lexique, en logarithmes naturels. L’optique mesure l’accord entre l’encre et la lecture. Le score compare les totaux des propositions affichées.",
+    "demo.debug.candidates.note": "Total = optique + modèle de langue + nombres + bonus + lexique, en logarithmes naturels. L’optique mesure l’accord entre l’encre et la lecture. Les totaux décrivent la lecture du tracé. La prise en compte de l’image peut modifier les scores et le classement.",
     "demo.debug.settings": "Modèle et réglages",
     "demo.debug.timings": "Durée de chaque étape",
     "demo.debug.frameHint": "Pointez une trame ou utilisez le curseur pour voir son encre et ses meilleurs caractères.",

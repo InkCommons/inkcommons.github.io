@@ -5,7 +5,7 @@ import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";
 import { createPlayer } from "../school/player.js";
 import { inkmlDocument } from "./collection.mjs";
-import { createDebugView } from "./debug.js";
+import { createDebugView } from "./debug.js?v=fusion1";
 import { createFullscreen } from "./fullscreen.js";
 import { createFormulaEditor } from "./formula-edit.js";
 import { linkedSettings, trackLink } from "./link.js";
@@ -115,9 +115,13 @@ let ready = false;
 let revision = 0;
 
 // Pass a dictionary key, or "" for no message.
-function show(key, snapshot) {
+function show(key, snapshot, readingMethod) {
   if (!replay.hidden) closeReplay();
   result = snapshot;
+  const method = document.querySelector("#reading-method");
+  method.hidden = !readingMethod;
+  method.dataset.method = readingMethod ?? "";
+  set(method, readingMethod ? "demo.method." + readingMethod : "");
   const candidates = result?.candidates ?? [];
   linesBest.hidden = true;
   showTruth(result);
@@ -296,10 +300,10 @@ function receive({ data }) {
       formulaEditor.reading(data.result.candidates[0]?.latex ?? "");
       debugView.showMath(data.result, pad.strokes, data.ms, data.prior);
     } else if (data.lines) {
-      show("", { ...data.result, lines: data.lines, text: data.text });
+      show("", { ...data.result, lines: data.lines, text: data.text }, data.method);
       debugView.showLines(data.lines, pad.strokes);
     } else {
-      show(data.result.candidates.length ? "" : "demo.empty", data.result);
+      show(data.result.candidates.length ? "" : "demo.empty", data.result, data.method);
       debugView.show(data.debug, pad.strokes);
     }
   }
@@ -369,7 +373,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=m811d", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=fusion1", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();
@@ -377,7 +381,7 @@ function load() {
         unavailable();
       };
     }
-    worker.postMessage({ local, language: language.value });
+    worker.postMessage({ local, demo: true, language: language.value });
   } catch {
     unavailable();
   }

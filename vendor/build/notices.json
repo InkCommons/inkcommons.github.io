@@ -532,6 +532,11 @@
         },
         {
           "file": "recognition/demo/model.js",
+          "pattern": "FUSION_BASE_URL = \"https://huggingface\\.co/[^\"]+/resolve/([0-9a-f]{40})/\"",
+          "in": "recognition/demo/notices.txt"
+        },
+        {
+          "file": "recognition/demo/model.js",
           "pattern": "MATH_BASE_URL = \"https://huggingface\\.co/[^\"]+/resolve/([0-9a-f]{40})/math/\"",
           "in": "recognition/demo/notices.txt"
         }

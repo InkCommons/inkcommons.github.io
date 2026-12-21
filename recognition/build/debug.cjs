@@ -123,7 +123,7 @@ async function check(browser) {
     assert(Math.abs(sum - Number(total)) < 0.03, `terms ${terms} do not add up to ${total}`);
   }
   const model = await page.locator("#debug-model").innerText();
-  assert.match(model, /inkcommons\/writer-finetune /);
+  assert.match(model, /M2\.12 .*M2\.11/);
   assert.match(model, /133 classes including blank, 133 allowed/);
   assert.match(model, /Beam of 4/);
   const timings = await page.locator("#debug-timings dd").allTextContents();

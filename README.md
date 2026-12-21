@@ -144,7 +144,9 @@ The guides are in exactly the frame of the exported X and Y (`pad.js`, checked b
 
 The [demo](http://127.0.0.1:8000/recognition/demo/) and [Evaluate recognition](http://127.0.0.1:8000/recognition/evaluate/), with its optional adaptation step, run recognition in browser workers. Both use the bundle directory in `recognition/demo/model.js`.
 
-The published pages load the [M2.10 preview model with the M2.7g maths LM](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.10-preview) from the Hugging Face Hub, pinned to its commit in `recognition/demo/model.js`. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
+The demo uses the [M2.12 preview](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.12-preview) by default in Auto, Text and Number modes. It combines trajectory and image evidence locally in a worker. It loads the image reader once on the first supported reading. Each line keeps the M2.11 pen reading if fusion is unavailable, requests review or has no candidate compatible with the selected character set. The demo indicates this fallback. The reported gains are from synthetic inputs. Isolated numbers still need checking.
+
+Evaluate and its personal adapters keep the [M2.10 preview model with the M2.7g maths LM](https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/m2.10-preview) from the Hugging Face Hub, pinned to its commit in `recognition/demo/model.js`. For local development, download the same files into the ignored directory. Keep the weights and language models out of Git.
 
 ```sh
 just fetch-model

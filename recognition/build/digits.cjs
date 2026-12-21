@@ -52,6 +52,7 @@ async function check(browser) {
   const readings = await page.locator("#candidates bdi").allTextContents();
   assert(readings.every(text => /^[0-9 ,.+-]*$/.test(text)), `Number mode emitted ${readings}`);
   assert.equal(readings[0], NUMBER);
+  assert.equal(await page.locator("#reading-method").getAttribute("data-method"), "fusion");
 
   // Switching back to automatic re-reads the same ink.
   await page.selectOption("#output-type", "auto");

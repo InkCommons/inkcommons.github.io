@@ -15,6 +15,14 @@ Models, loaded by model.js from the Hugging Face Hub at pinned revisions
 (not stored on this site). The weights, alphabets, language models and the
 LaTeX prior are released under the MIT licence below.
 
+InkCommons Recognition · M2.12 preview and fusion-reader.mjs (MIT)
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/b15ff6c2cc19a77c10d37800d5f21761564291a1/fusion
+The reader includes the M2.11 pen model, a raster reader trained on
+synthetic ink and PluColl, and a decision head trained on synthetic ink.
+The M2.11 checkpoint continues M2.10 with synthetic handwriting.
+Rust dependency licences for the downloaded reader:
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/blob/b15ff6c2cc19a77c10d37800d5f21761564291a1/fusion/NOTICES.txt
+
 InkCommons Recognition · M2.10 preview model with the M2.7g maths LM
 https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/c864e49dde807e672387cb8f9a6e5f5ab3cf75cf
 Trained on InkCommons synthetic ink (MIT) and PluColl (CC BY 4.0, credit
