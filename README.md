@@ -93,6 +93,12 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 
 **Copy link** always includes the language. Your ink is never part of a link.
 
+**Replay in cursive** opens the leading formula in a new tab. The proposed
+LaTeX travels in the URL fragment in both directions. The original strokes
+stay in the demo tab. The fragment is visible in the address bar and to
+anyone who receives the full link. Public examples still accept `?latex=`.
+Run `node recognition/build/formula-handoff.test.cjs` to check both formats.
+
 ### Evaluate recognition (`/recognition/evaluate/`)
 
 | Key | Values |
@@ -154,7 +160,7 @@ just fetch-model
 
 `tools/fetch-model.sh` downloads the weights, alphabet and language models at the commit pinned in `recognition/demo/model.js` and checks the SHA-256 of each file. Files already present are only checked. Update its revision and hashes together with `model.js`.
 
-For the **Formula (maths)** type, `just fetch-model` also downloads the M8.11 maths models into `recognition/demo/model/math/`: `pairs.safetensors`, `pairs.alphabet.txt`, `context.safetensors` and `context.alphabet.txt`, at the Hub commit and with the SHA-256 values pinned in `recognition/demo/model.js`.
+For the **Formula (maths)** type, `just fetch-model` also downloads the M8.11d maths models into `recognition/demo/model/math/`: `pairs.safetensors`, `pairs.alphabet.txt`, `context.safetensors` and `context.alphabet.txt`, at the Hub commit and with the SHA-256 values pinned in `recognition/demo/model.js`.
 
 Open [the local demo](http://127.0.0.1:8000/recognition/demo/?local) or [local Evaluate page](http://127.0.0.1:8000/recognition/evaluate/?local) with the server running. The `?local` flag uses the ignored directory. The demo starts in the interface language. Changing **Language** rereads the ink and remembers your choice for the tab session.
 
@@ -162,7 +168,7 @@ The demo loads each language model on first use. The adaptation step loads the r
 
 ### Formula (maths)
 
-**Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11 stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
+**Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11d stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
 
 The Formula pad (`recognition/formula-pad.js`, shared with the Math formulas set of Evaluate recognition, styles in `recognition/pad.css`) is 1.5 times taller than the text pad, for fractions, with its baseline at 62 %. Its paper comes from the shared **Paper** control, **Baseline** by default (see [Pad toolbar and guide size](#pad-toolbar-and-guide-size)); the size setting scales it and sets the pad's height, times 1.5. The maths recogniser reads the strokes alone, translated and scaled by their median stroke size: the guides are never sent to it and only shape how the formula is written. The maths capture page keeps the text pad, with writing lines by default, so the dev and test sets keep their writing conditions. A formula handed over from the Formulas page (`?latex=`, with its `hand`, `seed`, `variants` and `paper`) or rewritten in place of the ink is generated ink, so it is ruled to the pad's paper (`alignment()` in `recognition/paper.js`): the paper's lowercase height, and the main row's baseline on the line nearest the pad's baseline that leaves room for scripts and fraction parts above and limits below (on Seyès, a main line). A formula too wide or too tall for the pad is written smaller, still on a line. With no paper it is fitted to the pad as before. Ink written by hand, and ink rewritten beside it, keep their size.
 

@@ -130,7 +130,7 @@ async function check(browser) {
   assert(!await page.$eval("#set option[value=maths]", option => option.disabled));
   assert.equal(await page.innerText("#set option[value=maths]"), "Math formulas");
   assert.equal(await page.innerText("#preview"), "10 prompts drawn at random from 40: math formulas");
-  assert.match(await page.innerText("#maths-note"), /research preview .* about 1 formula in 10 exactly\. The score compares LaTeX tokens\./);
+  assert.match(await page.innerText("#maths-note"), /research preview .*synthetic and handwritten formulas\. The score compares LaTeX tokens\./);
   // Only the maths model loads for formulas; the line model only for other sets.
   const readers = () => requests.filter(r => r.includes("/__reader/")).map(r => r.split("/__reader/")[1]);
   assert.deepEqual(readers(), ["formula"]);
@@ -175,7 +175,7 @@ async function check(browser) {
   const ter = edits.reduce((a, b) => a + b) / truths.reduce((n, t) => n + t.split(" ").length, 0);
   const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 }).format(ter);
   assert.equal(await page.innerText("#summary"), `3 of 4 read exactly · token error rate ${percent}`);
-  assert.match(await page.innerText("#maths-results"), /^Exact: the same LaTeX tokens as the prompt.*Token error rate: .*about 1 formula in 10 exactly/s);
+  assert.match(await page.innerText("#maths-results"), /^Exact: the same LaTeX tokens as the prompt.*Token error rate: .*different from the layout score/s);
   assert(await page.isHidden("#threshold"));
   assert.equal(await page.innerText("#col-errors"), "Token errors");
   // Each row: the prompt and the best reading as MathML with LaTeX, then the top candidates.
@@ -246,7 +246,7 @@ async function check(browser) {
   assert(await page.isVisible("#adapt-intro"));
   assert.equal(await page.innerText("#set option[value=maths]"), "Formules mathématiques");
   assert.equal(await page.innerText("#preview"), "10 consignes tirées au hasard parmi 40 : formules mathématiques");
-  assert.match(await page.innerText("#maths-note"), /aperçu de recherche .* environ 1 formule sur 10/);
+  assert.match(await page.innerText("#maths-note"), /aperçu de recherche .*formules synthétiques et manuscrites/);
   await page.check("#input-confirm");
   await page.click("#start");
   // The paper is kept for later visits.
