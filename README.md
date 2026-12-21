@@ -510,3 +510,24 @@ dates are not measurement dates. The page links to reports at the pinned
 recognition commit and offers the aggregate values in `results.json`.
 Run `node --test recognition/build/progress-data.test.cjs` to check the data,
 tables and chart coordinates. These validation results are not human-ink accuracy.
+
+### Optional formula review
+
+After confirming a formula in Capture, expand **Review symbols**, choose
+the formula, and assign the highlighted symbol's strokes by tapping the
+drawing or using the numbered buttons. Numbers follow pen order, including
+dots. Confirm each symbol. Use Previous to correct an assignment. A new
+review replaces the old one only when complete. Cancel when any stroke
+spans multiple symbols. The page never splits a stroke.
+
+Export the usual ZIP, then save the separate private JSON file. It binds
+whole-trace IDs to the original prompt's symbol numbers and to the digest
+of the downloaded ZIP. Export the ZIP again after changing the session
+or consent. No symbol review is attached to email, sent to a service or
+required for the ordinary ZIP. Delete any downloads separately.
+
+Run `just test recognition/build/symbol-review.cjs` with CHECK_PORT unset.
+To exercise the local recognition verifier with synthetic data, set
+SYMBOL_REVIEW_DIR to an empty private directory outside the site. The
+test writes two pairs of files, one with evaluation and licence enabled
+and one personal. Only the former passes the contribution verifier.

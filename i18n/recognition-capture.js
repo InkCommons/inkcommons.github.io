@@ -2,6 +2,7 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "review.position": "Symbol {number} of {total}",
     "capture.invalid": "Remove tabs and control characters.",
     "capture.long": "Use a shorter list for ZIP export.",
     "capture.words": ({ count }) => (count === 1 ? "1 word" : `${count} words`),
@@ -118,6 +119,18 @@ window.InkCommonsI18n.add({
     "capture.fullscreen.enter": "Plein écran",
     "capture.fullscreen.exit": "Quitter le plein écran",
     "capture.math.shown": "J’ai écrit cette formule telle qu’affichée",
+    "review.title": "Vérifier les symboles (facultatif)",
+    "review.note": "Choisissez une formule confirmée. Une coche indique que tous ses symboles ont été vérifiés. Exportez le ZIP, puis enregistrez le fichier privé de vérification associé à ce ZIP.",
+    "review.formula": "Formule",
+    "review.open": "Associer les traits",
+    "review.save": "Enregistrer la vérification JSON",
+    "review.error": "Vérification indisponible. Vous pouvez toujours enregistrer le ZIP.",
+    "review.position": "Symbole {number} sur {total}",
+    "review.help": "Touchez les traits du symbole encadré ou choisissez leur numéro dans l’ordre du tracé. Incluez les points et accents. Pour une fraction, choisissez la barre. Annulez si un trait couvre plusieurs symboles. L’annulation conserve toute vérification antérieure.",
+    "review.warning": "Il faut au moins un trait par symbole. Associez chaque trait une seule fois.",
+    "review.undo": "Symbole précédent",
+    "review.next": "Confirmer le symbole",
+    "review.cancel": "Annuler",
     "capture.math.licence": "Je place mes formules sous licence CC BY 4.0, qui autorise tout usage, y compris commercial, avec mention (facultatif)",
     "capture.math.licence.more": "Sans cette licence et l’évaluation, le ZIP est un export personnel, pas une contribution. Vos formules ne sont jamais publiées. Lisez la <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode.fr\">licence CC BY 4.0 ↗</a>.",
     "capture.formulas": ({ count }) => (count === 1 ? "1 formule" : `${count} formules`),

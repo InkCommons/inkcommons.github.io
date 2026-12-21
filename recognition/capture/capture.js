@@ -1,3 +1,4 @@
+import { createReview } from "./symbol-review.js";
 import { createFormulaPrompt } from "../formula-prompt.js";
 import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
@@ -70,6 +71,7 @@ const fullscreen = createFullscreen({
 let prompts = [];
 let index = 0;
 const samples = [];
+const review = createReview();
 let downloadURL;
 // Maths formulas (M8.14) are chosen at start and stay for the whole session.
 let maths = false;
@@ -209,6 +211,7 @@ function changed() {
 // A ZIP is publishable only with CC BY 4.0 and evaluation. For words, any use
 // needs the licence: no contribution leaves without it (ADR 0025).
 function exportState() {
+  review.bind(null);
   const { uses } = consent.contributor();
   const unlicensed = !checked() && uses.evaluation && !licence.checked;
   const missing = input.missing || (consent.missing ? "consent.missing" : unlicensed ? "capture.licence.needed" :
@@ -341,6 +344,7 @@ function showPrompt() {
   reference.value = checked() ? "" : prompts[index] ?? "";
   pad.reset();
   const counts = { confirmed: samples.length, skipped: index - samples.length };
+  if (maths) review.show(samples, formulas);
   set(get("counts"), () => t("capture.counts", counts));
   exportState();
   get("task").focus();
@@ -445,14 +449,16 @@ get("export").addEventListener("click", () => {
   try {
     const device = input.device(), contributor = consent.contributor(), method = input.value(), writer = profile.value();
     // A drawn run is captured in its language, with the record of the draw.
-    downloadURL = URL.createObjectURL(maths ?
+    const zip = maths ?
       writeMathZip({ set: mathSet, device, input: method, contributor, licenceAccepted: licence.checked, writer, samples }) :
       lines ? writeMultilineZip({ language: sessionLang, device, input: method, contributor,
         licenceAccepted: licence.checked, writer, samples }) :
       heldout ? writeLineZip({ split: lineSplit, device, input: method, contributor,
         licenceAccepted: licence.checked, writer, samples }) :
       writeCaptureZip({ list: drawn ? drawn.language : list.value, device, input: method, draw: drawn?.record,
-        contributor, licenceAccepted: licence.checked, writer, samples }));
+        contributor, licenceAccepted: licence.checked, writer, samples });
+    downloadURL = URL.createObjectURL(zip);
+    if (maths) review.bind(zip);
     const link = document.createElement("a");
     link.href = downloadURL;
     link.download = maths ? zipName(mathSet, mathStep) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";
@@ -468,6 +474,7 @@ get("delete").addEventListener("click", () => {
   if (!window.confirm(t("capture.delete"))) return;
   revokeDownload();
   samples.length = 0;
+  review.show([],[]);
   index = 0;
   maths = false;
   lines = false;
