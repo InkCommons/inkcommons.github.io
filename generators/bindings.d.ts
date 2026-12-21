@@ -5,12 +5,15 @@ export function generate(input: string, progress: Function): string;
 
 export function replay(lines: string): string;
 
+export function symlg(lines: string, archive: boolean): Uint8Array;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly generate: (a: number, b: number, c: any) => [number, number, number, number];
     readonly replay: (a: number, b: number) => [number, number, number, number];
+    readonly symlg: (a: number, b: number, c: number) => [number, number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;

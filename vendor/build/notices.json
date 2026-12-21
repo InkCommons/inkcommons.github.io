@@ -382,16 +382,20 @@
         "-p",
         "inkcommons-gen-wasm"
       ],
-      "revision": "7f9749d1d1b577da2ce1061120bfa5fa3e92ad3b",
+      "revision": "349ec8c027e53c09fcff6c49d3cbbb605c3ac3ee",
       "crates": [
         "block-buffer 0.10.4",
         "cfg-if 1.0.5",
+        "crc32fast 1.5.6",
         "crypto-common 0.1.7",
         "digest 0.10.7",
+        "equivalent 1.0.3",
         "futures-core 0.3.34",
         "futures-task 0.3.34",
         "futures-util 0.3.34",
         "generic-array 0.14.7",
+        "hashbrown 0.17.2",
+        "indexmap 2.15.0",
         "inkcommons-gen-core 0.1.0",
         "inkcommons-gen-math 0.1.0",
         "inkcommons-gen-science 0.1.0",
@@ -401,6 +405,7 @@
         "js-sys 0.3.107",
         "memchr 2.8.4",
         "pin-project-lite 0.2.19",
+        "roxmltree 0.21.1",
         "serde 1.0.228",
         "serde_core 1.0.228",
         "serde_json 1.0.150",
@@ -411,9 +416,10 @@
         "unicode-segmentation 1.13.3",
         "wasm-bindgen 0.2.130",
         "wasm-bindgen-shared 0.2.130",
+        "zip 6.0.0",
         "zmij 1.0.23"
       ],
-      "sha256": "66daa6c7dc3bf7678bf8ae3fd7f06fd6830655b9e3f4724cb9274cdd9e70e0dc"
+      "sha256": "2060905d8d6e15f2268671ced3efe92d395adcb6989d247af0ddc06e76dfd29f"
     }
   },
   "assets": [

@@ -90,6 +90,11 @@ export declare class Generators {
     generate(config: Config, progress?: (n: number) => void): Promise<Batch>;
     replay(lines: string): Promise<Reference[]>;
     validate(lines: string): Promise<boolean>;
+    /** A verified single layout or a ZIP with one layout per selected record. */
+    exportSymLG(records: Reference[]): Promise<{
+        name: string;
+        bytes: Uint8Array<ArrayBuffer>;
+    }>;
     export(records: Reference[]): string;
 }
 export declare function attachReference(xml: string, r: Reference): string;

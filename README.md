@@ -492,8 +492,8 @@ Its last section walks through the private intake inbox in seven steps (upload, 
 
 The `/generators/` page is the static browser application from
 [InkCommons Generators](https://github.com/InkCommons/generators), pinned to
-commit `7f9749d1d1b577da2ce1061120bfa5fa3e92ad3b`. Its `THIRD_PARTY_NOTICES.txt` has SHA-256
-`f8c79fcb4b6c4ad9fb23ed1e37639e43ff4d7ce83d7ec3d17eadc176ac0d5d8c`.
+commit `349ec8c027e53c09fcff6c49d3cbbb605c3ac3ee`. Its `THIRD_PARTY_NOTICES.txt` has SHA-256
+`2bbcff2d09cca028358d93c17047bc3942f870f2535d336a6aa9a0790fe1201f`.
 The checked-in distribution is copied unchanged, including the scoped offline
 service worker, WebAssembly module, STIX Two Math font and its licence. To
 update them, build and test a published generator revision, verify its distribution and notices,

@@ -44,6 +44,16 @@ export class Generators {
         await this.replay(lines);
         return true;
     }
+    /** A verified single layout or a ZIP with one layout per selected record. */
+    async exportSymLG(records) {
+        const archive = records.length > 1;
+        const input = this.export(records);
+        const name = archive
+            ? "layouts-" + records[0].config.seed + ".zip"
+            : records[0].id + ".lg";
+        const bytes = await this.request(archive ? "symlg-zip" : "symlg", input);
+        return { name, bytes };
+    }
     export(records) {
         if (!records.length)
             throw Error("Empty selection");
