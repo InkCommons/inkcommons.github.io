@@ -1,5 +1,5 @@
 const prefix = "inkcommons-generators-" + self.registration.scope + "#";
-const key = prefix + "49bf96b5fd331dbf1a8ffb52a985ea3256a3d66bab5bcd6a83fa19d7ba54561d";
+const key = prefix + "ad22abe44c14b07eb073e586a9646c42bcfd579efb7dcf1f377d81c6b753fd10";
 const urls = ["./","index.html","style.css","worker.js","bindings.js","bindings_bg.wasm","api.js","display.js","app.js","STIXTwoMath-Regular.woff2","LICENSE","OFL.txt","THIRD_PARTY_NOTICES.txt"].map((file) => new URL(file, self.registration.scope).href);
 self.addEventListener("install", (event) =>
   event.waitUntil(caches.open(key).then((cache) => cache.addAll(urls))),
