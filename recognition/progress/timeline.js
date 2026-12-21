@@ -66,7 +66,7 @@
     const tables = document.querySelectorAll('table');
     const headerRows = [tables[0].querySelectorAll('tbody th'), tables[1].querySelectorAll('thead th:not(:first-child)')];
     function update() {
-      const time = scale.querySelector(':checked').value === 'time';
+      const time = scale.querySelector('[value="time"]').matches(':checked');
       const lang = document.documentElement.lang;
       const format = new Intl.DateTimeFormat(lang, {timeZone: zone, year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
       series.forEach((samples, i) => {
@@ -79,8 +79,8 @@
           cell.append(stamp);
         });
       });
-      scale.querySelector('[data-i18n="progress.timeNote"]').hidden = !time;
-      scale.querySelector('[data-i18n="progress.stepsNote"]').hidden = time;
+      scale.querySelector('[data-i18n="progress.timeNote"]').toggleAttribute('hidden', !time);
+      scale.querySelector('[data-i18n="progress.stepsNote"]').toggleAttribute('hidden', time);
       scale.hidden = false;
     }
     update();
