@@ -1,23 +1,32 @@
 import { separator } from "../math-display.mjs";
-// Confirm whole traces on the writer's own device. No inferred segmentation.
+import { readReviewZip } from "./review-import.mjs";
+import { canSuggest, makeReview, readReview, readSuggestions } from "./review-data.mjs";
+// Confirm whole traces on the writer's own device, one symbol at a time.
 // Only use the bundled prompt MathML, before display-specific regrouping.
 const get = id => document.getElementById("review-" + id);
-const { t } = window.InkCommonsI18n;
+const { t, set } = window.InkCommonsI18n;
 
 export function createReview() {
   const panel = get("panel"), dialog = get("dialog"), picker = get("sample");
   const save = get("save"), next = get("next"), undo = get("undo");
-  const reviewed = new Map();
+  const workspace = get("archive"), zipInput = get("zip"), jsonInput = get("json");
+  const suggestionsInput = get("suggestions"), suggestionsLabel = get("suggestions-label");
+  const setup = document.getElementById("setup");
+  const home = panel.previousElementSibling;
+  let reviewed = new Map(), suggestions = new Map(), dirty = false, revision = 0;
   let samples = [], prompts, archive, url, current;
 
   function update() {
     save.disabled = !archive || !reviewed.size;
+    set(get("progress"), samples.length ?
+      () => t("review.progress", { done: reviewed.size, total: samples.length }) : "");
     for (const [i, option] of Array.from(picker.options).entries()) {
       option.textContent = (reviewed.has(i) ? "✓ " : "") + (i + 1) + " · " + samples[i].prompt;
     }
   }
 
   function bind(zip) {
+    revision++;
     if (url) URL.revokeObjectURL(url);
     url = null;
     archive = zip;
@@ -31,6 +40,8 @@ export function createReview() {
     panel.hidden = !items.length;
     if (!items.length) {
       reviewed.clear();
+      suggestions.clear();
+      dirty = false;
       if (dialog.open) dialog.close();
       cleanup();
       picker.replaceChildren();
@@ -40,14 +51,91 @@ export function createReview() {
     bind(null);
   }
 
+  // Keep archived ink out of the recording, consent and ZIP export flow.
+  // Only the symbol editor moves between the two views.
+  const load = get("load"), error = get("load-error");
+  let chosen;
+  function choose() {
+    error.hidden = true;
+    load.disabled = !chosen;
+  }
+  jsonInput.onchange = suggestionsInput.onchange = choose;
+  zipInput.onchange = async () => {
+    chosen = null;
+    suggestionsInput.value = "";
+    suggestionsLabel.hidden = true;
+    choose();
+    const zip = zipInput.files[0];
+    if (!zip) return;
+    try {
+      const { samples, prompts } = await readReviewZip(zip);
+      if (zip !== zipInput.files[0]) return;
+      chosen = { zip, samples, prompts };
+      suggestionsLabel.hidden = !canSuggest(samples, prompts);
+      choose();
+    } catch {
+      if (zip === zipInput.files[0]) error.hidden = false;
+    }
+  };
+  load.onclick = async () => {
+    if (!chosen || setup.hidden) return;
+    const { zip, samples: items, prompts: list } = chosen;
+    const sidecar = jsonInput.files[0], hints = suggestionsInput.files[0];
+    setup.inert = true;
+    load.disabled = true;
+    error.hidden = true;
+    try {
+      const restored = sidecar ? await readReview(sidecar, zip, items, list) : new Map();
+      const proposed = hints ? await readSuggestions(hints, zip, items, list) : new Map();
+      show(items, list);
+      reviewed = restored;
+      suggestions = proposed;
+      bind(zip);
+      picker.selectedIndex = Math.max(0, items.findIndex((_, i) => !reviewed.has(i)));
+      get("work").append(panel);
+      get("note").hidden = true;
+      panel.open = true;
+      setup.hidden = true;
+      workspace.hidden = false;
+      chosen = null;
+      zipInput.value = jsonInput.value = suggestionsInput.value = "";
+      suggestionsLabel.hidden = true;
+      get("heading").focus();
+    } catch {
+      error.hidden = false;
+    } finally {
+      setup.inert = false;
+      load.disabled = !chosen;
+    }
+  };
+  get("close").onclick = () => {
+    if (dirty && !window.confirm(t("review.discard"))) return;
+    show([], []);
+    home.after(panel);
+    panel.open = false;
+    get("note").hidden = false;
+    workspace.hidden = true;
+    setup.hidden = false;
+    zipInput.focus();
+  };
+
+  function restoreSelection() {
+    const { index, groups } = current;
+    const previous = (reviewed.get(index) ?? suggestions.get(index))?.[groups.length];
+    const used = new Set(groups.flat());
+    current.selected = new Set(previous?.traces.map(id => Number(id.slice(1))).filter(i => !used.has(i)));
+  }
+
   function cleanup() {
     current = null;
+    get("unconfirmed").hidden = true;
     for (const id of ["formula","ink","traces","position"]) get(id).replaceChildren();
   }
-  dialog.addEventListener("close", cleanup);
+  dialog.addEventListener("close", () => { if (!dialog.open) cleanup(); });
   get("cancel").onclick = () => dialog.close();
 
   get("open").onclick = () => {
+    cleanup();
     const index = picker.selectedIndex, sample = samples[index];
     const prompt = prompts.find(p => p.id === sample.prompt);
     const root = new DOMParser().parseFromString(prompt.mathml, "application/xml").documentElement;
@@ -64,6 +152,8 @@ export function createReview() {
     }
     get("formula").replaceChildren(math);
     current = { index, nodes, groups: [], selected: new Set(), marks: [] };
+    get("unconfirmed").hidden = reviewed.has(index) || !suggestions.has(index);
+    restoreSelection();
     const svg = get("ink");
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     for (const [i,{points}] of sample.strokes.entries()) {
@@ -121,32 +211,37 @@ export function createReview() {
   next.onclick = () => {
     const {groups,selected,nodes,index} = current;
     groups.push([...selected].sort((a,b)=>a-b));
-    selected.clear();
-    if (groups.length < nodes.length) return draw();
+    if (groups.length < nodes.length) {
+      restoreSelection();
+      return draw();
+    }
     reviewed.set(index,groups.map((group,symbol)=>({symbol,traces:group.map(i=>"t"+i)})));
+    dirty = true;
+    revision++;
     update();
+    if (!workspace.hidden) {
+      const pending = samples.findIndex((_, i) => !reviewed.has(i));
+      if (pending >= 0) picker.selectedIndex = pending;
+    }
     dialog.close();
   };
 
   save.onclick = async () => {
-    const zip = archive;
+    const token = revision;
     try {
-      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256",await zip.arrayBuffer()));
-      if (archive !== zip) return;
-      const zipSha256 = Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
-      const rows = samples.flatMap(({prompt},i)=>reviewed.has(i) ? [{
-        id:"formula-"+String(i+1).padStart(4,"0"), prompt, symbols:reviewed.get(i)
-      }] : []);
-      const data = { format:"inkcommons-symbol-review/1",zipSha256,samples:rows };
+      const data = await makeReview(archive, samples, reviewed);
+      if (revision !== token) return;
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
       const link = document.createElement("a");
       link.download = "inkcommons-symbol-review.json";
       link.href = url;
       link.click();
+      dirty = false;
+      get("error").hidden = true;
     } catch {
-      if (archive === zip) get("error").hidden = false;
+      if (revision === token) get("error").hidden = false;
     }
   };
-  return {show,bind};
+  return { show, bind(zip) { if (workspace.hidden) bind(zip); } };
 }

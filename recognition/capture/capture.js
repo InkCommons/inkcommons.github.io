@@ -1,4 +1,4 @@
-import { createReview } from "./symbol-review.js";
+import { createReview } from "./symbol-review.js?v=2";
 import { createFormulaPrompt } from "../formula-prompt.js";
 import { createPad, padToolbar } from "../pad.js";
 import { lists } from "../prompts.js";
@@ -8,7 +8,7 @@ import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { createWriterProfile } from "../writer-profile.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=9";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=10";
 import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=3";
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml } from "../math-display.mjs";

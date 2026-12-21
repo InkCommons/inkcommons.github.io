@@ -532,7 +532,28 @@ of the downloaded ZIP. Export the ZIP again after changing the session
 or consent. No symbol review is attached to email, sent to a service or
 required for the ordinary ZIP. Delete any downloads separately.
 
-Run `just test recognition/build/symbol-review.cjs` with CHECK_PORT unset.
+To work from existing ink, open **Review a saved maths capture** in
+Capture's maths setup. Select the original ZIP from a single Capture or
+Evaluate run and, optionally, the last saved review JSON for that exact
+file. Open the review to resume at the first unreviewed formula. The
+original ZIP stays unchanged. Save the new review JSON before closing.
+A review records complete formulas only. Reopen the files on this device
+to continue later. There is no automatic upload or browser storage of
+these files.
+
+For eligible development formulas, an optional suggestions JSON from
+`inkcorpus suggest-math-review CAPTURE.zip MODEL_DIR` can preselect
+strokes. Saved reviews take priority. Inspect the highlighted strokes,
+tap to correct them, and confirm every symbol. Suggested assignments
+alone never enter the saved review. Test formulas remain manual.
+
+Run `just test recognition/build/symbol-review.cjs recognition/build/resume-review.cjs` with CHECK_PORT unset.
+Use `node recognition/build/review-alignment.cjs INKCORPUS MODEL_DIR`
+to compare five synthetic formulas against the generator's stroke
+assignments with a local recognizer. The directory must contain the
+pairs and context weights and alphabets. This check also verifies that
+a suggestions file cannot pass as a completed review.
+
 To exercise the local recognition verifier with synthetic data, set
 SYMBOL_REVIEW_DIR to an empty private directory outside the site. The
 test writes two pairs of files, one with evaluation and licence enabled

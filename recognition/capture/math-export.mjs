@@ -78,7 +78,7 @@ export function zip(files) {
 
 const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-function documentXml(traces, latex, prompt, startedAt) {
+export function documentXml(traces, latex, prompt, startedAt) {
   const traceIds = traces.map((_, i) => "t" + i);
   const profile = { version: 1, traceIds, truthSpans: [], recognition: null };
   return `<?xml version="1.0" encoding="UTF-8"?>

@@ -66,3 +66,12 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
 #review-ink .selected { stroke: LinkText; stroke-width: 7 }
 #review-traces { display: flex; gap: .3rem; flex-wrap: wrap; margin-block: .75rem }
 #review-traces [aria-pressed=true] { outline: 2px solid; color: HighlightText; background: Highlight }
+#review-resume, #review-archive { max-width: 42rem; margin-block: 1.25rem; padding: 1rem; border: 1px solid var(--ink); border-radius: 12px }
+#review-archive { margin-inline: auto }
+#review-resume summary, #review-panel summary { font-weight: 650; cursor: pointer }
+#review-resume label, #review-resume input, #review-panel label { display: block; min-width: 0; max-width: 100%; margin-block: .6rem }
+#review-suggestions-label[hidden] { display: none }
+#review-unconfirmed { border-inline-start: .25rem solid LinkText; padding-inline-start: .75rem; font-weight: 650 }
+#review-archive button, #review-panel button { margin-block: .2rem }
+#review-archive #review-close { margin-top: 1.25rem }
+#review-load-error, #review-error { color: var(--red) }
