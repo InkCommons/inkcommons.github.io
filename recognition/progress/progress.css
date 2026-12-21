@@ -3,7 +3,8 @@ figure svg { display: block; width: 100%; max-width: 700px; height: auto; overfl
 .grid { fill: none; stroke: currentColor; opacity: .2; }
 .axis { fill: currentColor; font: 16px system-ui, sans-serif; }
 .labels { text-anchor: middle; font-size: 15px; }
-.line { fill: none; stroke-width: 4; }
+.line { stroke-width: 4; }
+figure .line { fill: none; }
 .a { stroke: #087c79; fill: #087c79; }
 .b { stroke: #bd5a13; fill: #bd5a13; stroke-dasharray: 9 5; }
 .c { stroke: #8151ad; fill: #8151ad; stroke-dasharray: 2 5; }
@@ -11,3 +12,24 @@ figure svg { display: block; width: 100%; max-width: 700px; height: auto; overfl
 .legend { display: flex; flex-wrap: wrap; gap: 1rem; }
 .legend span::before { content: '━━ '; font-weight: bold; }
 .legend-a::before { color: #087c79; }.legend-b::before { color: #bd5a13; }.legend-c::before { color: #8151ad; }
+
+.scale { display: inline-flex; gap: .25rem; margin: 0; padding: .25rem; border: 1px solid var(--rule); border-radius: 2rem; }
+.scale legend, .scale input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.scale span { display: block; cursor: pointer; font-size: .96rem; font-weight: 600; padding: .5rem 1rem; border-radius: 2rem; }
+.scale :checked + span { background: var(--ink); color: var(--paper); }
+.scale :focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px; }
+.scale-note, th time { color: var(--soft); font-size: .9rem; }
+th time { display: block; font-weight: 400; text-transform: none; letter-spacing: normal; }
+.ticks { font-variant-numeric: tabular-nums; }
+.ticks .grid { stroke-dasharray: 3 6; }
+.labels { font-weight: 600; }
+[data-theme="dark"] .a { stroke: #59c7bd; }
+[data-theme="dark"] .points.a { fill: #59c7bd; }
+[data-theme="dark"] .b { stroke: #ffa56e; }
+[data-theme="dark"] .points.b { fill: #ffa56e; }
+[data-theme="dark"] .c { stroke: #c3a0ff; }
+[data-theme="dark"] .points.c { fill: #c3a0ff; }
+@media (max-width: 580px) {
+  .axis, .labels { font-size: 19px; }
+  .scale span { padding-inline: .75rem; }
+}
