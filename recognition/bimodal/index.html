@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <title data-i18n="bi.title">Pen and image · InkCommons</title>
+  <link rel="icon" href="../../assets/inkcommons-avatar.png">
+  <script src="../../theme.js?v=2"></script>
+  <script src="../../lang.js?v=1"></script>
+  <script src="../../i18n/common.js?v=5"></script>
+  <script src="../../i18n/bimodal.js"></script>
+  <link rel="stylesheet" href="../../styles.css?v=lang1">
+  <link rel="stylesheet" href="../../guide.css?v=lang1">
+  <link rel="stylesheet" href="study.css">
+  <script defer src="study.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../../"><img src="../../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../" data-i18n="common.recognition">Recognition</a></nav>
+  </header>
+  <main class="wrap" id="main">
+    <a class="eyebrow" href="../" data-i18n="bi.kicker">← RECOGNITION / SYNTHETIC STUDY</a>
+    <h1 data-i18n="bi.heading">Reading the pen and the image</h1>
+    <p class="lead" data-i18n="bi.intro">Can a picture of the same strokes help a reader that already knows how the pen moved? On the third batch, combining readings reduced character errors, but made the remaining mistakes harder to flag.</p>
+    <p class="note" data-i18n="bi.notice">Research only. All three batches use generated handwriting. A release still needs confirmation on independent human writing and browser checks.</p>
+    <div id="study" hidden>
+      <div class="controls">
+        <label><span data-i18n="bi.batch">Batch</span>
+          <select id="batch">
+            <option value="0" data-i18n="bi.pilot">127–130 · Fusion methods</option>
+            <option value="1" data-i18n="bi.repeat">131 · Late fusion repeat</option>
+            <option value="2" data-i18n="bi.digits" selected>132 · Protect digits</option>
+          </select>
+        </label>
+        <label><span data-i18n="bi.compare">Compare with the pen</span><select id="method"></select></label>
+      </div>
+      <p class="note" id="scope"></p>
+      <div class="stats" aria-live="polite" id="stats"></div>
+      <p id="finding"></p>
+      <h2 data-i18n="bi.review">Which readings should I check?</h2>
+      <p data-i18n="bi.reviewText">We flag a whole reading as incorrect if even one character is wrong. Move the slider to review the most uncertain readings first. The dots show how many errors you catch and how many correct readings you also flag.</p>
+      <label class="slider"><span data-i18n="bi.share">Share sent for review</span><input id="share" type="range" min="1" max="99" value="20"><output for="share" id="percent"></output></label>
+      <p class="legend"><span data-i18n="bi.pen">Pen only</span><span id="candidate"></span></p>
+      <div class="plots">
+        <figure><h3 data-i18n="bi.roc">ROC · Error detection</h3><div id="roc"></div><figcaption data-i18n="bi.rocText">The diagonal represents random ranking. Higher AUC means errors tend to rank ahead of correct readings.</figcaption></figure>
+        <figure><h3 data-i18n="bi.pr">Precision and recall</h3><div id="pr"></div><figcaption data-i18n="bi.prText">Precision is the share of flags that catch errors. Dashed baselines show each method’s error frequency. AP is average precision.</figcaption></figure>
+      </div>
+      <div class="table-wrap" tabindex="0"><table><caption data-i18n="bi.reviewTable">At this review budget</caption><thead><tr id="reviewHead"></tr></thead><tbody id="reviewRows"></tbody></table></div>
+      <h2 data-i18n="bi.detail">All readers on this batch</h2>
+      <p data-i18n="bi.defs">CER and WER count edits per reference character and word. Exact is the share of completely correct readings. A high AUC can coexist with poor transcription. Compare AP with the error frequency, especially for the image reader.</p>
+      <div class="table-wrap" tabindex="0"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="table-wrap" tabindex="0"><table><caption data-i18n="bi.breakdown">Character error rate by group and edit counts across three runs</caption><thead><tr id="splitHead"></tr></thead><tbody id="splitRows"></tbody></table></div>
+    </div>
+    <p id="status" role="status" data-i18n="bi.loading">Loading measurements…</p>
+    <article>
+      <h2 data-i18n="bi.transfer">Eight other styles</h2>
+      <p data-i18n="bi.transferText">Four stress tests reuse the same 432 generated examples from eight styles in the generator training split. Pretraining may have seen some prompts. We retain every third point plus endpoints, move compact strokes to the end or combine both changes. Reordering affects 285 examples. These tests cannot estimate how often this happens in human writing.</p>
+      <div class="table-wrap" tabindex="0"><table><thead><tr id="stressHead"></tr></thead><tbody id="stressRows"></tbody></table></div>
+      <h2 data-i18n="bi.extra">Should both readers rank the errors?</h2>
+      <p data-i18n="bi.extraText">On four more synthetic batches of 432 examples each, we kept the same digit protection and changed only the review order. Combining the pen and image risk ranks with weights of 75% and 25% reduced ROC AUC in all four batches. We kept the pen score. Some prompts recur across batches.</p>
+      <div class="table-wrap" tabindex="0"><table><thead><tr id="rankHead"></tr></thead><tbody id="rankRows"></tbody></table></div>
+      <h2 data-i18n="bi.method">How to read the experiment</h2>
+      <p data-i18n="bi.results">Late fusion improved overall CER on the first two batches but increased numeric CER by 1.34 and 0.82 percentage points. For the third batch we kept the pen reading if either first choice contained a digit. Numeric CER then stayed at 2.17% for both readers. The batches have different texts, so compare methods within each batch.</p>
+      <p data-i18n="bi.model">The M2.10 pen reader uses a bidirectional LSTM. A convolutional network (M7.7d) reads a raster of the same ink. Late fusion ranks the union of their four best readings with the pen log probability plus one quarter of the image log probability. Both use CTC without a language model.</p>
+      <p data-i18n="bi.adapter">Intermediate fusion aligns image columns with pen positions before decoding. A small adapter learns to adjust the pen scores with equal weights or a learned gate. A matched control uses only pen features. These adapters trained on 1,024 generated examples for four epochs with both readers frozen.</p>
+      <p data-i18n="bi.scoring">Risk is the negative log probability of the chosen text per predicted character. Late fusion uses its combined score. The digit rule uses the original pen risk throughout. These scores rank uncertainty and do not estimate the probability of an error.</p>
+      <p data-i18n="bi.stats">Each batch contains 216 French and 216 English examples, including 72 numeric prompts. Each has one underlying cursive style. Simulated writers vary the gesture. We average three paired runs, keeping each example together. Intervals use 10,000 paired resamples of simulated writers. They exclude variation across human writers.</p>
+      <p data-i18n="bi.curves">Curves show mean coordinates at 1% review steps, rounded to whole readings with ties kept together. AUC and AP use all score thresholds in each run. Edit counts include repeated readings. Spaces count in CER. Word boundaries use whitespace.</p>
+      <p data-i18n="bi.gate">The minimum gain is 0.25 percentage point of CER, with a positive lower confidence bound and a gain larger than its variation across seeds. A loss above 0.5 point in either language or prompt category blocks selection.</p>
+      <p><a href="results.json" download data-i18n="bi.download">Download aggregate results (JSON)</a></p>
+    </article>
+    <footer><a href="../" data-i18n="common.recognition">Recognition</a><a href="../../methods/" data-i18n="common.methods">How it works</a></footer>
+  </main>
+</body>
+</html>
