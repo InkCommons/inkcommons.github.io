@@ -224,6 +224,20 @@ The demo loads each language model on first use. The adaptation step loads the r
 
 ### Formula (maths)
 
+[Try the experimental reader](https://inkcommons.github.io/recognition/demo/?type=formula&reader=279).
+In Formula mode, switch readers to compare the same strokes without clearing the pad.
+The experimental build handles more delayed strokes and can display two equations
+next to a left brace drawn in one stroke. Select either row to work with it as a
+single formula. The two rows remain separate. The switch is local to the demo
+and its link. Evaluate, Auto and the default Formula reader keep their usual settings.
+
+The optional `math-279.wasm` reuses the same M8.11d assets and LaTeX prior.
+The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/da3d5da9ea0d5d541ac8c7d48840114bce1a700b/crates/wasm)
+and [licences](recognition/demo/notices.txt). The separate release build uses
+Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths.
+At 278,270 bytes compressed with gzip -9 it exceeds the proposed 256 KiB budget.
+The two-row measurements are synthetic. Accuracy on other handwriting remains open.
+
 **Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11d stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
 
 The Formula pad (`recognition/formula-pad.js`, shared with the Math formulas set of Evaluate recognition, styles in `recognition/pad.css`) is 1.5 times taller than the text pad, for fractions, with its baseline at 62 %. Its paper comes from the shared **Paper** control, **Baseline** by default (see [Pad toolbar and guide size](#pad-toolbar-and-guide-size)); the size setting scales it and sets the pad's height, times 1.5. The maths recogniser reads the strokes alone, translated and scaled by their median stroke size: the guides are never sent to it and only shape how the formula is written. The maths capture page keeps the text pad, with writing lines by default, so the dev and test sets keep their writing conditions. A formula handed over from the Formulas page (`?latex=`, with its `hand`, `seed`, `variants` and `paper`) or rewritten in place of the ink is generated ink, so it is ruled to the pad's paper (`alignment()` in `recognition/paper.js`): the paper's lowercase height, and the main row's baseline on the line nearest the pad's baseline that leaves room for scripts and fraction parts above and limits below (on Seyès, a main line). A formula too wide or too tall for the pad is written smaller, still on a line. With no paper it is fitted to the pad as before. Ink written by hand, and ink rewritten beside it, keep their size.

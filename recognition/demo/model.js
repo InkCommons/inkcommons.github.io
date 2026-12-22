@@ -117,12 +117,14 @@ async function checked(url, sha256) {
 }
 
 // math.wasm and the models download on first use of the Formula type only.
-export async function loadFormulaReader(local) {
+export async function loadFormulaReader(local, preview = false) {
   const base = local ? new URL("./model/math/", import.meta.url) : new URL(MATH_BASE_URL);
-  return cached(new URL("pairs.safetensors", base), async () => {
+  const file = preview ? "math-279.wasm" : "math.wasm";
+  const module = new URL(file, import.meta.url);
+  return cached(new URL(file, base), async () => {
     const names = Object.keys(MATH_FILES);
     const [wasm, prior, ...files] = await Promise.all([
-      bytes(new URL("./math.wasm", import.meta.url)),
+      preview ? checked(module, "94175d8709920f4cff25d580a2ea51ddd48caa3a4d892cfc74c5b96fce2f931c") : bytes(module),
       checked(new URL(MATH_PRIOR[0], base), MATH_PRIOR[1]),
       ...names.map(name => checked(new URL(MATH_FILES[name][0], base), MATH_FILES[name][1])),
     ]);

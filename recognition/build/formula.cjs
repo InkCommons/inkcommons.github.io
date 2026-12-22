@@ -124,6 +124,40 @@ async function check(browser) {
   assert.match(await fr.innerText("#debug-math-model"), /A priori LaTeX\s+activé \(poids 0,25\)/);
   await fr.close();
 
+  // The optional reader can be toggled without clearing or sharing ink.
+  const preview = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
+  preview.setDefaultTimeout(15000);
+  const modules = [];
+  preview.context().on("request", request => {
+    const name = new URL(request.url()).pathname.split("/").pop();
+    if (/^math.*\.wasm$/.test(name)) modules.push(name);
+  });
+  await preview.goto(new URL("recognition/demo/?local&type=formula&reader=279", root).href);
+  await preview.getByText(/Readings update/).waitFor();
+  const toggle = preview.locator("#formula-preview");
+  assert(await toggle.isChecked());
+  assert.deepEqual(modules, []);
+  await preview.click("#sample");
+  await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
+  assert.deepEqual(modules, ["math-279.wasm"]);
+  await toggle.uncheck();
+  await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
+  assert.equal(new URL(preview.url()).searchParams.has("reader"), false);
+  assert.deepEqual(modules, ["math-279.wasm", "math.wasm"]);
+  await preview.click("#clear");
+  await toggle.check();
+  const brace = [[10,0],[5,10],[5,40],[0,50],[5,60],[5,90],[10,100]];
+  const equation = y => [[[23,y],[30,y+23]],[[31,y],[22,y+23]],[[39,y+9],[53,y+9]],
+    [[39,y+14],[53,y+14]],[[57,y+7],[65,y],[65,y+23]]];
+  await write(preview, [...equation(10), ...equation(65), brace]);
+  await preview.locator("#formula-equations").waitFor();
+  assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), ["x = 1", "x = 1"]);
+  assert.equal(await preview.locator("#formula-equations math").count(), 2);
+  await preview.click("#clear");
+  assert(await preview.isHidden("#formula-equations"));
+  assert.deepEqual(modules, ["math-279.wasm", "math.wasm"]);
+  await preview.close();
+
   // A model that does not match its SHA-256 is refused.
   const bad = await browser.newPage({ locale: "en-US" });
   bad.setDefaultTimeout(20000);
