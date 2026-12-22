@@ -86,7 +86,7 @@ function spacingEdit(ink, p, scale, width, box) {
   let left = -Infinity, right = Infinity, edge = -Infinity;
   for (const stroke of ink) {
     const b = bounds([stroke]);
-    if (b.bottom < box.top - h / scale || b.top > box.bottom + h / scale) return null;
+    if (b.bottom < box.top - Math.max(24, h) / scale || b.top > box.bottom + Math.max(24, h) / scale) return null;
     if (b.right <= x - 3 / scale) left = Math.max(left, b.right);
     else if (b.left >= x + 3 / scale) {
       items.add(stroke);

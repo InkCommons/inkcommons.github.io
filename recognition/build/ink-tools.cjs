@@ -100,7 +100,7 @@ async function gestures(page, demo) {
     await page.evaluate(async () => {
       const {classify} = await import("/recognition/ink-gestures.js?v=spacing2");
       const stroke = (...points) => ({points: points.map(([x, y]) => ({x, y}))});
-      const ink = [stroke([80, 50], [80, 110]), stroke([200, 50], [200, 110])];
+      const ink = [stroke([80, 50], [80, 110]), stroke([200, 50])];
       const down = stroke([140, 45], [140, 110]);
       const run = (path, width = 300, extra = []) => classify([...ink, ...extra, path], 1, {spacing: true}, width);
       for (const path of [
