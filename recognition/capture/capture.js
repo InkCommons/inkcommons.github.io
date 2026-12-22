@@ -1,5 +1,5 @@
 import { createFormulaPrompt } from "../formula-prompt.js";
-import { createPad, padToolbar } from "../pad.js?v=inktools1";
+import { createPad, padToolbar } from "../pad.js?v=gestures1";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
 import { writingTimes } from "../writing-time.mjs";

@@ -74,6 +74,7 @@ export function addInkTools(pad, clear) {
   function select(erase) {
     if (pad.drawing) return;
     toggle(false);
+    if (erase && pad.selection) pad.deselect();
     pad.canvas.classList.toggle("erasing", erase);
     pen.setAttribute("aria-pressed", String(!erase));
     eraser.setAttribute("aria-pressed", String(erase));
@@ -91,6 +92,7 @@ export function addInkTools(pad, clear) {
   eraser.onpointerdown = event => {
     if (event.button !== 0 || pad.drawing) return;
     held = false;
+    if (pad.selection) return;
     timer = setTimeout(() => { held = true; toggle(true); }, 550);
   };
   for (const type of ["pointerup", "pointerleave", "pointercancel"]) {
@@ -98,7 +100,10 @@ export function addInkTools(pad, clear) {
   }
   eraser.oncontextmenu = event => event.preventDefault();
   eraser.onclick = event => {
-    if (!held || !event.detail) select(true);
+    if (pad.selection) {
+      toggle(false);
+      pad.deleteSelection();
+    } else if (!held || !event.detail) select(true);
     held = false;
   };
   document.addEventListener("pointerdown", event => {

@@ -28,6 +28,26 @@ const { chromium } = require("playwright");
     await page.waitForFunction(() => document.documentElement.lang === 'fr');
     assert.match(await page.locator('h1').innerText(), /Écrivez/);
     assert.match(await page.locator('#platforms').innerText(), /plateformes/i);
+    const player = page.locator("#gesture-examples");
+    assert.equal(await page.innerText("#gestures"), "Gestes d’édition");
+    for (const key of ["short", "slanted", "vertical", "loop"]) {
+      await player.locator("select").selectOption(key);
+      await page.waitForFunction(() => !document.querySelector("#gesture-examples button").disabled);
+      assert.ok((await player.locator("a").getAttribute("href")).endsWith(key + ".inkml"));
+      const play = player.locator("button");
+      await play.click();
+      await page.waitForTimeout(200);
+      await play.click();
+      const path = player.locator(".gesture-path");
+      const partial = await path.getAttribute("d");
+      await page.waitForTimeout(100);
+      assert.equal(await path.getAttribute("d"), partial);
+      await play.click();
+      await player.getByText("Rejouer", {exact: true}).waitFor();
+      assert.equal(await player.locator("path").evaluateAll(nodes => nodes.filter(p => getComputedStyle(p).display !== "none").length), key === "loop" ? 5 : 3);
+      assert.equal(await player.locator("rect").isVisible(), key === "loop");
+      assert.ok(await path.getAttribute("d") !== partial);
+    }
     assert.deepEqual(errors, []);
     console.log('Inputs overview: entry, images, responsive layout and French verified');
   } finally { await browser.close(); }

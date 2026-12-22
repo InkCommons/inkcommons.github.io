@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ink xmlns="http://www.w3.org/2003/InkML">
+  <traceFormat><channel name="X" type="decimal"/><channel name="Y" type="decimal"/><channel name="T" type="decimal" units="ms"/></traceFormat>
+  <annotation type="source">InkCommons synthetic gesture example</annotation>
+  <trace xml:id="left">27 28 0, 32 25 40, 37 26 70, 43 34 120, 55 58 210, 61 64 250, 69 60 290</trace>
+  <trace xml:id="right">67 26 380, 61 25 410, 56 33 450, 41 55 540, 34 64 600, 26 62 640</trace>
+  <trace xml:id="bar">116 46 700, 148 46 790</trace>
+  <trace xml:id="stem">132 30 850, 132 62 940</trace>
+  <trace xml:id="one">178 36 1000, 192 22 1070, 192 65 1190</trace>
+  <trace xml:id="gesture">32 10 1600, 34 80 1890, 43 16 2180, 47 71 2470, 53 8 2760, 58 81 3050</trace>
+</ink>
