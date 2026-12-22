@@ -2,6 +2,15 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "demo.formula.rewrite": "Rewrite in cursive",
+    "demo.formula.preferred": "Selected to match your edit. Scores show the original ranking.",
+    "demo.formula.selection": "Edit selected formula",
+    "demo.formula.replaceSelection": "Rewrite selection only",
+    "demo.formula.stale": "Select the ink again before rewriting.",
+    "demo.formula.root": "Square root",
+    "demo.formula.fraction": "Fraction",
+    "demo.formula.power": "Power",
+    "demo.formula.index": "Subscript",
     "demo.choice.copied": "Copied.",
     "demo.choice.manual": "Select the reading and copy it manually.",
     "demo.method.fusion": "Pen and image",
@@ -88,6 +97,14 @@ window.InkCommonsI18n.add({
     "demo.math.candidates": "Candidates",
   },
   fr: {
+    "demo.formula.preferred": "Lecture conforme à votre correction. Les scores indiquent le classement initial.",
+    "demo.formula.selection": "Modifier la formule sélectionnée",
+    "demo.formula.replaceSelection": "Réécrire uniquement la sélection",
+    "demo.formula.stale": "Sélectionnez à nouveau les traits avant de les réécrire.",
+    "demo.formula.root": "Racine carrée",
+    "demo.formula.fraction": "Fraction",
+    "demo.formula.power": "Puissance",
+    "demo.formula.index": "Indice",
     "demo.choice.size": "Taille des propositions",
     "demo.choice.normal": "Standard",
     "demo.choice.large": "Grande",

@@ -12,25 +12,6 @@ import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
 import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=4";
 
-window.InkCommonsI18n.add({
-  en: {
-    "demo.formula.rewrite": "Rewrite in cursive",
-    "demo.formula.preferred": "Selected to match your edit. Scores show the original ranking.",
-    "demo.formula.selection": "Edit selected formula",
-    "demo.formula.replaceSelection": "Rewrite selection only",
-    "demo.formula.stale": "Select the ink again before rewriting.",
-    "demo.formula.root": "Square root", "demo.formula.fraction": "Fraction",
-    "demo.formula.power": "Power", "demo.formula.index": "Subscript",
-  },
-  fr: {
-    "demo.formula.preferred": "Lecture conforme à votre correction. Les scores indiquent le classement initial.",
-    "demo.formula.selection": "Modifier la formule sélectionnée",
-    "demo.formula.replaceSelection": "Réécrire uniquement la sélection",
-    "demo.formula.stale": "Sélectionnez à nouveau les traits avant de les réécrire.",
-    "demo.formula.root": "Racine carrée", "demo.formula.fraction": "Fraction",
-    "demo.formula.power": "Puissance", "demo.formula.index": "Indice",
-  },
-});
 const { t, set } = window.InkCommonsI18n;
 
 /**
