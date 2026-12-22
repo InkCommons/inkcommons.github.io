@@ -47,6 +47,17 @@ const playInk = document.querySelector("#play-ink");
 const ownReplay = document.querySelector(".own-replay");
 const player = createPlayer(document.querySelector(".school"), highlight);
 const formulaNote = document.querySelector("#formula-note");
+const preview = document.querySelector("#formula-preview");
+const equations = document.querySelector("#formula-equations");
+preview.checked = new URLSearchParams(location.search).get("reader") === "279";
+preview.addEventListener("change", () => {
+  const url = new URL(location.href);
+  if (preview.checked) url.searchParams.set("reader", "279");
+  else url.searchParams.delete("reader");
+  history.replaceState(history.state, "", url);
+  formulaNote.hidden = preview.checked;
+  changed();
+});
 const sheet = document.querySelector("#input .sheet");
 const formulaBest = document.querySelector("#formula-best");
 const formulaMath = document.querySelector("#formula-math");
@@ -104,7 +115,8 @@ const formulaEditor = createFormulaEditor({
 });
 function showFormulaPad() {
   if (!isFormula()) formulaEdit.hidden = true;
-  formulaNote.hidden = fullscreenButton.hidden = !isFormula();
+  document.querySelector("#formula-preview-settings").hidden = fullscreenButton.hidden = !isFormula();
+  formulaNote.hidden = !isFormula() || preview.checked;
   if (!isFormula()) fullscreen.exit();
   formulaPad.show(isFormula());
 }
@@ -120,6 +132,8 @@ let revision = 0;
 
 // Pass a dictionary key, or "" for no message.
 function show(key, snapshot, readingMethod, extra) {
+  equations.hidden = true;
+  equations.replaceChildren();
   const preferred = snapshot?.kind === "math" && formulaEditor.preferred(snapshot.candidates);
   suggestions(snapshot, preferred ? [preferred] : extra);
   if (!replay.hidden) closeReplay();
@@ -273,6 +287,7 @@ function read() {
   show("demo.recognising");
   worker.postMessage({
     revision, outputType: outputType.value, strokes: readingInk().map(stroke => stroke.points),
+    preview: isFormula() && preview.checked,
     debug: debugView.enabled, multiline: !isFormula(),
   });
 }
@@ -319,7 +334,25 @@ function receive({ data }) {
     recognise.disabled = false;
     if (data.error === "formula-unavailable") show("demo.formula.unavailable");
     else if (data.error) show("demo.error");
-    else if (data.result.kind === "math") {
+    else if (data.equations) {
+      show("demo.preview.rows");
+      for (const candidate of data.equations) {
+        const row = document.createElement("div");
+        row.className = "formula-best";
+        const markup = mathml(candidate.mathml);
+        const text = document.createElement("code");
+        text.textContent = candidate.latex;
+        if (markup) {
+          const math = document.createElement("div");
+          math.className = "formula-math";
+          math.append(markup);
+          row.append(math);
+        }
+        row.append(text);
+        equations.append(row);
+      }
+      equations.hidden = false;
+    } else if (data.result.kind === "math") {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       formulaEditor.reading(data.result.candidates[0]?.latex ?? "");
       debugView.showMath(data.result, readingInk(), data.ms, data.prior);
@@ -397,7 +430,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=inktools1", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=paired279", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();

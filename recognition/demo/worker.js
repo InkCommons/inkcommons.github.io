@@ -1,6 +1,6 @@
 import { hasFractionShape, fractionFallback, mixedReading } from "./mixed-reading.mjs";
 import { continuousRun, fuseLine } from "./fusion.mjs";
-import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=fusion1";
+import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=paired279";
 
 let model, local, language, demo;
 self.onmessage = async ({ data }) => {
@@ -22,7 +22,7 @@ self.onmessage = async ({ data }) => {
   }
 
   const { revision, strokes, outputType = "auto", debug = false, multiline = false } = data;
-  if (outputType === "formula") return readFormula(revision, strokes);
+  if (outputType === "formula") return readFormula(revision, strokes, demo && data.preview === true);
   try {
     // A formula-only session that reads a line after all loads the line model then.
     model ??= await loadRecognizer(local, language, demo);
@@ -114,18 +114,67 @@ function decoding(options, outputType) {
   return { languages, maxCandidates, outputType };
 }
 
+// Only try a page reading for a tall leading stroke with a central cusp.
+// The Wasm page reader checks the equations and owns the segmentation.
+function possibleBrace(strokes) {
+  if (strokes.length < 9 || strokes.length > 61) return -1;
+  const bounds = strokes.map(path => {
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const { x, y } of path) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    return { left, right, top, bottom };
+  });
+  const index = bounds.findIndex(b => bounds.every(n => n === b || n.left > b.right));
+  if (index < 0 || strokes[index].length < 7) return -1;
+  const { left, right, top, bottom } = bounds[index];
+  const w = right - left, h = bottom - top;
+  if (h <= 0 || w < h * 0.06 || w > h * 0.28) return -1;
+  // The generic page reader can also find two rows beside a parenthesis.
+  // Match the brace detector's two inset shoulders, in either pen direction.
+  const path = strokes[index];
+  const first = path[0], last = path[path.length - 1];
+  if (Math.min(first.x, last.x) < left + 0.68 * w || Math.abs(first.y - last.y) < 0.85 * h) return -1;
+  let upper = false, tip = false, lower = false;
+  for (const point of path) {
+    const x = (point.x - left) / w, y = (point.y - top) / h;
+    if ((y < 0.4 || y > 0.6) && x < 0.18) return -1;
+    if (y >= 0.43 && y <= 0.57 && x <= 0.1) tip = true;
+    if (x >= 0.22 && x <= 0.78) {
+      if (y >= 0.08 && y < 0.43) upper = true;
+      if (y >= 0.57 && y <= 0.92) lower = true;
+    }
+  }
+  return upper && tip && lower ? index : -1;
+}
+
 // Formulas use the separate maths module (M8.10), downloaded on first use.
 // It returns a maths result v1 (kind "math"), not a line result.
-async function readFormula(revision, strokes) {
+async function readFormula(revision, strokes, preview) {
   let maths;
   try {
-    maths = await loadFormulaReader(local);
+    maths = await loadFormulaReader(local, preview);
   } catch {
     self.postMessage({ revision, error: "formula-unavailable" });
     return;
   }
   try {
     const start = performance.now();
+    const brace = preview ? possibleBrace(strokes) : -1;
+    if (brace >= 0) {
+      const { layout, math } = await maths.recognizePage(strokes, { maxCandidates: 5 }).catch(() => ({}));
+      // Only display a pair when exactly the leading brace is unresolved.
+      // Each result uses its own local stroke indices, never the whole pad.
+      if (math?.length === 2 && layout.unresolved.length === 1 && layout.unresolved[0] === brace &&
+          math.every(row => !row.result.partial && row.result.candidates[0]?.latex.includes("=")) &&
+          math[0].strokes.length + math[1].strokes.length === strokes.length - 1) {
+        self.postMessage({ revision, equations: math.map(row => row.result.candidates[0]) });
+        return;
+      }
+    }
     const maxCandidates = demo ? 16 : 5;
     const result = await maths.recognize(strokes, { maxCandidates });
     // prior: the LaTeX prior's weight (M8.11c), or null without one. As for
