@@ -56,12 +56,12 @@
       "cargo": [
         "--no-default-features"
       ],
-      "revision": "32c8e1731d1e849281864f8a4a68354ea4629811",
+      "revision": "8206b3138b76ae86733852279d5627c3372d7469",
       "crates": [
         "inkcommons-cursive 0.1.0",
         "oxilangtag 0.1.6"
       ],
-      "sha256": "7015ab0fbea10efffa035d6a8b7861ab05906697c28e359c3d7e022427ddfd51",
+      "sha256": "805fec441e80ddb7eabf274c132997b871556a27d0248402dd405c0b99d58c6c",
       "engine": "inkcommons-cursive"
     },
     "fonts": {
@@ -76,7 +76,7 @@
         "--features",
         "font"
       ],
-      "revision": "32c8e1731d1e849281864f8a4a68354ea4629811",
+      "revision": "8206b3138b76ae86733852279d5627c3372d7469",
       "crates": [
         "arrayvec 0.7.9",
         "bytemuck 1.25.2",
@@ -104,7 +104,7 @@
         "yoke 0.8.4",
         "zerofrom 0.1.8"
       ],
-      "sha256": "27a618fdf840faccc7a608d9e6a279ac317cbdd8ea38b31dcfe7c2a9030f6bfb",
+      "sha256": "02852d849d6034abb777e76ed0fc985bdf309721fe561e536077c8c7843d1631",
       "engine": "inkcommons-cursive"
     },
     "writing-systems": {
