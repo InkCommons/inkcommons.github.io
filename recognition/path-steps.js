@@ -1,6 +1,6 @@
-// The contributor path (/recognition/path/): seven steps, each one writing
-// session on the Evaluate page (`?path=N`) and one ZIP, sent by e-mail as
-// every contribution. Steps 1 to 4 write the prompts of path-v1
+// The contributor path (/recognition/path/): seven steps. A numeric series
+// selects a shorter varied path. The original ?path=N links still provide
+// the complete reference path. Steps 1 to 4 of that path write path-v1
 // (path-prompts.js, generated in InkCommons Recognition from
 // data/prompts/path-v1.toml, CC0), in list order, read by the line model.
 // Steps 5 to 7 write the formulas of the broad maths diagnostic list (the
@@ -9,9 +9,11 @@
 // never part of the path. See docs/data/path-prompts.md there.
 import { pool, steps as textSteps, prompts as textPrompts } from "./path-prompts.js";
 import { sets } from "./capture/math-export.mjs?v=8";
+import { drawRecord } from "./draw.js";
+import { variedText, variedMaths, usesEvaluationList } from "./path-series.js";
 
 export { pool };
-/** The capture page's maths set that steps 5 to 7 write. */
+/** The diagnostic list for the reference path and varied maths steps. */
 export const MATHS_SET = 5;
 const MATHS_STEPS = [[5, "simple"], [6, "structured"], [7, "sentences"]];
 
@@ -26,12 +28,14 @@ export function stepOf(value) {
   return STEPS.find(s => String(s.step) === value) ?? null;
 }
 
-// The maths step's formulas, in list order, in the shape of an Evaluate
+// The maths step's formulas, in writing order, in the shape of an Evaluate
 // prompt read as a formula, with their split: a test formula's reading is
 // shown only once the step is finished, never before its ink is final.
-function mathsPrompts(step) {
-  const set = sets[MATHS_SET];
-  return (set?.prompts ?? []).filter(p => p.step === step).map(p => ({
+function mathsPrompts(step, series) {
+  const set = mathsSetOf(step, series);
+  const candidates = sets[set].prompts.filter(p => set === "eval" || p.step === step);
+  const selected = series === null ? candidates : variedMaths(step, series, candidates);
+  return selected.map(p => ({
     id: p.id, text: p.latex, mathml: p.mathml, category: p.category ?? p.topic, outputType: "formula", language: "und",
     split: p.split,
   }));
@@ -39,13 +43,13 @@ function mathsPrompts(step) {
 
 /**
  * The prompts of a step in a language ("en" or "fr"), in writing order:
- * for a text step, its path-v1 prompts shared by both languages (`und`) or
- * in that language; for a maths step, its formulas.
+ * a numeric series selects a shorter set. Omit it for the original list.
  */
-export function stepPrompts(step, language) {
+export function stepPrompts(step, language, series = null) {
   const found = STEPS.find(s => s.step === step);
   if (!found) return [];
-  if (found.kind === "maths") return mathsPrompts(step);
+  if (found.kind === "maths") return mathsPrompts(step, series);
+  if (series !== null) return variedText(step, language, series);
   return textPrompts.filter(p => p.step === step && (p.language === "und" || p.language === language))
     .map(({ id, category, language: lang, outputType, text, part }) => ({ id, category, language: lang, outputType, text, part }));
 }
@@ -54,21 +58,26 @@ export function stepPrompts(step, language) {
 export const available = step => stepPrompts(step, "en").length > 0;
 
 /** The maths set a maths step exports to, or null for a text step. */
-export const mathsSetOf = step => STEPS.find(s => s.step === step)?.kind === "maths" ? MATHS_SET : null;
+export function mathsSetOf(step, series = null) {
+  if (STEPS.find(s => s.step === step)?.kind !== "maths") return null;
+  return usesEvaluationList(step, series) ? "eval" : MATHS_SET;
+}
 
 /**
  * The manifest's record of a text step's run (writeCaptureZip `draw`): the
- * list, its version and hash, the step's draw category, seed 0 (a path run
- * is never shuffled) and every prompt id of the run, skipped ones included.
+ * actual pool, category, seed and all ids, including skipped prompts.
+ * Only the complete reference steps use the path-v1 contract.
  */
-export function pathDrawRecord(step, prompts) {
+export function pathDrawRecord(step, prompts, series = null) {
   const { category } = STEPS.find(s => s.step === step);
+  if (series !== null) return drawRecord({ category, seed: series }, prompts);
   return { pool: pool.pool, version: pool.version, sha256: pool.sha256, category, seed: 0,
     count: prompts.length, ids: prompts.map(p => p.id) };
 }
 
 /** The run's `set` in the manifest's run summary: `path-<key>`. */
-export const runSet = step => "path-" + STEPS.find(s => s.step === step).key;
+export const runSet = (step, series = null) => "path-" + STEPS.find(s => s.step === step).key +
+  (series === null ? "" : "-varied");
 
 /**
  * Fill an <ol> with the seven steps: the current one marked with
@@ -93,5 +102,7 @@ export function renderProgress(list, { current = null, written = new Set(), link
   }
 }
 
-/** The steps with a run kept in a saved session (`run.path`). */
-export const writtenSteps = session => new Set((session?.runs ?? []).map(run => run.path).filter(Boolean));
+/** Older sessions have no series and belong to the full reference path. */
+export const writtenSteps = (session, series = null, language = null) => new Set((session?.runs ?? [])
+  .filter(run => run.path && (run.series ?? null) === series &&
+    (series === null || !language || run.path >= 5 || run.lang === language)).map(run => run.path));

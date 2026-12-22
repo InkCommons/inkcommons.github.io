@@ -8,7 +8,7 @@ export { pool, categories, sizes };
 export const mixed = "mixed";
 
 // Mulberry32: a small 32-bit generator, the same in every browser.
-function generator(seed) {
+export function generator(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -19,7 +19,7 @@ function generator(seed) {
   };
 }
 
-function shuffle(items, random) {
+export function shuffle(items, random) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
