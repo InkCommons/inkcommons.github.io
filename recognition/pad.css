@@ -1,3 +1,4 @@
+@import url("../inputs/gestures/player.css?v=3");
 .sheet {
   position: relative;
   background: var(--sheet);
@@ -159,3 +160,50 @@ button:has(> .icon-slot):not([hidden]) { display: inline-flex; align-items: cent
 .inkml-dialog-actions { display: flex; justify-content: flex-end; gap: 10px }
 :is(#truth-text, #inkml-reading).inkml-latex { font-family: ui-monospace, monospace; font-size: .9em }
 .inkml-drop { outline: 3px dashed var(--red); outline-offset: 2px }
+
+/* A compact split button keeps the eraser mode reachable without holding. */
+.ink-tools { position: relative; display: inline-flex; gap: 0 }
+.ink-tools > button { display: grid; place-items: center; padding: 0; width: 44px }
+.ink-tools .icon { width: 20px; height: 20px }
+.ink-tools #eraser { border-radius: 0; margin-left: -1px }
+.ink-tools #pen { border-radius: 4px 0 0 4px }
+.ink-tools #eraser-options { width: 32px; border-radius: 0 4px 4px 0; margin-left: -1px }
+.ink-tools button[aria-pressed="true"] { color: var(--paper); background: var(--ink) }
+.ink-tools .eraser-choices {
+  position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  padding: 5px; background: var(--paper); border: 1px solid var(--outline); border-radius: 6px;
+  box-shadow: 0 3px 14px #0002; width: max-content;
+}
+.eraser-choices button { display: block; width: 100%; border-color: transparent; padding-inline: 10px }
+#pad.erasing { cursor: url("./eraser-cursor.svg") 13 13, crosshair }
+
+#gestures { display: inline-flex; gap: 6px; align-items: center }
+#gestures svg, .gesture-dialog > div > svg {
+  width: 30px; fill: none; stroke: var(--ink); stroke-width: 2.5;
+  stroke-linejoin: round; stroke-linecap: round;
+}
+#gestures svg path:last-child, .gesture-dialog > div > svg path:last-child { stroke: var(--red) }
+.gesture-dialog {
+  box-sizing: border-box; width: min(460px, calc(100vw - 24px)); max-height: 90dvh;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--outline);
+  border-radius: 10px; padding: 18px; font: 14px/1.45 system-ui, sans-serif;
+  overscroll-behavior: contain;
+}
+.gesture-dialog::backdrop { background: rgb(0 0 0 / .4) }
+.gesture-dialog h2 { font-size: 24px; margin: 0 0 10px }
+.gesture-dialog p { margin: 8px 0 14px; color: var(--copy); font: inherit }
+.gesture-dialog > div { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--outline) }
+.gesture-dialog > div > svg { width: 100% }
+.gesture-dialog strong { display: block; font-size: 15px; margin-bottom: 3px }
+.gesture-dialog label { display: block; cursor: pointer }
+.gesture-dialog input[type=checkbox] { width: 21px; height: 21px; margin: 0; accent-color: var(--red) }
+.gesture-dialog button { display: block; width: 100%; margin-top: 8px }
+#gestures-done { background: var(--ink); color: var(--paper) }
+#selection-actions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+#selection-actions button { padding-inline: 10px }
+#selection-open { color: var(--red) }
+#pad.moving-ink { cursor: grabbing }
+#gesture-close { float: right; width: 44px; margin: -10px -8px 0 0; padding: 0; font-size: 24px; border: 0 }
+
+#redo-ink { display: grid; place-items: center; padding: 0; width: 44px }
+#redo-ink .icon { width: 20px; height: 20px; transform: scaleX(-1) }

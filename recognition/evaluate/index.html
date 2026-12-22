@@ -11,17 +11,17 @@
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
-  <script src="../../i18n/recognition-evaluate.js?v=19"></script>
+  <script src="../../i18n/recognition-evaluate.js?v=20"></script>
   <script src="../../i18n/recognition-consent.js?v=6"></script>
-  <script src="../../i18n/recognition-path.js?v=2"></script>
+  <script src="../../i18n/recognition-path.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=8">
+  <link rel="stylesheet" href="../pad.css?v=11">
   <link rel="stylesheet" href="../prompts.css?v=2">
   <link rel="stylesheet" href="../consent.css?v=5">
-  <link rel="stylesheet" href="../path/path.css?v=1">
+  <link rel="stylesheet" href="../path/path.css?v=2">
   <link rel="stylesheet" href="evaluate.css?v=11">
-  <script type="module" src="evaluate.js?v=26"></script>
+  <script type="module" src="evaluate.js?v=31"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -39,7 +39,7 @@
     <section id="path-banner" class="path-banner" aria-labelledby="path-title" hidden>
       <h2 id="path-title" tabindex="-1"></h2>
       <ol id="path-progress" class="path-progress"></ol>
-      <a href="../path/" data-i18n="path.back">← Back to the writing path</a>
+      <a id="path-back" href="../path/" data-i18n="path.back">← Back to the writing path</a>
     </section>
     <p id="adapt-intro" class="adapt-intro" hidden data-i18n="evaluate.adapt.intro">Adapt is now part of this page. Write a few prompts first: after the score, choose Adapt to my handwriting to compare the readings before and after.</p>
 
@@ -52,6 +52,13 @@
             <select id="language" autocomplete="off">
               <option value="en">English</option>
               <option value="fr" lang="fr">Français</option>
+            </select>
+          </label>
+          <label hidden><span data-i18n="path.mode">Writing path</span>
+            <select id="path-mode" autocomplete="off" aria-describedby="preview">
+              <option value="varied" data-i18n="path.varied">Short and varied</option>
+              <option value="long" data-i18n="path.long">Long and varied</option>
+              <option value="fixed" data-i18n="path.fixed">Full reference list</option>
             </select>
           </label>
           <label><span data-i18n="evaluate.set">Prompts</span>
@@ -76,6 +83,8 @@
           <span id="size-fixed" class="visually-hidden" hidden data-i18n="evaluate.size.fixed">This set always has the same texts, so their number can’t be changed.</span>
         </div>
         <p id="preview" role="status"></p>
+        <button id="path-refresh" type="button" hidden data-i18n="path.refresh">New selection</button>
+        <span id="path-status" role="status"></span>
         <p id="maths-note" class="maths-note" hidden data-i18n="evaluate.maths.note">The formula reader is a research preview trained on synthetic and handwritten formulas. The score compares LaTeX tokens. Adapting to your handwriting isn’t available for formulas.</p>
         <p id="lines-note" class="maths-note" hidden data-i18n="evaluate.lines.note">Copy each text line by line, as shown: two to four lines, with short and long lines, numbers and an indented line. For one text you choose where the lines break. The model finds the lines, then reads each one. Adapting to your handwriting isn’t available for texts on several lines.</p>
         <fieldset id="input-method"></fieldset>
@@ -304,6 +313,7 @@
 
       <div class="controls again">
         <button type="button" id="chain" aria-describedby="chain-p"><span data-icon="next"></span><span class="label" data-i18n="evaluate.chain">Chain another set</span></button>
+        <button type="button" id="keep-more" hidden data-i18n="path.keepMore">Keep and try new prompts for this step</button>
         <button type="button" id="again" class="primary" data-i18n="evaluate.again">Evaluate again</button>
       </div>
       <p id="chain-p" data-i18n="evaluate.chain.p">Chain another set keeps this run in My session, in this browser, and lets you choose and write another set.</p>

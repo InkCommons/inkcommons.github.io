@@ -1,6 +1,6 @@
 import { createReview } from "./symbol-review.js?v=3";
 import { createFormulaPrompt } from "../formula-prompt.js";
-import { createPad, padToolbar } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js?v=gestures2";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
 import { writingTimes } from "../writing-time.mjs";
@@ -13,7 +13,7 @@ import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multil
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml } from "../math-display.mjs";
 import { displayText } from "../locale-numbers.mjs";
-import { fillIcons, setIcon } from "../icons.js";
+import { fillIcons, setIcon } from "../icons.js?v=inktools1";
 import { createFullscreen } from "../demo/fullscreen.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { chosen as chosenSize, choose, xHeightOf, X_HEIGHT } from "../guides.js";
@@ -200,7 +200,9 @@ function changed() {
   const error = checked() ? "" : invalid.test(reference.value) ? "capture.invalid" :
     !reference.value.trim() && canEdit ? "capture.empty" : "";
   set(get("error"), error);
-  get("undo").disabled = get("clear").disabled = !canEdit;
+  get("undo").disabled = !pad.canUndo;
+  document.getElementById("redo-ink").disabled = !pad.canRedo;
+  get("clear").disabled = !canEdit;
   get("confirm").disabled = !canEdit || !!error || (checked() && !shown.checked);
   get("skip").disabled = pad.drawing;
   checkRows();

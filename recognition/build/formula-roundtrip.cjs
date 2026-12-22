@@ -42,6 +42,46 @@ async function check(browser, root, lang, same) {
     assert.equal(await page.locator("#formula-latex").innerText(), canonical);
     assert.equal(await page.innerText("#formula-roundtrip"), same);
   }
+  // Lasso the x² in the demo's six-stroke x² + 1 and wrap only that
+  // selection. The preview model also proposes a radical covering + 1.
+  await page.click("#clear");
+  await page.click("#sample");
+  await page.locator("#pad").evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect(), scale = rect.height / 180;
+    const corners = [[20,32], [112,32], [112,105], [20,105], [20,32]];
+    const points = corners.slice(1).flatMap(([x,y], i) => Array.from({length: 10}, (_, k) => [
+      corners[i][0] + (x - corners[i][0]) * k / 10, corners[i][1] + (y - corners[i][1]) * k / 10,
+    ]));
+    points.push(corners[0]);
+    points.forEach(([x, y], i) => {
+      const up = i === points.length - 1;
+      canvas.dispatchEvent(new PointerEvent(up ? "pointerup" : i ? "pointermove" : "pointerdown", {
+        pointerType: "pen", pointerId: 7, button: 0, buttons: up ? 0 : 1,
+        clientX: rect.left + x * scale, clientY: rect.top + y * scale,
+      }));
+    });
+  });
+  const waitFor = latex => page.waitForFunction(value =>
+    document.querySelector("#selected-reading").value === value, latex);
+  await waitFor("x ^ { 2 }");
+  await page.click("#selection-open");
+  await page.click("#selection-edit");
+  await page.click("#wrap-root");
+  await page.click("#rewrite");
+  const wrapped = "\\sqrt { x ^ { 2 } } + 1";
+  // Replay must follow the displayed correction even if it is ranked second.
+  const checkReplay = async latex => {
+    await waitFor(latex);
+    assert.equal(await page.innerText("#formula-latex"), latex);
+    const url = new URL(await page.locator("#formula-replay").evaluate(link => link.href));
+    assert(!url.searchParams.has("latex"));
+    assert.equal(new URLSearchParams(url.hash.slice(1)).get("latex"), latex);
+  };
+  await checkReplay(wrapped);
+  await page.click("#undo");
+  await checkReplay("x ^ { 2 } + 1");
+  await page.click("#redo-ink");
+  await checkReplay(wrapped);
   assert.deepEqual(errors, []);
   await page.close();
 }

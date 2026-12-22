@@ -392,7 +392,7 @@ function wordId(i) {
 
 // `startedAt` (ISO 8601 UTC, ../writing-time.mjs) becomes the context's
 // timestamp, the time the T channel counts from.
-function documentXml(traces, truth, language, startedAt) {
+function documentXml(traces, truth, language, startedAt, generated = []) {
     const traceIds = traces.map((_, i) => 't' + i);
     const profile = { version: 1, traceIds, truthSpans: [], recognition: null };
     return `<?xml version="1.0" encoding="UTF-8"?>
@@ -406,7 +406,8 @@ function documentXml(traces, truth, language, startedAt) {
     </traceFormat>${timestampXml(startedAt)}
   </context>
   <annotation type="truth">${truth}</annotation>
-  <annotation type="source">inkcommons-capture</annotation>
+  <annotation type="source">${generated.length ? 'inkcommons-formula-edit' : 'inkcommons-capture'}</annotation>${generated.length ?
+    '\n  <annotation type="synthetic-traces">' + generated.join(' ') + '</annotation>' : ''}
   <annotation type="language">${language}</annotation>
   <annotation type="inkcommons-profile" encoding="application/json">${JSON.stringify(profile)}</annotation>
 ${traces.map((data, i) => `  <trace xml:id="t${i}">${data}</trace>`).join('\n')}
@@ -570,7 +571,7 @@ function metadata(prompt, pointerTypes) {
         ['pen', 'touch', 'mouse', 'unknown'].includes(t)), 'pointer types');
 }
 
-function padXml(strokes, truth, language, startedAt) {
+function padXml(strokes, truth, language, startedAt, generated) {
     check(Array.isArray(strokes) && strokes.length, 'strokes');
     const start = strokes[0].points[0]?.t;
     return documentXml(strokes.map(({ points }) => {
@@ -579,12 +580,14 @@ function padXml(strokes, truth, language, startedAt) {
             check([x, y, t, pressure].every(Number.isFinite), 'point');
             return `${x} ${y} ${t - start} ${pressure}`;
         }).join(', ');
-    }), truth, language, startedAt);
+    }), truth, language, startedAt, generated);
 }
 
 /** One InkML document for the current pad, in the capture profile, for download. */
 export function inkmlDocument(strokes, truth = '', language = 'und') {
-    return padXml(strokes, truth, language);
+    // Only the standalone demo can mix generated formula ink with pen input.
+    const generated = strokes.flatMap((stroke, i) => !stroke.synthetic && stroke.symbol == null ? [] : ['t' + i]);
+    return padXml(strokes, truth, language, undefined, generated);
 }
 
 /** Read a private capture ZIP. The returned samples can go directly to rebuildAdapter. */

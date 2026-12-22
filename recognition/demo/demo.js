@@ -1,24 +1,25 @@
+import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
 import { formulaAddress, linkedFormula } from "../../cursive/formulas/address.mjs";
-import { createPad, padToolbar } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js?v=gestures3";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";
 import { createPlayer } from "../school/player.js";
-import { inkmlDocument } from "./collection.mjs";
+import { inkmlDocument } from "./collection.mjs?v=edits1";
 import { createDebugView } from "./debug.js?v=fusion1";
 import { createFullscreen } from "./fullscreen.js";
-import { createFormulaEditor } from "./formula-edit.js";
+import { createFormulaEditor } from "./formula-edit.js?v=2";
 import { linkedSettings, trackLink } from "./link.js";
-import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js";
-import { fillIcons, setIcon } from "../icons.js";
+import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js?v=edits1";
+import { fillIcons, setIcon } from "../icons.js?v=inktools1";
 
 // The buttons' line icons (../icons.js), next to their labels.
 fillIcons();
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?adapt=1&local";
-const pad = createPad(document.querySelector("#pad"), changed);
+const pad = createPad(document.querySelector("#pad"), changed, { movable: true });
 // A deep link overrides the saved language, output type and debug mode.
 const deepLink = linkedSettings(document.querySelector("#output-type"));
 // Debug mode only adds a view: turning it on or off reads the ink again.
@@ -38,6 +39,7 @@ const outputType = document.querySelector("#output-type");
 const confirm = document.querySelector("#confirm");
 const reference = document.querySelector("#reference");
 const results = document.querySelector("#results");
+const suggestions = createSuggestions();
 const replay = document.querySelector("#replay");
 const input = document.querySelector("#input");
 const alignment = document.querySelector("#alignment");
@@ -117,9 +119,13 @@ let ready = false;
 let revision = 0;
 
 // Pass a dictionary key, or "" for no message.
-function show(key, snapshot, readingMethod) {
+function show(key, snapshot, readingMethod, extra) {
+  const preferred = snapshot?.kind === "math" && formulaEditor.preferred(snapshot.candidates);
+  suggestions(snapshot, preferred ? [preferred] : extra);
   if (!replay.hidden) closeReplay();
   result = snapshot;
+  editSelection.hidden = !isFormula();
+  editSelection.disabled = !pad.selection || !snapshot?.candidates?.[0]?.latex;
   const method = document.querySelector("#reading-method");
   method.hidden = !readingMethod;
   method.dataset.method = readingMethod ?? "";
@@ -127,7 +133,7 @@ function show(key, snapshot, readingMethod) {
   const candidates = result?.candidates ?? [];
   linesBest.hidden = true;
   showTruth(result);
-  if (result?.kind === "math") return showFormula(key, candidates);
+  if (result?.kind === "math") return showFormula(key, candidates, preferred);
   formulaBest.hidden = true;
   formulaReplay.removeAttribute("href");
   if (result?.lines) return showLines(key, result.lines, result.text);
@@ -199,7 +205,7 @@ function showTruth(snapshot) {
   set(truthNote, truthFormula ? "inkml.truth.formula.note" : "inkml.truth.note");
   const math = snapshot?.kind === "math";
   const reading = math ? snapshot.candidates?.[0]?.latex : snapshot?.text ?? snapshot?.candidates?.[0]?.text;
-  if (!truth || reading == null || math !== truthFormula) {
+  if ((isFormula() && pad.selection) || !truth || reading == null || math !== truthFormula) {
     set(truthScore, "");
     return;
   }
@@ -214,15 +220,17 @@ function showTruth(snapshot) {
 
 // A maths result v1: the best reading as native MathML with its LaTeX, then
 // every candidate with its score. The model gesture is for words only.
-function showFormula(key, candidates) {
+function showFormula(key, candidates, preferred) {
+  const best = preferred ?? candidates[0];
+  if (best !== candidates[0]) key = "demo.formula.preferred";
   confirm.hidden = true;
   reference.value = "";
   set(message, key);
   document.querySelector("#score").hidden = !candidates.length;
   document.querySelector("#explanation").hidden = !candidates.length;
   formulaBest.hidden = !candidates.length;
-  formulaMath.replaceChildren(...[mathml(candidates[0]?.mathml)].filter(Boolean));
-  formulaLatex.textContent = candidates[0]?.latex ?? "";
+  formulaMath.replaceChildren(...[mathml(best?.mathml)].filter(Boolean));
+  formulaLatex.textContent = best?.latex ?? "";
   // Only the proposed LaTeX crosses tabs. Keep it out of HTTP requests.
   formulaReplay.hidden = !formulaLatex.textContent;
   if (formulaLatex.textContent) {
@@ -255,12 +263,16 @@ function showFormula(key, candidates) {
 }
 
 
+function readingInk() {
+  return isFormula() && pad.selection ? pad.strokes.filter(s => pad.selection.items.has(s)) : pad.strokes;
+}
+
 function read() {
   clearTimeout(timer);
   recognise.disabled = true;
   show("demo.recognising");
   worker.postMessage({
-    revision, outputType: outputType.value, strokes: pad.strokes.map(stroke => stroke.points),
+    revision, outputType: outputType.value, strokes: readingInk().map(stroke => stroke.points),
     debug: debugView.enabled, multiline: !isFormula(),
   });
 }
@@ -272,7 +284,9 @@ function changed() {
   debugView.clear();
   const canEdit = pad.strokes.length > 0 && !pad.drawing;
   sample.hidden = pad.strokes.length > 0;
-  undo.disabled = clear.disabled = !canEdit;
+  undo.disabled = !pad.canUndo;
+  document.getElementById("redo-ink").disabled = !pad.canRedo;
+  clear.disabled = !canEdit;
   // An opened file without times or pressure can't be saved in the capture profile.
   saveInk.disabled = !canEdit || !pad.strokes.every(({ points }) =>
     points.every(p => Number.isFinite(p.t) && Number.isFinite(p.pressure)));
@@ -308,12 +322,12 @@ function receive({ data }) {
     else if (data.result.kind === "math") {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       formulaEditor.reading(data.result.candidates[0]?.latex ?? "");
-      debugView.showMath(data.result, pad.strokes, data.ms, data.prior);
+      debugView.showMath(data.result, readingInk(), data.ms, data.prior);
     } else if (data.lines) {
-      show("", { ...data.result, lines: data.lines, text: data.text }, data.method);
+      show("", { ...data.result, lines: data.lines, text: data.text }, data.method, data.extra);
       debugView.showLines(data.lines, pad.strokes);
     } else {
-      show(data.result.candidates.length ? "" : "demo.empty", data.result, data.method);
+      show(data.result.candidates.length ? "" : "demo.empty", data.result, data.method, data.extra);
       debugView.show(data.debug, pad.strokes);
     }
   }
@@ -383,7 +397,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=fusion1", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=inktools1", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();
@@ -418,7 +432,20 @@ sample.addEventListener("click", () => {
 // Clearing changes the revision, so a pending reading is dropped.
 // The demo is free writing: the Paper control (paper.js) remembers a paper
 // per Read-as type.
+const editSelection = document.createElement("button");
+editSelection.id = "selection-edit";
+editSelection.type = "button";
+editSelection.disabled = true;
+editSelection.hidden = !isFormula();
+set(editSelection, "demo.formula.selection");
+editSelection.onclick = () => {
+  const latex = document.querySelector("#selected-reading").value;
+  if (!pad.selection || !result?.candidates?.some(c => c.latex === latex)) return;
+  editSelection.closest("dialog").close();
+  formulaEditor.load(latex);
+};
 const toolbar = padToolbar(pad, { undo, clear, link: true, paper: outputType.value, settings: document.querySelector("#pad-settings") });
+document.querySelector("#selection-keep").before(editSelection);
 // Build the file on click so no blob: link stays in the page.
 saveInk.addEventListener("click", () => {
   if (!pad.strokes.length || pad.drawing) return;

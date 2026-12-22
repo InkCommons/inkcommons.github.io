@@ -1,5 +1,5 @@
 import { createFormulaPrompt } from "../formula-prompt.js";
-import { createPad, padToolbar } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js?v=gestures2";
 import { createFormulaPad } from "../formula-pad.js";
 import { createFullscreen } from "../demo/fullscreen.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
@@ -17,12 +17,12 @@ import { displayText } from "../locale-numbers.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=9";
 import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
-import { fillIcons, setIcon, resultMark } from "../icons.js";
+import { fillIcons, setIcon, resultMark } from "../icons.js?v=inktools1";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
 import { createSession } from "./session.js?v=5";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
-import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js";
+import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js?v=3";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -41,7 +41,7 @@ import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRe
 // "Chain another set" keeps a finished run in "My session" (./session.js),
 // saved in this browser until the writer removes it or clears the session.
 // ?path=1 to ?path=7 writes one step of the contributor path
-// (../path-steps.js): its prompts in list order, the step's ZIP, and "Next
+// (../path-steps.js): a reference list or a varied series, the step's ZIP, and "Next
 // step" keeps the run in My session, then sets up the following step.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
@@ -142,20 +142,39 @@ if (["10", "20", "40"].includes(linked.size)) size.value = linked.size;
 // The contributor path step of ?path=N, when the site has its prompts.
 let pathStep = stepOf(params.get("path"));
 if (pathStep && !stepAvailable(pathStep.step)) pathStep = null;
+// Preserve old path links. Series zero is a valid varied selection.
+const pathMode = get("path-mode");
+const longPath = () => pathMode.value === "long";
+let series = pathStep ? parseSeed(params.get("series")) : null;
+if (pathStep && params.get("length") === "long" && params.get("series") !== "fixed") {
+  pathMode.value = "long";
+  series ??= newSeed();
+} else pathMode.value = series === null ? "fixed" : "varied";
+function pathLink(step) {
+  const link = new URLSearchParams({ lang: language.value });
+  if (step) link.set("path", String(step));
+  if (series !== null || !step) link.set("series", String(series ?? "fixed"));
+  if (longPath()) link.set("length", "long");
+  if (local) link.set("local", "");
+  return (step ? "?" : "../path/?") + link;
+}
 // The step's banner: its title, the seven steps (those kept in My session
 // marked as written) and the way back to the path.
 function showPath() {
   const banner = get("path-banner");
   banner.hidden = !pathStep;
+  pathMode.closest("label").hidden = !pathStep;
+  get("path-refresh").hidden = series === null;
   // A step chooses its prompts: no set and no size to choose.
   choice.closest("label").hidden = size.closest("label").hidden = !!pathStep;
-  // The page's lead says prompts are drawn at random: a step's are not.
   if (!pathStep) return;
   set(get("hint"), "path.hint");
+  get("path-back").href = pathLink(null);
+  set(get("again"), series === null ? "path.again.fixed" : "path.again.varied");
   set(get("path-title"), () => t("path.banner.title", { step: pathStep.step, total: STEPS.length,
     title: t("path.step." + pathStep.key) }));
-  renderProgress(get("path-progress"), { current: pathStep.step, written: writtenSteps(session?.current),
-    link: step => stepAvailable(step) ? "?path=" + step + (local ? "&local" : "") : null });
+  renderProgress(get("path-progress"), { current: pathStep.step, written: writtenSteps(session?.current, series, language.value, longPath()),
+    link: step => stepAvailable(step) ? pathLink(step) : null });
 }
 
 // One record per reached prompt: { prompt, item, strokes, reading, model,
@@ -176,7 +195,11 @@ let loaded = null;
 
 
 function address() {
-  if (pathStep) return;
+  if (pathStep) {
+    history.replaceState(history.state, "", pathLink(pathStep.step) + location.hash);
+    showPath();
+    return;
+  }
   const next = new URLSearchParams(location.search);
   next.set("lang", language.value);
   next.set("set", choice.value);
@@ -238,8 +261,9 @@ function showSize(category, lang) {
 function preview() {
   const category = choice.value, lang = language.value;
   if (pathStep) {
-    const count = stepPrompts(pathStep.step, lang).length;
-    set(get("preview"), () => t("path.preview", { count }));
+    const count = stepPrompts(pathStep.step, lang, series, longPath()).length;
+    const key = series === null ? "path.preview" : longPath() ? "path.preview.long" : "path.preview.varied";
+    set(get("preview"), () => t(key, { count }));
     get("maths-note").hidden = pathStep.kind !== "maths";
     get("lines-note").hidden = true;
     startState();
@@ -344,7 +368,8 @@ function changed() {
   // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
   input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes]);
   const canEdit = pad.strokes.length > 0 && !pad.drawing && !waiting;
-  get("undo").disabled = !canEdit;
+  get("undo").disabled = !pad.canUndo || !!waiting;
+  document.getElementById("redo-ink").disabled = !pad.canRedo || !!waiting;
   // Clear also cancels a pending reading of this prompt.
   get("clear").disabled = !(pad.strokes.length > 0 && !pad.drawing);
   get("read").disabled = !canEdit || !ready;
@@ -422,12 +447,12 @@ function start() {
     page: window.InkCommonsI18n.lang === "fr" ? "fr" : "en" };
   linked.seed = null;
   if (pathStep) {
-    // A path step: its prompts in list order, never shuffled (seed 0). A
-    // maths step reads as the Math formulas set and exports to its list.
+    // Freeze the selection for the entire run, including delayed exports.
     const maths = pathStep.kind === "maths";
-    Object.assign(running, { path: pathStep.step, set: maths ? MATHS : runSet(pathStep.step), seed: 0,
-      ...(maths ? { mathsSet: mathsSetOf(pathStep.step) } : {}) });
-    prompts = stepPrompts(pathStep.step, running.lang).map(item => maths ?
+    Object.assign(running, { path: pathStep.step, series, longPath: longPath(),
+      set: maths ? MATHS : runSet(pathStep.step, series, longPath()),
+      seed: series ?? 0, ...(maths ? { mathsSet: mathsSetOf(pathStep.step, series) } : {}) });
+    prompts = stepPrompts(pathStep.step, running.lang, running.series, running.longPath).map(item => maths ?
       { ...item, latex: item.text, text: displayLatex(item.text, running.page) } :
       { ...item, text: displayText(item.text, running.page, item.language) });
     running.size = prompts.length;
@@ -530,6 +555,10 @@ function finish() {
   // On the path, chaining keeps the step and goes on to the next one.
   const last = running.path === STEPS.length;
   get("keep-export").hidden = !last || !written.length;
+  get("keep-more").hidden = series === null || !written.length;
+  get("keep-more").disabled = false;
+  get("again").classList.toggle("primary", get("keep-more").hidden);
+  get("chain").classList.toggle("primary", !get("keep-more").hidden);
   if (running.path) set(get("export"), "path.export.single");
   // Elsewhere the markup keeps its own labels (their English is in the HTML).
   if (running.path) {
@@ -624,6 +653,8 @@ function reportPrompts(skipped) {
   set(get("seed"), running.path ? "" : () => t("evaluate.seed", { seed: running.seed }));
   const same = running.path ? new URLSearchParams({ lang: running.lang, path: running.path }) :
     new URLSearchParams({ lang: running.lang, set: running.set, size: running.size, seed: running.seed });
+  if (running.path && running.series !== null) same.set("series", String(running.series));
+  if (running.longPath) same.set("length", "long");
   if (!running.path && fixedCount(running.set, running.lang) !== null) same.delete("size");
   if (local) same.set("local", "");
   get("same").search = "?" + same;
@@ -835,7 +866,7 @@ function linesSamples(written) {
     strokes, guides, ...times, ...(model && decoding ? { reading: { text: reading, model, decoding } } : {}) }));
 }
 // The drawn run: pool, hash, seed and every drawn prompt id, skipped ones included.
-const drawn = () => running.path ? pathDrawRecord(running.path, prompts) :
+const drawn = () => running.path ? pathDrawRecord(running.path, prompts, running.series) :
   drawRecord({ category: running.set, seed: running.seed }, prompts);
 
 // Same rule as Capture: credit and uses from consent.js. A contribution
@@ -890,6 +921,7 @@ function sessionRun() {
     set: running.set, lang: running.lang, page: running.page, size: running.size, seed: running.seed,
     // A path step: its number, and for formulas the list they export to.
     ...(running.path ? { path: running.path } : {}), ...(running.mathsSet ? { mathsSet: running.mathsSet } : {}),
+    ...(running.series != null ? { series: running.series } : {}), ...(running.longPath ? { longPath: true } : {}),
     finishedAt, list: maths ? "eval" : list(), draw: maths || lines ? null : drawn(),
     skipped: records.length - samples().length,
     samples: samples().map(({ prompt, item, strokes, guides, times, modelShown, reading, candidates, lines: read, model, decoding }, i) => {
@@ -1056,6 +1088,7 @@ function setupAgain() {
   profile.home();
   get("results").hidden = true;
   get("setup").hidden = false;
+  set(get("path-status"), "");
   get("inkml").hidden = false;
   showLines(null);
   pad.reset();
@@ -1064,7 +1097,19 @@ function setupAgain() {
   session.show(true);
   (pathStep ? get("path-title") : choice).focus();
 }
-get("again").addEventListener("click", setupAgain);
+function tryAgain() {
+  if (series !== null) {
+    series = (series + 1) >>> 0;
+    address();
+  }
+  setupAgain();
+}
+get("again").addEventListener("click", tryAgain);
+get("keep-more").addEventListener("click", () => {
+  if (!running || series === null || !samples().length) return;
+  session.add(sessionRun());
+  tryAgain();
+});
 // A shortcut from the last step or the path overview. Use the same export
 // form, including its input, optional profile and consent checks. Keep the
 // session in this tab even when the browser cannot persist it.
@@ -1105,9 +1150,9 @@ get("chain").addEventListener("click", () => {
     const next = STEPS.find(s => s.step > step && stepAvailable(s.step));
     if (!next) {
       // Every save has finished before the path page reads the session.
-      get("chain").disabled = get("again").disabled = get("keep-export").disabled = true;
+      get("chain").disabled = get("again").disabled = get("keep-export").disabled = get("keep-more").disabled = true;
       session.saved().then(saved => {
-        if (saved) return location.assign("../path/" + (local ? "?local" : ""));
+        if (saved) return location.assign(pathLink(null));
         get("again").disabled = get("keep-export").disabled = false;
         setupAgain();
         prepareSessionZip();
@@ -1115,10 +1160,7 @@ get("chain").addEventListener("click", () => {
       return;
     }
     pathStep = next;
-    const link = new URLSearchParams(location.search);
-    link.set("path", String(next.step));
-    history.replaceState(history.state, "", location.pathname + "?" + link + location.hash);
-    showPath();
+    address();
     if (wanted() !== loaded) load();
   }
   setupAgain();
@@ -1144,7 +1186,7 @@ get("finish").addEventListener("click", finish);
 // per Read-as type, shared with the demo. Each set has one: the Read-as type
 // its prompts are mostly read with, "auto" for the mixed set.
 const PAPER_MODES = { "path-letters": "text", "path-digits": "number", "path-words": "text", "path-units": "alphanumeric", multiline: "text", maths: "formula", numbers: "number", symbols: "alphanumeric", letters: "text", words: "text", sentences: "text" };
-const paperMode = () => (running && PAPER_MODES[running.set]) || "auto";
+const paperMode = () => (running && PAPER_MODES[running.path && !isMaths() ? runSet(running.path) : running.set]) || "auto";
 const toolbar = padToolbar(pad, {
   undo: get("undo"), clear: get("clear"), link: true, paper: "auto", settings: get("pad-settings"),
   onClear() {
@@ -1159,6 +1201,19 @@ const toolbar = padToolbar(pad, {
 get("retry").addEventListener("click", load);
 licence.addEventListener("change", exportState);
 
+// These controls live in setup. A running or saved step keeps its own selection.
+pathMode.addEventListener("change", () => {
+  series = pathMode.value === "fixed" ? null : series ?? newSeed();
+  set(get("path-status"), "");
+  address();
+  preview();
+});
+get("path-refresh").addEventListener("click", () => {
+  series = (series + 1) >>> 0;
+  address();
+  preview();
+  set(get("path-status"), "path.selection.updated");
+});
 language.addEventListener("change", () => {
   chosen = true;
   address();
@@ -1178,6 +1233,7 @@ window.addEventListener("inkcommons-language", () => {
   const lang = window.InkCommonsI18n.lang;
   if (chosen || get("setup").hidden || language.value === lang) return;
   language.value = lang;
+  if (pathStep) address();
   load();
 });
 if (params.get("export") === "session") {

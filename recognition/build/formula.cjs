@@ -44,7 +44,7 @@ async function check(browser) {
   await page.goto(new URL("recognition/demo/?local&lang=en&debug=1", root).href);
   await page.getByText(/Readings update/).waitFor();
   assert(await page.isHidden("#formula-note"));
-  // Other types never download the maths module.
+  // Auto does not download the maths module for an ordinary line.
   await write(page, formulas[0].strokes);
   await page.locator("#candidates bdi").first().waitFor();
   assert.deepEqual(downloads, []);
@@ -100,6 +100,13 @@ async function check(browser) {
   const fraction = await page.locator("#debug-relations li").allInnerTexts();
   assert(fraction.includes("1: above -"), fraction.join(" | "));
   assert(fraction.includes("2: below -"), fraction.join(" | "));
+
+  // Auto keeps the scored line reader separate and offers the complete
+  // fraction first for copying, with inline delimiters.
+  await page.selectOption("#output-type", "auto");
+  await page.waitForFunction(() => document.querySelector("#selected-reading").value.replace(/\s/g, "") === "$\\frac{1}{2}$");
+  assert(await page.locator("#suggestions button").count() > 1);
+  assert(await page.locator("#suggestions button").first().locator("mfrac").count());
 
   // The module and each model downloaded once.
   assert.deepEqual([...downloads].sort(), [...MATH_FILES].sort());

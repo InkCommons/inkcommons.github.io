@@ -7,6 +7,7 @@
 // components of the Formulas page (cursive/formulas/).
 import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk, xHeight } from "../../cursive/formulas/formula-ink.js";
 import { paperOf, alignment, paperBaseline } from "../paper.js";
+import { mathml } from "../math-display.mjs";
 import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
 import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=4";
@@ -34,6 +35,37 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
   };
   let field = null, engine = null, expected = null, pending = null, ink = null;
 
+  rewrite.removeAttribute("data-i18n");
+  let target = null, version = 0;
+  // A page is restored by identity on Undo/Redo. Never transfer an edit
+  // preference to a different file, a changed stroke or a new selection.
+  const corrections = new WeakMap();
+  const controls = document.createElement("div");
+  controls.className = "formula-wrap";
+  for (const [name, wrap] of Object.entries({
+    root: x => `\\sqrt{${x}}`, fraction: x => `\\frac{${x}}{1}`,
+    power: x => `{${x}}^{2}`, index: x => `{${x}}_{1}`,
+  })) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "wrap-" + name;
+    set(button, "demo.formula." + name);
+    button.onclick = () => {
+      if (!field?.value.trim()) return;
+      field.value = wrap(field.value);
+      field.focus();
+    };
+    controls.append(button);
+  }
+  box.after(controls);
+  pad.canvas.addEventListener("ink-selection", () => {
+    if (target !== pad.selection) {
+      version++;
+      panel.hidden = true;
+      rewrite.disabled = true;
+    }
+  });
+
   async function ready() {
     pending ??= Promise.all([
       loadFormulaEngine(),
@@ -58,8 +90,14 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   /** Put `latex` (a reading) in the field, opening the panel. */
   async function load(latex) {
+    target = pad.selection;
+    const token = ++version;
+    rewrite.disabled = true;
     panel.hidden = false;
+    modes[0].closest("fieldset").hidden = !!target;
+    set(rewrite, target ? "demo.formula.replaceSelection" : "demo.formula.rewrite");
     await ready();
+    if (token !== version || target !== pad.selection || panel.hidden) return;
     field.value = latex;
     rewrite.disabled = !latex.trim();
     expected = null;
@@ -69,7 +107,9 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   /** Write the field's formula on the pad, in place of the ink or beside it. */
   async function write(latex = field?.value) {
+    const token = version;
     await ready();
+    if (token !== version || target !== pad.selection || panel.hidden || pad.drawing) return false;
     const written = writeFormula(engine, latex, pen);
     if (written.error) {
       // A reading of earlier ink still on its way must not replace the error.
@@ -77,6 +117,20 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
       if (written.error === "unsupported") say(() => unsupportedHtml(t, written.token), "html");
       else say(() => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1, token: written.token }));
       return false;
+    }
+    if (target) {
+      expected = ink = null;
+      const start = pad.strokes.findIndex(stroke => target.items.has(stroke));
+      if (!pad.replaceSelection(target, written.strokes)) {
+        say("demo.formula.stale");
+        return false;
+      }
+      corrections.set(pad.strokes, {
+        page: pad.strokes.slice(), start, count: written.strokes.length, latex: written.canonical,
+      });
+      panel.dataset.rewritten = written.canonical;
+      delete panel.dataset.readBack;
+      return true;
     }
     const mode = modes.find(input => input.checked)?.value ?? "replace";
     if (mode === "beside" && pad.strokes.length) {
@@ -92,11 +146,11 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
       }));
       const kept = pad.strokes.map(stroke => ({ ...stroke, points: stroke.points.map(p => ({ ...p })) }));
       const { strokes, frame } = frameInk([...kept, ...added], baseline);
-      pad.reset(strokes, frame);
+      if (!pad.rewrite(strokes, frame)) return false;
     } else {
       for (const key of ["inkBaseline", "inkXHeight", "paperXHeight", "paperHome", "paperPitch"]) delete panel.dataset[key];
       const { strokes, frame } = onPaper(written.strokes) ?? placeInk(written.strokes);
-      pad.reset(strokes, frame);
+      if (!pad.rewrite(strokes, frame)) return false;
     }
     expected = written.canonical;
     ink = { strokes: pad.strokes, count: pad.strokes.length };
@@ -105,6 +159,35 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     delete panel.dataset.readBack;
     say("demo.formula.rewrite.reading");
     return true;
+  }
+
+  // Prefer an existing reading only if its MathML subtree covers exactly
+  // the rewritten ink. A matching prefix alone can include a neighbour
+  // inside the radical. Repeated structures are deliberately ambiguous.
+  function preferred(candidates) {
+    const edit = corrections.get(pad.strokes);
+    if (!edit || pad.selection || edit.page.length !== pad.strokes.length ||
+        edit.page.some((stroke, i) => pad.strokes[i] !== stroke)) return;
+    const tag = edit.latex.startsWith("\\sqrt ") ? "msqrt" : edit.latex.startsWith("\\frac ") ? "mfrac" :
+      edit.latex.includes(" ^ ") ? "msup" : edit.latex.includes(" _ ") ? "msub" : null;
+    if (!tag) return;
+    return candidates.find(candidate => {
+      if (!candidate.symbols || candidate.unassigned?.length ||
+          !(" " + candidate.latex + " ").includes(" " + edit.latex + " ")) return false;
+      const nodes = mathml(candidate.mathml)?.querySelectorAll(tag);
+      if (nodes?.length !== 1) return false;
+      const ids = new Set([nodes[0], ...nodes[0].querySelectorAll("[data-symbol]")]
+        .filter(node => node.hasAttribute("data-symbol")).map(node => Number(node.getAttribute("data-symbol"))));
+      const covered = new Set();
+      for (const [id, symbol] of candidate.symbols.entries()) {
+        for (const {stroke} of symbol.ink) {
+          const inside = stroke >= edit.start && stroke < edit.start + edit.count;
+          if (inside !== ids.has(id)) return false;
+          if (inside) covered.add(stroke);
+        }
+      }
+      return covered.size === edit.count;
+    });
   }
 
   /** A new best reading of the pad: say whether it is the field's formula. */
@@ -164,7 +247,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   rewrite.addEventListener("click", () => { write(); });
   return {
-    load, write, reading,
+    load, write, reading, preferred,
     get field() { return field; },
     get pen() { return pen; },
   };

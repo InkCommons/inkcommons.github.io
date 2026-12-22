@@ -2,6 +2,7 @@
 window.InkCommonsI18n.add({
   en: {},
   fr: {
+    "inputs.try": "Essayer la saisie manuscrite →",
     "inputs.meta": "InkCommons Inputs explore des méthodes de saisie manuscrite pour téléphones et ordinateurs.",
     "inputs.back": "← FORMATS ET INTÉGRATIONS",
     "inputs.kicker": "SAISIE MANUSCRITE · PROTOTYPE INITIAL",

@@ -51,6 +51,7 @@ window.InkCommonsI18n.add({
     "capture.hint": "Recopiez chaque mot au stylet, au doigt ou à la souris. Exportez ensuite les mots confirmés en InkML.",
     "capture.noscript": "Activez JavaScript pour enregistrer votre écriture.",
     "capture.choose": "Choisissez vos mots",
+    "capture.variedPath": "Essayer un parcours court avec de nouveaux exemples →",
     "capture.list": "Consignes",
     "capture.list.fr": "Français",
     "capture.list.en": "Anglais",
