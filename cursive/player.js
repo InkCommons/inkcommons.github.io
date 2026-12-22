@@ -41,7 +41,7 @@ const hands = [
   [
     "École",
     "Éduscol 2020 · approximation",
-    "Choose ornate or block capitals. Ruled loops reach three interlines above and two below the baseline. Ruled 2 uses two above and one below. The pen lifts before o, a, c, d, g, q and x, then adds accents after the word.",
+    "This InkCommons approximation draws on Éduscol’s 2020 guidance. Choose ornate or block capitals. Ruled loops reach three interlines above and two below the baseline. Ruled 2 uses two above and one below. The pen lifts before o, a, c, d, g, q and x, then adds accents after the word.",
   ],
   [
     "Anglaise 1900",
