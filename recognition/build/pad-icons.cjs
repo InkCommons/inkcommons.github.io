@@ -112,7 +112,7 @@ async function evaluate(context, root, lang, latex) {
 
   // Text prompts: one exact, one wrong, then the results.
   await startEvaluate(page, root, `lang=${lang}&set=numbers&size=10&seed=3`);
-  await buttons(page, ["undo", "clear", "pen", "eraser", "eraser-options", "skip", "read", "redo", "finish", "fullscreen", "guide-smaller", "guide-larger"], `evaluate ${lang}`);
+  await buttons(page, ["undo", "redo-ink", "clear", "pen", "eraser", "eraser-options", "skip", "read", "redo", "finish", "fullscreen", "guide-smaller", "guide-larger"], `evaluate ${lang}`);
   assert.equal(await page.locator("#redo .label").innerText(), fr ? "Refaire la consigne précédente" : "Redo the previous prompt");
   assert.equal(await page.locator("#redo").evaluate(el => el.textContent.includes("←")), false, "no text arrow on Redo");
   assert.equal(await page.locator("#undo").innerText(), fr ? "Annuler le trait" : "Undo stroke");
@@ -205,7 +205,7 @@ async function capture(context, root, lang) {
   await page.locator(`.lang-switch input[value=${lang}]`).check();
   await page.check("#input-confirm");
   await page.click("#start");
-  await buttons(page, ["undo", "clear", "pen", "eraser", "eraser-options", "skip", "confirm", "guide-smaller", "guide-larger"], `capture ${lang}`);
+  await buttons(page, ["undo", "redo-ink", "clear", "pen", "eraser", "eraser-options", "skip", "confirm", "guide-smaller", "guide-larger"], `capture ${lang}`);
   // The two folds keep their labels, closed, each with an icon.
   for (const id of ["formula-code", "formula-model"]) {
     await page.locator("#" + id).waitFor();
@@ -221,7 +221,7 @@ async function demo(context, root, lang) {
   page.setDefaultTimeout(15000);
   await page.goto(new URL(`recognition/demo/?local&lang=${lang}&type=formula`, root).href);
   await page.locator(`.lang-switch input[value=${lang}]`).check();
-  await buttons(page, ["undo", "clear", "pen", "eraser", "eraser-options", "recognise", "fullscreen"], `demo ${lang}`);
+  await buttons(page, ["undo", "redo-ink", "clear", "pen", "eraser", "eraser-options", "recognise", "fullscreen"], `demo ${lang}`);
   assert.equal(await page.innerText("#recognise"), lang === "fr" ? "Reconnaître" : "Recognise");
   await page.close();
 }
@@ -232,8 +232,8 @@ async function narrow(context, root) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 360, height: 740 });
   await startEvaluate(page, root, "lang=fr&set=numbers&size=10&seed=3");
-  await buttons(page, ["undo", "clear", "pen", "eraser", "eraser-options", "skip", "read", "fullscreen"], "evaluate at 360 px");
-  for (const id of ["undo", "clear", "fullscreen"]) assert(await page.getAttribute("#" + id, "title"), `#${id} has a tooltip`);
+  await buttons(page, ["undo", "redo-ink", "clear", "pen", "eraser", "eraser-options", "skip", "read", "fullscreen"], "evaluate at 360 px");
+  for (const id of ["undo", "redo-ink", "clear", "fullscreen"]) assert(await page.getAttribute("#" + id, "title"), `#${id} has a tooltip`);
   assert(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, "no horizontal scroll at 360 px");
   await page.close();
 }

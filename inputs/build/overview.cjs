@@ -30,7 +30,8 @@ const { chromium } = require("playwright");
     assert.match(await page.locator('#platforms').innerText(), /plateformes/i);
     const player = page.locator("#gesture-examples");
     assert.equal(await page.innerText("#gestures"), "Gestes d’édition");
-    for (const key of ["short", "slanted", "vertical", "loop"]) {
+    const shifts = { space: 24, insert: 40, bridge: -39 };
+    for (const key of ["short", "slanted", "vertical", "loop", ...Object.keys(shifts)]) {
       await player.locator("select").selectOption(key);
       await page.waitForFunction(() => !document.querySelector("#gesture-examples button").disabled);
       const link = player.locator("a");
@@ -46,9 +47,14 @@ const { chromium } = require("playwright");
       assert.equal(await path.getAttribute("d"), partial);
       await play.click();
       await player.getByText("Rejouer", {exact: true}).waitFor();
-      assert.equal(await player.locator("path").evaluateAll(nodes => nodes.filter(p => getComputedStyle(p).display !== "none").length), key === "loop" ? 5 : 3);
+      assert.equal(await player.locator("path").evaluateAll(nodes => nodes.filter(p => getComputedStyle(p).display !== "none").length), key === "loop" || shifts[key] ? 5 : 3);
       assert.equal(await player.locator("rect").isVisible(), key === "loop");
       assert.ok(await path.getAttribute("d") !== partial);
+      if (shifts[key]) {
+        const offset = await player.locator("path").nth(2).evaluate(path => path.transform.baseVal.getItem(0).matrix.e);
+        assert.ok(Math.abs(offset - shifts[key]) < 0.001);
+        assert.equal(await player.locator("path").first().getAttribute("transform"), null);
+      }
     }
     assert.deepEqual(errors, []);
     console.log('Inputs overview: entry, images, responsive layout and French verified');

@@ -3,10 +3,12 @@ import { icon } from "./icons.js?v=inktools1";
 const { set } = window.InkCommonsI18n;
 window.InkCommonsI18n.add({
   en: {
+    "tools.redo": "Redo (Ctrl+Shift+Z or ⌘⇧Z)",
     "tools.pen": "Pen", "tools.eraser": "Eraser", "tools.options": "Eraser mode",
     "tools.once": "One gesture", "tools.stay": "Stay active",
   },
   fr: {
+    "tools.redo": "Rétablir (Ctrl+Maj+Z ou ⌘⇧Z)",
     "tools.pen": "Stylo", "tools.eraser": "Gomme", "tools.options": "Mode de la gomme",
     "tools.once": "Un geste", "tools.stay": "Rester active",
   },
@@ -52,6 +54,10 @@ export function addInkTools(pad, clear) {
     } else set(item, label);
     return item;
   }
+  const redo = button("redo-ink", "tools.redo", "undo");
+  redo.disabled = true;
+  redo.onclick = () => pad.redo();
+  clear.before(redo);
   const pen = button("pen", "tools.pen", "pen");
   const eraser = button("eraser", "tools.eraser", "eraser");
   const options = button("eraser-options", "tools.options", "chevron");

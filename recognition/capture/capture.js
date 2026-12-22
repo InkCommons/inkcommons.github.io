@@ -1,5 +1,5 @@
 import { createFormulaPrompt } from "../formula-prompt.js";
-import { createPad, padToolbar } from "../pad.js?v=gestures1";
+import { createPad, padToolbar } from "../pad.js?v=gestures2";
 import { lists } from "../prompts.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
 import { writingTimes } from "../writing-time.mjs";
@@ -199,6 +199,7 @@ function changed() {
     !reference.value.trim() && canEdit ? "capture.empty" : "";
   set(get("error"), error);
   get("undo").disabled = !pad.canUndo;
+  document.getElementById("redo-ink").disabled = !pad.canRedo;
   get("clear").disabled = !canEdit;
   get("confirm").disabled = !canEdit || !!error || (checked() && !shown.checked);
   get("skip").disabled = pad.drawing;

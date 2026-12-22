@@ -48,12 +48,22 @@ async function gestures(page, demo) {
   assert.ok(await pixels() === right, "erase only touched strokes");
   await undo();
   assert.ok(await pixels() === both);
+  await page.keyboard.press("Control+Shift+z");
+  assert.ok(await pixels() === right, "redo entire scratch");
+  await undo();
+  await page.click("#redo-ink");
+  assert.ok(await pixels() === right);
+  await undo();
   await write(loop);
   assert.ok(await selected());
   await undo();
   assert.ok(!await selected() && await pixels() !== both, "recover a misread loop as ink");
   await undo();
   assert.ok(await pixels() === both);
+  assert.ok(await page.isEnabled("#redo-ink"));
+  await write([[260, 100]]);
+  assert.ok(await page.isDisabled("#redo-ink"), "new ink branches history");
+  await undo();
   await write(loop);
   await write([[180, 90], [240, 110]]);
   assert.ok(!await selected() && await pixels() === both, "outside contact only deselects");
@@ -84,6 +94,72 @@ async function gestures(page, demo) {
   assert.ok(await pixels() === right, "remaining ink after erase " + page.url());
   await undo();
   await page.click("#gestures");
+  assert.equal(await page.isVisible("#gesture-spacing"), demo);
+  if (demo) {
+    assert.ok(!await page.isChecked("#gesture-spacing"));
+    await page.evaluate(async () => {
+      const {classify} = await import("/recognition/ink-gestures.js?v=spacing1");
+      const stroke = (...points) => ({points: points.map(([x, y]) => ({x, y}))});
+      const ink = [stroke([80, 50], [80, 110]), stroke([200, 50], [200, 110])];
+      const down = stroke([140, 45], [140, 110]);
+      const run = (path, width = 300, extra = []) => classify([...ink, ...extra, path], 1, {spacing: true}, width);
+      const shift = run(down)?.shift;
+      if (shift?.dx !== 24 || !shift.items.has(ink[1]) || shift.items.has(ink[0])) throw Error("Spacing target");
+      if (run(down, 210) || run(stroke([140, 110], [140, 45])) ||
+          run(down, 300, [stroke([130, 50], [150, 50])]) || run(down, 300, [stroke([200, 260])])) throw Error("Unsafe cut");
+    });
+    await page.check("#gesture-spacing");
+    await page.click("#gestures-done");
+    for (const gesture of [[[140, 45], [140, 110]], [[125, 92], [140, 65], [155, 92]],
+        [[96, 89], [105, 66], [170, 66], [187, 89]]]) {
+      await write(gesture);
+      const spaced = await pixels();
+      assert.ok(spaced !== both);
+      await undo();
+      assert.ok(await pixels() === both);
+      await page.click("#redo-ink");
+      assert.ok(await pixels() === spaced);
+      await undo();
+    }
+    const exported = () => page.evaluate(() => new Promise(resolve => {
+      const original = URL.createObjectURL;
+      URL.createObjectURL = blob => {
+        URL.createObjectURL = original;
+        resolve(blob.text());
+        return original.call(URL, blob);
+      };
+      document.querySelector("#save-ink").click();
+    }));
+    const firstTrace = xml => xml.match(/<trace xml:id="t0">[^<]+<\/trace>/)[0];
+    const initial = await exported();
+    await write(loop);
+    await page.waitForSelector("#suggestions button");
+    await page.click("#selection-open");
+    await page.click("#selection-edit");
+    await page.waitForSelector("#formula-edit[data-ready=true]");
+    await page.click("#wrap-root");
+    await page.click("#rewrite");
+    await page.waitForFunction(() => document.querySelector("#formula-edit").dataset.rewritten?.includes("sqrt"));
+    assert.ok(!await selected());
+    const corrected = await pixels();
+    assert.ok(corrected !== both && corrected !== right);
+    const edited = await exported();
+    assert.equal(firstTrace(edited), firstTrace(initial), "neighbouring stroke retains all channels");
+    assert.ok(edited.includes("inkcommons-formula-edit"));
+    assert.ok(edited.includes('type="synthetic-traces">t1 '));
+    const flags = await page.evaluate(async xml => {
+      const { parseInkml } = await import("/recognition/inkml-open.js?v=edits1");
+      return parseInkml(xml).strokes.map(s => !!s.synthetic);
+    }, edited);
+    assert.ok(!flags[0] && flags.slice(1).every(Boolean));
+    await undo();
+    assert.ok(await pixels() === both, "formula correction is atomic");
+    assert.equal(await exported(), initial);
+    await page.click("#redo-ink");
+    assert.ok(await pixels() === corrected);
+    await undo();
+    await page.click("#gestures");
+  }
   await page.uncheck("#gesture-scratch");
   await page.uncheck("#gesture-lasso");
   await page.click("#gestures-done");
@@ -98,6 +174,7 @@ async function gestures(page, demo) {
   await page.click("#gestures-done");
   await page.click("#clear");
   assert.ok(await pixels() === empty && await page.isDisabled("#undo"));
+  assert.ok(await page.isDisabled("#redo-ink"));
 }
 
 async function check(browser) {
