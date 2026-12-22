@@ -1,3 +1,4 @@
+import { addInkTools, touches } from "./ink-tools.js";
 import { RATIO, track, createGuideControl, readLink, chosen, xHeightOf } from "./guides.js";
 import { createPaperControl, paperOf } from "./paper.js";
 
@@ -7,6 +8,8 @@ export function createPad(pad, changed) {
   let strokes = [];
   let highlighted = null;
   let pointer = null;
+  let erase = null;
+  const erasures = [];
   // Replay of the writer's own ink on its real timeline (ms), or null.
   let playhead = null;
   let timeline = null;
@@ -135,12 +138,17 @@ export function createPad(pad, changed) {
     const { scale, left, top } = view(rect);
     const samples = event.getCoalescedEvents?.();
     for (const point of samples?.length ? samples : [event]) {
-      strokes.at(-1).points.push({
+      const sample = {
         x: (point.clientX - rect.left - left) / scale,
         y: (point.clientY - rect.top - top) / scale,
         t: point.timeStamp,
         pressure: point.pressure,
-      });
+      };
+      if (erase) {
+        const from = erase.last ?? sample;
+        strokes = strokes.filter(stroke => !touches(stroke.points, from, sample, 12 / scale));
+        erase.last = sample;
+      } else strokes.at(-1).points.push(sample);
     }
     draw();
   }
@@ -149,7 +157,7 @@ export function createPad(pad, changed) {
   // as mouse events (another type and id), they still belong to the stroke:
   // the pad must not stay busy, merge the next stroke and then lose both.
   const cursor = type => type === "pen" || type === "mouse";
-  const active = () => strokes.at(-1)?.pointerType;
+  const active = () => erase?.pointerType ?? strokes.at(-1)?.pointerType;
   function owns(event) {
     return event.pointerId === pointer || (cursor(event.pointerType) && cursor(active()));
   }
@@ -158,15 +166,27 @@ export function createPad(pad, changed) {
   // cancelled before it moved is dropped: a scroll or a palm, not writing.
   function endStroke(keep) {
     if (pointer === null) return;
-    const stroke = strokes.at(-1);
     pointer = null;
+    if (erase) {
+      if (!keep) strokes = erase.before;
+      else if (erase.before.length !== strokes.length) {
+        erasures.push({ before: erase.before, frame, remaining: strokes.length });
+        if (erasures.length > 128) erasures.shift();
+      }
+      erase = null;
+      if (keep) pad.dispatchEvent(new Event("ink-erased"));
+      draw();
+      changed();
+      return;
+    }
+    const stroke = strokes.at(-1);
     if (!keep && stroke.pointerType === "touch" && stroke.points.length < 2) strokes.pop();
     draw();
     changed();
   }
 
   pad.addEventListener("pointerdown", event => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || pad.inert || highlighted || erase) return;
     // A second finger or a palm must not replace the stroke being written.
     if (pointer !== null) {
       if (!cursor(event.pointerType)) return;
@@ -178,10 +198,12 @@ export function createPad(pad, changed) {
     event.preventDefault();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     try { pad.setPointerCapture(event.pointerId); } catch { /* not an active pointer */ }
+    stopPlayback();
     pointer = event.pointerId;
     if (!strokes.length) frame = framed(pad.getBoundingClientRect());
     const pointerType = ["mouse", "touch", "pen"].includes(event.pointerType) ? event.pointerType : "unknown";
-    strokes.push({ pointerType, points: [] });
+    if (pad.classList.contains("erasing")) erase = { before: strokes, pointerType };
+    else strokes.push({ pointerType, points: [] });
     append(event);
     changed();
   });
@@ -302,6 +324,7 @@ export function createPad(pad, changed) {
       stopPlayback();
       draw();
     },
+    get canUndo() { return pointer === null && !!(strokes.length || erasures.length); },
     get drawing() { return pointer !== null; },
     /** Map ink coordinates to CSS pixels: left + x · scale, top + y · scale. */
     get transform() { return strokes.length ? view(pad.getBoundingClientRect()) : null; },
@@ -311,14 +334,21 @@ export function createPad(pad, changed) {
       draw();
     },
     undo() {
+      if (pointer !== null) return;
       stopPlayback();
-      strokes.pop();
+      if (erasures.at(-1)?.remaining === strokes.length) {
+        const previous = erasures.pop();
+        strokes = previous.before;
+        frame = previous.frame;
+      } else strokes.pop();
       draw();
       changed();
     },
     reset(next = [], size) {
       stopPlayback();
       pointer = null;
+      erase = null;
+      erasures.length = 0;
       strokes = next;
       frame = size && framed(size);
       draw();
@@ -384,6 +414,7 @@ export function createPad(pad, changed) {
  */
 export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClear = () => pad.reset(), link = false, paper, settings }) {
   if (link) readLink();
+  addInkTools(pad, clear);
   // The controls go right after `after`: Clear, or the start of the settings row.
   const after = settings ? settings.insertBefore(document.createElement("span"), settings.firstChild) : clear;
   const guides = createGuideControl(after, pad.canvas);

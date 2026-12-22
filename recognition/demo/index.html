@@ -11,14 +11,14 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-school.js?v=2"></script>
-  <script src="../../i18n/recognition-demo.js?v=17"></script>
+  <script src="../../i18n/recognition-demo.js?v=19"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="../pad.css?v=8">
-  <link rel="stylesheet" href="demo.css?v=5">
+  <link rel="stylesheet" href="../pad.css?v=9">
+  <link rel="stylesheet" href="demo.css?v=6">
   <link rel="stylesheet" href="debug.css?v=2">
   <link rel="stylesheet" href="../school/school.css">
-  <script type="module" src="demo.js?v=10"></script>
+  <script type="module" src="demo.js?v=11"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -98,6 +98,22 @@
           <h2 id="results-title" data-i18n="demo.candidates">Candidates</h2>
           <span id="score" hidden data-i18n="demo.score">Score</span>
         </div>
+        <div class="reading-settings">
+          <label><span data-i18n="demo.choice.size">Suggestion size</span>
+            <select id="suggestion-size" autocomplete="off">
+              <option value="standard" data-i18n="demo.choice.normal">Standard</option>
+              <option value="large" data-i18n="demo.choice.large">Large</option>
+              <option value="extra-large" data-i18n="demo.choice.largest">Extra large</option>
+            </select>
+          </label>
+          <label><input id="render-formulas" type="checkbox" checked autocomplete="off"><span data-i18n="demo.choice.render">Render formulas</span></label>
+        </div>
+        <div id="suggestions" role="group" aria-label="Select a reading to copy" data-i18n-aria-label="demo.choice.pick" hidden></div>
+        <div class="copy-reading" hidden>
+          <textarea id="selected-reading" rows="2" readonly aria-label="Selected reading" data-i18n-aria-label="demo.choice.selected"></textarea>
+          <button type="button" id="copy-reading" data-i18n="demo.choice.copy">Copy</button>
+        </div>
+        <p id="copy-status" aria-live="polite"></p>
         <div role="status" aria-atomic="true">
           <p id="message"></p>
           <p id="reading-method" class="debug-note" hidden></p>

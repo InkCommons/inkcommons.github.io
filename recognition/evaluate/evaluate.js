@@ -1,5 +1,5 @@
 import { createFormulaPrompt } from "../formula-prompt.js";
-import { createPad, padToolbar } from "../pad.js";
+import { createPad, padToolbar } from "../pad.js?v=inktools1";
 import { createFormulaPad } from "../formula-pad.js";
 import { createFullscreen } from "../demo/fullscreen.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
@@ -17,7 +17,7 @@ import { displayText } from "../locale-numbers.mjs";
 import { writeMathZip, zipName } from "../capture/math-export.mjs?v=9";
 import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js";
 import { summarize as scoreLines } from "./lines-score.mjs";
-import { fillIcons, setIcon, resultMark } from "../icons.js";
+import { fillIcons, setIcon, resultMark } from "../icons.js?v=inktools1";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
 import { createSession } from "./session.js?v=5";
@@ -344,7 +344,7 @@ function changed() {
   // Every stroke so far, so a pen reaching the browser as a mouse is flagged at once.
   input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes]);
   const canEdit = pad.strokes.length > 0 && !pad.drawing && !waiting;
-  get("undo").disabled = !canEdit;
+  get("undo").disabled = !pad.canUndo || !!waiting;
   // Clear also cancels a pending reading of this prompt.
   get("clear").disabled = !(pad.strokes.length > 0 && !pad.drawing);
   get("read").disabled = !canEdit || !ready;
