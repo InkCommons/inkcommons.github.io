@@ -1,4 +1,4 @@
-import { gesturePlayer } from "../inputs/gestures/player.js?v=spacing1";
+import { gesturePlayer } from "../inputs/gestures/player.js?v=spacing3";
 
 const { set, add } = window.InkCommonsI18n;
 add({

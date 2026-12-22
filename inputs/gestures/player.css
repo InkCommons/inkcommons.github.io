@@ -9,3 +9,22 @@
 .gesture-player > div button { background: var(--ink); color: var(--paper); font-weight: 650; min-width: 74px }
 .gesture-player > div a { margin-left: auto; color: var(--red); text-decoration: underline }
 .gesture-player span { color: var(--copy); font-size: 13px }
+
+.gesture-player .gesture-shortcuts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  margin: 10px 0; padding: 0;
+}
+.gesture-player .gesture-shortcuts button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; min-width: 0; padding: 7px 2px; margin: 0; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--outline); border-radius: 6px;
+}
+.gesture-player .gesture-shortcuts button[aria-pressed=true] {
+  border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red);
+}
+.gesture-player .gesture-shortcuts button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px }
+.gesture-player .gesture-shortcuts svg {
+  width: 26px; height: 26px; stroke: var(--red); fill: none; stroke-linejoin: round; stroke-linecap: round;
+}
+.gesture-player .gesture-shortcuts polyline { vector-effect: non-scaling-stroke; stroke-width: 2.4 }
+.gesture-player .gesture-shortcuts span { font: 600 13px/1.25 system-ui, sans-serif; color: inherit; overflow-wrap: anywhere }

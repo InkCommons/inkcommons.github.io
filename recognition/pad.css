@@ -1,4 +1,4 @@
-@import url("../inputs/gestures/player.css");
+@import url("../inputs/gestures/player.css?v=3");
 .sheet {
   position: relative;
   background: var(--sheet);
