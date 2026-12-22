@@ -59,7 +59,44 @@ export function gesturePlayer(host, spacing = true) {
   const note = document.createElement("span");
   note.setAttribute("role", "status");
   const svg = svgNode("svg", {"aria-hidden": true}, host);
-  host.append(controls, note);
+  host.append(controls);
+  const shortcuts = [];
+  if (spacing) {
+    const row = document.createElement("section");
+    row.className = "gesture-shortcuts";
+    for (const key of ["insert", "bridge", "space"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.gesture = key;
+      const label = document.createElement("span");
+      set(label, "example." + key);
+      const points = parseInkml(exampleInkml(key)).strokes.at(-1).points;
+      const b = bounds([{points}]);
+      const size = Math.max(b.right - b.left, b.bottom - b.top) * 1.3;
+      const x = (b.left + b.right - size) / 2, y = (b.top + b.bottom - size) / 2;
+      const icon = svgNode("svg", {"aria-hidden": true, viewBox: [x, y, size, size].join(" ")}, button);
+      const path = points.map(p => [p.x, p.y]);
+      if (key === "space") {
+        const {x, y} = points.at(-1);
+        path.push([x - 10, y - 11], [x, y], [x + 10, y - 11]);
+      }
+      svgNode("polyline", {points: path.join(" ")}, icon);
+      button.append(label);
+      function preview(explicit) {
+        if (select.value === key && frame != null) return;
+        select.value = key;
+        load();
+        if (explicit || !matchMedia("(prefers-reduced-motion: reduce)").matches) play.click();
+      }
+      button.onpointerenter = e => { if (e.pointerType !== "touch") preview(false); };
+      button.onfocus = () => { if (button.matches(":focus-visible")) preview(false); };
+      button.onclick = () => preview(true);
+      row.append(button);
+      shortcuts.push(button);
+    }
+    host.append(row);
+  }
+  host.append(note);
   let frame, elapsed = 0, draw, duration;
   function pause() {
     cancelAnimationFrame(frame);
@@ -72,6 +109,7 @@ export function gesturePlayer(host, spacing = true) {
     play.disabled = true;
     svg.replaceChildren();
     set(note, "example.guide");
+    for (const button of shortcuts) button.setAttribute("aria-pressed", String(button.dataset.gesture === select.value));
     const xml = exampleInkml(select.value);
     download.download = select.value + ".inkml";
     download.href = "data:application/inkml+xml;charset=utf-8," + encodeURIComponent(xml);

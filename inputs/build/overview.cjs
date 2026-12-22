@@ -37,7 +37,7 @@ const { chromium } = require("playwright");
       const link = player.locator("a");
       assert.equal(await link.getAttribute("download"), key + ".inkml");
       assert.match(decodeURIComponent(await link.getAttribute("href")), /<trace xml:id="gesture">/);
-      const play = player.locator("button");
+      const play = player.locator(":scope > div > button");
       await play.click();
       await page.waitForTimeout(200);
       await play.click();
@@ -58,7 +58,13 @@ const { chromium } = require("playwright");
     }
     await page.goto(new URL('/inputs/?gesture=insert#gestures', root).href);
     assert.equal(await player.locator("select").inputValue(), "insert");
-    assert.equal(await player.locator("button").innerText(), "Lire");
+    assert.equal(await player.locator(":scope > div > button").innerText(), "Lire");
+    const shortcut = player.locator("[data-gesture=bridge]");
+    await shortcut.hover();
+    assert.equal(await player.locator("select").inputValue(), "bridge");
+    assert.equal(await player.locator(":scope > div > button").innerText(), "Lire", "Reduce Motion prevents autoplay");
+    await shortcut.click();
+    assert.equal(await player.locator(":scope > div > button").innerText(), "Pause");
     assert.deepEqual(errors, []);
     console.log('Inputs overview: entry, images, responsive layout and French verified');
   } finally { await browser.close(); }

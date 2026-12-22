@@ -1,6 +1,6 @@
 import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
-import { createPad, padToolbar } from "../pad.js?v=gestures2";
+import { createPad, padToolbar } from "../pad.js?v=gestures3";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";

@@ -16,7 +16,7 @@ onmessage = ({ data }) => {
 async function exerciseDemos(page) {
   const cases = await page.evaluate(async () => {
     const { parseInkml } = await import("/recognition/inkml-open.js?v=edits1");
-    const { createPad } = await import("/recognition/pad.js?v=gestures2");
+    const { createPad } = await import("/recognition/pad.js?v=gestures3");
     const select = document.querySelector("#gesture-help select");
     const canvas = document.createElement("canvas");
     canvas.style.width = "300px";
@@ -108,7 +108,25 @@ async function gestures(page, demo) {
   assert.ok(await page.isVisible("#gesture-help .gesture-path"));
   assert.ok(await page.isEnabled("#gesture-help .gesture-player button"));
   assert.equal(await page.isVisible("#gesture-move"), demo);
-  if (demo) await exerciseDemos(page);
+  const previews = page.locator("#gesture-help [data-gesture]");
+  assert.equal(await previews.count(), demo ? 3 : 0);
+  if (demo) {
+    await exerciseDemos(page);
+    const play = page.locator("#gesture-help .gesture-player > div > button");
+    const select = page.locator("#gesture-help select");
+    await previews.nth(0).hover();
+    assert.equal(await select.inputValue(), "insert");
+    assert.equal(await play.innerText(), "Pause");
+    await previews.nth(0).focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await select.inputValue(), "bridge");
+    assert.equal(await play.innerText(), "Pause");
+    await previews.nth(2).tap();
+    assert.equal(await select.inputValue(), "space");
+    assert.equal(await play.innerText(), "Pause");
+    assert.equal(await previews.nth(2).getAttribute("aria-pressed"), "true");
+    assert.ok(!await page.isChecked("#gesture-spacing"));
+  }
   await page.keyboard.press("Escape");
   await write(scratch);
   assert.ok(await pixels() !== empty, "scratch in empty space is ink");
