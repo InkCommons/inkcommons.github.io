@@ -44,6 +44,44 @@ const { chromium } = require("playwright");
     for (const i of offsets.slice(1)) assert.equal(a[i], plain[i]);
     await page.click("#reset");
     assert.equal(await page.inputValue("#capitals"), "0");
+    const alphabet = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").join(" ");
+    await page.selectOption("#sample", alphabet);
+    assert.equal(await page.inputValue("#text"), alphabet);
+    assert.equal(await page.inputValue("#capitals"), "2");
+    assert.ok(await page.isVisible("#school"));
+    const ornament = await strokes("2");
+    const block = await strokes("3");
+    for (let i = 0; i < alphabet.length; i += 2) {
+      assert.ok(ornament[i] && block[i], alphabet[i]);
+      assert.notEqual(ornament[i], block[i], alphabet[i]);
+    }
+    await page.fill("#text", "Lu l p");
+    const profiles = {};
+    for (const value of ["lined", "compact", "block", "block-compact"]) {
+      await page.selectOption("#school", value);
+      assert.ok(await page.isChecked("#seyes"));
+      assert.ok(await page.isDisabled("#capitals"));
+      profiles[value] = await page.evaluate(() => {
+        const points = scene.rows[0].ink;
+        return {
+          joined: points.find(p => p[5] === 1)[4],
+          height: -Math.min(...points.filter(p => p[5] === 3).map(p => p[1])),
+          depth: Math.max(...points.filter(p => p[5] === 5).map(p => p[1])),
+        };
+      });
+      const { joined, height, depth } = profiles[value];
+      const compact = value.endsWith("compact");
+      assert.equal(joined, value.startsWith("block") ? 0 : 1);
+      assert.ok(Math.abs(height / 0.42 - (compact ? 2 : 3)) < 0.2, value);
+      assert.ok(Math.abs(depth / 0.42 - (compact ? 1 : 2)) < 0.2, value);
+    }
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("school") === "block-compact");
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById("school").value === "block-compact");
+    assert.ok(await page.isChecked("#seyes"));
+    await page.locator("#hands button").first().click();
+    assert.ok(await page.isHidden("#school"));
+    assert.ok(await page.isEnabled("#capitals"));
     console.log("Ornate capitals, word context, quotes and soft wraps passed.");
   } finally {
     await browser.close();

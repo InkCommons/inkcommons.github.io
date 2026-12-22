@@ -20,7 +20,7 @@ let loading = null;
 function loadEngine() {
   loading ??= (async () => {
     // @ts-expect-error The version query names the engine pin of cursive/build/rebuild.sh.
-    const { default: base64 } = await import("../cursive/engine-wasm.mjs?v=70245e9");
+    const { default: base64 } = await import("../cursive/engine-wasm.mjs?v=32c8e17");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
     const { instance } = await WebAssembly.instantiate(bytes, {});
     const engine = /** @type {any} */ (instance.exports);

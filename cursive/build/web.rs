@@ -1,6 +1,9 @@
 // Single-threaded WebAssembly bridge. The browser writes one UTF-8 line at
 // a time and copies the resulting points before requesting another line.
-use inkcommons_cursive::{layout_french_with_marks, FrenchHand, FrenchStyle, MarkSchedule, Writer};
+use inkcommons_cursive::{
+    layout_french_with_marks, layout_school_with_marks, FrenchHand, FrenchStyle, MarkSchedule,
+    SchoolFeatures, Writer,
+};
 use std::cell::RefCell;
 
 const HANDS: [FrenchHand; 10] = [
@@ -94,6 +97,7 @@ pub fn layout(
     seed: u32,
     capitals: u32,
     context: u32,
+    school: u32,
 ) -> usize {
     let Some(&hand) = HANDS.get(hand) else {
         return 0;
@@ -117,6 +121,18 @@ pub fn layout(
         let gesture = WRITER
             .with_borrow(|writer| {
                 SCHEDULE.with_borrow(|schedule| {
+                    if hand == FrenchHand::Ecole && (1..=4).contains(&school) {
+                        let model = SchoolFeatures::lined(matches!(school, 2 | 4), school >= 3);
+                        return layout_school_with_marks(
+                            text,
+                            seed.into(),
+                            &pen,
+                            &style,
+                            &model,
+                            writer,
+                            *schedule,
+                        );
+                    }
                     layout_french_with_marks(
                         text,
                         seed.into(),

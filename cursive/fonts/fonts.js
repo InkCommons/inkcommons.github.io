@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const form = $("settings");
 const preset = $("preset");
 const paper = document.querySelector(".paper");
-const worker = new Worker("worker.js?v=metadata1");
+const worker = new Worker("worker.js?v=entry1");
 const presets = new Map();
 const capitals = $("capitals");
 const controls = new Map([["capitals", capitals]]);
@@ -16,8 +16,10 @@ const hands = {
   "anglaise-1900": "Anglaise 1900", traditionnelle: "Traditionnelle",
   "eduscol-2013-a": "Écriture A", "eduscol-2013-b": "Écriture B",
 };
-const names = { ...hands, marelle: "Marelle", seyes: "Seyès",
+const names = { ...hands, seyes: "Seyès",
   "ecriture-a": "Écriture A · 2013", "ecriture-b": "Écriture B · 2013",
+  "ecole-lined": "École · Ruled", "ecole-compact": "École · Ruled 2",
+  "ecole-block": "École · Ruled · block", "ecole-block-compact": "École · Ruled 2 · block",
   light: "Light", bold: "Bold", compact: "Compact", wide: "Wide" };
 
 const groups = [
@@ -37,7 +39,7 @@ const groups = [
   ["Hand and school features", [
     ["hand", "Base hand", hands],
     ["school_forms", "Use school features"],
-    ["lead_in", "Lead-in", {baseline: "Baseline", mid: "Mid-height", none: "None"}],
+    ["lead_in", "Lead-in", {ecole: "École · m n p v w z at half height", baseline: "Baseline", mid: "Mid-height", none: "None"}],
     ["no_lead_in_before", "Skip lead-in before", {"": "None", acdg: "a c d g", "acdgoxqœæ": "a c d g o x q œ æ"}],
     ["mid_height_joins", "Mid-height joins"],
     ["eyelets", "Eyelets"], ["upper_loops", "Upper loops"],
@@ -339,9 +341,11 @@ worker.onmessage = async ({ data }) => {
     const options = categories.map(label => Object.assign(element("optgroup", preset), {label}));
     for (const line of data.catalog.trim().split("\n")) {
       const [name, query] = line.split(" ");
+      // Only offer labelled presets. Older school aliases fall back to École in fromLink.
+      if (!Object.hasOwn(names, name)) continue;
       presets.set(name, new URLSearchParams(query));
       const n = presets.size;
-      options[n <= 5 ? 0 : n <= 10 ? 1 : n <= 14 ? 2 : 3].append(new Option(names[name], name));
+      options[n <= 5 ? 0 : n <= 14 ? 1 : n <= 17 ? 2 : 3].append(new Option(names[name], name));
     }
     $("reset").disabled = preset.disabled = capitals.disabled = false;
     fromLink();

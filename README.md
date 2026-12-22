@@ -59,7 +59,8 @@ The cursive player and the recognition demo read their settings from the query s
 | `accents`, `dots`, `tbars` | When marks are added: `letter`, `lift` or `word` |
 | `slant`, `width`, `variation`, `spacing`, `join` | Pen settings within their slider ranges. Each defaults to the hand's preset. |
 | `pressure` | `min,max`, each from 0 to 1, with `min` ≤ `max`. Pressure sets the stroke width. |
-| `capitals` | `sentence`, `word`, `always`, `never` |
+| `capitals` | `sentence`, `word`, `always`, `never` for freehand writing |
+| `school` | With `hand=ecole`, choose `free`, `lined`, `compact`, `block` or `block-compact`. Ruled presets select Seyès paper unless `ruling` overrides it. |
 | `lift`, `nib`, `cursive`, `pencursor` | `1` or `0`: lift before round letters, show the pen during replay, Cursive input, pen cursor |
 | `typing`, `paste`, `erase` | `1` or `0`: animate typing, paste and erasing |
 | `ruling` | `plain`, `lines`, `seyes`, `squares` |
@@ -428,6 +429,8 @@ sh initials/build/rebuild.sh
 
 ## Rebuilding the cursive page
 
+The École alphabet examples separate letters so that acronyms remain plain in normal writing. Select a ruled variant to set the capitals and loop proportions together. Full loops reach three interlines above and two below the baseline, compact loops two above and one below. The same geometry is available in the font lab as `ecole-lined`, `ecole-compact`, `ecole-block` and `ecole-block-compact`. Paper lines are a player background and are absent from the downloaded glyphs.
+
 The checked-in WebAssembly module is built from [InkCommons Cursive](https://github.com/InkCommons/inkcommons-cursive) and a small Rust bridge. The build script pins the engine commit and includes its MIT license. Keep the engine checkout next to this repository or set `ENGINE_DIR` to an absolute path. Use Rust 1.98.1 to reproduce this build.
 
 ```sh
@@ -550,9 +553,9 @@ Open [Font generator](http://127.0.0.1:8000/cursive/fonts/) to edit a preset, pr
 
 **Author and metadata** sets the designer, manufacturer, their URLs, vendor ID, copyright notice, version, description, unique ID prefix and creation and modification dates of the downloaded font (OpenType name IDs 0, 3, 5 and 8–12, `head` and OS/2). Empty fields keep the default records, so existing links build the same bytes. By default a notice is added after the base copyright notice, which the SIL Open Font License requires in fonts derived from the engine's outlines. **Replace with mine** writes only the user's notice and shows the license text and URL fields; it is meant for the copyright holder of the base design or fonts drawn entirely by the user. The fields travel in the URL fragment under the engine's query keys (`designer`, `vendor_id`, `copyright`, `copyright_mode`, `version`, `created`…), or as one JSON object in `metadata=`, expanded on load. **Apply JSON** and **Show as JSON** exchange the same object, and `window.InkFontGenerator.setMetadata()`/`getMetadata()` do so from scripts. Changing or resetting the preset keeps these fields. The page stays in English like the other Cursive studies.
 
-The Capitals menu changes both the preview and the downloaded font. Écriture A and B use plain capitals by default. Other presets use ornate capitals. A manual selection follows you across presets and shared links until you choose **Reset to preset**. In **Ornate at word starts** mode, enable contextual alternates (`calt`) in your application to get a decorated P followed by plain ARIS in PARIS.
+The Capitals menu changes both the preview and the downloaded font. The two block presets and Écriture A and B use plain capitals by default. Other presets use ornate capitals. A manual selection follows you across presets and shared links until you choose **Reset to preset**. In **Ornate at word starts** mode, enable contextual alternates (`calt`) in your application to get a decorated P followed by plain ARIS in PARIS.
 
-The worker uses Rust 1.98.1 and InkCommons Cursive revision `543d2945fe70d0570f2d4978c49b441204730a1b`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
+The worker uses Rust 1.98.1 and InkCommons Cursive revision `32c8e1731d1e849281864f8a4a68354ea4629811`. The build reads the pinned commit directly from a local checkout, with a locked dependency graph and remapped paths. To update, pin a new revision in cursive/build/rebuild-fonts.sh, update it here and rebuild the committed module. Review `cursive/fonts/notices.txt` when dependencies change. The engine is MIT licensed and the generated fonts contain the SIL Open Font License 1.1.
 
 ```sh
 rustup target add wasm32-unknown-unknown

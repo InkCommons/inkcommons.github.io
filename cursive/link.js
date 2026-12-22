@@ -63,6 +63,7 @@ function capText(value, limit) {
 function linkValues() {
   const values = {
     hand: linkHands[hand],
+    school: handKeys[hand] === "ecole" ? $("#school").value : undefined,
     handedness: view,
     capitals: linkCapitals[+$("#capitals").value],
     ruling: keyOf(linkPapers, paperKind()),
@@ -139,6 +140,11 @@ function applySettings(params) {
   const name = params.get("hand");
   const index = linkHands.includes(name) ? linkHands.indexOf(name) : linkHandAliases[name];
   if (index !== undefined) selectHand(index);
+  const school = params.get("school");
+  if (handKeys[hand] === "ecole" && Array.from($("#school").options).some(o => o.value === school)) {
+    $("#school").value = school;
+    applySchoolPreset();
+  }
   const side = linkViews[params.get("handedness") ?? params.get("view")];
   if (side) $('#view [data-view="' + side + '"]').click();
   // A pair of values applies to the right and left hands in that order.
