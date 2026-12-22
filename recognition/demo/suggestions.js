@@ -6,6 +6,19 @@ const { set } = window.InkCommonsI18n;
 // candidates, change the reference transcript or edit any ink.
 export function createSuggestions() {
   const panel = document.querySelector("#results");
+  const quick = document.querySelector("#quick-readings");
+  // Move the same controls so a screen rotation keeps the chosen reading.
+  // Leave them in the results pane in full screen, where the pad is centred.
+  const layout = document.querySelector(".demo");
+  const narrow = matchMedia("(max-width: 760px)");
+  function place() {
+    if (narrow.matches && !layout.classList.contains("is-fullscreen")) {
+      document.querySelector("#pad-settings").before(quick);
+    } else panel.querySelector(".reading-settings").after(quick);
+  }
+  narrow.addEventListener("change", place);
+  new MutationObserver(place).observe(layout, { attributes: true, attributeFilter: ["class"] });
+  place();
   const strip = document.querySelector("#suggestions");
   const size = document.querySelector("#suggestion-size");
   const render = document.querySelector("#render-formulas");
@@ -28,7 +41,7 @@ export function createSuggestions() {
   }
 
   function draw() {
-    panel.dataset.size = size.value;
+    layout.dataset.size = size.value;
     panel.classList.toggle("literal", !render.checked);
     strip.replaceChildren();
     strip.scrollLeft = 0;

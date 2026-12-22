@@ -160,9 +160,10 @@ li.line-group li:first-child bdi { font-size: 22px }
 }
 
 /* The quick choices sit above the detailed, scored readings. */
-#results { min-width: 0; --choice-scale: 1 }
-#results[data-size="large"] { --choice-scale: 1.4 }
-#results[data-size="extra-large"] { --choice-scale: 1.9 }
+#results { min-width: 0 }
+.demo { --choice-scale: 1 }
+.demo[data-size="large"] { --choice-scale: 1.4 }
+.demo[data-size="extra-large"] { --choice-scale: 1.9 }
 #results.literal :is(.formula-math, .formula-reading math) { display: none }
 .reading-settings { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; font-size: 14px }
 .reading-settings label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
@@ -187,3 +188,13 @@ li.line-group li:first-child bdi { font-size: 22px }
 #results .formula-math { overflow-x: auto }
 #results .formula-math math { font-size: calc(34px * var(--choice-scale)) }
 #results :is(.formula-reading code, .formula-latex code) { font-size: calc(13px * var(--choice-scale)) }
+.demo:has(#replay:not([hidden])) #quick-readings { display: none }
+#input > #quick-readings:has(#suggestions:not([hidden])) { margin-top: 8px }
+@media (max-width: 420px) {
+  #input .pad-actions { gap: 6px }
+  #recognise { padding-inline: 8px; gap: 4px }
+}
+@media (max-width: 380px) {
+  #recognise > .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  #recognise { min-width: 44px }
+}

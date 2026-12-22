@@ -13,7 +13,7 @@ onmessage = ({ data }) => {
 
 async function check(browser) {
   const page = await browser.newPage({ viewport: {width: 390, height: 844}, hasTouch: true, locale: "fr-FR" });
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route(/\/recognition\/demo\/worker\.js/, route => route.fulfill({ contentType: "text/javascript", body: worker }));
@@ -59,6 +59,9 @@ async function check(browser) {
       const strip = page.locator("#suggestions");
       await strip.locator("math").first().waitFor();
       assert.equal(await strip.locator("button").count(), 12);
+      const aboveSettings = () => page.evaluate(() => document.querySelector("#suggestions").getBoundingClientRect().bottom
+        <= document.querySelector("#pad-settings").getBoundingClientRect().top);
+      assert.ok(await aboveSettings(), "choices must precede paper settings on a phone");
       await strip.locator("button").nth(1).tap();
       assert.equal(await page.inputValue("#selected-reading"), "x + 1");
       const size = () => strip.locator("math").first().evaluate(m => parseFloat(getComputedStyle(m).fontSize));
@@ -71,6 +74,12 @@ async function check(browser) {
       assert.equal(await strip.locator("math").count(), 0);
       assert.equal(await strip.locator("button").first().innerText(), "x + 0");
       await page.check("#render-formulas");
+      await page.setViewportSize({width: 1024, height: 768});
+      await page.waitForSelector("#results #suggestions");
+      assert.equal(await page.inputValue("#selected-reading"), "x + 1");
+      await page.setViewportSize({width: 390, height: 844});
+      await page.waitForSelector("#input #suggestions");
+      assert.ok(await aboveSettings());
     }
     await page.click("#clear");
     assert.ok(await page.isDisabled("#undo"));

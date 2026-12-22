@@ -1,4 +1,4 @@
-import { createSuggestions } from "./suggestions.js";
+import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
 import { createPad, padToolbar } from "../pad.js?v=inktools1";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).

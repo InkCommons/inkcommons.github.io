@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=9">
-  <link rel="stylesheet" href="demo.css?v=6">
+  <link rel="stylesheet" href="demo.css?v=7">
   <link rel="stylesheet" href="debug.css?v=2">
   <link rel="stylesheet" href="../school/school.css">
-  <script type="module" src="demo.js?v=11"></script>
+  <script type="module" src="demo.js?v=12"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -108,12 +108,14 @@
           </label>
           <label><input id="render-formulas" type="checkbox" checked autocomplete="off"><span data-i18n="demo.choice.render">Render formulas</span></label>
         </div>
-        <div id="suggestions" role="group" aria-label="Select a reading to copy" data-i18n-aria-label="demo.choice.pick" hidden></div>
-        <div class="copy-reading" hidden>
-          <textarea id="selected-reading" rows="2" readonly aria-label="Selected reading" data-i18n-aria-label="demo.choice.selected"></textarea>
-          <button type="button" id="copy-reading" data-i18n="demo.choice.copy">Copy</button>
+        <div id="quick-readings">
+          <div id="suggestions" role="group" aria-label="Select a reading to copy" data-i18n-aria-label="demo.choice.pick" hidden></div>
+          <div class="copy-reading" hidden>
+            <textarea id="selected-reading" rows="2" readonly aria-label="Selected reading" data-i18n-aria-label="demo.choice.selected"></textarea>
+            <button type="button" id="copy-reading" data-i18n="demo.choice.copy">Copy</button>
+          </div>
+          <p id="copy-status" aria-live="polite"></p>
         </div>
-        <p id="copy-status" aria-live="polite"></p>
         <div role="status" aria-atomic="true">
           <p id="message"></p>
           <p id="reading-method" class="debug-note" hidden></p>
