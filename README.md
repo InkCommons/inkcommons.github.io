@@ -106,7 +106,8 @@ Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, dependi
 | `size` | `10`, `20` or `40` prompts. |
 | `seed` | An integer from 0 to 2³²−1: draws the same prompts again. |
 | `path` | `1` to `7`: a step of the [writing path](#writing-path-recognitionpath). It replaces `set`, `size` and `seed`. |
-| `series` | With `path`, a number from 0 to 2³²−1 selects a short varied series. Omit it for the original complete step. |
+| `series` | With `path`, a number from 0 to 2³²−1 replays a varied selection. Without `series` or `length`, the original reference step opens. |
+| `length` | `long` selects **Long and varied**. Omit `series` to draw a fresh long selection. An explicit `series=fixed` always selects the reference list. |
 
 Changing a choice on the page writes `lang`, `set` and `size` to the address and drops the seed, so the next run draws new prompts. **Write the same prompts again**, under the results, links to the run's four keys. `?local` uses the local bundle, as on the demo.
 
@@ -115,26 +116,34 @@ The Capture page accepts the same `lang`, `size` and `seed` keys with `list=<cat
 ### Writing path (`/recognition/path/`)
 
 Adult contributors can start at any of seven steps. The overview opens a
-fresh **Short and varied** selection on each visit. **New selection** rotates
+fresh **Short and varied** selection on each visit. Choose **Long and varied**
+on the overview or before starting any step for 180 prompts across the
+seven steps. For example, [step 6](/recognition/evaluate/?path=6&lang=fr&length=long)
+draws 12 structured formulas. **New selection** rotates
 the examples in every step. The cards preview the selected writing and
 the text steps link to the same examples in school cursive. A link such
-as `/recognition/evaluate/?path=3&lang=fr&series=0` reproduces the prompts.
+as `/recognition/evaluate/?path=3&lang=fr&series=0` reproduces the short
+prompts. Add `&length=long` to replay the long version of that series.
 The links between steps and **Write the same prompts again** keep the series
 and prompt language. The interface language controls decimal separators.
 **Keep and try new prompts for this step** saves the current run in My
 session and advances the series without changing the step.
 
-| Steps | Prompts per step | Source |
-| --- | ---: | --- |
-| 1–4 | 10 | Text pools v2, grouped by the skill practised |
-| 5 | 10 | Simple formulas from math-eval-v1 on even series and math-v5 on odd ones |
-| 6 | 6 | Structured formulas from math-v5 on even series and math-eval-v1 on odd ones |
-| 7 | 6 | Logic, vectors and sets from math-v5 |
+| Step | Short | Long | Source |
+|---|---:|---:|---|
+| 1 | 10 | 40 | Letters, accents and similar shapes from text-v2 |
+| 2 | 10 | 30 | Integers, signs and expressions from text-v2 |
+| 3 | 10 | 40 | Words and sentences from text-v2 |
+| 4 | 10 | 28 | Units, prices, numbers, dates and times from text-v2 |
+| 5 | 10 | 20 | Simple formulas from math-eval-v1 on even series and math-v5 on odd ones |
+| 6 | 6 | 12 | Structured formulas from math-v5 on even series and math-eval-v1 on odd ones |
+| 7 | 6 | 10 | Logic, vectors and sets from math-v5 |
 
 [`path-series.js`](recognition/path-series.js) rotates through a seeded
 shuffle of each family. Each text step retains one common prompt for
 comparison. Its ZIP names the actual text pool, version, digest, series
-number as the draw seed, all drawn IDs and the run set `path-<key>-varied`.
+number as the draw seed, all drawn IDs and the run set `path-<key>-varied`
+(short) or `path-<key>-long` (long).
 Each maths run uses only one original list. Evaluate formulas keep their
 `eval-extra` destination. Diagnostic formulas retain their individual
 development or test split. Test readings wait until the end of the step
@@ -146,7 +155,7 @@ and cannot be redone. Held-out lines and maths set 4 stay outside the path.
 set 5. The generated prompt lists are unchanged.
 
 **Next step** saves the run in My session and opens the next step. Progress
-is specific to the selection, including the language for varied text steps.
+is specific to the series and length, including the language for varied text steps.
 Earlier sessions without a series belong to the reference path.
 The overview links back to the last saved selection.
 **Export my session** includes every kept run, even those outside the path.

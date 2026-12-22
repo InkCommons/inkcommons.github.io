@@ -3,7 +3,7 @@
 // the text steps, the selected prompts written by the cursive player in a
 // school hand. A step whose run is kept in My session (the Evaluate page's
 // session, in this browser) is marked as written. This page stores nothing.
-import { STEPS, stepPrompts, available, writtenSteps } from "../path-steps.js?v=2";
+import { STEPS, stepPrompts, available, writtenSteps } from "../path-steps.js?v=3";
 import { newSeed, parseSeed } from "../draw.js";
 import { mathml } from "../math-display.mjs";
 import { savedSession } from "../evaluate/session.js?v=5";
@@ -22,7 +22,8 @@ let chosenLanguage = ["en", "fr"].includes(params.get("lang"));
 language.value = chosenLanguage ? params.get("lang") : pageLang();
 const linked = params.get("series");
 let selection = parseSeed(linked) ?? newSeed();
-mode.value = linked === "fixed" ? "fixed" : "varied";
+mode.value = linked === "fixed" ? "fixed" : params.get("length") === "long" ? "long" : "varied";
+const longPath = () => mode.value === "long";
 const series = () => mode.value === "fixed" ? null : selection;
 
 // The cursive player writes up to 128 characters: the step's prompts as
@@ -41,7 +42,8 @@ function cursiveLink(prompts) {
 }
 
 const evaluateLink = step => "../evaluate/?" + new URLSearchParams({ path: String(step), lang: language.value,
-  ...(series() === null ? {} : { series: String(selection) }), ...(local ? { local: "" } : {}) });
+  ...(series() === null ? {} : { series: String(selection) }), ...(longPath() ? { length: "long" } : {}),
+  ...(local ? { local: "" } : {}) });
 
 function example(prompts, maths) {
   const box = document.createElement("div");
@@ -60,18 +62,18 @@ function example(prompts, maths) {
 
 function render() {
   const varied = series() !== null;
-  const written = writtenSteps({ runs: kept }, series(), language.value);
+  const written = writtenSteps({ runs: kept }, series(), language.value, longPath());
   refresh.hidden = !varied;
-  set(get("path-description"), varied ? "path.varied.help" : "path.fixed.help");
+  set(get("path-description"), "path." + mode.value + ".help");
   const exporter = get("path-export");
   exporter.hidden = !kept.length;
   exporter.querySelector("a").href = "../evaluate/?" + new URLSearchParams({ export: "session", lang: pageLang(), ...(local ? { local: "" } : {}) });
   const last = kept.at(-1);
   const lastSeries = last?.series ?? null;
   const previous = get("previous");
-  previous.hidden = !last || (lastSeries === series() && last.lang === language.value);
+  previous.hidden = !last || (lastSeries === series() && !!last.longPath === longPath() && last.lang === language.value);
   previous.querySelector("a").href = "?" + new URLSearchParams({ series: String(lastSeries ?? "fixed"),
-    lang: last?.lang ?? language.value, ...(local ? { local: "" } : {}) });
+    lang: last?.lang ?? language.value, ...(last?.longPath ? { length: "long" } : {}), ...(local ? { local: "" } : {}) });
   const list = get("steps");
   list.replaceChildren();
   for (const { step, key, kind } of STEPS) {
@@ -90,7 +92,7 @@ function render() {
     what.textContent = t("path.step." + key + (varied && [1, 2, 4].includes(step) ? ".varied" : ".p"));
     const meta = document.createElement("p");
     meta.className = "path-meta";
-    const prompts = stepPrompts(step, language.value, series());
+    const prompts = stepPrompts(step, language.value, series(), longPath());
     const countKey = (varied ? "path.varied." : "path.count.") + (kind === "maths" ? "formulas" : "prompts");
     meta.textContent = (ready ? t(countKey, { count: prompts.length }) : t("path.unavailable")) +
       (written.has(step) ? " · " + t("path.written") : "");
@@ -124,6 +126,8 @@ function render() {
 function update() {
   const url = new URL(location.href);
   url.searchParams.set("series", String(series() ?? "fixed"));
+  if (longPath()) url.searchParams.set("length", "long");
+  else url.searchParams.delete("length");
   if (chosenLanguage) url.searchParams.set("lang", language.value);
   set(get("path-status"), "");
   history.replaceState(history.state, "", url);
@@ -147,7 +151,7 @@ render();
 // Back navigation can restore an overview from before the last save.
 function showSaved() {
   savedSession().then(session => {
-    kept = (session?.runs ?? []).filter(run => run.path).map(({ path, series, lang }) => ({ path, series, lang }));
+    kept = (session?.runs ?? []).filter(run => run.path).map(({ path, series, lang, longPath }) => ({ path, series, lang, longPath }));
     render();
   }, () => {});
 }

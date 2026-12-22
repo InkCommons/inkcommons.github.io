@@ -520,6 +520,90 @@ async function varied(page, url, lang, write, savedAfter, sessionId) {
   await page.locator("#steps .written").first().waitFor();
   assert.equal(await page.inputValue("#path-language"), lang);
   assert.equal(await page.locator("#steps .written").count(), 4);
+
+  // A direct step link can switch from the full reference to a long draw.
+  await page.goto(url(`recognition/evaluate/?path=6&lang=${lang}`));
+  await page.getByText(w.ready).waitFor();
+  assert.equal(await page.inputValue("#path-mode"), "fixed");
+  assert.equal(await page.innerText("#preview"), w.preview(15));
+  await page.selectOption("#path-mode", "long");
+  const direct = new URL(page.url()).searchParams;
+  assert.equal(direct.get("length"), "long");
+  assert.match(direct.get("series"), /^\d+$/);
+  assert.match(await page.innerText("#preview"), /12.*180/);
+  await page.click("#path-refresh");
+  assert.equal(Number(new URL(page.url()).searchParams.get("series")), (Number(direct.get("series")) + 1) >>> 0);
+  assert(await page.innerText("#path-status"));
+  await page.selectOption("#path-mode", "fixed");
+  assert.equal(await page.innerText("#preview"), w.preview(15));
+  assert(!new URL(page.url()).searchParams.has("length"));
+  assert(await page.isHidden("#path-refresh"));
+
+  // Short and long series zero are separate selections, including in history.
+  await page.goto(url(`recognition/path/?lang=${lang}&series=0&local`));
+  await page.locator("#steps .written").first().waitFor();
+  await page.selectOption("#path-mode", "long");
+  assert.equal(await selection(), "0");
+  assert.equal(await page.locator("#steps .written").count(), 0);
+  assert.deepEqual(await page.locator("#steps .path-meta").evaluateAll(nodes =>
+    nodes.map(n => parseInt(n.textContent, 10))), [40, 30, 40, 28, 20, 12, 10]);
+  assert(await links.evaluateAll(nodes => nodes.every(n => new URL(n.href).searchParams.get("length") === "long")));
+  const firstExamples = await examples.allTextContents();
+  await page.click("#path-refresh");
+  assert.equal(await selection(), "1");
+  const nextExamples = await examples.allTextContents();
+  assert(firstExamples.every((s, i) => s !== nextExamples[i]));
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await page.goto(url(`recognition/evaluate/?path=6&lang=${lang}&length=long&series=0&local`));
+  await page.getByText(w.ready).waitFor();
+  assert.equal(await page.inputValue("#path-mode"), "long");
+  assert.equal((await href("#path-back")).searchParams.get("length"), "long");
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1152, height: 900 });
+  const expected = await page.evaluate(async lang => {
+    const { stepPrompts } = await import("/recognition/path-steps.js");
+    return [6, 1].map(n => stepPrompts(n, lang, 0, true).map(p => ({ id: p.id, split: p.split })));
+  }, lang);
+  const index = expected[0].findIndex(x => x.split === "test");
+  assert(index > 0);
+  await page.check("#input-confirm");
+  await page.click("#start");
+  for (let i = 0; i < index; i++) await page.click("#skip");
+  await write(index, 1);
+  assert.equal(await page.innerText("#last"), w.test);
+  assert(await page.isDisabled("#redo"));
+  await page.click("#finish");
+  assert.equal((await href("#same")).searchParams.get("length"), "long");
+  assert.equal((await href("#same")).searchParams.get("series"), "0");
+  const formula = JSON.parse((await download("#export")).get("manifest.json"));
+  assert.equal(formula.prompts.version, 5);
+  assert.equal(formula.samples[0].prompt, expected[0][index].id);
+  await page.click("#chain");
+  assert.equal(new URL(page.url()).searchParams.get("length"), "long");
+  assert.equal(new URL(page.url()).searchParams.get("path"), "7");
+  assert((await savedAfter(13)).runs.at(-1).longPath);
+  await page.click('#path-progress li[data-step="1"] a');
+  await page.getByText(w.ready).waitFor();
+  assert.equal(await page.inputValue("#path-mode"), "long");
+  await page.check("#input-confirm");
+  await page.click("#start");
+  await write(0, 1);
+  await page.click("#finish");
+  const textRun = JSON.parse((await download("#export")).get("manifest.json"));
+  assert.equal(textRun.run.set, "path-letters-long");
+  assert.deepEqual(textRun.draw.ids, expected[1].map(x => x.id));
+  await page.click("#keep-more");
+  assert((await savedAfter(14)).runs.at(-1).longPath);
+  assert.equal(new URL(page.url()).searchParams.get("series"), "1");
+  assert.equal(new URL(page.url()).searchParams.get("length"), "long");
+  await page.goto(url(`recognition/path/?lang=${lang}&series=0`));
+  await page.click("#previous a");
+  await page.locator("#steps .written").first().waitFor();
+  assert.equal(await page.inputValue("#path-mode"), "long");
+  assert.equal(await selection(), "0");
+  assert.equal(await page.locator("#steps .written").count(), 2);
 }
 
 (async () => {

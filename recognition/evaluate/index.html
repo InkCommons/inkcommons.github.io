@@ -13,7 +13,7 @@
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-evaluate.js?v=19"></script>
   <script src="../../i18n/recognition-consent.js?v=6"></script>
-  <script src="../../i18n/recognition-path.js?v=3"></script>
+  <script src="../../i18n/recognition-path.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=11">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="../consent.css?v=5">
   <link rel="stylesheet" href="../path/path.css?v=2">
   <link rel="stylesheet" href="evaluate.css?v=11">
-  <script type="module" src="evaluate.js?v=30"></script>
+  <script type="module" src="evaluate.js?v=31"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -54,6 +54,13 @@
               <option value="fr" lang="fr">Français</option>
             </select>
           </label>
+          <label hidden><span data-i18n="path.mode">Writing path</span>
+            <select id="path-mode" autocomplete="off" aria-describedby="preview">
+              <option value="varied" data-i18n="path.varied">Short and varied</option>
+              <option value="long" data-i18n="path.long">Long and varied</option>
+              <option value="fixed" data-i18n="path.fixed">Full reference list</option>
+            </select>
+          </label>
           <label><span data-i18n="evaluate.set">Prompts</span>
             <select id="set" autocomplete="off">
               <option value="mixed" data-i18n="evaluate.set.mixed">Mixed</option>
@@ -76,6 +83,8 @@
           <span id="size-fixed" class="visually-hidden" hidden data-i18n="evaluate.size.fixed">This set always has the same texts, so their number can’t be changed.</span>
         </div>
         <p id="preview" role="status"></p>
+        <button id="path-refresh" type="button" hidden data-i18n="path.refresh">New selection</button>
+        <span id="path-status" role="status"></span>
         <p id="maths-note" class="maths-note" hidden data-i18n="evaluate.maths.note">Math formulas are read by a separate model, a research preview trained on synthetic ink: it reads about 1 formula in 10 exactly. The score compares LaTeX tokens. Adapting to your handwriting isn’t available for formulas.</p>
         <p id="lines-note" class="maths-note" hidden data-i18n="evaluate.lines.note">Copy each text line by line, as shown: two to four lines, with short and long lines, numbers and an indented line. For one text you choose where the lines break. The model finds the lines, then reads each one. Adapting to your handwriting isn’t available for texts on several lines.</p>
         <fieldset id="input-method"></fieldset>
