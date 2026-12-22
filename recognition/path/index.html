@@ -12,11 +12,11 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=5"></script>
   <script src="../../i18n/recognition-evaluate.js?v=16"></script>
-  <script src="../../i18n/recognition-path.js?v=2"></script>
+  <script src="../../i18n/recognition-path.js?v=3"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
-  <link rel="stylesheet" href="path.css?v=1">
-  <script type="module" src="path.js?v=2"></script>
+  <link rel="stylesheet" href="path.css?v=2">
+  <script type="module" src="path.js?v=3"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -31,20 +31,36 @@
     <p class="adults path-audience" data-i18n-html="evaluate.adults"><strong>Adults only: to contribute, you must be at least 18 and legally an adult where you live. If you are a minor, send nothing, even with a parent’s agreement.</strong></p>
     <noscript data-i18n="path.noscript">Enable JavaScript to follow the writing path.</noscript>
 
-    <section aria-labelledby="how">
-      <h2 id="how" data-i18n="path.how">How it works</h2>
+    <details class="path-help">
+      <summary data-i18n="path.how">How it works</summary>
       <ul class="path-how">
-        <li data-i18n="path.how.1">Each step opens the Evaluate page with its own prompts, always the same ones, in order. Write each one, then choose Read and continue: you see what the model read as you go.</li>
+        <li data-i18n="path.how.1">Start at any step. Copy each prompt and choose Read and continue. For test formulas, the reading appears only at the end of the step.</li>
         <li data-i18n="path.how.2">Choose Next step to keep your writing in this browser. After step 7, keep the last step and prepare one ZIP for the entire session.</li>
         <li data-i18n="path.how.3">You can also download the steps already saved from this page, or export a single step from its results. Nothing is sent automatically.</li>
         <li data-i18n="path.how.4">Under the pad, choose the paper (writing lines, Seyès and others), write in full screen, or also show the prompt in school cursive.</li>
       </ul>
       <p data-i18n="path.privacy">Each step uses the Evaluate page: its privacy notice and its consent choices apply as they are written there.</p>
-    </section>
+    </details>
 
     <section aria-labelledby="steps-title">
       <h2 id="steps-title" data-i18n="path.steps">The seven steps</h2>
+      <div class="path-options">
+        <label for="path-mode" data-i18n="path.mode">Writing path</label>
+        <select id="path-mode" autocomplete="off" aria-describedby="path-description">
+          <option value="varied" data-i18n="path.varied">Short and varied</option>
+          <option value="fixed" data-i18n="path.fixed">Full reference list</option>
+        </select>
+        <label for="path-language" data-i18n="path.language">Prompt language</label>
+        <select id="path-language" autocomplete="off">
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+        </select>
+        <button id="path-refresh" type="button" class="button primary" data-i18n="path.refresh">New selection</button>
+        <p id="path-description"></p>
+        <span class="path-status" id="path-status" role="status"></span>
+      </div>
       <p id="progress" role="status"></p>
+      <p id="previous" hidden><a class="text-link" data-i18n="path.previous" href="./">Return to my last saved selection →</a></p>
       <p id="path-export" hidden><a class="button primary" href="../evaluate/?export=session" data-i18n="path.export">Export my session (.zip)</a></p>
       <ol id="steps" class="path-steps"></ol>
     </section>
