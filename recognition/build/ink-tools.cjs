@@ -31,6 +31,10 @@ async function gestures(page, demo) {
   const empty = await pixels();
   await page.click("#gestures");
   assert.match(await page.innerText("#gesture-help"), /Raturer/);
+  // Capture and Evaluate forbid fetch, even from this site.
+  await page.selectOption("#gesture-help select", "vertical");
+  assert.ok(await page.isVisible("#gesture-help .gesture-path"));
+  assert.ok(await page.isEnabled("#gesture-help .gesture-player button"));
   assert.equal(await page.isVisible("#gesture-move"), demo);
   await page.keyboard.press("Escape");
   await write(scratch);

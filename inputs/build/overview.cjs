@@ -33,7 +33,9 @@ const { chromium } = require("playwright");
     for (const key of ["short", "slanted", "vertical", "loop"]) {
       await player.locator("select").selectOption(key);
       await page.waitForFunction(() => !document.querySelector("#gesture-examples button").disabled);
-      assert.ok((await player.locator("a").getAttribute("href")).endsWith(key + ".inkml"));
+      const link = player.locator("a");
+      assert.equal(await link.getAttribute("download"), key + ".inkml");
+      assert.match(decodeURIComponent(await link.getAttribute("href")), /<trace xml:id="gesture">/);
       const play = player.locator("button");
       await play.click();
       await page.waitForTimeout(200);

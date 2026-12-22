@@ -171,7 +171,7 @@ The demo, Capture and Evaluate also read `xheight=16` to `96`: the lowercase hei
 
 ### Pad toolbar and guide size
 
-**Gestures** opens an illustrated guide with four timed [InkML examples](inputs/gestures/) and independent pen settings, saved on this browser. The [Inputs guide](https://inkcommons.github.io/inputs/#gestures) replays the same synthetic traces. Cross existing ink three times in a narrow zigzag without lifting, horizontally, vertically or diagonally. Wider scribbles need at least five passes. The pad removes whole strokes touched by the scratch. Undo restores them together. A scratch over empty space remains ink.
+**Gestures** opens an illustrated guide with four timed [InkML examples](inputs/gestures/examples.mjs) and independent pen settings, saved on this browser. The [Inputs guide](https://inkcommons.github.io/inputs/#gestures) replays the same synthetic traces. Cross existing ink three times in a narrow zigzag without lifting, horizontally, vertically or diagonally. Wider scribbles need at least five passes. The pad removes whole strokes touched by the scratch. Undo restores them together. A scratch over empty space remains ink.
 
 Draw a generous closed loop to select whole strokes. Double-tap inside the dashed frame for actions, tap the eraser to delete, or touch outside to release without adding ink. Undo immediately after circling recovers the loop as handwriting. In the demo you can also drag from inside the frame to move the selection. Capture, Evaluate and Adapt keep the original coordinates. These heuristics can mistake ordinary writing for commands. Disable either gesture if needed.
 

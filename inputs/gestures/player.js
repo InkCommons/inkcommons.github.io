@@ -1,3 +1,4 @@
+import { exampleInkml } from "./examples.mjs";
 import { parseInkml } from "../../recognition/inkml-open.js";
 import { bounds, classify } from "../../recognition/ink-gestures.js";
 
@@ -47,33 +48,29 @@ export function gesturePlayer(host) {
   play.type = "button";
   const download = document.createElement("a");
   download.textContent = "↓ InkML";
-  download.download = "";
   const controls = document.createElement("div");
   controls.append(select, play, download);
   const note = document.createElement("span");
   note.setAttribute("role", "status");
   const svg = svgNode("svg", {"aria-hidden": true}, host);
   host.append(controls, note);
-  let frame, elapsed = 0, draw, duration, revision = 0;
+  let frame, elapsed = 0, draw, duration;
   function pause() {
     cancelAnimationFrame(frame);
     frame = null;
     set(play, elapsed >= duration ? "example.replay" : "example.play");
   }
-  async function load() {
-    const token = ++revision;
+  function load() {
     elapsed = 0;
     pause();
     play.disabled = true;
     svg.replaceChildren();
     set(note, "example.guide");
-    const file = new URL(select.value + ".inkml", import.meta.url);
-    download.href = file.href;
+    const xml = exampleInkml(select.value);
+    download.download = select.value + ".inkml";
+    download.href = "data:application/inkml+xml;charset=utf-8," + encodeURIComponent(xml);
     try {
-      const response = await fetch(file);
-      if (!response.ok) throw new Error("Missing gesture example");
-      const {strokes, frame: size} = parseInkml(await response.text());
-      if (token !== revision) return;
+      const {strokes, frame: size} = parseInkml(xml);
       const outcome = classify(strokes, 1, {scratch: true, lasso: true});
       if (!outcome) throw new Error("Unrecognised example");
       svg.setAttribute("viewBox", [0, (size.height - 100) / 2, size.width, 100].join(" "));
@@ -121,7 +118,7 @@ export function gesturePlayer(host) {
       draw(null);
       play.disabled = false;
     } catch {
-      if (token === revision) set(note, "example.error");
+      set(note, "example.error");
     }
   }
   select.onchange = load;
