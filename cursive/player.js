@@ -41,7 +41,7 @@ const hands = [
   [
     "École",
     "Éduscol 2020 · approximation",
-    "This InkCommons approximation draws on Éduscol’s 2020 guidance and the Marelle letterforms. The pen lifts before o, a, c, d, g, q and x, then adds accents after the word.",
+    "This InkCommons approximation draws on Éduscol’s 2020 guidance. Choose ornate or block capitals. Ruled loops reach three interlines above and two below the baseline. Ruled 2 uses two above and one below. The pen lifts before o, a, c, d, g, q and x, then adds accents after the word.",
   ],
   [
     "Anglaise 1900",
@@ -121,8 +121,19 @@ function selectHandText() {
   $("#description").textContent = handText(hand, 2);
 }
 
+// Choose a school preset without overwriting the saved paper preference.
+function applySchoolPreset() {
+  const school = $("#school");
+  const lined = handKeys[hand] === "ecole" && school.value !== "free";
+  $("#school-label").hidden = school.hidden = handKeys[hand] !== "ecole";
+  $("#capitals").closest("label").hidden = lined;
+  $("#capitals").disabled = lined;
+  if (lined) $("#seyes").checked = true;
+}
+
 function selectHand(index) {
   hand = index;
+  applySchoolPreset();
   Array.from($("#hands").children).forEach((btn, i) =>
     btn.setAttribute("aria-pressed", i === hand),
   );
@@ -265,12 +276,18 @@ function controls() {
           "0";
     }
     $("#capitals").value = "0";
+    $("#school").value = "free";
     $("#nib").checked = true;
     selectHand(hand);
   };
   $("#sample").onchange = (event) => {
     text.value = event.target.value;
+    const example = event.target.selectedOptions[0].dataset.i18n;
     event.target.selectedIndex = 0;
+    if (example === "cursive.sample.upper" || example === "cursive.sample.lower") {
+      if (example === "cursive.sample.upper" && $("#school").value === "free") $("#capitals").value = "2";
+      if (handKeys[hand] !== "ecole") return selectHand(handKeys.indexOf("ecole"));
+    }
     update();
   };
   // Keep the browser in charge of clipboard access, maxlength and undo.
@@ -297,6 +314,11 @@ function controls() {
     if (erasing) finishTyping();
   };
   reducedMotion.addEventListener("change", finishTyping);
+  $("#school").onchange = () => {
+    applySchoolPreset();
+    update();
+    editor.sync();
+  };
   $("#capitals").onchange = update;
   $("#lift").onchange = update;
   const guide = $("#guide");
@@ -418,8 +440,9 @@ function layout(source, side) {
       +$("#lift").checked,
       0,
       7 + i,
-      +$("#capitals").value,
+      $("#capitals").disabled ? 2 : +$("#capitals").value,
       context,
+      handKeys[hand] === "ecole" ? $("#school").selectedIndex : 0,
     );
     if (!count) return null;
     // A subsequent layout can reuse the buffer or grow WebAssembly memory.
@@ -1511,7 +1534,7 @@ function openProjection() {
 }
 
 async function start() {
-  const response = await fetch("engine.wasm?v=70245e9");
+  const response = await fetch("engine.wasm?v=32c8e17");
   if (!response.ok) throw new Error("Cannot load the cursive engine");
   const { instance } = await WebAssembly.instantiate(
     await response.arrayBuffer(),

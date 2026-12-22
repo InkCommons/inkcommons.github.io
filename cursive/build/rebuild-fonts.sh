@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-cursive}
-revision=543d2945fe70d0570f2d4978c49b441204730a1b
+revision=32c8e1731d1e849281864f8a4a68354ea4629811
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$engine" archive "$revision" src examples LICENSE Cargo.toml Cargo.lock > "$tmp/engine.tar"
@@ -24,7 +24,8 @@ TOML
 (
     cd "$tmp"
     export RUSTFLAGS="--remap-path-prefix=$tmp=engine --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=registry -Cstrip=symbols"
-    cargo build --locked --release --example font_web --no-default-features --features font --target wasm32-unknown-unknown
+    # Split the largest dependencies into smaller compilation units.
+    cargo build --config profile.release.package.read-fonts.codegen-units=16 --config profile.release.package.write-fonts.codegen-units=16 --locked --release --example font_web --no-default-features --features font --target wasm32-unknown-unknown
 )
 cp "$tmp/target/wasm32-unknown-unknown/release/examples/font_web.wasm" ../fonts/engine.wasm
 chmod 644 ../fonts/engine.wasm

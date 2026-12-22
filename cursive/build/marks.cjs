@@ -122,8 +122,12 @@ async function check(browser) {
   await page.click("#reset");
   assert.deepEqual(await choice(1, 1).inputValue(), "2");
   assert.equal(await text.inputValue(), "Émilie écrit vite");
-  // A return after an immediate mark starts the next joined letter.
   await page.locator("#hands button").nth(5).click();
+  await text.fill("m n p v w z");
+  const entries = await page.evaluate(() => scene.rows[0].ink.filter(p => !p[4]).map(p => p[1]));
+  assert.equal(entries.length, 6);
+  for (const y of entries) assert.ok(Math.abs(y + 0.21) < 0.02, "École half-height entry");
+  // A return after an immediate mark starts the next joined letter.
   for (let i = 0; i < 3; i++) await choice(0, i).selectOption("1");
   for (const word of ["il", "tl", "él"]) {
     await text.fill(word);

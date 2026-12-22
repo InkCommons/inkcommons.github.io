@@ -64,14 +64,15 @@ async function check(browser) {
   }
 
   const options = await page.locator("#preset option").evaluateAll(nodes => nodes.map(n => n.value));
-  assert.equal(options.length, 18);
+  assert.equal(options.length, 21);
   const samples = process.env.ALL_FONTS ? options.slice(1).concat("connected") :
-    ["anglaise", "eduscol-2013-a", "eduscol-2013-b", "bold", "connected"];
+    ["anglaise", "ecole", "ecole-lined", "ecole-compact", "ecole-block", "ecole-block-compact", "eduscol-2013-a", "eduscol-2013-b", "bold", "connected"];
   for (const preset of samples) {
     await page.selectOption("#preset", preset);
     await ready();
     assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("preset"), preset);
-    const plain = /^(eduscol-2013|ecriture)-[ab]$/.test(preset);
+    if (preset === "ecole") assert.equal(await page.inputValue("#lead_in"), "ecole");
+    const plain = preset.startsWith("ecole-block") || /^(eduscol-2013|ecriture)-[ab]$/.test(preset);
     assert.equal(await page.inputValue("#capitals"), plain ? "plain" : "ornate");
   }
   const original = await download();
@@ -114,7 +115,7 @@ async function check(browser) {
       return { ink, matches };
     }, bytes.toString("base64"));
   }
-  await page.selectOption("#preset", "marelle");
+  await page.selectOption("#preset", "ecole-lined");
   await ready();
   const modes = {};
   for (const mode of ["ornate", "plain", "word"]) {
