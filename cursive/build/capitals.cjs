@@ -75,6 +75,23 @@ const { chromium } = require("playwright");
       assert.ok(Math.abs(height / 0.42 - (compact ? 2 : 3)) < 0.2, value);
       assert.ok(Math.abs(depth / 0.42 - (compact ? 1 : 2)) < 0.2, value);
     }
+    await page.fill("#text", "Pierre");
+    for (const profile of ["lined", "compact"]) {
+      await page.selectOption("#school", profile);
+      const initial = await page.evaluate(() => {
+        const points = scene.rows[0].ink;
+        const p = points.filter(point => point[5] === 0);
+        const starts = p.flatMap((point, i) => point[4] ? [] : [i]);
+        return {
+          strokes: starts.length,
+          leftFoot: p[starts[1] - 1]?.[0] < p[0][0],
+          raisedBowl: p.slice(starts[1]).every(point => point[1] < -0.25),
+          lift: points.find(point => point[5] === 1)[4] === 0,
+        };
+      });
+      assert.deepEqual(initial, { strokes: 2, leftFoot: true, raisedBowl: true, lift: true }, profile);
+    }
+    await page.selectOption("#school", "block-compact");
     await page.waitForFunction(() => new URL(location.href).searchParams.get("school") === "block-compact");
     await page.reload();
     await page.waitForFunction(() => document.getElementById("school").value === "block-compact");

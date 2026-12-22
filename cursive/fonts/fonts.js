@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const form = $("settings");
 const preset = $("preset");
 const paper = document.querySelector(".paper");
-const worker = new Worker("worker.js?v=entry1");
+const worker = new Worker("worker.js?v=entry2");
 const presets = new Map();
 const capitals = $("capitals");
 const controls = new Map([["capitals", capitals]]);
