@@ -16,20 +16,27 @@ onmessage = ({ data }) => {
 async function exerciseDemos(page) {
   const cases = await page.evaluate(async () => {
     const { parseInkml } = await import("/recognition/inkml-open.js?v=edits1");
-    const { createPad } = await import("/recognition/pad.js?v=gestures3");
+    const { createPad } = await import("/recognition/pad.js?v=gestures4");
     const select = document.querySelector("#gesture-help select");
     const canvas = document.createElement("canvas");
     canvas.style.width = "300px";
     canvas.style.height = "150px";
     document.body.append(canvas);
     const pad = createPad(canvas, () => {}, { movable: true });
-    Object.assign(pad.gestures, { scratch: true, lasso: true, spacing: true });
+    const { classify } = await import("/recognition/ink-gestures.js?v=spacing3");
+    const spacing = { insert: true, bridge: true, space: true };
     const results = [];
     for (const option of select.options) {
       select.value = option.value;
       select.dispatchEvent(new Event("change"));
       const link = document.querySelector("#gesture-help .gesture-player a");
       const { strokes, timed } = parseInkml(decodeURIComponent(link.href.split(",")[1]));
+      const key = option.value;
+      const switches = { scratch: true, lasso: true, ...spacing };
+      if (key in spacing && classify(strokes, 1, { ...switches, [key]: false })) {
+        throw Error(key + " should stay ink when disabled");
+      }
+      Object.assign(pad.gestures, switches, { insert: key === "insert", bridge: key === "bridge", space: key === "space" });
       const command = strokes.pop().points;
       for (const withPressure of [false, true]) {
         const original = structuredClone(strokes);
@@ -125,7 +132,7 @@ async function gestures(page, demo) {
     assert.equal(await select.inputValue(), "space");
     assert.equal(await play.innerText(), "Pause");
     assert.equal(await previews.nth(2).getAttribute("aria-pressed"), "true");
-    assert.ok(!await page.isChecked("#gesture-spacing"));
+    for (const key of ["insert", "bridge", "space"]) assert.ok(!await page.isChecked("#gesture-" + key));
   }
   await page.keyboard.press("Escape");
   await write(scratch);
@@ -185,15 +192,15 @@ async function gestures(page, demo) {
   assert.ok(await pixels() === right, "remaining ink after erase " + page.url());
   await undo();
   await page.click("#gestures");
-  assert.equal(await page.isVisible("#gesture-spacing"), demo);
+  for (const key of ["insert", "bridge", "space"]) assert.equal(await page.isVisible("#gesture-" + key), demo);
   if (demo) {
-    assert.ok(!await page.isChecked("#gesture-spacing"));
     await page.evaluate(async () => {
-      const {classify} = await import("/recognition/ink-gestures.js?v=spacing2");
+      const {classify} = await import("/recognition/ink-gestures.js?v=spacing3");
       const stroke = (...points) => ({points: points.map(([x, y]) => ({x, y}))});
       const ink = [stroke([80, 50], [80, 110]), stroke([200, 50])];
       const down = stroke([140, 45], [140, 110]);
-      const run = (path, width = 300, extra = []) => classify([...ink, ...extra, path], 1, {spacing: true}, width);
+      const enabled = { insert: true, bridge: true, space: true };
+      const run = (path, width = 300, extra = []) => classify([...ink, ...extra, path], 1, enabled, width);
       for (const path of [
         stroke([149, 80], [139, 66], [130, 75]),
         stroke([131, 80], [140, 70], [149, 80]),
@@ -208,7 +215,37 @@ async function gestures(page, demo) {
       if (run(down, 210) || run(stroke([140, 110], [140, 45])) ||
           run(down, 300, [stroke([130, 50], [150, 50])]) || run(down, 300, [stroke([200, 260])])) throw Error("Unsafe cut");
     });
-    await page.check("#gesture-spacing");
+    await page.check("#gesture-insert");
+    await page.check("#gesture-bridge");
+    assert.ok(!await page.isChecked("#gesture-space"));
+    await page.click("#gestures-done");
+    // Write |x| and ‖x‖ in the gap between the two strokes. The existing
+    // marks and the x must not shift, even when both other commands are on.
+    const exported = () => page.evaluate(() => new Promise(resolve => {
+      const original = URL.createObjectURL;
+      URL.createObjectURL = blob => {
+        URL.createObjectURL = original;
+        resolve(blob.text());
+        return original.call(URL, blob);
+      };
+      document.querySelector("#save-ink").click();
+    }));
+    const traces = async () => (await exported()).match(/<trace [^>]+>[^<]+<\/trace>/g);
+    for (const bars of [[110, 170], [100, 110, 170, 180]]) {
+      await write([[130, 65], [150, 95]]);
+      await write([[130, 95], [150, 65]]);
+      for (const x of bars) {
+        const before = await traces();
+        await write([[x, 45], [x, 110]]);
+        const after = await traces();
+        assert.equal(after.length, before.length + 1);
+        assert.deepEqual(after.slice(0, -1), before);
+      }
+      for (let i = 0; i < bars.length + 2; i++) await undo();
+      assert.ok(await pixels() === both);
+    }
+    await page.click("#gestures");
+    await page.check("#gesture-space");
     await page.click("#gestures-done");
     for (const gesture of [[[140, 45], [140, 110]], [[125, 92], [140, 65], [155, 92]],
         [[96, 89], [105, 66], [170, 66], [187, 89]]]) {
@@ -221,15 +258,6 @@ async function gestures(page, demo) {
       assert.ok(await pixels() === spaced);
       await undo();
     }
-    const exported = () => page.evaluate(() => new Promise(resolve => {
-      const original = URL.createObjectURL;
-      URL.createObjectURL = blob => {
-        URL.createObjectURL = original;
-        resolve(blob.text());
-        return original.call(URL, blob);
-      };
-      document.querySelector("#save-ink").click();
-    }));
     const firstTrace = xml => xml.match(/<trace xml:id="t0">[^<]+<\/trace>/)[0];
     const initial = await exported();
     await write(loop);
@@ -352,6 +380,23 @@ async function check(browser) {
     assert.ok(await pixels() === empty);
     await gestures(page, path.startsWith("demo"));
   }
+  await page.evaluate(() => {
+    localStorage.setItem("inkcommons-gesture-spacing", "true");
+    for (const key of ["insert", "bridge", "space"]) localStorage.removeItem("inkcommons-gesture-" + key);
+  });
+  await page.goto(new URL("recognition/demo/?type=formula", root).href);
+  await page.click("#gestures");
+  assert.ok(await page.isChecked("#gesture-insert"));
+  assert.ok(await page.isChecked("#gesture-bridge"));
+  assert.ok(!await page.isChecked("#gesture-space"), "legacy opt-in must not enable a downward stroke");
+  await page.uncheck("#gesture-insert");
+  await page.check("#gesture-space");
+  await page.click("#gestures-done");
+  await page.reload();
+  await page.click("#gestures");
+  assert.ok(!await page.isChecked("#gesture-insert"));
+  assert.ok(await page.isChecked("#gesture-bridge"));
+  assert.ok(await page.isChecked("#gesture-space"));
   assert.deepEqual(errors, []);
   console.log("Gestures, pen, eraser, atomic undo, reset and reading controls passed");
 }

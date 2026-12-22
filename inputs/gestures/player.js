@@ -1,13 +1,13 @@
 import { exampleInkml } from "./examples.mjs?v=spacing1";
 import { parseInkml } from "../../recognition/inkml-open.js";
-import { bounds, classify } from "../../recognition/ink-gestures.js?v=spacing2";
+import { bounds, classify } from "../../recognition/ink-gestures.js?v=spacing3";
 
 const { set, add } = window.InkCommonsI18n;
 add({
   en: {
     "example.name": "Editing gestures",
     "example.space": "Add space", "example.insert": "Make room", "example.bridge": "Close gap",
-    "example.spaced": "The spacing gesture moves the right-hand ink. Enable Spacing in the demo to try it.",
+    "example.spaced": "The spacing gesture moves the right-hand ink. Enable this gesture in the demo to try it.",
     "example.intro": "Use the pen. Cross the x three times in one stroke to erase it, or draw a closed loop around it to select it. Double-tap the selection for actions. Try a wider zigzag if you need more room. Undo restores the erased ink.",
     "example.choose": "Gesture example", "example.short": "Short scratch", "example.slanted": "Slanted scratch",
     "example.vertical": "Vertical scratch", "example.loop": "Lasso",
@@ -19,7 +19,7 @@ add({
   fr: {
     "example.name": "Gestes d’édition",
     "example.space": "Écarter", "example.insert": "Faire de la place", "example.bridge": "Rapprocher",
-    "example.spaced": "Le geste déplace les traits de droite. Activez Espacement dans la démo pour essayer.",
+    "example.spaced": "Le geste déplace les traits de droite. Activez ce geste dans la démo pour l’essayer.",
     "example.intro": "Avec le stylo, traversez le x trois fois sans lever la pointe pour l’effacer, ou entourez-le pour le sélectionner. Touchez deux fois la sélection pour afficher les actions. Une rature plus large peut demander davantage de passages. Annuler restaure l’encre effacée.",
     "example.choose": "Exemple de geste", "example.short": "Rature courte", "example.slanted": "Rature oblique",
     "example.vertical": "Rature verticale", "example.loop": "Lasso",
@@ -115,7 +115,7 @@ export function gesturePlayer(host, spacing = true) {
     download.href = "data:application/inkml+xml;charset=utf-8," + encodeURIComponent(xml);
     try {
       const {strokes, frame: size} = parseInkml(xml);
-      const outcome = classify(strokes, 1, {scratch: true, lasso: true, spacing});
+      const outcome = classify(strokes, 1, {scratch: true, lasso: true, insert: spacing, bridge: spacing, space: spacing});
       if (!outcome) throw new Error("Unrecognised example");
       const shift = outcome.shift;
       const width = size.width + Math.max(0, shift?.dx ?? 0);
