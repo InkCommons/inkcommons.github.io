@@ -155,6 +155,12 @@ async function check(browser) {
   assert.equal(await preview.locator("#formula-equations math").count(), 2);
   await preview.click("#clear");
   assert(await preview.isHidden("#formula-equations"));
+  // The generic page reader also finds both equations next to this curve.
+  // A rounded parenthesis must stay on the ordinary Formula path.
+  const round = brace.map(([, y]) => [10 - 10 * Math.sin(Math.PI * y / 100), y]);
+  await write(preview, [...equation(10), ...equation(65), round]);
+  await preview.locator("#formula-latex").filter({ hasText: /\S/ }).waitFor();
+  assert(await preview.isHidden("#formula-equations"));
   assert.deepEqual(modules, ["math-279.wasm", "math.wasm"]);
   await preview.close();
 

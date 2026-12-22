@@ -133,8 +133,22 @@ function possibleBrace(strokes) {
   const { left, right, top, bottom } = bounds[index];
   const w = right - left, h = bottom - top;
   if (h <= 0 || w < h * 0.06 || w > h * 0.28) return -1;
-  return strokes[index].some(p => p.x <= left + 0.1 * w && Math.abs(p.y - (top + bottom) / 2) <= 0.07 * h)
-    ? index : -1;
+  // The generic page reader can also find two rows beside a parenthesis.
+  // Match the brace detector's two inset shoulders, in either pen direction.
+  const path = strokes[index];
+  const first = path[0], last = path[path.length - 1];
+  if (Math.min(first.x, last.x) < left + 0.68 * w || Math.abs(first.y - last.y) < 0.85 * h) return -1;
+  let upper = false, tip = false, lower = false;
+  for (const point of path) {
+    const x = (point.x - left) / w, y = (point.y - top) / h;
+    if ((y < 0.4 || y > 0.6) && x < 0.18) return -1;
+    if (y >= 0.43 && y <= 0.57 && x <= 0.1) tip = true;
+    if (x >= 0.22 && x <= 0.78) {
+      if (y >= 0.08 && y < 0.43) upper = true;
+      if (y >= 0.57 && y <= 0.92) lower = true;
+    }
+  }
+  return upper && tip && lower ? index : -1;
 }
 
 // Formulas use the separate maths module (M8.10), downloaded on first use.
