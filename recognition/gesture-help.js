@@ -76,7 +76,9 @@ export function addGestureHelp(pad, settings, actions, movable) {
     box.className = "gesture-dialog";
     box.setAttribute("aria-labelledby", id + "-title");
     box.append(element("h2", title, id + "-title"));
-    box.addEventListener("keydown", event => event.stopPropagation());
+    box.addEventListener("keydown", event => {
+      if (box.open) event.stopPropagation();
+    });
     actions.after(box);
     return box;
   }
@@ -95,7 +97,7 @@ export function addGestureHelp(pad, settings, actions, movable) {
     if (!player.childElementCount) gesturePlayer(player);
     help.showModal();
   };
-  settings.prepend(open);
+  settings.querySelector(".guide-size").after(open);
   help.append(element("p", "pen"), player);
   for (const key of ["scratch", "lasso", "move", "tap"]) {
     if (key === "move" && !movable) continue;
@@ -163,7 +165,12 @@ export function addGestureHelp(pad, settings, actions, movable) {
   close.onclick = () => menu.close();
   pad.canvas.addEventListener("ink-selection", () => {
     bar.hidden = !pad.selection;
-    if (bar.hidden && menu.open) menu.close();
+    if (bar.hidden && menu.open) {
+      menu.close();
+      // The launcher disappears with the selection. Move focus out of the
+      // closed dialog immediately so the next Undo reaches the pad.
+      actions.querySelector("#pen").focus({preventScroll: true});
+    }
   });
   pad.canvas.addEventListener("ink-actions", () => show.click());
 }
