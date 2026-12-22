@@ -1,15 +1,19 @@
-import { addInkTools, touches } from "./ink-tools.js";
+import { addInkTools, touches } from "./ink-tools.js?v=gestures1";
+import { bounds, classify } from "./ink-gestures.js";
+import { addGestureHelp } from "./gesture-help.js";
 import { RATIO, track, createGuideControl, readLink, chosen, xHeightOf } from "./guides.js";
 import { createPaperControl, paperOf } from "./paper.js";
 
 // Both the recogniser and capture page use the same canvas and sample order.
-export function createPad(pad, changed) {
+export function createPad(pad, changed, { movable = false } = {}) {
   const ctx = pad.getContext("2d");
   let strokes = [];
   let highlighted = null;
   let pointer = null;
   let erase = null;
-  const erasures = [];
+  const history = [];
+  const gestures = { scratch: false, lasso: false };
+  let selection = null, contact = null;
   // Replay of the writer's own ink on its real timeline (ms), or null.
   let playhead = null;
   let timeline = null;
@@ -73,6 +77,8 @@ export function createPad(pad, changed) {
     ctx.lineWidth = 3 / scale;
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.strokeStyle = getComputedStyle(pad).color;
+    const accent = getComputedStyle(pad).getPropertyValue("--red");
+    const dx = contact?.dx ?? 0, dy = contact?.dy ?? 0;
     let tip = null;
     let air = null;
     strokes.forEach(({ points }, s) => {
@@ -86,6 +92,12 @@ export function createPad(pad, changed) {
           air = { from, x: from.x + k * (to.x - from.x), y: from.y + k * (to.y - from.y) };
         }
         return;
+      }
+      const marked = selection?.items.has(strokes[s]);
+      if (marked) {
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.translate(dx, dy);
       }
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
@@ -105,7 +117,18 @@ export function createPad(pad, changed) {
         ctx.fillStyle = ctx.strokeStyle;
         ctx.fill();
       }
+      if (marked) ctx.restore();
     });
+    if (selection) {
+      const b = selection.box, margin = 10 / scale;
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5 / scale;
+      ctx.setLineDash([5 / scale, 4 / scale]);
+      ctx.strokeRect(b.left + dx - margin, b.top + dy - margin,
+        b.right - b.left + 2 * margin, b.bottom - b.top + 2 * margin);
+      ctx.restore();
+    }
     if (playhead !== null && air) drawAir(ctx, air, scale, getComputedStyle(pad).getPropertyValue("--red"));
     else if (playhead !== null && tip) {
       ctx.fillStyle = getComputedStyle(pad).getPropertyValue("--red");
@@ -133,6 +156,73 @@ export function createPad(pad, changed) {
     }, { once: true });
   })();
 
+  // Edits replace arrays, keeping old coordinates and channel values for Undo.
+  function replace(next) {
+    history.push({ before: strokes, frame, remaining: next.length });
+    if (history.length > 128) history.shift();
+    strokes = next;
+  }
+
+  function select(next) {
+    selection = next;
+    pad.dispatchEvent(new Event("ink-selection"));
+  }
+
+  function beginContact(event, pointerType) {
+    const rect = pad.getBoundingClientRect();
+    const { scale, left, top } = editing(rect);
+    const x = (event.clientX - rect.left - left) / scale;
+    const y = (event.clientY - rect.top - top) / scale;
+    const b = selection.box, margin = 12 / scale;
+    const inside = x >= b.left - margin && x <= b.right + margin &&
+      y >= b.top - margin && y <= b.bottom + margin;
+    contact = { pointerType, x, y, inside, dx: 0, dy: 0, moved: false };
+    if (!inside) select(null); // Consume this entire contact, even if it drags.
+  }
+
+  function moveContact(point, rect, scale, top) {
+    if (!contact.inside) return;
+    if (Math.hypot(point.x - contact.x, point.y - contact.y) * scale < 5 && !contact.moved) return;
+    contact.moved = true;
+    if (!movable) return;
+    pad.classList.add("moving-ink");
+    const b = selection.box;
+    const clamp = (v, min, max) => Math.max(Math.min(0, min), Math.min(Math.max(0, max), v));
+    contact.dx = clamp(point.x - contact.x, 2 / scale - b.left, (rect.width - 2) / scale - b.right);
+    contact.dy = clamp(point.y - contact.y, (2 - top) / scale - b.top, (rect.height - 2 - top) / scale - b.bottom);
+  }
+
+  function endContact(keep) {
+    const { x, y, dx, dy, moved, inside } = contact;
+    contact = null;
+    pad.classList.remove("moving-ink");
+    if (!keep || !inside) return;
+    const now = performance.now(), last = selection.tap;
+    selection.tap = null;
+    if (moved) {
+      if (!dx && !dy) return;
+      const movedStrokes = [];
+      replace(strokes.map(stroke => {
+        if (!selection.items.has(stroke)) return stroke;
+        const copy = { ...stroke, points: stroke.points.map(p => ({ ...p, x: p.x + dx, y: p.y + dy })) };
+        movedStrokes.push(copy);
+        return copy;
+      }));
+      select({ items: new Set(movedStrokes), box: bounds(movedStrokes) });
+    } else if (last && now - last.time <= 480 &&
+        Math.hypot(x - last.x, y - last.y) * editing(pad.getBoundingClientRect()).scale <= 24) {
+      pad.dispatchEvent(new Event("ink-actions"));
+    } else selection.tap = { x, y, time: now };
+  }
+
+  function interpret() {
+    const result = classify(strokes, editing(pad.getBoundingClientRect()).scale, gestures);
+    if (!result) return;
+    const loop = strokes.pop();
+    if (result.kept) replace(result.kept);
+    else select({ items: new Set(result.selected), box: bounds(result.selected), loop });
+  }
+
   function append(event) {
     const rect = pad.getBoundingClientRect();
     const { scale, left, top } = view(rect);
@@ -144,7 +234,8 @@ export function createPad(pad, changed) {
         t: point.timeStamp,
         pressure: point.pressure,
       };
-      if (erase) {
+      if (contact) moveContact(sample, rect, scale, top);
+      else if (erase) {
         const from = erase.last ?? sample;
         strokes = strokes.filter(stroke => !touches(stroke.points, from, sample, 12 / scale));
         erase.last = sample;
@@ -157,7 +248,7 @@ export function createPad(pad, changed) {
   // as mouse events (another type and id), they still belong to the stroke:
   // the pad must not stay busy, merge the next stroke and then lose both.
   const cursor = type => type === "pen" || type === "mouse";
-  const active = () => erase?.pointerType ?? strokes.at(-1)?.pointerType;
+  const active = () => contact?.pointerType ?? erase?.pointerType ?? strokes.at(-1)?.pointerType;
   function owns(event) {
     return event.pointerId === pointer || (cursor(event.pointerType) && cursor(active()));
   }
@@ -167,20 +258,18 @@ export function createPad(pad, changed) {
   function endStroke(keep) {
     if (pointer === null) return;
     pointer = null;
-    if (erase) {
-      if (!keep) strokes = erase.before;
-      else if (erase.before.length !== strokes.length) {
-        erasures.push({ before: erase.before, frame, remaining: strokes.length });
-        if (erasures.length > 128) erasures.shift();
-      }
+    if (contact) endContact(keep);
+    else if (erase) {
+      const next = strokes;
+      strokes = erase.before;
+      if (keep && strokes.length !== next.length) replace(next);
       erase = null;
       if (keep) pad.dispatchEvent(new Event("ink-erased"));
-      draw();
-      changed();
-      return;
+    } else {
+      const stroke = strokes.at(-1);
+      if (keep) interpret();
+      else if (stroke.pointerType === "touch" && stroke.points.length < 2) strokes.pop();
     }
-    const stroke = strokes.at(-1);
-    if (!keep && stroke.pointerType === "touch" && stroke.points.length < 2) strokes.pop();
     draw();
     changed();
   }
@@ -202,7 +291,8 @@ export function createPad(pad, changed) {
     pointer = event.pointerId;
     if (!strokes.length) frame = framed(pad.getBoundingClientRect());
     const pointerType = ["mouse", "touch", "pen"].includes(event.pointerType) ? event.pointerType : "unknown";
-    if (pad.classList.contains("erasing")) erase = { before: strokes, pointerType };
+    if (selection) beginContact(event, pointerType);
+    else if (pad.classList.contains("erasing")) erase = { before: strokes, pointerType };
     else strokes.push({ pointerType, points: [] });
     append(event);
     changed();
@@ -284,7 +374,20 @@ export function createPad(pad, changed) {
   }
 
   const api = {
-    canvas: pad,
+    canvas: pad, gestures, movable,
+    get selection() { return selection; },
+    deselect() {
+      if (pointer !== null) return;
+      select(null);
+      draw();
+    },
+    deleteSelection() {
+      if (!selection || pointer !== null || pad.inert) return;
+      replace(strokes.filter(stroke => !selection.items.has(stroke)));
+      select(null);
+      draw();
+      changed();
+    },
     get strokes() { return strokes; },
     get playing() { return playhead !== null; },
     get paused() { return paused; },
@@ -295,7 +398,8 @@ export function createPad(pad, changed) {
      */
     play(speed = 1, { realTime = false } = {}) {
       stopPlayback();
-      if (!strokes.length) return Promise.resolve();
+      if (pointer !== null || !strokes.length) return Promise.resolve();
+      select(null);
       timeline = buildTimeline(realTime ? Infinity : MAX_GAP);
       end = timeline.at(-1).at(-1);
       rate = speed;
@@ -324,11 +428,12 @@ export function createPad(pad, changed) {
       stopPlayback();
       draw();
     },
-    get canUndo() { return pointer === null && !!(strokes.length || erasures.length); },
+    get canUndo() { return pointer === null && !!(strokes.length || history.length); },
     get drawing() { return pointer !== null; },
     /** Map ink coordinates to CSS pixels: left + x · scale, top + y · scale. */
     get transform() { return strokes.length ? view(pad.getBoundingClientRect()) : null; },
     preview(ranges) {
+      if (ranges) select(null);
       highlighted = ranges;
       pad.inert = ranges !== null;
       draw();
@@ -336,8 +441,11 @@ export function createPad(pad, changed) {
     undo() {
       if (pointer !== null) return;
       stopPlayback();
-      if (erasures.at(-1)?.remaining === strokes.length) {
-        const previous = erasures.pop();
+      const loop = selection?.loop;
+      select(null);
+      if (loop) strokes.push(loop);
+      else if (history.at(-1)?.remaining === strokes.length) {
+        const previous = history.pop();
         strokes = previous.before;
         frame = previous.frame;
       } else strokes.pop();
@@ -348,7 +456,10 @@ export function createPad(pad, changed) {
       stopPlayback();
       pointer = null;
       erase = null;
-      erasures.length = 0;
+      contact = null;
+      pad.classList.remove("moving-ink");
+      select(null);
+      history.length = 0;
       strokes = next;
       frame = size && framed(size);
       draw();
@@ -420,7 +531,10 @@ export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClea
   const guides = createGuideControl(after, pad.canvas);
   const sheet = pad.canvas.closest(".sheet");
   if (paper && sheet) guides.paper = createPaperControl(after, sheet, pad.canvas, { mode: paper, size: guides.group });
-  if (settings) after.remove();
+  if (settings) {
+    after.remove();
+    addGestureHelp(pad, settings, clear.parentElement, pad.movable);
+  }
   undo.addEventListener("click", () => onUndo());
   clear.addEventListener("click", () => {
     guides.clearNote();

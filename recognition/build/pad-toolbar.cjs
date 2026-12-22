@@ -113,7 +113,7 @@ async function check(browser) {
   for (const [name, { path, paper, actions, settings }] of Object.entries(pages)) {
     await page.goto(url(path));
     assert.deepEqual(await toolbar(page), [["undo", "clear", "ink-tools", ...actions],
-      [...(paper ? ["paper-control"] : []), "guide-size", ...settings]], name);
+      [...(paper ? ["paper-control"] : []), "guide-size", "gestures", ...settings]], name);
     assert.equal(await page.innerText("#undo"), "Undo stroke", name);
     assert.equal(await page.innerText("#clear"), "Clear", name);
     assert.equal(await page.innerText(".guide-label"), "Lowercase height", name);

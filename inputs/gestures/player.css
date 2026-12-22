@@ -1,0 +1,11 @@
+.gesture-player { margin: 12px 0; color: var(--ink); font: 14px/1.45 system-ui, sans-serif }
+.gesture-player > svg { display: block; width: 100%; height: 126px; background: var(--sheet, var(--paper)); border: 1px solid var(--outline); border-radius: 6px }
+.gesture-player path, .gesture-player rect { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.gesture-player path.gesture-path, .gesture-player rect { stroke: var(--red) }
+.gesture-player rect { stroke-width: 1.5; stroke-dasharray: 4 4 }
+.gesture-player circle { fill: var(--red) }
+.gesture-player > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 }
+.gesture-player > div :is(select,button) { width: auto; margin: 0; padding: 6px 9px; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--outline); border-radius: 4px; min-height: 40px; cursor: pointer }
+.gesture-player > div button { background: var(--ink); color: var(--paper); font-weight: 650; min-width: 74px }
+.gesture-player > div a { margin-left: auto; color: var(--red); text-decoration: underline }
+.gesture-player span { color: var(--copy); font-size: 13px }

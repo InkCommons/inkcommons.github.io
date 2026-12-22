@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="../styles.css?v=lang1">
   <link rel="stylesheet" href="../guide.css?v=lang1">
   <link rel="stylesheet" href="inputs.css?v=1">
+  <link rel="stylesheet" href="gestures/player.css">
+  <script type="module" src="gestures/player.js"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -41,6 +43,9 @@
         <p data-i18n="inputs.formula.p">Text, numbers, alphanumeric input, inline maths and structured formulas have separate modes. Formula recognition is experimental. Suggestions can display mathematical notation while insertion uses LaTeX; choose raw code, inline or display delimiters for a standalone formula.</p>
         <p data-i18n="inputs.export.p">Export your strokes as InkML to a destination you choose. The export keeps captured coordinates, time and pressure when available; it does not mark a recognition suggestion as ground truth.</p>
         <figure class="inputs-settings"><img src="settings.png" width="1400" height="700" loading="lazy" alt="Settings for paper, recognition, formula insertion and window position." data-i18n-alt="inputs.settings.alt"><figcaption data-i18n="inputs.settings.caption">The macOS prototype includes settings for paper, recognition and formula insertion.</figcaption></figure>
+        <h2 id="gestures">Editing gestures</h2>
+        <p id="gesture-intro">Cross the x three times in one stroke to erase it, or circle it to select it.</p>
+        <div id="gesture-examples"></div>
         <h2 id="platforms" data-i18n="inputs.platforms.title">Where it runs</h2>
         <ul>
           <li data-i18n-html="inputs.platforms.android"><strong>Android.</strong> An experimental Kotlin input method has been built and exercised on a Pixel. It is not a production keyboard or a store release.</li>

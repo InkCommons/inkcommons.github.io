@@ -1,6 +1,6 @@
 import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
-import { createPad, padToolbar } from "../pad.js?v=inktools1";
+import { createPad, padToolbar } from "../pad.js?v=gestures1";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";
@@ -18,7 +18,7 @@ fillIcons();
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?adapt=1&local";
-const pad = createPad(document.querySelector("#pad"), changed);
+const pad = createPad(document.querySelector("#pad"), changed, { movable: true });
 // A deep link overrides the saved language, output type and debug mode.
 const deepLink = linkedSettings(document.querySelector("#output-type"));
 // Debug mode only adds a view: turning it on or off reads the ink again.
