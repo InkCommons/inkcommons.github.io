@@ -22,7 +22,7 @@ import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
 import { createSession } from "./session.js?v=5";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
-import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js?v=2";
+import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRecord, runSet, renderProgress, writtenSteps, STEPS } from "../path-steps.js?v=3";
 
 // Evaluate recognition: write prompts drawn at random from the text prompt
 // pools (../draw.js), let the demo model read each one with its reading
@@ -41,7 +41,7 @@ import { stepOf, stepPrompts, available as stepAvailable, mathsSetOf, pathDrawRe
 // "Chain another set" keeps a finished run in "My session" (./session.js),
 // saved in this browser until the writer removes it or clears the session.
 // ?path=1 to ?path=7 writes one step of the contributor path
-// (../path-steps.js): a complete list or a short series, the step's ZIP, and "Next
+// (../path-steps.js): a reference list or a varied series, the step's ZIP, and "Next
 // step" keeps the run in My session, then sets up the following step.
 const get = id => document.getElementById(id);
 const { t, set, number } = window.InkCommonsI18n;
@@ -143,11 +143,18 @@ if (["10", "20", "40"].includes(linked.size)) size.value = linked.size;
 let pathStep = stepOf(params.get("path"));
 if (pathStep && !stepAvailable(pathStep.step)) pathStep = null;
 // Preserve old path links. Series zero is a valid varied selection.
+const pathMode = get("path-mode");
+const longPath = () => pathMode.value === "long";
 let series = pathStep ? parseSeed(params.get("series")) : null;
+if (pathStep && params.get("length") === "long" && params.get("series") !== "fixed") {
+  pathMode.value = "long";
+  series ??= newSeed();
+} else pathMode.value = series === null ? "fixed" : "varied";
 function pathLink(step) {
   const link = new URLSearchParams({ lang: language.value });
   if (step) link.set("path", String(step));
   if (series !== null || !step) link.set("series", String(series ?? "fixed"));
+  if (longPath()) link.set("length", "long");
   if (local) link.set("local", "");
   return (step ? "?" : "../path/?") + link;
 }
@@ -156,15 +163,17 @@ function pathLink(step) {
 function showPath() {
   const banner = get("path-banner");
   banner.hidden = !pathStep;
+  pathMode.closest("label").hidden = !pathStep;
+  get("path-refresh").hidden = series === null;
   // A step chooses its prompts: no set and no size to choose.
   choice.closest("label").hidden = size.closest("label").hidden = !!pathStep;
   if (!pathStep) return;
   set(get("hint"), "path.hint");
   get("path-back").href = pathLink(null);
-  if (series !== null) set(get("again"), "path.again.varied");
+  set(get("again"), series === null ? "path.again.fixed" : "path.again.varied");
   set(get("path-title"), () => t("path.banner.title", { step: pathStep.step, total: STEPS.length,
     title: t("path.step." + pathStep.key) }));
-  renderProgress(get("path-progress"), { current: pathStep.step, written: writtenSteps(session?.current, series, language.value),
+  renderProgress(get("path-progress"), { current: pathStep.step, written: writtenSteps(session?.current, series, language.value, longPath()),
     link: step => stepAvailable(step) ? pathLink(step) : null });
 }
 
@@ -252,8 +261,9 @@ function showSize(category, lang) {
 function preview() {
   const category = choice.value, lang = language.value;
   if (pathStep) {
-    const count = stepPrompts(pathStep.step, lang, series).length;
-    set(get("preview"), () => t(series === null ? "path.preview" : "path.preview.varied", { count }));
+    const count = stepPrompts(pathStep.step, lang, series, longPath()).length;
+    const key = series === null ? "path.preview" : longPath() ? "path.preview.long" : "path.preview.varied";
+    set(get("preview"), () => t(key, { count }));
     get("maths-note").hidden = pathStep.kind !== "maths";
     get("lines-note").hidden = true;
     startState();
@@ -439,9 +449,10 @@ function start() {
   if (pathStep) {
     // Freeze the selection for the entire run, including delayed exports.
     const maths = pathStep.kind === "maths";
-    Object.assign(running, { path: pathStep.step, series, set: maths ? MATHS : runSet(pathStep.step, series),
+    Object.assign(running, { path: pathStep.step, series, longPath: longPath(),
+      set: maths ? MATHS : runSet(pathStep.step, series, longPath()),
       seed: series ?? 0, ...(maths ? { mathsSet: mathsSetOf(pathStep.step, series) } : {}) });
-    prompts = stepPrompts(pathStep.step, running.lang, series).map(item => maths ?
+    prompts = stepPrompts(pathStep.step, running.lang, running.series, running.longPath).map(item => maths ?
       { ...item, latex: item.text, text: displayLatex(item.text, running.page) } :
       { ...item, text: displayText(item.text, running.page, item.language) });
     running.size = prompts.length;
@@ -643,6 +654,7 @@ function reportPrompts(skipped) {
   const same = running.path ? new URLSearchParams({ lang: running.lang, path: running.path }) :
     new URLSearchParams({ lang: running.lang, set: running.set, size: running.size, seed: running.seed });
   if (running.path && running.series !== null) same.set("series", String(running.series));
+  if (running.longPath) same.set("length", "long");
   if (!running.path && fixedCount(running.set, running.lang) !== null) same.delete("size");
   if (local) same.set("local", "");
   get("same").search = "?" + same;
@@ -909,7 +921,7 @@ function sessionRun() {
     set: running.set, lang: running.lang, page: running.page, size: running.size, seed: running.seed,
     // A path step: its number, and for formulas the list they export to.
     ...(running.path ? { path: running.path } : {}), ...(running.mathsSet ? { mathsSet: running.mathsSet } : {}),
-    ...(running.series != null ? { series: running.series } : {}),
+    ...(running.series != null ? { series: running.series } : {}), ...(running.longPath ? { longPath: true } : {}),
     finishedAt, list: maths ? "eval" : list(), draw: maths || lines ? null : drawn(),
     skipped: records.length - samples().length,
     samples: samples().map(({ prompt, item, strokes, guides, times, modelShown, reading, candidates, lines: read, model, decoding }, i) => {
@@ -1076,6 +1088,7 @@ function setupAgain() {
   profile.home();
   get("results").hidden = true;
   get("setup").hidden = false;
+  set(get("path-status"), "");
   get("inkml").hidden = false;
   showLines(null);
   pad.reset();
@@ -1188,6 +1201,19 @@ const toolbar = padToolbar(pad, {
 get("retry").addEventListener("click", load);
 licence.addEventListener("change", exportState);
 
+// These controls live in setup. A running or saved step keeps its own selection.
+pathMode.addEventListener("change", () => {
+  series = pathMode.value === "fixed" ? null : series ?? newSeed();
+  set(get("path-status"), "");
+  address();
+  preview();
+});
+get("path-refresh").addEventListener("click", () => {
+  series = (series + 1) >>> 0;
+  address();
+  preview();
+  set(get("path-status"), "path.selection.updated");
+});
 language.addEventListener("change", () => {
   chosen = true;
   address();

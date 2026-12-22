@@ -3,6 +3,10 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "path.long.help": "180 prompts across seven steps, including 42 formulas. A new selection changes the examples in every step. Some prompts return so you can compare your writing.",
+    "path.preview.long": "This step has {count} of the 180 prompts in the long, varied path.",
+    "path.selection.updated": "New prompts selected for all seven steps.",
+    "path.again.fixed": "Repeat this step without saving",
     "path.progress.varied": "{done} of {total} steps saved for this selection. The session ZIP includes all saved runs.",
     "path.varied.help": "Each step has 6 or 10 prompts. Try a new selection to change the examples across all seven steps. One familiar prompt stays in each of the first four steps. Your saved writing stays in My session.",
     "path.fixed.help": "All 180 prompts in their original order. Use this path to compare your handwriting over time.",
@@ -59,6 +63,11 @@ window.InkCommonsI18n.add({
     "evaluate.category.vectors-sets": "vectors and sets",
   },
   fr: {
+    "path.long": "Long et varié",
+    "path.long.help": "180 consignes en sept étapes, dont 42 formules. Chaque nouvelle sélection renouvelle les exemples des sept étapes. Certaines consignes reviennent pour comparer votre écriture.",
+    "path.preview.long": "Cette étape compte {count} consignes sur les 180 du parcours long et varié.",
+    "path.selection.updated": "La sélection a changé pour les sept étapes.",
+    "path.again.fixed": "Recommencer cette étape sans la garder",
     "path.previous": "Reprendre ma dernière sélection enregistrée →",
     "path.progress.varied": "Étapes gardées pour cette sélection : {done} sur {total}. Le ZIP de la session inclut toutes les séries gardées.",
     "path.export": "Exporter ma session (.zip)",
@@ -66,7 +75,7 @@ window.InkCommonsI18n.add({
     "path.export.back": "Revenir à l’évaluation",
     "path.export.single": "Exporter cette étape seule (.zip)",
     "path.export.empty": "Aucune série à exporter dans ce navigateur. Ouvrez le parcours dans le profil où vous avez gardé vos tracés.",
-    "path.meta": "Un parcours d’écriture pour les contributeurs adultes : sept courtes étapes, des lettres aux phrases mathématiques, pour aider à améliorer les modèles de reconnaissance d’InkCommons.",
+    "path.meta": "Un parcours d’écriture pour les contributeurs adultes : sept étapes, des lettres aux phrases mathématiques, pour aider à améliorer les modèles de reconnaissance d’InkCommons.",
     "path.title": "Parcours d’écriture · InkCommons Recognition",
     "path.h1": "Parcours d’écriture",
     "path.lead": "Aidez à améliorer la reconnaissance, des lettres aux phrases mathématiques. Gardez chaque étape et téléchargez votre session en un seul ZIP.",

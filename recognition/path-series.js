@@ -1,4 +1,4 @@
-// Short writing paths use existing, checked prompts. Keep one shared
+// Varied writing paths use existing, checked prompts. Keep one shared
 // comparison item per text step and rotate the rest by family. Selecting
 // another series changes the content even with no saved writing history.
 import { generator, shuffle, offered } from "./draw.js?v=2";
@@ -14,7 +14,7 @@ function picker(step, turn) {
   };
 }
 
-export function variedText(step, language, series) {
+export function variedText(step, language, series, long = false) {
   const take = picker(step, series);
   const pool = category => offered(category, language);
   // Start with a changing prompt. Keep one familiar example in third place.
@@ -27,25 +27,33 @@ export function variedText(step, language, series) {
     const letters = pool("letters");
     const lower = letters.filter(p => /^[a-z]$/.test(p.text));
     return [
-      ...withAnchor(lower, lower[0], 3),
-      ...take(letters.filter(p => /^[A-Z]$/.test(p.text)), 2),
-      ...take(letters.filter(p => p.text.length === 1 && !/[a-z]/i.test(p.text)), 1),
+      ...withAnchor(lower, lower[0], long ? 12 : 3),
+      ...take(letters.filter(p => /^[A-Z]$/.test(p.text)), long ? 10 : 2),
+      ...take(letters.filter(p => p.text.length === 1 && !/[a-z]/i.test(p.text)), long ? 8 : 1),
+      ...pairs(letters),
+    ];
+  }
+  function pairs(letters) {
+    if (long) return take(letters.filter(p => p.text.includes(" ")), 10);
+    return [
       ...take(letters.filter(p => /^\p{L}{2} /u.test(p.text)), 1),
       ...take(letters.filter(p => /^\p{L} /u.test(p.text)), 3),
     ];
   }
   if (step === 3) {
-    const words = pool("words");
-    return [...withAnchor(words, words[0], 6), ...take(pool("sentences"), 4)];
+    // The French word list also contains “À”. Keep single letters in
+    // step 1 on the long path without changing existing short replays.
+    const words = pool("words").filter(p => !long || p.text.length > 1);
+    return [...withAnchor(words, words[0], long ? 24 : 6), ...take(pool("sentences"), long ? 16 : 4)];
   }
   const numbers = pool("numbers");
   const symbols = pool("symbols");
   if (step === 2) {
     const integers = numbers.filter(p => /^-?\d+$/.test(p.text));
     return [
-      ...withAnchor(integers, integers.find(p => p.text === "7"), 4),
-      ...take(symbols.filter(p => p.text.length === 1), 3),
-      ...take(symbols.filter(p => p.outputType === "inline-math" && p.text.length > 1 && !/[°€%]/.test(p.text)), 3),
+      ...withAnchor(integers, integers.find(p => p.text === "7"), long ? 10 : 4),
+      ...take(symbols.filter(p => p.text.length === 1), long ? 9 : 3),
+      ...take(symbols.filter(p => p.outputType === "inline-math" && p.text.length > 1 && !/[°€%]/.test(p.text)), long ? 11 : 3),
     ];
   }
   // Only language-neutral decimals use the local separator. English
@@ -53,11 +61,11 @@ export function variedText(step, language, series) {
   // two spellings of pi since they display identically after localisation.
   const measures = symbols.filter(p => /[°€%]/.test(p.text) && p.text.length > 1);
   return [
-    ...withAnchor(measures, measures.find(p => p.text === "20 °C"), 3),
-    ...take(numbers.filter(p => /[€%]/.test(p.text)), 2),
-    ...take(numbers.filter(p => p.language === "und" && /^-?\d+[.,]\d+$/.test(p.text) && p.text !== "3.14"), 2),
-    ...take(numbers.filter(p => /^\d{1,3}([ ,]\d{3})+$/.test(p.text)), 1),
-    ...take(numbers.filter(p => /[:/]|\d-\d/.test(p.text)), 2),
+    ...withAnchor(measures, measures.find(p => p.text === "20 °C"), long ? 5 : 3),
+    ...take(numbers.filter(p => /[€%]/.test(p.text)), long ? 6 : 2),
+    ...take(numbers.filter(p => p.language === "und" && /^-?\d+[.,]\d+$/.test(p.text) && p.text !== "3.14"), long ? 6 : 2),
+    ...take(numbers.filter(p => /^\d{1,3}([ ,]\d{3})+$/.test(p.text)), long ? 3 : 1),
+    ...take(numbers.filter(p => /[:/]|\d-\d/.test(p.text)), long ? 8 : 2),
   ];
 }
 
@@ -67,12 +75,14 @@ export function variedText(step, language, series) {
 export const usesEvaluationList = (step, series) =>
   series !== null && step !== 7 && (series + step) % 2 === 1;
 
-export function variedMaths(step, series, candidates) {
+export function variedMaths(step, series, candidates, long = false) {
   const take = picker(step, step === 7 ? series : Math.floor(series / 2));
   if (usesEvaluationList(step, series)) {
-    const topics = step === 5 ?
-      { equation: 3, power: 2, function: 2, greek: 1, physics: 2 } :
-      { fraction: 2, root: 1, sum: 1, integral: 1, limit: 1 };
+    const topics = step === 5
+      ? (long ? { equation: 4, power: 5, function: 5, greek: 2, physics: 4 }
+              : { equation: 3, power: 2, function: 2, greek: 1, physics: 2 })
+      : (long ? { fraction: 3, root: 3, sum: 2, integral: 3, limit: 1 }
+              : { fraction: 2, root: 1, sum: 1, integral: 1, limit: 1 });
     return Object.entries(topics).flatMap(([topic, count]) =>
       take(candidates.filter(p => p.topic === topic), count));
   }
@@ -80,7 +90,9 @@ export function variedMaths(step, series, candidates) {
   const categories = [...new Set(candidates.map(p => p.category))];
   return categories.flatMap(category => {
     const group = candidates.filter(p => p.category === category);
-    return [...take(group.filter(p => p.split === "dev"), 1),
-      ...take(group.filter(p => p.split === "test"), step === 7 ? 2 : 1)];
+    // The control family in step 6 contains just one dev and two test items.
+    const [dev, test] = long && category !== "control" ? [2, step === 5 ? 2 : 3] : [1, step === 7 ? 2 : 1];
+    return [...take(group.filter(p => p.split === "dev"), dev),
+      ...take(group.filter(p => p.split === "test"), test)];
   });
 }
