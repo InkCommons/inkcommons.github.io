@@ -56,6 +56,9 @@ const { chromium } = require("playwright");
         assert.equal(await player.locator("path").first().getAttribute("transform"), null);
       }
     }
+    await page.goto(new URL('/inputs/?gesture=insert#gestures', root).href);
+    assert.equal(await player.locator("select").inputValue(), "insert");
+    assert.equal(await player.locator("button").innerText(), "Lire");
     assert.deepEqual(errors, []);
     console.log('Inputs overview: entry, images, responsive layout and French verified');
   } finally { await browser.close(); }
