@@ -1,7 +1,7 @@
 import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
 import { formulaAddress, linkedFormula } from "../../cursive/formulas/address.mjs";
-import { createPad, padToolbar } from "../pad.js?v=gestures3";
+import { createPad, padToolbar } from "../pad.js?v=gestures4";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";

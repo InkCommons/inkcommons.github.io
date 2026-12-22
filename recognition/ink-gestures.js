@@ -104,7 +104,9 @@ function spacingEdit(ink, p, scale, width, box) {
 }
 
 // The last stroke is tentative. A gesture that touches nothing stays ink.
-export function classify(strokes, scale, { scratch, lasso, spacing }, width = Infinity) {
+export function classify(strokes, scale, gestures, width = Infinity) {
+  const { scratch, lasso, insert, bridge, space } = gestures;
+  const spacing = insert || bridge || space;
   if (strokes.length < 2 || strokes.length > 513 || !(scratch || lasso || spacing)) return null;
   const last = strokes.at(-1), p = last.points;
   if (p.length < 2 || p.length > 4096) return null;
@@ -115,7 +117,7 @@ export function classify(strokes, scale, { scratch, lasso, spacing }, width = In
   if (!Number.isFinite(w + h)) return null;
   if (spacing) {
     const edit = spacingEdit(ink, p, scale, width, {left, top, right, bottom});
-    if (edit) return edit;
+    if (edit && gestures[edit.shift.kind]) return edit;
   }
   if (p.length < 4) return null;
   if (scratch && zigzag(p, scale)) {

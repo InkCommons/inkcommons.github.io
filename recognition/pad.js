@@ -1,6 +1,6 @@
 import { addInkTools, touches } from "./ink-tools.js?v=gestures2";
-import { bounds, classify } from "./ink-gestures.js?v=spacing2";
-import { addGestureHelp } from "./gesture-help.js?v=spacing3";
+import { bounds, classify } from "./ink-gestures.js?v=spacing3";
+import { addGestureHelp } from "./gesture-help.js?v=spacing4";
 import { RATIO, track, createGuideControl, readLink, chosen, xHeightOf } from "./guides.js";
 import { createPaperControl, paperOf } from "./paper.js";
 
@@ -13,7 +13,7 @@ export function createPad(pad, changed, { movable = false } = {}) {
   let erase = null;
   const history = [], future = [];
   const gestures = { scratch: false, lasso: false };
-  if (movable) gestures.spacing = false;
+  if (movable) Object.assign(gestures, { insert: false, bridge: false, space: false });
   let selection = null, contact = null;
   // Replay of the writer's own ink on its real timeline (ms), or null.
   let playhead = null;

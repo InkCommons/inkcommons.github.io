@@ -1,4 +1,4 @@
-import { gesturePlayer } from "../inputs/gestures/player.js?v=spacing3";
+import { gesturePlayer } from "../inputs/gestures/player.js?v=spacing4";
 
 const { set, add } = window.InkCommonsI18n;
 add({
@@ -10,8 +10,12 @@ add({
     "gesture.scratchHint": "Cross the ink three times without lifting. For a wide zigzag, use five passes.",
     "gesture.lasso": "Circle to select",
     "gesture.lassoHint": "Draw a wide, closed loop around whole strokes. Tap outside the selection to release it.",
-    "gesture.spacing": "Spacing",
-    "gesture.spacingHint": "Between strokes, draw down to add space, a caret ∧ for more room or a wide flat arch to close the gap. Turn off to write these marks.",
+    "gesture.insert": "Make room",
+    "gesture.insertHint": "Draw a caret ∧ in the gap in one stroke to make room for an insertion.",
+    "gesture.bridge": "Close gap",
+    "gesture.bridgeHint": "Draw a wide, flat-topped bridge across the gap to bring the two sides closer.",
+    "gesture.space": "Add space",
+    "gesture.spaceHint": "Draw straight down in a gap. Leave off to write absolute values and norms.",
     "gesture.move": "Move",
     "gesture.moveHint": "Drag from inside the frame. Lift to place the selected strokes.",
     "gesture.tap": "Selection actions",
@@ -31,8 +35,12 @@ add({
     "gesture.scratchHint": "Traversez les traits trois fois sans lever la pointe. Pour un zigzag large, faites cinq passages.",
     "gesture.lasso": "Entourer pour sélectionner",
     "gesture.lassoHint": "Tracez une grande boucle fermée autour de traits entiers. Touchez l’extérieur pour désélectionner.",
-    "gesture.spacing": "Espacement",
-    "gesture.spacingHint": "Dans un espace vide, tracez un trait descendant pour écarter, un ∧ pour faire plus de place ou un pont large et plat pour rapprocher. Décochez pour écrire ces signes.",
+    "gesture.insert": "Faire de la place",
+    "gesture.insertHint": "Tracez un ∧ d’un seul geste entre deux groupes pour les écarter.",
+    "gesture.bridge": "Rapprocher",
+    "gesture.bridgeHint": "Tracez un pont large à sommet plat au-dessus de l’espace à réduire.",
+    "gesture.space": "Écarter",
+    "gesture.spaceHint": "Tracez un trait vertical vers le bas dans un espace. Laissez cette case décochée pour écrire des valeurs absolues et des normes.",
     "gesture.move": "Déplacer",
     "gesture.moveHint": "Faites glisser depuis l’intérieur du cadre. Relâchez pour déposer les traits.",
     "gesture.tap": "Actions de la sélection",
@@ -54,10 +62,13 @@ function element(tag, label, id) {
   return node;
 }
 
+const spacingKeys = ["insert", "bridge", "space"];
 const examples = {
   scratch: "M5 8 L59 13 5 18 59 23 5 28 59 33",
   lasso: "M29 4 C-3 5 -4 37 31 37 C70 37 70 3 33 4",
-  spacing: "M23 32 L32 10 41 32",
+  insert: "M23 32 L32 10 41 32",
+  bridge: "M15 30 L19 14 43 14 48 30",
+  space: "M32 6 V36 M25 29 L32 36 39 29",
   move: "M30 21 H58 M50 13 L58 21 50 29",
   tap: "M42 16 a6 6 0 1 1 0 12 a6 6 0 1 1 0 -12 M42 11 a11 11 0 1 1 0 22 a11 11 0 1 1 0 -22",
 };
@@ -66,7 +77,7 @@ function example(key) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 64 42");
   svg.setAttribute("aria-hidden", "true");
-  for (const [i, shape] of [key === "spacing" ? "M9 10 V32 M52 10 V32" : "M20 14 Q25 11 29 22 T40 27 M38 12 L21 29", examples[key]].entries()) {
+  for (const [i, shape] of [spacingKeys.includes(key) ? "M9 10 V32 M52 10 V32" : "M20 14 Q25 11 29 22 T40 27 M38 12 L21 29", examples[key]].entries()) {
     const path = document.createElementNS(svg.namespaceURI, "path");
     path.setAttribute("d", shape);
     if (!i && (key === "move" || key === "tap")) path.setAttribute("transform", "translate(-13 0)");
@@ -104,8 +115,8 @@ export function addGestureHelp(pad, settings, actions, movable) {
   };
   settings.querySelector(".guide-size").after(open);
   help.append(element("p", "pen"), player);
-  for (const key of ["scratch", "lasso", "move", "tap", "spacing"]) {
-    if ((key === "move" || key === "spacing") && !movable) continue;
+  for (const key of ["scratch", "lasso", "move", "tap", ...spacingKeys]) {
+    if ((key === "move" || spacingKeys.includes(key)) && !movable) continue;
     const row = element("div");
     const label = element("strong", key);
     const text = element("span");
@@ -115,7 +126,12 @@ export function addGestureHelp(pad, settings, actions, movable) {
       const box = element("input", null, "gesture-" + key);
       box.type = "checkbox";
       const pref = "inkcommons-gesture-" + key;
-      try { pad.gestures[key] = (localStorage.getItem(pref) ?? String(key !== "spacing")) === "true"; } catch { /* Optional. */ }
+      try {
+        // A previous spacing opt-in covers the caret and bridge only.
+        const legacy = (key === "insert" || key === "bridge") && localStorage.getItem("inkcommons-gesture-spacing") === "true";
+        const defaultOn = !spacingKeys.includes(key) || legacy;
+        pad.gestures[key] = (localStorage.getItem(pref) ?? String(defaultOn)) === "true";
+      } catch { /* Optional. */ }
       box.checked = pad.gestures[key];
       box.onchange = () => {
         pad.gestures[key] = box.checked;

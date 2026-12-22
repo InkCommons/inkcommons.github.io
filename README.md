@@ -186,9 +186,11 @@ The demo, Capture and Evaluate also read `xheight=16` to `96`: the lowercase hei
 
 ### Pad toolbar and guide size
 
-**Gestures** opens an illustrated guide with four timed [InkML examples](inputs/gestures/examples.mjs) and independent pen settings, saved on this browser. The [Inputs guide](https://inkcommons.github.io/inputs/#gestures) replays the same synthetic traces. Cross existing ink three times in a narrow zigzag without lifting, horizontally, vertically or diagonally. Wider scribbles need at least five passes. The pad removes whole strokes touched by the scratch. Undo restores them together. A scratch over empty space remains ink.
+**Gestures** opens an illustrated guide with up to seven timed [InkML examples](inputs/gestures/examples.mjs) and independent pen settings, saved on this browser. The [Inputs guide](https://inkcommons.github.io/inputs/#gestures) replays the same synthetic traces. Cross existing ink three times in a narrow zigzag without lifting, horizontally, vertically or diagonally. Wider scribbles need at least five passes. The pad removes whole strokes touched by the scratch. Undo restores them together. A scratch over empty space remains ink.
 
 Draw a generous closed loop to select whole strokes. Double-tap inside the dashed frame for actions, tap the eraser to delete, or touch outside to release without adding ink. Undo immediately after circling recovers the loop as handwriting. In the demo you can also drag from inside the frame to move the selection. Capture, Evaluate and Adapt keep the original coordinates. These heuristics can mistake ordinary writing for commands. Disable either gesture if needed.
+
+The demo has three independent spacing controls under **Gestures**, all off by default. **Make room** opens space with a caret (∧). **Close gap** brings strokes closer with a wide flat-topped bridge. **Add space** uses a downward stroke (↓). Leave it off to write absolute values and norms. The old **Spacing** preference carries over to the caret and bridge only. Playing an example leaves your settings unchanged.
 
 Demo, Capture and Evaluate share **Undo stroke**, **Clear**, **Pen** and **Eraser**. Hold the eraser or use its arrow to choose **One gesture** or **Stay active**. The browser remembers that preference. Touching or sweeping over strokes removes them in full. One Undo (Ctrl+Z or Cmd+Z outside text fields) restores a complete erasure, including its original samples. The pad keeps up to 128 erasures in memory. Clear or a new sample resets that history. Clear also cancels a pending reading.
 
