@@ -69,12 +69,19 @@ async function check(browser, root, lang, same) {
   await page.click("#wrap-root");
   await page.click("#rewrite");
   const wrapped = "\\sqrt { x ^ { 2 } } + 1";
-  await waitFor(wrapped);
-  assert.equal(await page.innerText("#formula-latex"), wrapped);
+  // Replay must follow the displayed correction even if it is ranked second.
+  const checkReplay = async latex => {
+    await waitFor(latex);
+    assert.equal(await page.innerText("#formula-latex"), latex);
+    const url = new URL(await page.locator("#formula-replay").evaluate(link => link.href));
+    assert(!url.searchParams.has("latex"));
+    assert.equal(new URLSearchParams(url.hash.slice(1)).get("latex"), latex);
+  };
+  await checkReplay(wrapped);
   await page.click("#undo");
-  await waitFor("x ^ { 2 } + 1");
+  await checkReplay("x ^ { 2 } + 1");
   await page.click("#redo-ink");
-  await waitFor(wrapped);
+  await checkReplay(wrapped);
   assert.deepEqual(errors, []);
   await page.close();
 }

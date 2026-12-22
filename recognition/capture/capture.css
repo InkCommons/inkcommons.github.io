@@ -54,3 +54,24 @@ html.has-fullscreen-fallback, html.has-fullscreen-fallback body { overflow: hidd
 .line-note-actions { display: flex; flex-wrap: wrap; gap: 8px }
 .line-note-actions button { min-height: 36px; padding: 6px 12px; font-size: 14px }
 .line-note-actions button[hidden] { display: none }
+
+#review-dialog { width: min(36rem, 90vw); max-height: 90dvh; box-sizing: border-box;
+  color: CanvasText; background: Canvas; border: 1px solid; border-radius: 12px }
+#review-dialog::backdrop { background: rgb(0 0 0 / 55%) }
+#review-formula { padding: .5rem; font-size: 1.65rem; overflow: auto }
+#review-formula .target { outline: 2px solid currentColor; outline-offset: 2px }
+#review-ink { display: block; width: 100%; height: clamp(90px, 23vh, 220px) }
+#review-ink path { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; cursor: pointer }
+#review-ink .assigned { opacity: .25; pointer-events: none }
+#review-ink .selected { stroke: LinkText; stroke-width: 7 }
+#review-traces { display: flex; gap: .3rem; flex-wrap: wrap; margin-block: .75rem }
+#review-traces [aria-pressed=true] { outline: 2px solid; color: HighlightText; background: Highlight }
+#review-resume, #review-archive { max-width: 42rem; margin-block: 1.25rem; padding: 1rem; border: 1px solid var(--ink); border-radius: 12px }
+#review-archive { margin-inline: auto }
+#review-resume summary, #review-panel summary { font-weight: 650; cursor: pointer }
+#review-resume label, #review-resume input, #review-panel label { display: block; min-width: 0; max-width: 100%; margin-block: .6rem }
+#review-suggestions-label[hidden] { display: none }
+#review-unconfirmed { border-inline-start: .25rem solid LinkText; padding-inline-start: .75rem; font-weight: 650 }
+#review-archive button, #review-panel button { margin-block: .2rem }
+#review-archive #review-close { margin-top: 1.25rem }
+#review-load-error, #review-error { color: var(--red) }

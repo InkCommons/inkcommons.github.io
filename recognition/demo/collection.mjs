@@ -64,7 +64,11 @@ function zip(files) {
 
 // Check both headers, CRC, offsets and directory against the page's canonical
 // encoding. Never follow archive paths, inflate data or trust declared sizes.
-function unzip(bytes) {
+async function unzip(file, math = false) {
+    check(file instanceof Blob || file instanceof Uint8Array, 'input');
+    check((file.size ?? file.byteLength) <= maxBytes, 'size');
+    const bytes = file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file;
+    const inkName = math ? /^formula-\d{4,5}\.inkml$/ : /^word-\d{4,5}\.inkml$/;
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const end = bytes.length - 22;
     check(end >= 0, 'ZIP');
@@ -80,10 +84,10 @@ function unzip(bytes) {
         const length = view.getUint16(offset + 26, true);
         const at = offset + 30 + length;
         const next = at + view.getUint32(offset + 18, true);
-        check(length <= 16 && next <= start && central + 46 + length <= end, 'length');
+        check(length <= (math ? 19 : 16) && next <= start && central + 46 + length <= end, 'length');
         const name = bytes.subarray(offset + 30, at);
         const filename = decoder.decode(name);
-        check(/^(word-\d{4,5}\.inkml|refs\.tsv|manifest\.json)$/.test(filename) &&
+        check((inkName.test(filename) || filename === 'refs.tsv' || filename === 'manifest.json') &&
             !files.has(filename), 'filename');
         const data = bytes.subarray(at, next);
         const [entry, record] = headers(name, data, offset);
@@ -94,6 +98,11 @@ function unzip(bytes) {
     }
     check(offset === start && central === end, 'directory size');
     return files;
+}
+
+/** Unpack a maths archive. The review importer checks its manifest and ink. */
+export function readMathCaptureFiles(file) {
+    return unzip(file, true);
 }
 
 function label(text) {
@@ -583,9 +592,7 @@ export function inkmlDocument(strokes, truth = '', language = 'und') {
 
 /** Read a private capture ZIP. The returned samples can go directly to rebuildAdapter. */
 export async function readCaptureZip(file) {
-    check(file instanceof Blob || file instanceof Uint8Array, 'input');
-    check((file.size ?? file.byteLength) <= maxBytes, 'size');
-    const files = unzip(file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file);
+    const files = await unzip(file);
     const manifest = JSON.parse(files.get('manifest.json'));
     const { version, list, language, device, samples } = manifest;
     check(keys(manifest, ['version', 'list', 'language', 'device', 'input', 'draw', 'units', 'samples',

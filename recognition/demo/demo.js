@@ -1,5 +1,6 @@
 import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
+import { formulaAddress, linkedFormula } from "../../cursive/formulas/address.mjs";
 import { createPad, padToolbar } from "../pad.js?v=gestures3";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
@@ -50,6 +51,7 @@ const sheet = document.querySelector("#input .sheet");
 const formulaBest = document.querySelector("#formula-best");
 const formulaMath = document.querySelector("#formula-math");
 const formulaLatex = document.querySelector("#formula-latex");
+const formulaReplay = document.querySelector("#formula-replay");
 const linesBest = document.querySelector("#lines-best");
 const linesText = document.querySelector("#lines-text");
 const truthBlock = document.querySelector("#truth");
@@ -133,6 +135,7 @@ function show(key, snapshot, readingMethod, extra) {
   showTruth(result);
   if (result?.kind === "math") return showFormula(key, candidates, preferred);
   formulaBest.hidden = true;
+  formulaReplay.removeAttribute("href");
   if (result?.lines) return showLines(key, result.lines, result.text);
   confirm.hidden = !candidates.length;
   reference.value = candidates[0]?.text ?? "";
@@ -228,6 +231,13 @@ function showFormula(key, candidates, preferred) {
   formulaBest.hidden = !candidates.length;
   formulaMath.replaceChildren(...[mathml(best?.mathml)].filter(Boolean));
   formulaLatex.textContent = best?.latex ?? "";
+  // Only the proposed LaTeX crosses tabs. Keep it out of HTTP requests.
+  formulaReplay.hidden = !formulaLatex.textContent;
+  if (formulaLatex.textContent) {
+    formulaReplay.href = formulaAddress("../../cursive/formulas/", new URLSearchParams(), formulaLatex.textContent, true);
+  } else {
+    formulaReplay.removeAttribute("href");
+  }
   list.replaceChildren();
   for (const candidate of candidates) {
     const row = document.createElement("li");
@@ -504,7 +514,7 @@ window.addEventListener("inkcommons-language", () => {
 });
 // ?latex= (from the Formulas page): write that formula on the pad, ready to
 // recognise and edit, with the page's ?hand=, ?seed= and ?variants=.
-const linkedLatex = new URLSearchParams(location.search).get("latex");
+const { latex: linkedLatex } = linkedFormula(location);
 if (linkedLatex && isFormula()) formulaEditor.load(linkedLatex).then(() => formulaEditor.write(linkedLatex));
 trackLink({ language, outputType, chosen: () => chosen });
 load();

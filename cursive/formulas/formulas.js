@@ -4,6 +4,7 @@
 // demo's "Rewrite in cursive" (mathfield.js, formula-ink.js).
 import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, formulaSvg, xHeight } from "./formula-ink.js";
 import { createMathField } from "./mathfield.js";
+import { formulaAddress, linkedFormula } from "./address.mjs";
 import { unsupportedHtml } from "./coverage.js?v=4";
 import { inkmlDocument } from "../../recognition/demo/collection.mjs";
 import { createPaperControl, sheetPaper } from "../../recognition/paper.js";
@@ -59,7 +60,9 @@ for (const [index, name] of HANDS.entries()) {
 
 // A link or a reload keeps the formula and settings: ?latex=&hand=&seed=&size=&variants=1.
 const params = new URLSearchParams(location.search);
-const linked = params.get("latex");
+// A recognition result stays in the fragment, including on the return trip.
+// Existing query links for public examples keep their original format.
+const { latex: linked, fragment } = linkedFormula(location);
 const handName = params.get("hand");
 if (HANDS.includes(handName)) hand.value = String(HANDS.indexOf(handName));
 if (/^\d{1,6}$/.test(params.get("seed") ?? "")) seed.value = params.get("seed");
@@ -93,7 +96,7 @@ function settings() {
 
 function address(latex) {
   const query = new URLSearchParams();
-  if (latex) query.set("latex", latex);
+  if (!fragment && latex) query.set("latex", latex);
   query.set("hand", HANDS[Number(hand.value)]);
   query.set("seed", String(settings().seed));
   query.set("size", size.value);
@@ -105,13 +108,13 @@ function address(latex) {
   if (speed.value !== "1") query.set("speed", Object.keys(SPEEDS).find(key => SPEEDS[key] === speed.value));
   if (!nib.checked) query.set("nib", "0");
   if (animate.checked === reducedMotion.matches) query.set("animate", animate.checked ? "1" : "0");
-  history.replaceState(history.state, "", `${location.pathname}?${query}`);
+  history.replaceState(history.state, "", formulaAddress(location.pathname, query, latex, fragment));
   // The demo writes the same formula with the same hand, seed and variants.
   const demo = new URLSearchParams({ type: "formula", latex, hand: HANDS[Number(hand.value)], seed: String(settings().seed) });
   if (variants.checked) demo.set("variants", "1");
   // And on the same paper, which rules the ink there too.
   if (paperControl.kind !== "baseline") demo.set("paper", paperControl.kind);
-  $("#open-demo").href = `../../recognition/demo/?${demo}`;
+  $("#open-demo").href = formulaAddress("../../recognition/demo/", demo, latex, fragment);
 }
 
 function render(animated = true) {

@@ -66,6 +66,7 @@ async function check(browser, root, lang, labels) {
   const edit = page.locator("#candidates .formula-use");
   await edit.first().waitFor();
   assert.equal(await edit.count(), 3, "every reading can be edited");
+  assert(await page.isDisabled("#save-ink"), "the untimed sample cannot be exported");
   assert.equal(await edit.first().innerText(), labels.edit);
   assert.equal(await edit.first().getAttribute("aria-label"), labels.editLabel);
   await edit.first().click();
@@ -88,6 +89,26 @@ async function check(browser, root, lang, labels) {
   assert.equal(rewritten.length, await count(page));
   assert(rewritten.length >= 4, `${rewritten.length} strokes`);
   assert(await page.isEnabled("#undo"), "the rewritten ink is pad ink");
+
+  // Compare timed, generated ink before and after the full return trip.
+  const replay = page.locator("#formula-replay");
+  assert.equal(await replay.innerText(), lang === "fr" ? "Rejouer en cursive ↗" : "Replay in cursive ↗");
+  const [writer] = await Promise.all([page.waitForEvent("popup"), replay.click()]);
+  await writer.waitForFunction(() => document.querySelector("#open-demo")?.hash.startsWith("#latex="));
+  assert.equal(new URL(writer.url()).pathname, new URL("cursive/formulas/", root).pathname);
+  assert.equal(new URLSearchParams(new URL(writer.url()).hash.slice(1)).get("latex").replace(/[ {}]/g, ""), "x^2+1");
+  assert(!new URL(writer.url()).searchParams.has("latex"));
+  const back = new URL(await writer.locator("#open-demo").evaluate(a => a.href));
+  assert(!back.searchParams.has("latex"));
+  assert.equal(new URLSearchParams(back.hash.slice(1)).get("latex").replace(/[ {}]/g, ""), "x^2+1");
+  await writer.click("#open-demo");
+  await writer.waitForFunction(() => document.querySelector("#formula-edit")?.dataset.rewritten);
+  assert.equal(new URL(writer.url()).pathname, back.pathname);
+  assert(!new URL(writer.url()).searchParams.has("latex"));
+  assert.equal(await writer.locator("#formula-edit").getAttribute("data-rewritten"), READ);
+  assert((await strokes(writer)).length >= 4);
+  await writer.close();
+  assert.deepEqual(await strokes(page), rewritten);
 
   // A formula the stand-in reads otherwise: the panel says what it read.
   await type("x^2+2");
