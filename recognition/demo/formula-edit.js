@@ -7,6 +7,7 @@
 // components of the Formulas page (cursive/formulas/).
 import { HANDS, UNIT, loadFormulaEngine, writeFormula, placeInk, frameInk, xHeight } from "../../cursive/formulas/formula-ink.js";
 import { paperOf, alignment, paperBaseline } from "../paper.js";
+import { mathml } from "../math-display.mjs";
 import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
 import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=4";
@@ -14,6 +15,7 @@ import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=4";
 window.InkCommonsI18n.add({
   en: {
     "demo.formula.rewrite": "Rewrite in cursive",
+    "demo.formula.preferred": "Selected to match your edit. Scores show the original ranking.",
     "demo.formula.selection": "Edit selected formula",
     "demo.formula.replaceSelection": "Rewrite selection only",
     "demo.formula.stale": "Select the ink again before rewriting.",
@@ -21,6 +23,7 @@ window.InkCommonsI18n.add({
     "demo.formula.power": "Power", "demo.formula.index": "Subscript",
   },
   fr: {
+    "demo.formula.preferred": "Lecture conforme à votre correction. Les scores indiquent le classement initial.",
     "demo.formula.selection": "Modifier la formule sélectionnée",
     "demo.formula.replaceSelection": "Réécrire uniquement la sélection",
     "demo.formula.stale": "Sélectionnez à nouveau les traits avant de les réécrire.",
@@ -53,6 +56,9 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   rewrite.removeAttribute("data-i18n");
   let target = null, version = 0;
+  // A page is restored by identity on Undo/Redo. Never transfer an edit
+  // preference to a different file, a changed stroke or a new selection.
+  const corrections = new WeakMap();
   const controls = document.createElement("div");
   controls.className = "formula-wrap";
   for (const [name, wrap] of Object.entries({
@@ -133,10 +139,14 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     }
     if (target) {
       expected = ink = null;
+      const start = pad.strokes.findIndex(stroke => target.items.has(stroke));
       if (!pad.replaceSelection(target, written.strokes)) {
         say("demo.formula.stale");
         return false;
       }
+      corrections.set(pad.strokes, {
+        page: pad.strokes.slice(), start, count: written.strokes.length, latex: written.canonical,
+      });
       panel.dataset.rewritten = written.canonical;
       delete panel.dataset.readBack;
       return true;
@@ -168,6 +178,35 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     delete panel.dataset.readBack;
     say("demo.formula.rewrite.reading");
     return true;
+  }
+
+  // Prefer an existing reading only if its MathML subtree covers exactly
+  // the rewritten ink. A matching prefix alone can include a neighbour
+  // inside the radical. Repeated structures are deliberately ambiguous.
+  function preferred(candidates) {
+    const edit = corrections.get(pad.strokes);
+    if (!edit || pad.selection || edit.page.length !== pad.strokes.length ||
+        edit.page.some((stroke, i) => pad.strokes[i] !== stroke)) return;
+    const tag = edit.latex.startsWith("\\sqrt ") ? "msqrt" : edit.latex.startsWith("\\frac ") ? "mfrac" :
+      edit.latex.includes(" ^ ") ? "msup" : edit.latex.includes(" _ ") ? "msub" : null;
+    if (!tag) return;
+    return candidates.find(candidate => {
+      if (!candidate.symbols || candidate.unassigned?.length ||
+          !(" " + candidate.latex + " ").includes(" " + edit.latex + " ")) return false;
+      const nodes = mathml(candidate.mathml)?.querySelectorAll(tag);
+      if (nodes?.length !== 1) return false;
+      const ids = new Set([nodes[0], ...nodes[0].querySelectorAll("[data-symbol]")]
+        .filter(node => node.hasAttribute("data-symbol")).map(node => Number(node.getAttribute("data-symbol"))));
+      const covered = new Set();
+      for (const [id, symbol] of candidate.symbols.entries()) {
+        for (const {stroke} of symbol.ink) {
+          const inside = stroke >= edit.start && stroke < edit.start + edit.count;
+          if (inside !== ids.has(id)) return false;
+          if (inside) covered.add(stroke);
+        }
+      }
+      return covered.size === edit.count;
+    });
   }
 
   /** A new best reading of the pad: say whether it is the field's formula. */
@@ -227,7 +266,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   rewrite.addEventListener("click", () => { write(); });
   return {
-    load, write, reading,
+    load, write, reading, preferred,
     get field() { return field; },
     get pen() { return pen; },
   };

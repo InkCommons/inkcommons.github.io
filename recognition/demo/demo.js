@@ -118,7 +118,8 @@ let revision = 0;
 
 // Pass a dictionary key, or "" for no message.
 function show(key, snapshot, readingMethod, extra) {
-  suggestions(snapshot, extra);
+  const preferred = snapshot?.kind === "math" && formulaEditor.preferred(snapshot.candidates);
+  suggestions(snapshot, preferred ? [preferred] : extra);
   if (!replay.hidden) closeReplay();
   result = snapshot;
   editSelection.hidden = !isFormula();
@@ -130,7 +131,7 @@ function show(key, snapshot, readingMethod, extra) {
   const candidates = result?.candidates ?? [];
   linesBest.hidden = true;
   showTruth(result);
-  if (result?.kind === "math") return showFormula(key, candidates);
+  if (result?.kind === "math") return showFormula(key, candidates, preferred);
   formulaBest.hidden = true;
   if (result?.lines) return showLines(key, result.lines, result.text);
   confirm.hidden = !candidates.length;
@@ -216,15 +217,17 @@ function showTruth(snapshot) {
 
 // A maths result v1: the best reading as native MathML with its LaTeX, then
 // every candidate with its score. The model gesture is for words only.
-function showFormula(key, candidates) {
+function showFormula(key, candidates, preferred) {
+  const best = preferred ?? candidates[0];
+  if (best !== candidates[0]) key = "demo.formula.preferred";
   confirm.hidden = true;
   reference.value = "";
   set(message, key);
   document.querySelector("#score").hidden = !candidates.length;
   document.querySelector("#explanation").hidden = !candidates.length;
   formulaBest.hidden = !candidates.length;
-  formulaMath.replaceChildren(...[mathml(candidates[0]?.mathml)].filter(Boolean));
-  formulaLatex.textContent = candidates[0]?.latex ?? "";
+  formulaMath.replaceChildren(...[mathml(best?.mathml)].filter(Boolean));
+  formulaLatex.textContent = best?.latex ?? "";
   list.replaceChildren();
   for (const candidate of candidates) {
     const row = document.createElement("li");
