@@ -11,6 +11,78 @@ onmessage = ({ data }) => {
   postMessage({revision: data.revision, result: {kind: "math", candidates}});
 };`;
 
+// Take the actual downloads from the help dialog. Replay the final trace as
+// pen input and check the edit independently of the animation's classifier.
+async function exerciseDemos(page) {
+  const cases = await page.evaluate(async () => {
+    const { parseInkml } = await import("/recognition/inkml-open.js?v=edits1");
+    const { createPad } = await import("/recognition/pad.js?v=gestures2");
+    const select = document.querySelector("#gesture-help select");
+    const canvas = document.createElement("canvas");
+    canvas.style.width = "300px";
+    canvas.style.height = "150px";
+    document.body.append(canvas);
+    const pad = createPad(canvas, () => {}, { movable: true });
+    Object.assign(pad.gestures, { scratch: true, lasso: true, spacing: true });
+    const results = [];
+    for (const option of select.options) {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change"));
+      const link = document.querySelector("#gesture-help .gesture-player a");
+      const { strokes, timed } = parseInkml(decodeURIComponent(link.href.split(",")[1]));
+      const command = strokes.pop().points;
+      for (const withPressure of [false, true]) {
+        const original = structuredClone(strokes);
+        if (withPressure) {
+          for (const s of original) s.points.forEach((p, i) => { p.pressure = (i + 1) / s.points.length; });
+        }
+        const rect = canvas.getBoundingClientRect();
+        pad.reset(structuredClone(original), rect);
+        for (const [i, p] of command.entries()) {
+          const up = i === command.length - 1;
+          const type = up ? "pointerup" : i ? "pointermove" : "pointerdown";
+          canvas.dispatchEvent(new PointerEvent(type, { pointerType: "pen", pointerId: 5,
+            clientX: rect.left + p.x, clientY: rect.top + p.y, button: 0, buttons: up ? 0 : 1 }));
+        }
+        const selected = pad.selection ? Array.from(pad.selection.items, s => pad.strokes.indexOf(s)) : [];
+        const preview = structuredClone(pad.strokes);
+        if (pad.selection) pad.deleteSelection();
+        const edited = structuredClone(pad.strokes);
+        pad.undo();
+        const undone = structuredClone(pad.strokes);
+        pad.redo();
+        results.push({ name: option.value, timed, original, selected, preview, edited, undone, redone: structuredClone(pad.strokes) });
+      }
+    }
+    canvas.remove();
+    return results;
+  });
+  const shifts = { insert: 40, space: 24, bridge: -39 };
+  const names = ["short", "slanted", "vertical", "loop", ...Object.keys(shifts)];
+  assert.deepEqual(cases.map(c => c.name).sort(), [...names, ...names].sort());
+  for (const { name, timed, original, selected, preview, edited, undone, redone } of cases) {
+    assert.ok(timed && original.length === 5, name);
+    assert.deepEqual(selected.sort(), name === "loop" ? [0, 1] : [], name);
+    if (name === "loop") assert.deepEqual(preview, original, "select without changing ink");
+    assert.deepEqual(redone, edited, name + " redo");
+    const expected = shifts[name] ? original : original.slice(2);
+    if (shifts[name]) {
+      // The importer adds a fractional margin. Compare the shift with
+      // subpixel tolerance, then compare every other field exactly.
+      for (const [i, stroke] of edited.entries()) {
+        if (i < 2) continue;
+        for (const [j, p] of stroke.points.entries()) {
+          const start = original[i].points[j].x;
+          assert.ok(Math.abs(p.x - start - shifts[name]) < 1e-8, name + " shift");
+          p.x = start;
+        }
+      }
+    }
+    assert.deepEqual(edited, expected, name + " edits only the intended strokes");
+    assert.deepEqual(undone, original, name + " undo");
+  }
+}
+
 // Feed the same coordinates to all pad pages without using real handwriting.
 async function gestures(page, demo) {
   const pad = page.locator("#pad");
@@ -36,6 +108,7 @@ async function gestures(page, demo) {
   assert.ok(await page.isVisible("#gesture-help .gesture-path"));
   assert.ok(await page.isEnabled("#gesture-help .gesture-player button"));
   assert.equal(await page.isVisible("#gesture-move"), demo);
+  if (demo) await exerciseDemos(page);
   await page.keyboard.press("Escape");
   await write(scratch);
   assert.ok(await pixels() !== empty, "scratch in empty space is ink");
