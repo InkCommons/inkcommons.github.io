@@ -159,3 +159,19 @@ button:has(> .icon-slot):not([hidden]) { display: inline-flex; align-items: cent
 .inkml-dialog-actions { display: flex; justify-content: flex-end; gap: 10px }
 :is(#truth-text, #inkml-reading).inkml-latex { font-family: ui-monospace, monospace; font-size: .9em }
 .inkml-drop { outline: 3px dashed var(--red); outline-offset: 2px }
+
+/* A compact split button keeps the eraser mode reachable without holding. */
+.ink-tools { position: relative; display: inline-flex; gap: 0 }
+.ink-tools > button { display: grid; place-items: center; padding: 0; width: 44px }
+.ink-tools .icon { width: 20px; height: 20px }
+.ink-tools #eraser { border-radius: 0; margin-left: -1px }
+.ink-tools #pen { border-radius: 4px 0 0 4px }
+.ink-tools #eraser-options { width: 32px; border-radius: 0 4px 4px 0; margin-left: -1px }
+.ink-tools button[aria-pressed="true"] { color: var(--paper); background: var(--ink) }
+.ink-tools .eraser-choices {
+  position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  padding: 5px; background: var(--paper); border: 1px solid var(--outline); border-radius: 6px;
+  box-shadow: 0 3px 14px #0002; width: max-content;
+}
+.eraser-choices button { display: block; width: 100%; border-color: transparent; padding-inline: 10px }
+#pad.erasing { cursor: url("./eraser-cursor.svg") 13 13, crosshair }

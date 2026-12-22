@@ -112,7 +112,7 @@ async function check(browser) {
   // The same toolbar, in the same order, on every pad page, in English and French.
   for (const [name, { path, paper, actions, settings }] of Object.entries(pages)) {
     await page.goto(url(path));
-    assert.deepEqual(await toolbar(page), [["undo", "clear", ...actions],
+    assert.deepEqual(await toolbar(page), [["undo", "clear", "ink-tools", ...actions],
       [...(paper ? ["paper-control"] : []), "guide-size", ...settings]], name);
     assert.equal(await page.innerText("#undo"), "Undo stroke", name);
     assert.equal(await page.innerText("#clear"), "Clear", name);

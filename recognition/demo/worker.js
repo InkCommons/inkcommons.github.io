@@ -1,3 +1,4 @@
+import { hasFractionShape, fractionFallback, mixedReading } from "./mixed-reading.mjs";
 import { continuousRun, fuseLine } from "./fusion.mjs";
 import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=fusion1";
 
@@ -43,6 +44,10 @@ self.onmessage = async ({ data }) => {
       if (!dual) return undefined;
       return read ? fuseLine(read, points, inputLanguage, outputType, result) : "offline";
     };
+    // A stacked fraction may be mistaken for two lines. Keep the line
+    // scores and diagnostics intact and send keyboard choices separately.
+    const extra = demo && outputType === "auto" && hasFractionShape(strokes)
+      ? await fractionSuggestions(strokes, reader, settings) : [];
     // Multi-line ink (M5.2b): split into text lines, read each line. One
     // line found reads as before, with the debug view when asked.
     if (multiline) {
@@ -56,14 +61,14 @@ self.onmessage = async ({ data }) => {
         const text = !dual ? read.text : lines.map(line => line.candidates[0]?.text ?? "").join("\n");
         const result = { candidates: [{ text, score: 1 }], multiline: true };
         const method = lines.find(line => line.method !== "fusion")?.method ?? lines[0].method;
-        return self.postMessage({ revision, result, lines, text, method, ...how });
+        return self.postMessage({ revision, result, lines, text, method, extra, ...how });
       }
       const [line] = read.lines;
       const inOrder = read.lines.length === 1 && line.strokes.length === strokes.length
         && line.strokes.every((id, i) => id === i);
       if (inOrder && !debug) {
         const method = finish(line.result, strokes);
-        return self.postMessage({ revision, result: line.result, method, ...how });
+        return self.postMessage({ revision, result: line.result, method, extra, ...how });
       }
     }
     const result = await reader.recognize(strokes, { ...settings, debug });
@@ -83,7 +88,7 @@ self.onmessage = async ({ data }) => {
       });
     }
     // postMessage copies enumerable properties only: send the hidden debug object (ADR 0029) next to the result.
-    self.postMessage({ revision, result, method, debug: result.debug, ...how });
+    self.postMessage({ revision, result, method, extra, debug: result.debug, ...how });
   } catch {
     self.postMessage({ revision, error: true });
   }
@@ -121,7 +126,7 @@ async function readFormula(revision, strokes) {
   }
   try {
     const start = performance.now();
-    const maxCandidates = 5;
+    const maxCandidates = demo ? 16 : 5;
     const result = await maths.recognize(strokes, { maxCandidates });
     // prior: the LaTeX prior's weight (M8.11c), or null without one. As for
     // lines, the model and settings say how the reading was made (Evaluate).
@@ -131,4 +136,27 @@ async function readFormula(revision, strokes) {
   } catch {
     self.postMessage({ revision, error: true });
   }
+}
+
+// The maths module is optional. Losing it must not prevent a text reading.
+async function fractionSuggestions(strokes, reader, settings) {
+  let maths;
+  try { maths = await loadFormulaReader(local); } catch { return []; }
+  const markup = new Map();
+  function remember(result) {
+    for (const candidate of result.candidates ?? []) markup.set(candidate.latex, candidate.mathml);
+    return result;
+  }
+  const tracked = { recognize: async (...args) => remember(await maths.recognize(...args)) };
+  let mixed, variants;
+  try {
+    const page = await maths.recognizePage(strokes, { maxCandidates: 1 });
+    for (const group of page.math ?? []) remember(group.result);
+    mixed = await mixedReading(strokes, page, reader, settings, tracked);
+  } catch { /* The fraction partition can still succeed. */ }
+  try {
+    variants = await fractionFallback(strokes, reader, settings, tracked, true);
+  } catch { /* Keep the page reading. */ }
+  return [...new Set([mixed, ...(variants ?? [])].filter(Boolean))].slice(0, 3)
+    .map(text => ({ text, mathml: markup.get(text.split("$")[1]) }));
 }

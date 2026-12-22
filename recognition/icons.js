@@ -11,8 +11,10 @@ const NS = "http://www.w3.org/2000/svg";
 export const icons = {
   // Undo stroke: a hooked arrow back.
   undo: "M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
-  // Clear: an eraser.
-  clear: "M20.2 8.8 15.2 3.8a1.4 1.4 0 0 0-2 0L3.8 13.2a1.4 1.4 0 0 0 0 2L7.6 19h5.2l7.4-8.2a1.4 1.4 0 0 0 0-2Z M8.5 8.5l7 7 M7.6 19H21",
+  // Distinguish clearing the entire sheet from erasing selected strokes.
+  clear: "M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7",
+  chevron: "M6 9l6 6 6-6",
+  eraser: "M20.2 8.8 15.2 3.8a1.4 1.4 0 0 0-2 0L3.8 13.2a1.4 1.4 0 0 0 0 2L7.6 19h5.2l7.4-8.2a1.4 1.4 0 0 0 0-2Z M8.5 8.5l7 7 M7.6 19H21",
   // Paper: a ruled sheet.
   paper: "M6.5 3h11A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3Z M8.5 8h7 M8.5 12h7 M8.5 16h4",
   // Margin: a sheet with its margin line.

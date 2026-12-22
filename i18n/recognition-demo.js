@@ -2,6 +2,8 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "demo.choice.copied": "Copied.",
+    "demo.choice.manual": "Select the reading and copy it manually.",
     "demo.method.fusion": "Pen and image",
     "demo.method.review": "Check the reading. The combined reader was unsure and kept the pen reading.",
     "demo.method.mask": "Pen reading used to respect the selected character set.",
@@ -86,6 +88,16 @@ window.InkCommonsI18n.add({
     "demo.math.candidates": "Candidates",
   },
   fr: {
+    "demo.choice.size": "Taille des propositions",
+    "demo.choice.normal": "Standard",
+    "demo.choice.large": "Grande",
+    "demo.choice.largest": "Très grande",
+    "demo.choice.render": "Afficher les formules mises en forme",
+    "demo.choice.pick": "Choisir une proposition à copier",
+    "demo.choice.selected": "Proposition choisie",
+    "demo.choice.copy": "Copier",
+    "demo.choice.copied": "Copié.",
+    "demo.choice.manual": "Sélectionnez la proposition et copiez-la manuellement.",
     "demo.method.fusion": "Tracé et image",
     "demo.method.review": "Lecture à vérifier. En cas de doute, le lecteur conserve la proposition du tracé.",
     "demo.method.mask": "Lecture du tracé pour respecter les caractères autorisés.",

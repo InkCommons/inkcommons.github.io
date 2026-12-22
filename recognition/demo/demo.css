@@ -158,3 +158,32 @@ li.line-group li:first-child bdi { font-size: 22px }
   .ink-tile[aria-pressed="true"] { outline: 2px solid Highlight }
   .ink-tile canvas { background: white; forced-color-adjust: none; filter: none }
 }
+
+/* The quick choices sit above the detailed, scored readings. */
+#results { min-width: 0; --choice-scale: 1 }
+#results[data-size="large"] { --choice-scale: 1.4 }
+#results[data-size="extra-large"] { --choice-scale: 1.9 }
+#results.literal :is(.formula-math, .formula-reading math) { display: none }
+.reading-settings { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; font-size: 14px }
+.reading-settings label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.reading-settings select, #selected-reading {
+  font: inherit; background: var(--input); color: var(--ink); border: 1px solid var(--outline);
+  border-radius: 4px; padding: 6px; min-height: 36px;
+}
+.reading-settings input { accent-color: var(--red); width: 18px; height: 18px; margin: 0 }
+#suggestions:not([hidden]) {
+  display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain;
+  user-select: none; padding: 5px 3px 8px; scrollbar-width: thin;
+}
+#suggestions button { flex: none; font: calc(20px * var(--choice-scale)) Georgia, serif; padding: 8px 12px; white-space: pre }
+#suggestions button[aria-pressed="true"] { background: var(--ink); color: var(--paper) }
+#suggestions math { font-size: 1.1em }
+.copy-reading:not([hidden]) { display: flex; gap: 8px; margin: 4px 0 10px }
+#selected-reading { flex: 1; min-width: 0; resize: vertical; font: 14px/1.4 monospace }
+#copy-status { color: var(--copy); font-size: 14px }
+#results .formula-reading { overflow-x: auto }
+#results :is(.formula-reading math, li bdi) { font-size: calc(22px * var(--choice-scale)) }
+#results li:first-child bdi { font-size: calc(30px * var(--choice-scale)) }
+#results .formula-math { overflow-x: auto }
+#results .formula-math math { font-size: calc(34px * var(--choice-scale)) }
+#results :is(.formula-reading code, .formula-latex code) { font-size: calc(13px * var(--choice-scale)) }
