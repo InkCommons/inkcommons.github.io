@@ -41,7 +41,9 @@ export function variedText(step, language, series, long = false) {
     ];
   }
   if (step === 3) {
-    const words = pool("words");
+    // The French word list also contains “À”. Keep single letters in
+    // step 1 on the long path without changing existing short replays.
+    const words = pool("words").filter(p => !long || p.text.length > 1);
     return [...withAnchor(words, words[0], long ? 24 : 6), ...take(pool("sentences"), long ? 16 : 4)];
   }
   const numbers = pool("numbers");

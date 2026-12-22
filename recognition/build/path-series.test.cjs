@@ -20,6 +20,7 @@ const assert = require("node:assert/strict");
     const counts = long ? [40, 30, 40, 28, 20, 12, 10] : [10, 10, 10, 10, 10, 6, 6];
     assert.equal(counts.reduce((sum, n) => sum + n), long ? 180 : 62);
     const coverage = new Set();
+    const selections = new Map();
     for (const { step, key, kind } of STEPS) {
       const fixed = stepPrompts(step, lang);
       assert.equal(fixed.length, [36, 33, 26, 26, 30, 15, 14][step - 1]);
@@ -30,6 +31,14 @@ const assert = require("node:assert/strict");
         assert.deepEqual(stepPrompts(step, lang, series, long), items);
         const texts = items.map(p => p.mathml ? displayLatex(p.text, lang) : displayText(p.text, lang, p.language));
         assert.equal(new Set(texts).size, items.length);
+        if (long) {
+          if (!selections.has(series)) selections.set(series, new Set());
+          const seen = selections.get(series);
+          for (const text of texts) {
+            assert(!seen.has(text), `Repeated prompt across steps in ${lang} series ${series}: ${text}`);
+            seen.add(text);
+          }
+        }
         const ids = items.map(p => p.id);
         assert.equal(new Set(ids).size, items.length);
         if (previous && series !== 0xfffffffe) {
@@ -72,6 +81,11 @@ const assert = require("node:assert/strict");
         assert.equal(pathDrawRecord(step, fixed).seed, 0);
         assert.equal(pathDrawRecord(step, fixed).pool, "inkcommons-path-prompts");
       } else assert.equal(mathsSetOf(step), 5);
+    }
+    for (const [series, texts] of selections) {
+      assert.equal(texts.size, 180);
+      const previous = selections.get(series - 1);
+      if (previous) assert([...texts].filter(t => !previous.has(t)).length > 90, "most prompts change");
     }
     assert.deepEqual(coverage, new Set([...sets[5].prompts, ...sets.eval.prompts].map(p => p.id)));
   }
