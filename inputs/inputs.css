@@ -1,0 +1,14 @@
+.inputs-page { padding-bottom: 50px }
+.inputs-intro { max-width: 860px; padding: 48px 0 42px }
+.inputs-kicker { color: var(--red); font-size: 11px; font-weight: 750; letter-spacing: .14em }
+.inputs-intro h1 { margin: 24px 0 }
+.inputs-intro h1 em { color: var(--soft); font-weight: 400 }
+.inputs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+.inputs-hero, .inputs-settings { margin: 0 }
+.inputs-hero { padding: clamp(12px, 2vw, 24px); background: var(--sheet); border: 1px solid var(--rule) }
+.inputs-hero img, .inputs-settings img { display: block; width: 100%; height: auto; border-radius: 4px }
+.inputs-hero figcaption, .inputs-settings figcaption { margin-top: 12px; color: var(--copy); font-size: 13px; line-height: 1.5 }
+.inputs-settings { margin: 28px 0; max-width: 900px }
+.inputs-reading { margin-top: 65px }
+.inputs-reading article { max-width: 920px }
+@media (max-width: 760px) { .inputs-intro { padding-top: 34px } .inputs-reading { margin-top: 36px } }

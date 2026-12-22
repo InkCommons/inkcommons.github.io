@@ -28,6 +28,10 @@ Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0
 
 The header switch offers **System**, **Dark** and **Light**. System follows device appearance. The browser remembers the theme across pages when storage is available. Text and pen settings stay in memory.
 
+### Inputs overview
+
+`inputs/` presents the experimental handwriting input methods and links to the source repository. Its screenshots are synthetic illustrations, copied from InkCommons Inputs commit `cc9ae839d5bc6100701c7e3ec6f6b024021cefa4`. They do not contain contributor handwriting or live recognition results; the Cursive licence is included alongside them.
+
 ### English and French
 
 A second switch offers **System**, **EN** and **FR**. System follows the browser languages and selects French for any `fr` locale, English otherwise. The browser remembers the choice across pages, and the page changes language without reloading. `lang.js` loads right after `theme.js` and sets `<html lang>` before the first paint.

@@ -13,7 +13,7 @@ async function check(browser) {
   });
   const targets = new Map();
   const links = new Set();
-  for (const route of ["", "cursive/", "cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/",
+  for (const route of ["", "inputs/", "cursive/", "cursive/fonts/", "cursive/opentype/", "cursive/writing-systems/",
     "cursive/atlas/", "generators/", "cursive/formulas/", "cursive/formulas/planches/", "core/", "papers/", "recognition/", "recognition/bimodal/", "recognition/progress/", "recognition/demo/", "recognition/capture/", "recognition/evaluate/", "recognition/path/", "recognition/school/", "obsidian/", "initials/", "initials/wall/", "methods/", ...["hands", "local", "atlas", "opentype", "icgs"]
       .map(name => "cursive/guides/" + name + "/")]) {
     const url = new URL(route, root);

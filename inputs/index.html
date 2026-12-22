@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="InkCommons Inputs explores handwriting input methods for phones and computers." data-i18n-content="inputs.meta">
+  <title>InkCommons Inputs</title>
+  <link rel="icon" href="../assets/inkcommons-avatar.png">
+  <script src="../theme.js?v=2"></script>
+  <script src="../lang.js?v=1"></script>
+  <script src="../i18n/common.js?v=5"></script>
+  <script src="../i18n/inputs.js?v=1"></script>
+  <link rel="stylesheet" href="../styles.css?v=lang1">
+  <link rel="stylesheet" href="../guide.css?v=lang1">
+  <link rel="stylesheet" href="inputs.css?v=1">
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="../"><img src="../assets/inkcommons-avatar.png" alt="" width="44" height="44">InkCommons</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="common.nav"><a href="../recognition/" data-i18n="common.recognition">Recognition</a><a href="../methods/" data-i18n="common.methods">How it works</a><a class="nav-link" href="https://github.com/InkCommons/inputs">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main class="wrap inputs-page" id="main">
+    <a class="eyebrow" href="../#formats" data-i18n="inputs.back">← FORMATS AND INTEGRATIONS</a>
+    <div class="inputs-intro">
+      <p class="inputs-kicker" data-i18n="inputs.kicker">HANDWRITING INPUT · EARLY PROTOTYPE</p>
+      <h1 data-i18n-html="inputs.heading">Write where<br><em>you work.</em></h1>
+      <p class="lead" data-i18n="inputs.lead">InkCommons Inputs explores a handwriting keyboard for phones and computers. Write at a comfortable size, review the suggestions, and insert a reading into your active application.</p>
+      <div class="inputs-actions"><a class="button primary" href="https://github.com/InkCommons/inputs" data-i18n="inputs.source">Explore the source on GitHub →</a><a class="button" href="../recognition/" data-i18n="inputs.reader">About recognition →</a></div>
+    </div>
+    <figure class="inputs-hero">
+      <img src="handwriting-synthetic.png" width="1400" height="700" alt="Handwriting panel with the word solve and an equation, with a rendered suggestion above." data-i18n-alt="inputs.image.alt">
+      <figcaption data-i18n="inputs.image.caption">A synthetic handwriting illustration. Suggestions are illustrative, not a live recognition result.</figcaption>
+    </figure>
+    <div class="reading inputs-reading">
+      <aside aria-label="On this page" data-i18n-aria-label="inputs.toc"><a href="#experience" data-i18n="inputs.toc.experience">The experience</a><a href="#platforms" data-i18n="inputs.toc.platforms">Platforms</a><a href="#privacy" data-i18n="inputs.toc.privacy">Privacy and status</a></aside>
+      <article>
+        <h2 id="experience" data-i18n="inputs.experience.title">A sheet that moves with you</h2>
+        <p data-i18n="inputs.experience.p">Write words and short lines on a scrolling sheet. Choose a paper ruling and guide size, undo strokes, and tap a suggestion to insert it. On supported prototypes, the sheet can advance after a pause.</p>
+        <p data-i18n="inputs.formula.p">Text, numbers, alphanumeric input, inline maths and structured formulas have separate modes. Formula recognition is experimental. Suggestions can display mathematical notation while insertion uses LaTeX; choose raw code, inline or display delimiters for a standalone formula.</p>
+        <p data-i18n="inputs.export.p">Export your strokes as InkML to a destination you choose. The export keeps captured coordinates, time and pressure when available; it does not mark a recognition suggestion as ground truth.</p>
+        <figure class="inputs-settings"><img src="settings.png" width="1400" height="700" loading="lazy" alt="Settings for paper, recognition, formula insertion and window position." data-i18n-alt="inputs.settings.alt"><figcaption data-i18n="inputs.settings.caption">The macOS prototype includes settings for paper, recognition and formula insertion.</figcaption></figure>
+        <h2 id="platforms" data-i18n="inputs.platforms.title">Where it runs</h2>
+        <ul>
+          <li data-i18n-html="inputs.platforms.android"><strong>Android.</strong> An experimental Kotlin input method has been built and exercised on a Pixel. It is not a production keyboard or a store release.</li>
+          <li data-i18n-html="inputs.platforms.mac"><strong>macOS.</strong> An experimental InputMethodKit panel has been tested with TextEdit. Other applications and accessibility still need testing.</li>
+          <li data-i18n-html="inputs.platforms.linux"><strong>Linux.</strong> An early IBus prototype has been tested in an isolated session. A normal desktop and stylus setup still need validation.</li>
+          <li data-i18n-html="inputs.platforms.windows"><strong>Windows.</strong> A system input method is planned, not implemented yet.</li>
+          <li data-i18n-html="inputs.platforms.browser"><strong>Browser.</strong> The repository includes a local prototype; it is not yet a hosted input method for other applications.</li>
+        </ul>
+        <h2 id="privacy" data-i18n="inputs.privacy.title">An experiment in the open</h2>
+        <p data-i18n="inputs.privacy.p">Recognition runs on the device, but the prototype downloads its engine and model from public services. Remote code is not pinned and the prototype has not had a security audit. It requires internet at startup; do not use it for sensitive text.</p>
+        <p data-i18n="inputs.privacy.export">InkML export is explicit and writes to the destination you choose. A synchronized folder or file provider may upload that file. The examples on this page contain synthetic ink only.</p>
+        <p data-i18n-html="inputs.credits">The illustration uses generated <a href="../cursive/">InkCommons Cursive</a> ink and synthetic formula strokes; suggestions are illustrative. Cursive ink is distributed under the <a href="CURSIVE-LICENSE.txt">MIT licence</a>.</p>
+        <a class="button primary" href="https://github.com/InkCommons/inputs" data-i18n="inputs.source">Explore the source on GitHub →</a>
+      </article>
+    </div>
+  </main>
+  <footer class="wrap"><a href="../">InkCommons</a><a href="https://github.com/InkCommons/inputs">GitHub ↗</a></footer>
+</body>
+</html>
