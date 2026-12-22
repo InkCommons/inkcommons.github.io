@@ -66,19 +66,20 @@ function inside({x, y}, polygon) {
 function spacingEdit(ink, p, scale, width, box) {
   const x = (box.left + box.right) / 2;
   const w = (box.right - box.left) * scale, h = (box.bottom - box.top) * scale;
-  if (h < 16 || h > 180 || w > 180) return null;
+  if (h < 9 || h > 180 || w > 180) return null;
   const first = p[0], last = p.at(-1);
   const length = p.reduce((n, q, i) => i ? n + Math.hypot(q.x - p[i-1].x, q.y - p[i-1].y) * scale : n, 0);
   let kind;
-  if (w <= h * .22 && (last.y - first.y) * scale >= h * .9 && length <= h * 1.3) {
+  if (h >= 16 && w <= h * .22 && (last.y - first.y) * scale >= h * .9 && length <= h * 1.3) {
     kind = "space";
   } else {
-    if (w < 14 || (last.x - first.x) * scale < w * .85 ||
-        (box.bottom - Math.min(first.y, last.y)) * scale > h * .25 || length > (w + 2*h) * 1.2) return null;
+    if (w < 9 || Math.abs(last.x - first.x) * scale < w * .78 ||
+        (box.bottom - Math.min(first.y, last.y)) * scale > h * .45 || length > (w + 2*h) * 1.2) return null;
     const crown = p.filter(q => (q.y - box.top) * scale <= .25 * h);
-    const span = (crown.at(-1).x - crown[0].x) * scale;
-    if (span >= .45*w && w >= 1.5*h) kind = "bridge";
-    else if (span <= .35*w && Math.abs(crown[0].x - x) * scale <= .3*w && w <= 2*h) kind = "insert";
+    const span = Math.abs(crown.at(-1).x - crown[0].x) * scale;
+    const apex = (crown.at(-1).x + crown[0].x) / 2;
+    if (h >= 16 && span >= .45*w && w >= 1.5*h) kind = "bridge";
+    else if (span <= .44*w && Math.abs(apex - x) * scale <= .28*w && w <= 2.6*h) kind = "insert";
     else return null;
   }
   const items = new Set();
@@ -94,7 +95,9 @@ function spacingEdit(ink, p, scale, width, box) {
     } else return null;
   }
   const gap = (right - left) * scale;
-  if (gap > 200 || (box.left < left || box.right > right)) return null;
+  // The cut itself must be clear. Let the two feet overhang a little.
+  const tolerance = kind === "insert" ? Math.min(12, .3*w) / scale : 0;
+  if (gap > 200 || box.left < left - tolerance || box.right > right + tolerance) return null;
   const amount = kind === "bridge" ? 8 - gap : kind === "insert" ? Math.max(40, w) : 24;
   if (Math.abs(amount) < 6 || (kind === "bridge" && w < .5 * gap) || edge * scale + amount > width - 2) return null;
   return { shift: { items, dx: amount / scale, kind } };

@@ -1,6 +1,6 @@
 import { exampleInkml } from "./examples.mjs?v=spacing1";
 import { parseInkml } from "../../recognition/inkml-open.js";
-import { bounds, classify } from "../../recognition/ink-gestures.js?v=spacing1";
+import { bounds, classify } from "../../recognition/ink-gestures.js?v=spacing2";
 
 const { set, add } = window.InkCommonsI18n;
 add({
@@ -152,7 +152,10 @@ export function gesturePlayer(host, spacing = true) {
     frame = requestAnimationFrame(tick);
   };
   host.closest("dialog")?.addEventListener("close", pause);
+  const linked = host.id === "gesture-examples" && new URLSearchParams(location.search).get("gesture");
+  if (keys.includes(linked)) select.value = linked;
   load();
+  if (keys.includes(linked) && !matchMedia("(prefers-reduced-motion: reduce)").matches) play.click();
 }
 
 const docs = document.querySelector("#gesture-examples");

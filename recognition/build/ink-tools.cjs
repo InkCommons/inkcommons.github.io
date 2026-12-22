@@ -98,11 +98,20 @@ async function gestures(page, demo) {
   if (demo) {
     assert.ok(!await page.isChecked("#gesture-spacing"));
     await page.evaluate(async () => {
-      const {classify} = await import("/recognition/ink-gestures.js?v=spacing1");
+      const {classify} = await import("/recognition/ink-gestures.js?v=spacing2");
       const stroke = (...points) => ({points: points.map(([x, y]) => ({x, y}))});
       const ink = [stroke([80, 50], [80, 110]), stroke([200, 50], [200, 110])];
       const down = stroke([140, 45], [140, 110]);
       const run = (path, width = 300, extra = []) => classify([...ink, ...extra, path], 1, {spacing: true}, width);
+      for (const path of [
+        stroke([149, 80], [139, 66], [130, 75]),
+        stroke([131, 80], [140, 70], [149, 80]),
+        stroke([73, 92], [135, 32], [143, 34], [207, 87]),
+      ]) {
+        if (run(path, 400)?.shift.kind !== "insert") throw Error("Small, uneven and reversed carets");
+      }
+      if (run(stroke([131, 66], [140, 80], [149, 66])) ||
+          run(stroke([122, 80], [155, 60], [158, 80]))) throw Error("Not a caret");
       const shift = run(down)?.shift;
       if (shift?.dx !== 24 || !shift.items.has(ink[1]) || shift.items.has(ink[0])) throw Error("Spacing target");
       if (run(down, 210) || run(stroke([140, 110], [140, 45])) ||

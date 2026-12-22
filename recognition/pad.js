@@ -1,5 +1,5 @@
 import { addInkTools, touches } from "./ink-tools.js?v=gestures2";
-import { bounds, classify } from "./ink-gestures.js?v=spacing1";
+import { bounds, classify } from "./ink-gestures.js?v=spacing2";
 import { addGestureHelp } from "./gesture-help.js?v=spacing1";
 import { RATIO, track, createGuideControl, readLink, chosen, xHeightOf } from "./guides.js";
 import { createPaperControl, paperOf } from "./paper.js";
