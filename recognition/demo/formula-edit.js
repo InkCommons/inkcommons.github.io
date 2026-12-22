@@ -11,6 +11,23 @@ import { RATIO } from "../guides.js";
 import { createMathField } from "../../cursive/formulas/mathfield.js";
 import { unsupportedHtml } from "../../cursive/formulas/coverage.js?v=4";
 
+window.InkCommonsI18n.add({
+  en: {
+    "demo.formula.rewrite": "Rewrite in cursive",
+    "demo.formula.selection": "Edit selected formula",
+    "demo.formula.replaceSelection": "Rewrite selection only",
+    "demo.formula.stale": "Select the ink again before rewriting.",
+    "demo.formula.root": "Square root", "demo.formula.fraction": "Fraction",
+    "demo.formula.power": "Power", "demo.formula.index": "Subscript",
+  },
+  fr: {
+    "demo.formula.selection": "Modifier la formule sélectionnée",
+    "demo.formula.replaceSelection": "Réécrire uniquement la sélection",
+    "demo.formula.stale": "Sélectionnez à nouveau les traits avant de les réécrire.",
+    "demo.formula.root": "Racine carrée", "demo.formula.fraction": "Fraction",
+    "demo.formula.power": "Puissance", "demo.formula.index": "Indice",
+  },
+});
 const { t, set } = window.InkCommonsI18n;
 
 /**
@@ -33,6 +50,34 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     set(status, value, slot);
   };
   let field = null, engine = null, expected = null, pending = null, ink = null;
+
+  rewrite.removeAttribute("data-i18n");
+  let target = null, version = 0;
+  const controls = document.createElement("div");
+  controls.className = "formula-wrap";
+  for (const [name, wrap] of Object.entries({
+    root: x => `\\sqrt{${x}}`, fraction: x => `\\frac{${x}}{1}`,
+    power: x => `{${x}}^{2}`, index: x => `{${x}}_{1}`,
+  })) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "wrap-" + name;
+    set(button, "demo.formula." + name);
+    button.onclick = () => {
+      if (!field?.value.trim()) return;
+      field.value = wrap(field.value);
+      field.focus();
+    };
+    controls.append(button);
+  }
+  box.after(controls);
+  pad.canvas.addEventListener("ink-selection", () => {
+    if (target !== pad.selection) {
+      version++;
+      panel.hidden = true;
+      rewrite.disabled = true;
+    }
+  });
 
   async function ready() {
     pending ??= Promise.all([
@@ -58,8 +103,14 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   /** Put `latex` (a reading) in the field, opening the panel. */
   async function load(latex) {
+    target = pad.selection;
+    const token = ++version;
+    rewrite.disabled = true;
     panel.hidden = false;
+    modes[0].closest("fieldset").hidden = !!target;
+    set(rewrite, target ? "demo.formula.replaceSelection" : "demo.formula.rewrite");
     await ready();
+    if (token !== version || target !== pad.selection || panel.hidden) return;
     field.value = latex;
     rewrite.disabled = !latex.trim();
     expected = null;
@@ -69,7 +120,9 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
 
   /** Write the field's formula on the pad, in place of the ink or beside it. */
   async function write(latex = field?.value) {
+    const token = version;
     await ready();
+    if (token !== version || target !== pad.selection || panel.hidden || pad.drawing) return false;
     const written = writeFormula(engine, latex, pen);
     if (written.error) {
       // A reading of earlier ink still on its way must not replace the error.
@@ -77,6 +130,16 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
       if (written.error === "unsupported") say(() => unsupportedHtml(t, written.token), "html");
       else say(() => t(`demo.formula.rewrite.${written.error}`, { at: written.at + 1, token: written.token }));
       return false;
+    }
+    if (target) {
+      expected = ink = null;
+      if (!pad.replaceSelection(target, written.strokes)) {
+        say("demo.formula.stale");
+        return false;
+      }
+      panel.dataset.rewritten = written.canonical;
+      delete panel.dataset.readBack;
+      return true;
     }
     const mode = modes.find(input => input.checked)?.value ?? "replace";
     if (mode === "beside" && pad.strokes.length) {
@@ -92,11 +155,11 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
       }));
       const kept = pad.strokes.map(stroke => ({ ...stroke, points: stroke.points.map(p => ({ ...p })) }));
       const { strokes, frame } = frameInk([...kept, ...added], baseline);
-      pad.reset(strokes, frame);
+      if (!pad.rewrite(strokes, frame)) return false;
     } else {
       for (const key of ["inkBaseline", "inkXHeight", "paperXHeight", "paperHome", "paperPitch"]) delete panel.dataset[key];
       const { strokes, frame } = onPaper(written.strokes) ?? placeInk(written.strokes);
-      pad.reset(strokes, frame);
+      if (!pad.rewrite(strokes, frame)) return false;
     }
     expected = written.canonical;
     ink = { strokes: pad.strokes, count: pad.strokes.length };

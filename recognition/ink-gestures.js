@@ -1,6 +1,6 @@
 // Adapted from Inputs' macOS InkEditingGestures. Thresholds are in CSS
 // pixels, including after a guide change or a rotation. Limit work on imports.
-import { touches } from "./ink-tools.js?v=gestures1";
+import { touches } from "./ink-tools.js?v=gestures2";
 
 export function bounds(strokes) {
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
@@ -61,16 +61,60 @@ function inside({x, y}, polygon) {
   return enclosed;
 }
 
+// One line only. A clear vertical cut must leave intact strokes on both
+// sides. A narrow caret opens room, a broad bridge closes a gap.
+function spacingEdit(ink, p, scale, width, box) {
+  const x = (box.left + box.right) / 2;
+  const w = (box.right - box.left) * scale, h = (box.bottom - box.top) * scale;
+  if (h < 16 || h > 180 || w > 180) return null;
+  const first = p[0], last = p.at(-1);
+  const length = p.reduce((n, q, i) => i ? n + Math.hypot(q.x - p[i-1].x, q.y - p[i-1].y) * scale : n, 0);
+  let kind;
+  if (w <= h * .22 && (last.y - first.y) * scale >= h * .9 && length <= h * 1.3) {
+    kind = "space";
+  } else {
+    if (w < 14 || (last.x - first.x) * scale < w * .85 ||
+        (box.bottom - Math.min(first.y, last.y)) * scale > h * .25 || length > (w + 2*h) * 1.2) return null;
+    const crown = p.filter(q => (q.y - box.top) * scale <= .25 * h);
+    const span = (crown.at(-1).x - crown[0].x) * scale;
+    if (span >= .45*w && w >= 1.5*h) kind = "bridge";
+    else if (span <= .35*w && Math.abs(crown[0].x - x) * scale <= .3*w && w <= 2*h) kind = "insert";
+    else return null;
+  }
+  const items = new Set();
+  let left = -Infinity, right = Infinity, edge = -Infinity;
+  for (const stroke of ink) {
+    const b = bounds([stroke]);
+    if (b.bottom < box.top - h / scale || b.top > box.bottom + h / scale) return null;
+    if (b.right <= x - 3 / scale) left = Math.max(left, b.right);
+    else if (b.left >= x + 3 / scale) {
+      items.add(stroke);
+      right = Math.min(right, b.left);
+      edge = Math.max(edge, b.right);
+    } else return null;
+  }
+  const gap = (right - left) * scale;
+  if (gap > 200 || (box.left < left || box.right > right)) return null;
+  const amount = kind === "bridge" ? 8 - gap : kind === "insert" ? Math.max(40, w) : 24;
+  if (Math.abs(amount) < 6 || (kind === "bridge" && w < .5 * gap) || edge * scale + amount > width - 2) return null;
+  return { shift: { items, dx: amount / scale, kind } };
+}
+
 // The last stroke is tentative. A gesture that touches nothing stays ink.
-export function classify(strokes, scale, { scratch, lasso }) {
-  if (strokes.length < 2 || strokes.length > 513 || !(scratch || lasso)) return null;
+export function classify(strokes, scale, { scratch, lasso, spacing }, width = Infinity) {
+  if (strokes.length < 2 || strokes.length > 513 || !(scratch || lasso || spacing)) return null;
   const last = strokes.at(-1), p = last.points;
-  if (p.length < 4 || p.length > 4096) return null;
+  if (p.length < 2 || p.length > 4096) return null;
   const ink = strokes.slice(0, -1);
   if (ink.reduce((n, s) => n + s.points.length, 0) > 20000) return null;
   const {left, top, right, bottom} = bounds([last]);
   const w = (right - left) * scale, h = (bottom - top) * scale;
   if (!Number.isFinite(w + h)) return null;
+  if (spacing) {
+    const edit = spacingEdit(ink, p, scale, width, {left, top, right, bottom});
+    if (edit) return edit;
+  }
+  if (p.length < 4) return null;
   if (scratch && zigzag(p, scale)) {
     const radius = 6 / scale;
     // Do not let a long erasure trigger an unbounded pairwise scan.

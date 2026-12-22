@@ -1,6 +1,9 @@
 // Capture and Evaluate deliberately forbid fetch. Bundle the synthetic
 // timed ink as a module and download exactly the same bytes we replay.
 const gestures = {
+  space: "91 21 1600, 91 45 2340, 91 68 3050",
+  insert: "77 57 1600, 92 32 2340, 108 57 3050",
+  bridge: "73 58 1600, 80 38 2050, 103 38 2600, 112 58 3050",
   short: "12 45 1600, 86 47 2083, 16 51 2567, 84 53 3050",
   slanted: "10 43 1600, 65 16 1807, 16 57 2014, 76 25 2221, 22 68 2429, 81 40 2636, 31 79 2843, 76 56 3050",
   vertical: "32 10 1600, 34 80 1890, 43 16 2180, 47 71 2470, 53 8 2760, 58 81 3050",

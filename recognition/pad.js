@@ -1,6 +1,6 @@
-import { addInkTools, touches } from "./ink-tools.js?v=gestures1";
-import { bounds, classify } from "./ink-gestures.js";
-import { addGestureHelp } from "./gesture-help.js";
+import { addInkTools, touches } from "./ink-tools.js?v=gestures2";
+import { bounds, classify } from "./ink-gestures.js?v=spacing1";
+import { addGestureHelp } from "./gesture-help.js?v=spacing1";
 import { RATIO, track, createGuideControl, readLink, chosen, xHeightOf } from "./guides.js";
 import { createPaperControl, paperOf } from "./paper.js";
 
@@ -11,8 +11,9 @@ export function createPad(pad, changed, { movable = false } = {}) {
   let highlighted = null;
   let pointer = null;
   let erase = null;
-  const history = [];
+  const history = [], future = [];
   const gestures = { scratch: false, lasso: false };
+  if (movable) gestures.spacing = false;
   let selection = null, contact = null;
   // Replay of the writer's own ink on its real timeline (ms), or null.
   let playhead = null;
@@ -158,6 +159,7 @@ export function createPad(pad, changed, { movable = false } = {}) {
 
   // Edits replace arrays, keeping old coordinates and channel values for Undo.
   function replace(next) {
+    future.length = 0;
     history.push({ before: strokes, frame, remaining: next.length });
     if (history.length > 128) history.shift();
     strokes = next;
@@ -216,10 +218,14 @@ export function createPad(pad, changed, { movable = false } = {}) {
   }
 
   function interpret() {
-    const result = classify(strokes, editing(pad.getBoundingClientRect()).scale, gestures);
-    if (!result) return;
+    const rect = pad.getBoundingClientRect();
+    const scale = editing(rect).scale;
+    const result = classify(strokes, scale, gestures, rect.width);
+    if (!result) { future.length = 0; return; }
     const loop = strokes.pop();
-    if (result.kept) replace(result.kept);
+    if (result.shift) replace(strokes.map(stroke => result.shift.items.has(stroke)
+      ? { ...stroke, points: stroke.points.map(p => ({ ...p, x: p.x + result.shift.dx })) } : stroke));
+    else if (result.kept) replace(result.kept);
     else select({ items: new Set(result.selected), box: bounds(result.selected), loop });
   }
 
@@ -269,6 +275,7 @@ export function createPad(pad, changed, { movable = false } = {}) {
       const stroke = strokes.at(-1);
       if (keep) interpret();
       else if (stroke.pointerType === "touch" && stroke.points.length < 2) strokes.pop();
+      else future.length = 0;
     }
     draw();
     changed();
@@ -378,8 +385,41 @@ export function createPad(pad, changed, { movable = false } = {}) {
     get selection() { return selection; },
     deselect() {
       if (pointer !== null) return;
+      const hadSelection = !!selection;
       select(null);
       draw();
+      if (hadSelection) changed();
+    },
+    replaceSelection(target, generated) {
+      if (!movable || !target || target !== selection || pointer !== null || pad.inert || !generated.length) return false;
+      const b = target.box, g = bounds(generated);
+      const rect = pad.getBoundingClientRect();
+      const {scale, top} = editing(rect);
+      const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
+      // Preserve aspect ratio. Leave enough room to turn a flat dash into
+      // a taller symbol without dropping neighbouring strokes.
+      const width = Math.min(Math.max(28 / scale, b.right - b.left), 2 * Math.min(cx, rect.width / scale - cx));
+      const height = Math.min(Math.max(28 / scale, b.bottom - b.top),
+        2 * Math.min(cy + top / scale, (rect.height - top) / scale - cy));
+      const k = Math.min(width / (g.right - g.left), height / (g.bottom - g.top));
+      if (!Number.isFinite(k) || k <= 0) return false;
+      // Fit synthetic time into the first contiguous selected run. Earlier
+      // and later neighbours keep their exact timestamps, even with late marks.
+      const first = strokes.find(s => target.items.has(s));
+      let last = first;
+      for (let i = strokes.indexOf(first) + 1; i < strokes.length && target.items.has(strokes[i]); i++) last = strokes[i];
+      const start = first.points[0].t, end = last.points.at(-1).t;
+      const t0 = generated[0].points[0].t, duration = generated.at(-1).points.at(-1).t - t0;
+      const timed = Number.isFinite(start) && Number.isFinite(end) && end >= start && duration > 0;
+      const fitted = generated.map(stroke => ({...stroke, points: stroke.points.map(p => ({
+        t: timed ? start + (p.t - t0) / duration * (end - start) : p.t, pressure: p.pressure,
+        x: cx + (p.x - (g.left + g.right) / 2) * k, y: cy + (p.y - (g.top + g.bottom) / 2) * k,
+      }))}));
+      replace(strokes.flatMap(s => s === first ? fitted : target.items.has(s) ? [] : [s]));
+      select(null);
+      draw();
+      changed();
+      return true;
     },
     deleteSelection() {
       if (!selection || pointer !== null || pad.inert) return;
@@ -399,7 +439,7 @@ export function createPad(pad, changed, { movable = false } = {}) {
     play(speed = 1, { realTime = false } = {}) {
       stopPlayback();
       if (pointer !== null || !strokes.length) return Promise.resolve();
-      select(null);
+      if (selection) api.deselect();
       timeline = buildTimeline(realTime ? Infinity : MAX_GAP);
       end = timeline.at(-1).at(-1);
       rate = speed;
@@ -428,6 +468,7 @@ export function createPad(pad, changed, { movable = false } = {}) {
       stopPlayback();
       draw();
     },
+    get canRedo() { return pointer === null && future.length > 0; },
     get canUndo() { return pointer === null && !!(strokes.length || history.length); },
     get drawing() { return pointer !== null; },
     /** Map ink coordinates to CSS pixels: left + x · scale, top + y · scale. */
@@ -443,14 +484,41 @@ export function createPad(pad, changed, { movable = false } = {}) {
       stopPlayback();
       const loop = selection?.loop;
       select(null);
-      if (loop) strokes.push(loop);
-      else if (history.at(-1)?.remaining === strokes.length) {
+      if (loop) {
+        future.length = 0;
+        strokes.push(loop);
+      } else if (history.at(-1)?.remaining === strokes.length) {
+        future.push({ after: strokes, frame });
         const previous = history.pop();
         strokes = previous.before;
         frame = previous.frame;
-      } else strokes.pop();
+      } else if (strokes.length) future.push({ stroke: strokes.pop(), frame });
+      if (future.length > 128) future.shift();
       draw();
       changed();
+    },
+    redo() {
+      if (!api.canRedo || pad.inert) return;
+      stopPlayback();
+      select(null);
+      const next = future.pop();
+      if (next.stroke) strokes.push(next.stroke);
+      else {
+        history.push({ before: strokes, frame, remaining: next.after.length });
+        strokes = next.after;
+      }
+      frame = next.frame;
+      draw();
+      changed();
+    },
+    rewrite(next, size) {
+      if (!movable || pointer !== null || pad.inert || selection) return false;
+      stopPlayback();
+      replace(next);
+      frame = framed(size);
+      draw();
+      changed();
+      return true;
     },
     reset(next = [], size) {
       stopPlayback();
@@ -459,7 +527,7 @@ export function createPad(pad, changed, { movable = false } = {}) {
       contact = null;
       pad.classList.remove("moving-ink");
       select(null);
-      history.length = 0;
+      history.length = future.length = 0;
       strokes = next;
       frame = size && framed(size);
       draw();
@@ -541,11 +609,12 @@ export function padToolbar(pad, { undo, clear, onUndo = () => pad.undo(), onClea
     onClear();
   });
   document.addEventListener("keydown", event => {
-    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
-    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (undo.disabled || undo.hidden || undo.closest("[hidden]")) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "z") return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, select, math-field, [contenteditable]")) return;
+    const action = event.shiftKey ? document.getElementById("redo-ink") : undo;
+    if (action.disabled || action.hidden || action.closest("[hidden]") || pad.canvas.inert) return;
     event.preventDefault();
-    undo.click();
+    action.click();
   });
   return guides;
 }

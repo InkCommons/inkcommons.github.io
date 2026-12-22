@@ -198,3 +198,7 @@ li.line-group li:first-child bdi { font-size: 22px }
   #recognise > .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
   #recognise { min-width: 44px }
 }
+
+.formula-rewrite[hidden] { display: none }
+.formula-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px }
+.formula-wrap button { padding: 6px 10px; min-height: 40px }

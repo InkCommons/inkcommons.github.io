@@ -204,3 +204,6 @@ button:has(> .icon-slot):not([hidden]) { display: inline-flex; align-items: cent
 #selection-open { color: var(--red) }
 #pad.moving-ink { cursor: grabbing }
 #gesture-close { float: right; width: 44px; margin: -10px -8px 0 0; padding: 0; font-size: 24px; border: 0 }
+
+#redo-ink { display: grid; place-items: center; padding: 0; width: 44px }
+#redo-ink .icon { width: 20px; height: 20px; transform: scaleX(-1) }

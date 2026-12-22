@@ -1,5 +1,5 @@
 import { createFormulaPrompt } from "../formula-prompt.js";
-import { createPad, padToolbar } from "../pad.js?v=gestures1";
+import { createPad, padToolbar } from "../pad.js?v=gestures2";
 import { createFormulaPad } from "../formula-pad.js";
 import { createFullscreen } from "../demo/fullscreen.js";
 import { writeCaptureZip } from "../demo/collection.mjs?v=5";
@@ -359,6 +359,7 @@ function changed() {
   input.observe([...records.flatMap(r => r.strokes ?? []), ...pad.strokes]);
   const canEdit = pad.strokes.length > 0 && !pad.drawing && !waiting;
   get("undo").disabled = !pad.canUndo || !!waiting;
+  document.getElementById("redo-ink").disabled = !pad.canRedo || !!waiting;
   // Clear also cancels a pending reading of this prompt.
   get("clear").disabled = !(pad.strokes.length > 0 && !pad.drawing);
   get("read").disabled = !canEdit || !ready;

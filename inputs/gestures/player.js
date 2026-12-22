@@ -1,11 +1,13 @@
-import { exampleInkml } from "./examples.mjs";
+import { exampleInkml } from "./examples.mjs?v=spacing1";
 import { parseInkml } from "../../recognition/inkml-open.js";
-import { bounds, classify } from "../../recognition/ink-gestures.js";
+import { bounds, classify } from "../../recognition/ink-gestures.js?v=spacing1";
 
 const { set, add } = window.InkCommonsI18n;
 add({
   en: {
     "example.name": "Editing gestures",
+    "example.space": "Add space", "example.insert": "Make room", "example.bridge": "Close gap",
+    "example.spaced": "The spacing gesture moves the right-hand ink. Enable Spacing in the demo to try it.",
     "example.intro": "Use the pen. Cross the x three times in one stroke to erase it, or draw a closed loop around it to select it. Double-tap the selection for actions. Try a wider zigzag if you need more room. Undo restores the erased ink.",
     "example.choose": "Gesture example", "example.short": "Short scratch", "example.slanted": "Slanted scratch",
     "example.vertical": "Vertical scratch", "example.loop": "Lasso",
@@ -16,6 +18,8 @@ add({
   },
   fr: {
     "example.name": "Gestes d’édition",
+    "example.space": "Écarter", "example.insert": "Faire de la place", "example.bridge": "Rapprocher",
+    "example.spaced": "Le geste déplace les traits de droite. Activez Espacement dans la démo pour essayer.",
     "example.intro": "Avec le stylo, traversez le x trois fois sans lever la pointe pour l’effacer, ou entourez-le pour le sélectionner. Touchez deux fois la sélection pour afficher les actions. Une rature plus large peut demander davantage de passages. Annuler restaure l’encre effacée.",
     "example.choose": "Exemple de geste", "example.short": "Rature courte", "example.slanted": "Rature oblique",
     "example.vertical": "Rature verticale", "example.loop": "Lasso",
@@ -35,11 +39,13 @@ function svgNode(tag, attrs, parent) {
 
 // A static preview until Play. Only the last stroke is a command. Its
 // outcome is computed by the same classifier as on the writing pad.
-export function gesturePlayer(host) {
+export function gesturePlayer(host, spacing = true) {
   host.classList.add("gesture-player");
   const select = document.createElement("select");
   set(select, "example.choose", "aria-label");
-  for (const key of ["short", "slanted", "vertical", "loop"]) {
+  const keys = ["short", "slanted", "vertical", "loop"];
+  if (spacing) keys.push("space", "insert", "bridge");
+  for (const key of keys) {
     const option = new Option("", key);
     set(option, "example." + key);
     select.add(option);
@@ -71,9 +77,11 @@ export function gesturePlayer(host) {
     download.href = "data:application/inkml+xml;charset=utf-8," + encodeURIComponent(xml);
     try {
       const {strokes, frame: size} = parseInkml(xml);
-      const outcome = classify(strokes, 1, {scratch: true, lasso: true});
+      const outcome = classify(strokes, 1, {scratch: true, lasso: true, spacing});
       if (!outcome) throw new Error("Unrecognised example");
-      svg.setAttribute("viewBox", [0, (size.height - 100) / 2, size.width, 100].join(" "));
+      const shift = outcome.shift;
+      const width = size.width + Math.max(0, shift?.dx ?? 0);
+      svg.setAttribute("viewBox", [0, (size.height - 100) / 2, width, 100].join(" "));
       const paths = strokes.map(() => svgNode("path", {}, svg));
       paths.at(-1).setAttribute("class", "gesture-path");
       const tip = svgNode("circle", {r: 4}, svg);
@@ -92,6 +100,10 @@ export function gesturePlayer(host) {
         mark.style.display = done && outcome.selected ? "" : "none";
         tip.style.display = done || ms === null ? "none" : "";
         strokes.forEach((stroke, i) => {
+          if (shift?.items.has(stroke)) {
+            const progress = ms === null ? 0 : Math.max(0, Math.min(1, (ms - duration + 350) / 350));
+            paths[i].setAttribute("transform", "translate(" + progress * shift.dx + " 0)");
+          }
           const gesture = i === strokes.length - 1;
           const hidden = done && (gesture || (outcome.kept && !outcome.kept.includes(stroke)));
           paths[i].style.display = hidden ? "none" : "";
@@ -134,7 +146,7 @@ export function gesturePlayer(host) {
       if (elapsed < duration) frame = requestAnimationFrame(tick);
       else {
         pause();
-        set(note, select.value === "loop" ? "example.selected" : "example.erased");
+        set(note, ["space", "insert", "bridge"].includes(select.value) ? "example.spaced" : select.value === "loop" ? "example.selected" : "example.erased");
       }
     }
     frame = requestAnimationFrame(tick);

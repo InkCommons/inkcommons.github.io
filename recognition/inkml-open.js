@@ -43,6 +43,15 @@ export function parseInkml(text) {
   const [ix, iy, it, ip] = ["X", "Y", "T", "F"].map(index);
   if (ix < 0 || iy < 0 || new Set(channels).size !== channels.length) throw new InkmlError("format");
 
+  // The ink's own annotations, not those of a trace group.
+  const annotation = type => [...root.children]
+    .find(e => e.localName === "annotation" && e.getAttribute("type") === type)?.textContent ?? "";
+  const truth = annotation("truth").normalize("NFC").slice(0, 2000);
+  const language = annotation("language").trim();
+  const source = annotation("source").trim().slice(0, 200);
+
+  const generated = new Set(source === "inkcommons-formula-edit"
+    ? annotation("synthetic-traces").split(/\s+/).filter(Boolean) : []);
   const strokes = [];
   let count = 0;
   for (const trace of named(root, "trace")) {
@@ -63,16 +72,10 @@ export function parseInkml(text) {
       points.push(point);
       if (++count > LIMITS.points) throw new InkmlError("points");
     }
-    if (points.length) strokes.push({ points });
+    if (points.length) strokes.push(generated.has(trace.getAttribute("xml:id"))
+      ? { points, synthetic: true } : { points });
   }
   if (!strokes.length) throw new InkmlError("empty");
-
-  // The ink's own annotations, not those of a trace group.
-  const annotation = type => [...root.children]
-    .find(e => e.localName === "annotation" && e.getAttribute("type") === type)?.textContent ?? "";
-  const truth = annotation("truth").normalize("NFC").slice(0, 2000);
-  const language = annotation("language").trim();
-  const source = annotation("source").trim().slice(0, 200);
 
   // Times from the first point, so the site's T (ms from the first point)
   // and other clocks replay alike. A file whose times go back is untimed.
@@ -107,7 +110,7 @@ export async function readInkmlFile(file) {
 }
 
 /** Sources of formula ink: the maths capture page's exports. */
-export const FORMULA_SOURCES = ["inkcommons-math-capture"];
+export const FORMULA_SOURCES = ["inkcommons-math-capture", "inkcommons-formula-edit"];
 
 /**
  * A formula: from the maths capture, or a truth in canonical LaTeX (a
