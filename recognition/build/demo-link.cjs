@@ -41,6 +41,16 @@ const { chromium } = require("playwright");
     assert.equal(copied.pathname, new URL("recognition/demo/", root).pathname);
     assert.equal(copied.searchParams.get("lang"), "fr");
     await page.close();
+    page = await open("?type=formula&reader=279&lang=fr&debug=1");
+    await page.selectOption("#formula-reader", "classic");
+    await page.click("#copy-link");
+    await page.waitForFunction(() => document.querySelector("#link-status").textContent);
+    const classic = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(classic.searchParams.get("reader"), "classic");
+    assert.equal(classic.searchParams.get("type"), "formula");
+    assert.equal(classic.searchParams.get("lang"), "fr");
+    assert.equal(classic.searchParams.get("debug"), "1");
+    await page.close();
     // debug=0 hides the panel even when it was turned on before.
     page = await open("?lang=fr&debug=1");
     await page.uncheck("#debug-mode");

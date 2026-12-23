@@ -1,14 +1,14 @@
 // Serve the ignored model directory as described in README.md, with the
 // M8.11 maths models in model/math/ (`just fetch-model`). Synthetic formula
 // ink from the Cursive engine (formulas.json): « x ^ { 2 } + 1 » and « \frac { 1 } { 2 } » are read
-// by the M8 maths module in the Formula type, which downloads math.wasm, its
+// by the M8 maths module in the Formula type, which downloads math-279.wasm, its
 // models and the M8.11c LaTeX prior once, on first use, rejects a file with
 // the wrong SHA-256, and shows the prior in the debug view.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { formulas } = require("./formulas.json");
 
-const MATH_FILES = ["math.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt", "latex-prior.tsv"];
+const MATH_FILES = ["math-279.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt", "latex-prior.tsv"];
 
 // Fit the ink into the pad, keeping its proportions, with y pointing down.
 async function write(page, strokes) {
@@ -38,7 +38,7 @@ async function check(browser) {
   const downloads = [];
   page.context().on("request", request => {
     const name = new URL(request.url()).pathname.split("/").pop();
-    if (MATH_FILES.includes(name)) downloads.push(name);
+    if (name === "math.wasm" || MATH_FILES.includes(name)) downloads.push(name);
   });
 
   await page.goto(new URL("recognition/demo/?local&lang=en&debug=1", root).href);
@@ -100,6 +100,7 @@ async function check(browser) {
   const fraction = await page.locator("#debug-relations li").allInnerTexts();
   assert(fraction.includes("1: above -"), fraction.join(" | "));
   assert(fraction.includes("2: below -"), fraction.join(" | "));
+  assert.deepEqual([...downloads].sort(), [...MATH_FILES].sort());
 
   // Auto keeps the scored line reader separate and offers the complete
   // fraction first for copying, with inline delimiters.
@@ -108,8 +109,7 @@ async function check(browser) {
   assert(await page.locator("#suggestions button").count() > 1);
   assert(await page.locator("#suggestions button").first().locator("mfrac").count());
 
-  // The module and each model downloaded once.
-  assert.deepEqual([...downloads].sort(), [...MATH_FILES].sort());
+  assert.deepEqual(downloads.filter(name => name.endsWith(".wasm")), ["math-279.wasm", "math.wasm"]);
   assert.deepEqual(errors, []);
   await page.close();
 
@@ -124,7 +124,6 @@ async function check(browser) {
   assert.match(await fr.innerText("#debug-math-model"), /A priori LaTeX\s+activé \(poids 0,25\)/);
   await fr.close();
 
-  // The optional reader can be toggled without clearing or sharing ink.
   const preview = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
   preview.setDefaultTimeout(15000);
   const modules = [];
@@ -134,18 +133,20 @@ async function check(browser) {
   });
   await preview.goto(new URL("recognition/demo/?local&type=formula&reader=279", root).href);
   await preview.getByText(/Readings update/).waitFor();
-  const toggle = preview.locator("#formula-preview");
-  assert(await toggle.isChecked());
+  const reader = preview.locator("#formula-reader");
+  assert.equal(await reader.inputValue(), "279");
   assert.deepEqual(modules, []);
   await preview.click("#sample");
   await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
   assert.deepEqual(modules, ["math-279.wasm"]);
-  await toggle.uncheck();
+  await reader.selectOption("classic");
   await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
-  assert.equal(new URL(preview.url()).searchParams.has("reader"), false);
+  assert.equal(new URL(preview.url()).searchParams.get("reader"), "classic");
   assert.deepEqual(modules, ["math-279.wasm", "math.wasm"]);
+  await reader.selectOption("279");
+  await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
+  assert.equal(new URL(preview.url()).searchParams.get("reader"), "279");
   await preview.click("#clear");
-  await toggle.check();
   const brace = [[10,0],[5,10],[5,40],[0,50],[5,60],[5,90],[10,100]];
   const equation = y => [[[23,y],[30,y+23]],[[31,y],[22,y+23]],[[39,y+9],[53,y+9]],
     [[39,y+14],[53,y+14]],[[57,y+7],[65,y],[65,y+23]]];
@@ -163,8 +164,6 @@ async function check(browser) {
     assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), ["x = 1", "x = 1"]);
     await preview.click("#clear");
   }
-  // Write the rows bottom first and the brace last. Only the opt-in
-  // reader groups the equations. Clearing must remove the entire list.
   for (const n of [3, 6]) {
     const tall = brace.map(([x, y]) => [x * n / 2, y * n / 2]);
     const lines = Array.from({ length: n }, (_, i) =>

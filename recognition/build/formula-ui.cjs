@@ -1,5 +1,5 @@
 // The demo's Formula type without any model (runs in CI): the option, the
-// type=formula deep link in English and French, the early-preview notice and
+// type=formula deep link in English and French, the reader selector and
 // its links, the Formula pad's guides (taller pad; one faint baseline, a
 // light grid, none or Seyès paper, kept for later visits), and the capture page opened on
 // the maths list. Reading formulas
@@ -26,12 +26,13 @@ async function check(browser) {
   const maths = [];
   page.context().on("request", request => {
     const path = new URL(request.url()).pathname;
-    if (path.endsWith("/math.wasm") || path.includes("/model/math/")) maths.push(path);
+    if (/\/math(-279)?\.wasm$/.test(path) || path.includes("/model/math/")) maths.push(path);
   });
 
   // Without the type, the notice is hidden and nothing of the maths module loads.
   await page.goto(new URL("recognition/demo/?local&lang=en", root).href);
   assert.equal(await page.inputValue("#output-type"), "auto");
+  assert(await page.isHidden("#formula-reader"));
   assert(await page.isHidden("#formula-note"));
   assert(await page.isHidden("#formula-guides-note"));
   const textPad = await padHeight(page);
@@ -39,6 +40,7 @@ async function check(browser) {
   assert(await page.isVisible("#guide-size"));
   assert.equal(await page.locator('#output-type option[value="formula"]').innerText(), "Formula (maths)");
   await page.selectOption("#output-type", "formula");
+  assert.equal(await page.inputValue("#formula-reader"), "279");
   assert(await page.isVisible("#formula-note"));
   assert.match(page.url(), /[?&]type=formula\b/);
   await page.selectOption("#output-type", "auto");
@@ -50,7 +52,16 @@ async function check(browser) {
   assert.equal(await page.inputValue("#output-type"), "formula");
   const note = page.locator("#formula-note");
   assert(await note.isVisible());
-  assert.match(await note.innerText(), /^Preview\. .*12 of 39 formulas exactly.*24 with at most two errors.*same writer/);
+  assert.equal(await page.inputValue("#formula-reader"), "279");
+  assert.match(await note.innerText(), /two to six equations/);
+  assert.doesNotMatch(await note.innerText(), /12 of 39/);
+  await page.selectOption("#formula-reader", "classic");
+  assert.equal(new URL(page.url()).searchParams.get("reader"), "classic");
+  await page.reload();
+  assert.equal(await page.inputValue("#formula-reader"), "classic");
+  assert.match(await note.innerText(), /^Classic reader\. .*12 of 39 formulas exactly.*24 with at most two errors.*same writer/);
+  assert.doesNotMatch(await note.innerText(), /two to six equations/);
+  await page.selectOption("#formula-reader", "279");
   assert.equal(await note.locator("a").first().getAttribute("href"), REPORT);
   assert.equal(await note.locator("a").nth(1).getAttribute("href"), "../capture/?list=math");
   assert.deepEqual(maths, [], "the maths module loads only for a formula reading");
@@ -93,7 +104,10 @@ async function check(browser) {
   await fr.goto(new URL("recognition/demo/?local&lang=fr&type=formula", root).href);
   // The interface follows the browser language.
   assert.equal(await fr.locator('#output-type option[value="formula"]').innerText(), "Formule (maths)");
-  assert.match(await fr.innerText("#formula-note"), /^Aperçu\. .*12 formules sur 39.*24 avec au plus deux erreurs.*même personne/);
+  assert.equal(await fr.locator("#formula-reader option:checked").innerText(), "Dernière version (279)");
+  assert.match(await fr.innerText("#formula-note"), /deux à six équations/);
+  await fr.selectOption("#formula-reader", "classic");
+  assert.match(await fr.innerText("#formula-note"), /^Lecteur historique\. .*12 formules sur 39.*24 avec au plus deux erreurs.*même personne/);
   assert.match(await fr.innerText("#formula-guides-note"), /lit vos traits seuls/);
   await fr.close();
   console.log("Formula type: option, deep link, notice, pad guides and capture link in English and French.");

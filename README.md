@@ -227,13 +227,16 @@ The demo loads each language model on first use. The adaptation step loads the r
 
 ### Formula (maths)
 
-[Try the experimental reader](https://inkcommons.github.io/recognition/demo/?type=formula&reader=279).
-In Formula mode, switch readers to compare the same strokes without clearing the pad.
-The experimental build handles more delayed strokes and can display two to six
+[Formula mode](https://inkcommons.github.io/recognition/demo/?type=formula) starts
+with reader 279. Use **Formula reader** to compare it with the
+[classic reader](https://inkcommons.github.io/recognition/demo/?type=formula&reader=classic)
+without clearing the pad. Links with `reader=279` still work. The reported
+39-formula evaluation applies only to the classic reader.
+Reader 279 handles more delayed strokes and can display two to six
 well-spaced equations next to a left brace drawn in one stroke. Select a row on
 the pad to work with it as a single formula. The rows remain separate.
-The switch is local to the demo
-and its link. Evaluate, Auto and the default Formula reader keep their usual settings.
+This choice only affects the demo and its link. Evaluate, Auto and other
+clients keep their usual settings.
 
 The demo calls `readSystem(reader, strokes)` in [system-rows.mjs](recognition/demo/system-rows.mjs).
 It returns a promise for an array of candidates in page order (stroke indices
@@ -245,7 +248,7 @@ Only when the viable projections agree on the grouping does it try reading
 the most compact projection once, without changing the pad. Closely packed
 rows and strokes that cross rows can still prevent detection.
 
-The optional `math-279.wasm` reuses the same M8.11d assets and LaTeX prior.
+The demo's `math-279.wasm` reuses the same M8.11d assets and LaTeX prior.
 The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/da3d5da9ea0d5d541ac8c7d48840114bce1a700b/crates/wasm)
 and [licences](recognition/demo/notices.txt). The separate release build uses
 Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths.
@@ -255,11 +258,11 @@ Run `node recognition/build/system-rows.test.cjs` for geometry and candidate
 checks, then `just fetch-model` and `just test recognition/build/formula.cjs`
 for a browser test with the pinned reader.
 
-**Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11d stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
+**Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11d stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to sixteen candidates with their scores. When the reader detects a system, it shows each equation separately. There is no model gesture for formulas.
 
 The Formula pad (`recognition/formula-pad.js`, shared with the Math formulas set of Evaluate recognition, styles in `recognition/pad.css`) is 1.5 times taller than the text pad, for fractions, with its baseline at 62 %. Its paper comes from the shared **Paper** control, **Baseline** by default (see [Pad toolbar and guide size](#pad-toolbar-and-guide-size)); the size setting scales it and sets the pad's height, times 1.5. The maths recogniser reads the strokes alone, translated and scaled by their median stroke size: the guides are never sent to it and only shape how the formula is written. The maths capture page keeps the text pad, with writing lines by default, so the dev and test sets keep their writing conditions. A formula handed over from the Formulas page (`?latex=`, with its `hand`, `seed`, `variants` and `paper`) or rewritten in place of the ink is generated ink, so it is ruled to the pad's paper (`alignment()` in `recognition/paper.js`): the paper's lowercase height, and the main row's baseline on the line nearest the pad's baseline that leaves room for scripts and fraction parts above and limits below (on Seyès, a main line). A formula too wide or too tall for the pad is written smaller, still on a line. With no paper it is fitted to the pad as before. Ink written by hand, and ink rewritten beside it, keep their size.
 
-The demo downloads `math.wasm` (about 780 kB), the two models (about 850 kB) and the M8.11c LaTeX prior `latex-prior.tsv` (88 kB) the first time a formula is read, and checks the SHA-256 of each model and of the prior against `recognition/demo/model.js` before use. The published page loads them from `math/` in the Hub repository at the commit of tag `m8.11d-math-preview`: the M8.11 preview fine-tuned with 5 % real ink from one consenting writer ([report](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.11d-real.md)), next to the unchanged M8.11c prior. The prior is a trigram over LaTeX tokens built from synthetic formulas only; it rescores the candidates at weight 0.25, the weight M8.11c chose on the real dev set ([report](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.11c-rescoring.md)). The debug view shows it as **LaTeX prior: on (weight 0.25)** (« A priori LaTeX : activé (poids 0,25) »). The Evaluate page's Math formulas set reads with the same worker, so with the prior too. The models were trained on synthetic engine ink only. A preview notice says so next to the type, with the [M8.11 results on 40 real formulas](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.11-real-gap.md) (4 read exactly, 9 with at most two errors) (the model card is `math/README.md` at that tag) and to the [maths capture mode](http://127.0.0.1:8000/recognition/capture/?list=math), which collects real formulas for evaluation.
+The demo downloads the selected reader (`math-279.wasm` or `math.wasm`), the two models (about 850 kB) and the M8.11c LaTeX prior `latex-prior.tsv` (88 kB) the first time a formula is read, and checks the SHA-256 of each model and of the prior against `recognition/demo/model.js` before use. The published page loads the models and prior from `math/` in the Hub repository at the commit of tag `m8.11d-math-preview`: the M8.11 preview fine-tuned with 5 % real ink from one consenting writer ([report](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.11d-real.md)), next to the unchanged M8.11c prior. The prior is a trigram over LaTeX tokens built from synthetic formulas only; it rescores the candidates at weight 0.25, the weight M8.11c chose on the real dev set ([report](https://github.com/InkCommons/inkcommons-recognition/blob/main/eval/reports/m8.11c-rescoring.md)). The debug view shows it as **LaTeX prior: on (weight 0.25)** (« A priori LaTeX : activé (poids 0,25) »). The Evaluate page's Math formulas set reads with the same worker, so with the prior too. The classic reader’s notice reports the M8.11d evaluation on 39 handwritten formulas from the same writer who contributed the training handwriting. Both readers link to the [recognition methods](methods/#recognition) and [maths capture mode](recognition/capture/?list=math).
 
 In debug mode, a formula shows a box and its label for each symbol of the best reading, with arrows for superscript, subscript, above, below and inside, and a dotted line between symbols on the same baseline. Below the pad, the panel lists the relations, the score and alternatives of each symbol, unassigned strokes, the model and the reading time.
 
