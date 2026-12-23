@@ -2,7 +2,7 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
-    "demo.preview.rows": "Two equations detected. Select a row on the pad to edit it.",
+    "demo.preview.rows": "Equations detected. Select a row on the pad to edit it.",
     "demo.formula.rewrite": "Rewrite in cursive",
     "demo.formula.preferred": "Selected to match your edit. Scores show the original ranking.",
     "demo.formula.selection": "Edit selected formula",
@@ -99,8 +99,8 @@ window.InkCommonsI18n.add({
   },
   fr: {
     "demo.preview.toggle": "Essayer le lecteur de formules expérimental",
-    "demo.preview.help": "Changez de lecteur pour comparer le même tracé. Essayez deux équations avec une accolade à gauche tracée en un seul geste.",
-    "demo.preview.rows": "Deux équations détectées. Sélectionnez une ligne sur l’ardoise pour la modifier.",
+    "demo.preview.help": "Changez de lecteur pour comparer le même tracé. Essayez deux à six équations bien espacées avec une accolade à gauche tracée en un seul geste.",
+    "demo.preview.rows": "Équations détectées. Sélectionnez une ligne sur l’ardoise pour la modifier.",
     "demo.formula.preferred": "Lecture conforme à votre correction. Les scores indiquent le classement initial.",
     "demo.formula.selection": "Modifier la formule sélectionnée",
     "demo.formula.replaceSelection": "Réécrire uniquement la sélection",

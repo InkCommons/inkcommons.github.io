@@ -155,6 +155,37 @@ async function check(browser) {
   assert.equal(await preview.locator("#formula-equations math").count(), 2);
   await preview.click("#clear");
   assert(await preview.isHidden("#formula-equations"));
+  // One hook can stop at the shoulder, in either writing direction.
+  const short = [...brace.slice(0, -1), [5,100]];
+  for (const path of [short, short.slice().reverse()]) {
+    await write(preview, [...equation(10), ...equation(65), path]);
+    await preview.locator("#formula-equations").waitFor();
+    assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), ["x = 1", "x = 1"]);
+    await preview.click("#clear");
+  }
+  // Write the rows bottom first and the brace last. Only the opt-in
+  // reader groups the equations. Clearing must remove the entire list.
+  for (const n of [3, 6]) {
+    const tall = brace.map(([x, y]) => [x * n / 2, y * n / 2]);
+    const lines = Array.from({ length: n }, (_, i) =>
+      equation(12 + 50 * i).map(path => path.map(([x, y]) => [x + 5 * n, y])));
+    await write(preview, [...lines.reverse().flat(), tall]);
+    await preview.locator("#formula-equations").waitFor();
+    assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), Array(n).fill("x = 1"));
+    assert.equal(await preview.locator("#formula-equations math").count(), n);
+    await preview.click("#clear");
+    assert(await preview.isHidden("#formula-equations"));
+  }
+  // Sloped rows overlap vertically. Use the actual preview Wasm and
+  // browser pointer events, not just projected boxes and a stub reader.
+  const inclined = [2,0,1].flatMap(i => equation(0).map(path => path.map(([x, y]) => {
+    const left = 27 + (x - 22) * 1.85;
+    return [left, 4 + 50 * i + y * 1.85 + left * 0.16];
+  })));
+  await write(preview, [brace.map(([x, y]) => [x * 1.5, y * 1.5]), ...inclined]);
+  await preview.locator("#formula-equations").waitFor();
+  assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), Array(3).fill("x = 1"));
+  await preview.click("#clear");
   // The generic page reader also finds both equations next to this curve.
   // A rounded parenthesis must stay on the ordinary Formula path.
   const round = brace.map(([, y]) => [10 - 10 * Math.sin(Math.PI * y / 100), y]);

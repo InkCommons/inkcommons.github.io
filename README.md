@@ -229,17 +229,31 @@ The demo loads each language model on first use. The adaptation step loads the r
 
 [Try the experimental reader](https://inkcommons.github.io/recognition/demo/?type=formula&reader=279).
 In Formula mode, switch readers to compare the same strokes without clearing the pad.
-The experimental build handles more delayed strokes and can display two equations
-next to a left brace drawn in one stroke. Select either row to work with it as a
-single formula. The two rows remain separate. The switch is local to the demo
+The experimental build handles more delayed strokes and can display two to six
+well-spaced equations next to a left brace drawn in one stroke. Select a row on
+the pad to work with it as a single formula. The rows remain separate.
+The switch is local to the demo
 and its link. Evaluate, Auto and the default Formula reader keep their usual settings.
+
+The demo calls `readSystem(reader, strokes)` in [system-rows.mjs](recognition/demo/system-rows.mjs).
+It returns a promise for an array of candidates in page order (stroke indices
+are local to each row), or `null` for ordinary Formula recognition. Two rows
+use the page reader. For three to six rows the demo looks for gaps between
+whole strokes and requires a complete equation on each row. If neither path
+finds a system, it checks slopes from −0.16 to +0.16 in steps of 0.04.
+Only when the viable projections agree on the grouping does it try reading
+the most compact projection once, without changing the pad. Closely packed
+rows and strokes that cross rows can still prevent detection.
 
 The optional `math-279.wasm` reuses the same M8.11d assets and LaTeX prior.
 The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/da3d5da9ea0d5d541ac8c7d48840114bce1a700b/crates/wasm)
 and [licences](recognition/demo/notices.txt). The separate release build uses
 Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths.
 At 278,270 bytes compressed with gzip -9 it exceeds the proposed 256 KiB budget.
-The two-row measurements are synthetic. Accuracy on other handwriting remains open.
+The system checks use synthetic ink. Accuracy on other handwriting remains open.
+Run `node recognition/build/system-rows.test.cjs` for geometry and candidate
+checks, then `just fetch-model` and `just test recognition/build/formula.cjs`
+for a browser test with the pinned reader.
 
 **Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.11d stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to five candidates with their scores. All the strokes on the pad form one formula. There is no model gesture for formulas.
 
