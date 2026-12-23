@@ -11,14 +11,14 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-school.js?v=2"></script>
-  <script src="../../i18n/recognition-demo.js?v=23"></script>
+  <script src="../../i18n/recognition-demo.js?v=24"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=12">
-  <link rel="stylesheet" href="demo.css?v=8">
+  <link rel="stylesheet" href="demo.css?v=9">
   <link rel="stylesheet" href="debug.css?v=2">
   <link rel="stylesheet" href="../school/school.css">
-  <script type="module" src="demo.js?v=20"></script>
+  <script type="module" src="demo.js?v=21"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -47,11 +47,20 @@
         <option value="formula" data-i18n="demo.outputType.formula">Formula (maths)</option>
       </select>
     </label>
-    <div id="formula-preview-settings" hidden>
-      <label class="language debug-toggle"><input type="checkbox" id="formula-preview" autocomplete="off" aria-describedby="formula-preview-help"><span data-i18n="demo.preview.toggle">Try the experimental formula reader</span></label>
-      <p class="debug-mode-note" id="formula-preview-help" data-i18n="demo.preview.help">Switch readers to compare the same ink. Try two to six well-separated equations with a single left brace drawn in one stroke.</p>
+    <div id="formula-reader-settings" hidden>
+      <label class="language"><span data-i18n="demo.reader.label">Formula reader</span>
+        <select id="formula-reader" autocomplete="off" aria-describedby="formula-reader-help">
+          <option value="279" data-i18n="demo.reader.current">Latest (279)</option>
+          <option value="classic" data-i18n="demo.reader.classic">Classic</option>
+        </select>
+      </label>
+      <p class="debug-mode-note" id="formula-reader-help" data-i18n="demo.reader.help">Switch readers to compare the same ink.</p>
     </div>
-    <p id="formula-note" class="formula-note" hidden data-i18n-html="demo.formula.note"><strong>Preview.</strong> The formula reader learned from synthetic and handwritten formulas. It read 12 of 39 formulas exactly and 24 with at most two errors in symbols or layout. The same writer provided the training handwriting and the test formulas. Results may differ for you. <a class="text-link" href="../../methods/#recognition">How recognition works</a> · <a class="text-link" href="../capture/?list=math">Contribute formulas</a></p>
+    <p id="formula-note" class="formula-note" hidden>
+      <span id="formula-current-note" data-i18n="demo.reader.systems">For a system of two to six equations, leave space between rows and draw a single left brace in one stroke.</span>
+      <span id="formula-classic-note" hidden data-i18n-html="demo.formula.note"><strong>Classic reader.</strong> It read 12 of 39 formulas exactly and 24 with at most two errors in symbols or layout. The same writer provided the training handwriting and the test formulas. Results may differ for you.</span>
+      <a class="text-link" href="../../methods/#recognition" data-i18n="demo.reader.methods">How recognition works</a> · <a class="text-link" href="../capture/?list=math" data-i18n="demo.reader.contribute">Contribute formulas</a>
+    </p>
     <label class="language debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off" aria-describedby="debug-mode-note"><span data-i18n="demo.debug.toggle">Debug mode</span></label>
     <p id="debug-mode-note" class="debug-mode-note" data-i18n="demo.debug.toggle.note">Shows how the recogniser read your ink: letter boxes, frames and scores.</p>
     <p class="language share"><button type="button" id="copy-link" data-i18n="demo.copyLink">Copy link</button><span id="link-status" aria-live="polite"></span></p>

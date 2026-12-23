@@ -47,15 +47,19 @@ const playInk = document.querySelector("#play-ink");
 const ownReplay = document.querySelector(".own-replay");
 const player = createPlayer(document.querySelector(".school"), highlight);
 const formulaNote = document.querySelector("#formula-note");
-const preview = document.querySelector("#formula-preview");
+const formulaReader = document.querySelector("#formula-reader");
 const equations = document.querySelector("#formula-equations");
-preview.checked = new URLSearchParams(location.search).get("reader") === "279";
-preview.addEventListener("change", () => {
+if (new URLSearchParams(location.search).get("reader") === "classic") formulaReader.value = "classic";
+function showReaderNote() {
+  document.querySelector("#formula-current-note").hidden = formulaReader.value !== "279";
+  document.querySelector("#formula-classic-note").hidden = formulaReader.value !== "classic";
+}
+showReaderNote();
+formulaReader.addEventListener("change", () => {
   const url = new URL(location.href);
-  if (preview.checked) url.searchParams.set("reader", "279");
-  else url.searchParams.delete("reader");
+  url.searchParams.set("reader", formulaReader.value);
   history.replaceState(history.state, "", url);
-  formulaNote.hidden = preview.checked;
+  showReaderNote();
   changed();
 });
 const sheet = document.querySelector("#input .sheet");
@@ -115,8 +119,8 @@ const formulaEditor = createFormulaEditor({
 });
 function showFormulaPad() {
   if (!isFormula()) formulaEdit.hidden = true;
-  document.querySelector("#formula-preview-settings").hidden = fullscreenButton.hidden = !isFormula();
-  formulaNote.hidden = !isFormula() || preview.checked;
+  document.querySelector("#formula-reader-settings").hidden = fullscreenButton.hidden = !isFormula();
+  formulaNote.hidden = !isFormula();
   if (!isFormula()) fullscreen.exit();
   formulaPad.show(isFormula());
 }
@@ -287,7 +291,7 @@ function read() {
   show("demo.recognising");
   worker.postMessage({
     revision, outputType: outputType.value, strokes: readingInk().map(stroke => stroke.points),
-    preview: isFormula() && preview.checked,
+    preview: isFormula() && formulaReader.value === "279",
     debug: debugView.enabled, multiline: !isFormula(),
   });
 }
