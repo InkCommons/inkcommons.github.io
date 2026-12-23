@@ -430,7 +430,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=paired279", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=paired295", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();
