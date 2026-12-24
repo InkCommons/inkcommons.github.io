@@ -325,17 +325,20 @@ async function readPair(reader, strokes, { index, bounds, pairOnly }) {
   if (math?.length !== 2 || layout.unresolved.length !== 1 || layout.unresolved[0] !== index) return null;
   const remaining = new Set(strokes.keys());
   remaining.delete(index);
+  for (const row of math) {
+    for (const id of row.strokes) if (!remaining.delete(id)) return null;
+  }
+  if (remaining.size > 1) return null;
+  const { top, bottom } = bounds[index];
+  const middle = (top + bottom) / 2;
   for (const [i, row] of math.entries()) {
     const best = row.result.candidates[0];
     if (!row.strokes.length || row.result.partial || !best?.latex.includes("=")) return null;
-    for (const id of row.strokes) if (!remaining.delete(id)) return null;
-    if (pairOnly) {
-      // The more permissive shape needs a complete equation on each side
-      // of the middle of the brace, with no leftover symbols.
+    if (pairOnly || remaining.size) {
+      // Both a curled brace and a retry require a complete equation
+      // on each side of the middle of the brace.
       if (row.strokes.length < 4 || row.strokes.length > 30 ||
           best.unassigned.length || !/^[^=]+ = [^=]+$/.test(best.latex)) return null;
-      const { top, bottom } = bounds[index];
-      const middle = (top + bottom) / 2;
       const first = Math.min(...row.strokes.map(id => bounds[id].top));
       const last = Math.max(...row.strokes.map(id => bounds[id].bottom));
       const y = (first + last) / 2;
@@ -343,7 +346,30 @@ async function readPair(reader, strokes, { index, bounds, pairOnly }) {
       if (i === 0 ? y < top - slack || y >= middle : y <= middle || y > bottom + slack) return null;
     }
   }
-  return remaining.size ? null : math.map(row => row.result.candidates[0]);
+  const pair = math.map(row => row.result.candidates[0]);
+  if (!remaining.size) return pair;
+
+  // A page region can omit one arc of a letter. Retry just that row
+  // in pen order and require the decoder to join the overlapping ink.
+  const [missing] = remaining;
+  const box = bounds[missing];
+  const side = box.bottom < middle ? 0 : box.top > middle ? 1 : -1;
+  if (side < 0 || math[side].strokes.length >= 30) return null;
+  const ids = [...math[side].strokes, missing].sort((a, b) => a - b);
+  const local = ids.indexOf(missing);
+  const partners = new Set();
+  for (const [i, id] of ids.entries()) {
+    const b = bounds[id];
+    if (id !== missing && b.left < box.right && box.left < b.right &&
+        b.top < box.bottom && box.top < b.bottom) partners.add(i);
+  }
+  if (!partners.size) return null;
+  const [revised] = await readRows(reader, strokes, [ids]) ?? [];
+  if (!revised?.symbols.some(({ ink }) =>
+    ink.some(ref => ref.stroke === local && ref.start === 0 && ref.end === strokes[missing].length) &&
+    ink.some(ref => partners.has(ref.stroke)))) return null;
+  pair[side] = revised;
+  return pair;
 }
 
 /** Return complete equations in page order, or null to use ordinary Formula.
