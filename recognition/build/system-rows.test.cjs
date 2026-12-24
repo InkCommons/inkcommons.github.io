@@ -126,12 +126,24 @@ const assert = require("node:assert/strict");
     recognize: async paths => ({ candidates: [paths[0][0].y === 10 ? other : lower] }) };
   const overlapping = structuredClone(lines);
   overlapping[3][1].y = 66;
+  // The page reader may absorb the brace as a symbol in a third
+  // fragment, leaving only a detached operator unresolved.
+  const absorbed = { ...interrupted, recognizePage: async () => ({
+    layout: { unresolved: [1] },
+    math: [[2,3], [4,5,8], [6,7]].map(strokes => ({ strokes, result: { candidates: [other] } }))
+  }) };
+  assert.deepEqual(await readSystem(absorbed, [...lines, uneven]), [other, lower]);
+  const missingBrace = { ...interrupted, recognizePage: async () => ({
+    layout: { unresolved: [1] }, math: []
+  }) };
+  assert.equal(await readSystem(missingBrace, [...lines, uneven]), null);
   const before = structuredClone(overlapping);
   assert.deepEqual(await readSystem(interrupted, [...overlapping, uneven]), [other, lower]);
   assert.deepEqual(overlapping, before);
   const crossing = structuredClone(lines);
   crossing[3][1].y = 90;
   assert.equal(await readSystem(interrupted, [...crossing, uneven]), null);
+  assert.equal(await readSystem(absorbed, [...crossing, uneven]), null);
   const partial = { ...interrupted, recognize: async () => ({ partial: true, candidates: [other] }) };
   assert.equal(await readSystem(partial, [...overlapping, uneven]), null);
   // Synthetic paired arcs, connected by a diagonal with no pen lift.
