@@ -27,7 +27,7 @@ async function checkMailto(page, { kind, file, count, uses, credit }) {
     assert(lines.includes("Licence: CC BY 4.0, any use including commercial, with credit"));
     assert(lines.includes("Uses: " + uses));
     assert(lines.includes("Credit: " + credit));
-    assert(lines.includes("Notice: version 1.2"));
+    assert(lines.includes("Notice: version 1.3"));
     assert(lines.includes("I am at least 18, legally an adult where I live, and this is my own handwriting."));
     assert.match(params.body, /withdraw by replying to this address/);
     for (const text of ["the InkCommons maintainer", "under the CC BY 4.0 licence", "never published",
