@@ -153,6 +153,42 @@ const assert = require("node:assert/strict");
   assert.equal(await readSystem(absorbed, [...crossing, uneven]), null);
   const partial = { ...interrupted, recognize: async () => ({ partial: true, candidates: [other] }) };
   assert.equal(await readSystem(partial, [...overlapping, uneven]), null);
+  // Two equalities can land in the same page region as a leaning brace.
+  // A descender and a high digit overlap in y, but occupy different columns.
+  const slant = (path, slope) => path.map(({x,y}) => ({x:x+slope*y, y}));
+  const stem = [[12,0],[0,20],[14,45],[3,52],[17,70],[12,91],[12,100]]
+    .map(([x,y]) => ({x,y}));
+  const crowded = structuredClone(lines);
+  crowded[0][1].y = 63;
+  crowded[7][0].y = 41;
+  const merged = (bars = [1,5], ids = [0,1,2,3,4,5,6,7,8], partial = false) => ({
+    recognizePage: async () => ({ layout: { unresolved: [] }, math: [{
+      strokes: ids,
+      result: { partial, candidates: [{ symbols: bars.map(id => ({ label: "=", ink: [span(id)] })) }] }
+    }] }),
+    recognize: async paths => {
+      const top = paths[0] === crowded[0];
+      assert.deepEqual(paths, top ? crowded.slice(0,4) : crowded.slice(4));
+      return { candidates: [top ? other : lower] };
+    }
+  });
+  const leaning = slant(stem, 0.12);
+  for (const curve of [leaning, leaning.slice().reverse(), slant(stem, -0.12)]) {
+    assert.deepEqual(await readSystem(merged(), [...crowded, curve]), [other, lower]);
+  }
+  for (const bars of [[1], [1,2], [1,5,6], [1,8]]) {
+    assert.equal(await readSystem(merged(bars), [...crowded, leaning]), null);
+  }
+  const reordered = [8,0,4,1,5,2,6,3,7];
+  assert.deepEqual(await readSystem(merged([3,4], reordered), [...crowded, leaning]), [other, lower]);
+  assert.equal(await readSystem(merged([3,4], reordered, true), [...crowded, leaning]), null);
+  assert.equal(await readSystem(merged([3,4], reordered.slice(0,-1)), [...crowded, leaning]), null);
+  assert.equal(await readSystem(merged([3,4], [...reordered.slice(0,-1),0]), [...crowded, leaning]), null);
+  const colliding = structuredClone(crowded);
+  colliding[7].forEach(p => { p.x = colliding[0][0].x; });
+  assert.equal(await readSystem(merged(), [...colliding, leaning]), null);
+  const round = stem.map(({y}) => ({ x:12 * (1 - Math.sin(Math.PI * y / 100)), y }));
+  assert.equal(await readSystem(merged(), [...crowded, slant(round, 0.12)]), null);
   // Synthetic paired arcs, connected by a diagonal with no pen lift.
   const joined = [[0,5],[5,1],[9,4],[10,10],[6,16],[0,20],[4,16],[13,7],
     [18,0],[14,6],[13,12],[17,16],[20,15]].map(([x,y]) => ({x:x+30,y:y+65}));
