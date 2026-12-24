@@ -81,20 +81,20 @@ export async function loadMathReader(local) {
   });
 }
 
-// Formulas (M8.15b) read with the M8.10 maths module and the M8.11d stroke
-// model: a pair model and a context model, the M8.11 preview (synthetic
-// engine ink) fine-tuned with 5 % real ink from one consenting writer, under
-// math/ in the same Hub repository (tag m8.11d-math-preview), with the
-// unchanged M8.11c LaTeX token prior next to them (math/latex-prior.tsv,
-// built from synthetic formulas only).
+// Formulas (M8.15b) read with the M8.10 maths module and the M8.16 stroke
+// model: a pair model and a context model, M8.11d fine-tuned on synthetic
+// formulas of the current engine with 5 % real ink from one consenting
+// writer (M8.12 arm c1, seed 9), under math/ in the same Hub repository
+// (tag m8.16-math-preview), with the unchanged M8.11c LaTeX token prior
+// next to them (math/latex-prior.tsv, built from synthetic formulas only).
 // Pin the commit, as tools/fetch-model.sh does. Every file must match its
 // SHA-256 before use, so a different upload fails instead of loading other
 // weights.
-const MATH_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/965393b16ddd5ee1591a12df9d3378c16bbe3893/math/";
+const MATH_BASE_URL = "https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/ca8fee679ac83ccc5a423c1ca71deb6fe8e00404/math/";
 const MATH_FILES = {
-  pairs: ["pairs.safetensors", "16fae4516f05b28568a30eced6445c4ac517b7e3b2c36091f97a08a3d20dfe4f"],
+  pairs: ["pairs.safetensors", "b4857e250dde089000346ae229209f0e16fb4f9afe9efd2fb0d9a6edc8b91f87"],
   pairsAlphabet: ["pairs.alphabet.txt", "548ed5d1cd284e9f3a1cc9ce0e83b2026a62e307a8e77ea069587d5cc4af6fa1"],
-  context: ["context.safetensors", "d75180d6e02f5bb99cf072cd2a3506c3abe8f1d30ca1fad75fbb84b6d7e61367"],
+  context: ["context.safetensors", "32692c4d862c67e3fe22f0e97cd1e86c496c8782b2618917af36b781cfd290f4"],
   contextAlphabet: ["context.alphabet.txt", "446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2"],
 };
 const [, MATH_REPO, MATH_COMMIT] = /^https:\/\/huggingface\.co\/(.+)\/resolve\/([0-9a-f]{40})\/math\/$/.exec(MATH_BASE_URL);
@@ -102,7 +102,7 @@ const [, MATH_REPO, MATH_COMMIT] = /^https:\/\/huggingface\.co\/(.+)\/resolve\/(
 export function mathModelInfo(local) {
   return { id: MATH_REPO, revision: local ? "local" : MATH_COMMIT };
 }
-export const MATH_MODEL = { id: "inkcommons-math-stroke-model", version: "m8.11d-2026-12-19" };
+export const MATH_MODEL = { id: "inkcommons-math-stroke-model", version: "m8.16-2026-12-24" };
 // Readings rescore their candidates with the prior at the weight M8.11c
 // chose on the real dev set.
 const MATH_PRIOR = ["latex-prior.tsv", "8ef33c4a25c53f2e814130323d3a52198dbd597af9a6c2fca18e134bbcac4dd6"];

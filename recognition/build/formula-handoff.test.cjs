@@ -30,8 +30,8 @@ const { runInNewContext } = require("node:vm");
       window: { InkCommonsI18n: { add: data => { fr = data.fr; } } },
     });
     if (name === "demo") {
-      assert.match(html, /12 of 39 formulas exactly.*24 with at most two errors.*same writer/);
-      assert.match(fr["demo.formula.note"], /12 formules sur 39.*24 avec au plus deux erreurs.*même personne/);
+      assert.match(html, /20 of 69 formulas exactly.*37 with at most two errors.*same writer/);
+      assert.match(fr["demo.formula.note"], /20 formules sur 69.*37 avec au plus deux erreurs.*même personne/);
       assert.match(fr["demo.formula.replay"], /Rejouer en cursive/);
     } else {
       assert.match(html, /synthetic and handwritten formulas/);

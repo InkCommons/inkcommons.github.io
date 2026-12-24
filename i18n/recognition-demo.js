@@ -248,7 +248,7 @@ window.InkCommonsI18n.add({
     "demo.debug.ms": "{ms} ms",
     "demo.debug.normalLabel": "Encre normalisée : {points} points, inclinaison estimée {slant}°",
     "demo.outputType.formula": "Formule (maths)",
-    "demo.formula.note": "<strong>Lecteur historique.</strong> Il a lu exactement 12 formules sur 39 et en a lu 24 avec au plus deux erreurs de symbole ou de structure. La même personne a fourni les exemples manuscrits d’entraînement et de test. Vos résultats peuvent varier.",
+    "demo.formula.note": "<strong>Lecteur historique.</strong> Il a lu exactement 20 formules sur 69 et en a lu 37 avec au plus deux erreurs de symbole ou de structure. La même personne a fourni les exemples manuscrits d’entraînement et de test. Vos résultats peuvent varier.",
     "demo.formula.replay": "Rejouer en cursive ↗",
     "demo.formula.latex": "LaTeX",
     "demo.formula.use": "Modifier",
