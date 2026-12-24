@@ -40,7 +40,8 @@ async function check(browser) {
   assert(await page.isVisible("#guide-size"));
   assert.equal(await page.locator('#output-type option[value="formula"]').innerText(), "Formula (maths)");
   await page.selectOption("#output-type", "formula");
-  assert.equal(await page.inputValue("#formula-reader"), "279");
+  // The classic reader is the default when the user has made no choice.
+  assert.equal(await page.inputValue("#formula-reader"), "classic");
   assert(await page.isVisible("#formula-note"));
   assert.match(page.url(), /[?&]type=formula\b/);
   await page.selectOption("#output-type", "auto");
@@ -52,16 +53,24 @@ async function check(browser) {
   assert.equal(await page.inputValue("#output-type"), "formula");
   const note = page.locator("#formula-note");
   assert(await note.isVisible());
-  assert.equal(await page.inputValue("#formula-reader"), "279");
+  assert.equal(await page.inputValue("#formula-reader"), "classic");
+  assert.equal(new URL(page.url()).searchParams.has("reader"), false);
+  assert.deepEqual(await page.locator("#formula-reader option").allInnerTexts(), ["Classic", "Preview (279)"]);
+  // The real-ink figure sits next to the default, classic reader.
+  assert.match(await note.innerText(), /^Classic reader\. .*12 of 39 formulas exactly.*24 with at most two errors.*same writer/);
+  assert.doesNotMatch(await note.innerText(), /two to six equations|experimental/);
+  // Reader 279 is a labelled preview, and the explicit choice is kept.
+  await page.selectOption("#formula-reader", "279");
+  assert.equal(new URL(page.url()).searchParams.get("reader"), "279");
+  assert.match(await note.innerText(), /^Preview\. Reader 279 is experimental and not yet measured on real handwriting\./);
   assert.match(await note.innerText(), /two to six equations/);
   assert.doesNotMatch(await note.innerText(), /12 of 39/);
-  await page.selectOption("#formula-reader", "classic");
-  assert.equal(new URL(page.url()).searchParams.get("reader"), "classic");
   await page.reload();
+  assert.equal(await page.inputValue("#formula-reader"), "279");
+  assert.match(await note.innerText(), /^Preview\. Reader 279 is experimental/);
+  // A visit without the choice reads with the classic reader again.
+  await page.goto(new URL("recognition/demo/?local&lang=en&type=formula", root).href);
   assert.equal(await page.inputValue("#formula-reader"), "classic");
-  assert.match(await note.innerText(), /^Classic reader\. .*12 of 39 formulas exactly.*24 with at most two errors.*same writer/);
-  assert.doesNotMatch(await note.innerText(), /two to six equations/);
-  await page.selectOption("#formula-reader", "279");
   assert.equal(await note.locator("a").first().getAttribute("href"), REPORT);
   assert.equal(await note.locator("a").nth(1).getAttribute("href"), "../capture/?list=math");
   assert.deepEqual(maths, [], "the maths module loads only for a formula reading");
@@ -104,10 +113,12 @@ async function check(browser) {
   await fr.goto(new URL("recognition/demo/?local&lang=fr&type=formula", root).href);
   // The interface follows the browser language.
   assert.equal(await fr.locator('#output-type option[value="formula"]').innerText(), "Formule (maths)");
-  assert.equal(await fr.locator("#formula-reader option:checked").innerText(), "Dernière version (279)");
-  assert.match(await fr.innerText("#formula-note"), /deux à six équations/);
-  await fr.selectOption("#formula-reader", "classic");
+  assert.equal(await fr.locator("#formula-reader option:checked").innerText(), "Version historique");
   assert.match(await fr.innerText("#formula-note"), /^Lecteur historique\. .*12 formules sur 39.*24 avec au plus deux erreurs.*même personne/);
+  await fr.selectOption("#formula-reader", "279");
+  assert.equal(await fr.locator("#formula-reader option:checked").innerText(), "Aperçu (279)");
+  assert.match(await fr.innerText("#formula-note"), /^Aperçu\. Le lecteur 279 est expérimental et n’a pas encore été mesuré sur une écriture manuscrite réelle\./);
+  assert.match(await fr.innerText("#formula-note"), /deux à six équations/);
   assert.match(await fr.innerText("#formula-guides-note"), /lit vos traits seuls/);
   await fr.close();
   console.log("Formula type: option, deep link, notice, pad guides and capture link in English and French.");

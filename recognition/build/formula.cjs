@@ -1,14 +1,15 @@
 // Serve the ignored model directory as described in README.md, with the
 // M8.11 maths models in model/math/ (`just fetch-model`). Synthetic formula
 // ink from the Cursive engine (formulas.json): « x ^ { 2 } + 1 » and « \frac { 1 } { 2 } » are read
-// by the M8 maths module in the Formula type, which downloads math-279.wasm, its
+// by the M8 maths module in the Formula type, which downloads the classic math.wasm
+// by default, its
 // models and the M8.11c LaTeX prior once, on first use, rejects a file with
 // the wrong SHA-256, and shows the prior in the debug view.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { formulas } = require("./formulas.json");
 
-const MATH_FILES = ["math-279.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt", "latex-prior.tsv"];
+const MATH_FILES = ["math.wasm", "pairs.safetensors", "pairs.alphabet.txt", "context.safetensors", "context.alphabet.txt", "latex-prior.tsv"];
 
 // Fit the ink into the pad, keeping its proportions, with y pointing down.
 async function write(page, strokes) {
@@ -38,7 +39,7 @@ async function check(browser) {
   const downloads = [];
   page.context().on("request", request => {
     const name = new URL(request.url()).pathname.split("/").pop();
-    if (name === "math.wasm" || MATH_FILES.includes(name)) downloads.push(name);
+    if (name === "math-279.wasm" || MATH_FILES.includes(name)) downloads.push(name);
   });
 
   await page.goto(new URL("recognition/demo/?local&lang=en&debug=1", root).href);
@@ -55,6 +56,9 @@ async function check(browser) {
   const latex = page.locator("#formula-latex");
   await page.waitForFunction(() => document.querySelector("#formula-latex").textContent !== "");
   assert.equal(await latex.innerText(), "x ^ { 2 } + 1");
+  // Without a choice, the classic reader reads and the answer says so.
+  assert.equal(await page.inputValue("#formula-reader"), "classic");
+  assert.equal(await page.innerText("#formula-reader-used"), "Read by the classic reader.");
   // The best reading is native MathML: x with a superscript 2.
   assert.equal(await page.locator("#formula-math math msup mi").textContent(), "x");
   assert.equal(await page.locator("#formula-math math msup mn").textContent(), "2");
@@ -109,7 +113,8 @@ async function check(browser) {
   assert(await page.locator("#suggestions button").count() > 1);
   assert(await page.locator("#suggestions button").first().locator("mfrac").count());
 
-  assert.deepEqual(downloads.filter(name => name.endsWith(".wasm")), ["math-279.wasm", "math.wasm"]);
+  // The module and each model downloaded once; reader 279 never loaded.
+  assert.deepEqual([...downloads].sort(), [...MATH_FILES].sort());
   assert.deepEqual(errors, []);
   await page.close();
 
@@ -122,6 +127,7 @@ async function check(browser) {
   await fr.waitForFunction(() => document.querySelector("#formula-latex").textContent !== "");
   assert.equal(await fr.innerText("#formula-latex"), "x ^ { 2 } + 1");
   assert.match(await fr.innerText("#debug-math-model"), /A priori LaTeX\s+activé \(poids 0,25\)/);
+  assert.equal(await fr.innerText("#formula-reader-used"), "Lu par le lecteur historique.");
   await fr.close();
 
   const preview = await browser.newPage({ locale: "en-US", viewport: { width: 1152, height: 900 } });
@@ -139,12 +145,14 @@ async function check(browser) {
   await preview.click("#sample");
   await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
   assert.deepEqual(modules, ["math-279.wasm"]);
+  assert.equal(await preview.innerText("#formula-reader-used"), "Read by preview reader 279.");
   await reader.selectOption("classic");
-  await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
+  await preview.getByText("Read by the classic reader.").waitFor();
   assert.equal(new URL(preview.url()).searchParams.get("reader"), "classic");
   assert.deepEqual(modules, ["math-279.wasm", "math.wasm"]);
   await reader.selectOption("279");
-  await preview.locator("#formula-latex").filter({ hasText: "x ^ { 2 } + 1" }).waitFor();
+  await preview.getByText("Read by preview reader 279.").waitFor();
+  assert.equal(await preview.innerText("#formula-latex"), "x ^ { 2 } + 1");
   assert.equal(new URL(preview.url()).searchParams.get("reader"), "279");
   await preview.click("#clear");
   const brace = [[10,0],[5,10],[5,40],[0,50],[5,60],[5,90],[10,100]];
@@ -154,6 +162,7 @@ async function check(browser) {
   await preview.locator("#formula-equations").waitFor();
   assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), ["x = 1", "x = 1"]);
   assert.equal(await preview.locator("#formula-equations math").count(), 2);
+  assert.equal(await preview.innerText("#formula-reader-used"), "Read by preview reader 279.");
   await preview.click("#clear");
   assert(await preview.isHidden("#formula-equations"));
   // One hook can stop at the shoulder, in either writing direction.
