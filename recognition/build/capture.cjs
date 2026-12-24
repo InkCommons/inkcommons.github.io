@@ -41,7 +41,7 @@ async function check(browser) {
   page.on("pageerror", error => errors.push(error.message));
   const context = page.context();
   await page.goto(new URL("recognition/capture/", root).href);
-  // Adults only, stated before the first prompt (participant notice 1.1).
+  // Adults only, stated before the first prompt (participant notice 1.2).
   assert.match(await page.innerText("p.adults"), /^Adults only: to contribute, you must be at least 18/);
   const requests = [];
   context.on("request", request => requests.push(request.url()));
@@ -218,10 +218,10 @@ async function check(browser) {
   assert.match(await page.innerText("#consent-note"), /^To contribute, tick at least one use and the CC BY 4\.0 licence/);
   assert.equal(await page.getAttribute("#consent a", "href"), "https://github.com/InkCommons/inkcommons-recognition");
   assert.match(await page.innerText("#consent"), /docs\/data\/consent-en\.md/);
-  // The evaluation box carries the consent sentence of notice 1.1.
+  // The evaluation box carries the consent sentence of notice 1.2.
   assert.equal(await page.textContent("label:has(#evaluation) span"),
     "Use for evaluation: I have read this notice and freely consent to the evaluation described using my samples. Required to contribute.");
-  assert.match(await page.innerText("#consent"), /information notice, version 1\.1/);
+  assert.match(await page.innerText("#consent"), /information notice, version 1\.2/);
   assert(await page.isHidden("#send"));
   assert(await page.isEnabled("#export"));
   assert.equal(await page.innerText("#purpose"), personal);
