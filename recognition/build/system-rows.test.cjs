@@ -165,6 +165,53 @@ const assert = require("node:assert/strict");
     }));
     return { symbols, latex: labels.join(" "), unassigned: [], mathml: labels.join("") };
   };
+  // The page can leave one arc of a two-stroke letter outside both
+  // math regions. Only a new reading that groups the arcs can reclaim it.
+  const arcs = [[{x:26,y:10}, {x:34,y:20}, {x:26,y:32}],
+    [{x:40,y:10}, {x:32,y:20}, {x:40,y:32}]];
+  const detached = [...arcs, ...lines.slice(1), curly];
+  const restored = candidate(["x","y","=","5"], detached, true);
+  let rereads = 0;
+  const detachedReader = (answer = restored, skip = 0) => ({
+    recognizePage: async () => ({ layout: { unresolved: [9] },
+      math: [[1 - skip,2,3,4], [5,6,7,8]].map((strokes, i) => ({
+        strokes, result: { candidates: [i ? lower : other] }
+      }))
+    }),
+    recognize: async paths => {
+      rereads++;
+      assert.deepEqual(paths, detached.slice(0,5));
+      return { candidates: [answer] };
+    }
+  });
+  for (const skip of [0,1]) {
+    assert.deepEqual(await readSystem(detachedReader(restored, skip), detached), [restored, lower]);
+  }
+  assert.equal(rereads, 2);
+  assert.equal(await readSystem(detachedReader(candidate(["a","b","y","=","5"], detached)), detached), null);
+  assert.equal(await readSystem(detachedReader({ ...restored, unassigned: [0] }), detached), null);
+  const distant = [arcs[0].map(p => ({ ...p, x:p.x + 100 })), ...detached.slice(1)];
+  assert.equal(await readSystem(detachedReader(), distant), null);
+  const across = [[...arcs[0], {x:34,y:80}], ...detached.slice(1)];
+  assert.equal(await readSystem(detachedReader(), across), null);
+  assert.equal(rereads, 4);
+  // A lower-row omission also uses row-local indices, with the brace first.
+  const second = arcs.map(path => path.map(p => ({x:p.x, y:p.y + 55})));
+  const below = [...second, ...lines.slice(5)];
+  const bottomReader = {
+    recognizePage: async () => ({ layout: { unresolved: [0] }, math: [
+      {strokes:[1,2,3,4], result:{candidates:[other]}},
+      {strokes:[6,7,8,9], result:{candidates:[lower]}}
+    ] }),
+    recognize: async paths => {
+      assert.deepEqual(paths, below);
+      return {candidates:[restored]};
+    }
+  };
+  assert.deepEqual(await readSystem(bottomReader, [curly, ...lines.slice(0,4), ...below]), [other, restored]);
+  const duplicate = [...detached, arcs[0]];
+  assert.equal(await readSystem(detachedReader(), duplicate), null);
+
   const joinedInk = [...lines.slice(0,4), joined, ...lines.slice(5), uneven];
   const retryReader = (isolated, incomplete = false) => ({ ...interrupted, recognize: async paths => {
     if (paths.length === 1) return { candidates: [candidate([isolated], paths)] };
