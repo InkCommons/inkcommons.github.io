@@ -57,14 +57,14 @@ async function check(browser) {
   assert.equal(new URL(page.url()).searchParams.has("reader"), false);
   assert.deepEqual(await page.locator("#formula-reader option").allInnerTexts(), ["Classic", "Preview (279)"]);
   // The real-ink figure sits next to the default, classic reader.
-  assert.match(await note.innerText(), /^Classic reader\. .*12 of 39 formulas exactly.*24 with at most two errors.*same writer/);
+  assert.match(await note.innerText(), /^Classic reader\. .*20 of 69 formulas exactly.*37 with at most two errors.*same writer/);
   assert.doesNotMatch(await note.innerText(), /two to six equations|experimental/);
   // Reader 279 is a labelled preview, and the explicit choice is kept.
   await page.selectOption("#formula-reader", "279");
   assert.equal(new URL(page.url()).searchParams.get("reader"), "279");
   assert.match(await note.innerText(), /^Preview\. Reader 279 is experimental and not yet measured on real handwriting\./);
   assert.match(await note.innerText(), /two to six equations/);
-  assert.doesNotMatch(await note.innerText(), /12 of 39/);
+  assert.doesNotMatch(await note.innerText(), /20 of 69/);
   await page.reload();
   assert.equal(await page.inputValue("#formula-reader"), "279");
   assert.match(await note.innerText(), /^Preview\. Reader 279 is experimental/);
@@ -114,7 +114,7 @@ async function check(browser) {
   // The interface follows the browser language.
   assert.equal(await fr.locator('#output-type option[value="formula"]').innerText(), "Formule (maths)");
   assert.equal(await fr.locator("#formula-reader option:checked").innerText(), "Version historique");
-  assert.match(await fr.innerText("#formula-note"), /^Lecteur historique\. .*12 formules sur 39.*24 avec au plus deux erreurs.*même personne/);
+  assert.match(await fr.innerText("#formula-note"), /^Lecteur historique\. .*20 formules sur 69.*37 avec au plus deux erreurs.*même personne/);
   await fr.selectOption("#formula-reader", "279");
   assert.equal(await fr.locator("#formula-reader option:checked").innerText(), "Aperçu (279)");
   assert.match(await fr.innerText("#formula-note"), /^Aperçu\. Le lecteur 279 est expérimental et n’a pas encore été mesuré sur une écriture manuscrite réelle\./);
