@@ -96,11 +96,22 @@ async function demo(browser, lang) {
     assert.equal((await page.textContent("#truth-text")).trim(), "2 y + 5 \\leq 1 3");
     await until(page, "#truth-score", l.exact);
     assert.equal((await page.textContent("#formula-latex")).trim(), "2 y + 5 \\leq 1 3");
+    // Replace the source document with the pad export and reopen its nine strokes.
+    await page.click("#copy-ink");
+    await page.waitForFunction(() => document.querySelector("#ink-copy-status").textContent);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.notEqual(copied, formula1);
+    assert.equal(copied.match(/<trace /g)?.length, 9);
+    await page.click("#clear");
+    await button.click();
+    await until(page, "#inkml-status", l.pasted);
+    assert.match(await page.textContent("#inkml-status"), /9/);
     // Text InkML opened in the Formula type is read as a formula too.
     await page.evaluate(xml => navigator.clipboard.writeText(xml), text);
     await button.click();
     await page.waitForFunction(() => document.querySelector("#truth-text").textContent === "il");
     assert.equal(await page.inputValue("#output-type"), "formula");
+    assert(await page.isDisabled("#copy-ink"), "copy also requires a complete capture");
     if (process.env.INKML_PASTE_SHOT) {
       await page.evaluate(xml => navigator.clipboard.writeText(xml), formula1);
       await button.click();

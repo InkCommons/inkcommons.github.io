@@ -275,7 +275,8 @@ async function reviewJoinedVariable(reader, line, original, sibling) {
 }
 
 // A widely spaced operator can split an equation into text and maths.
-// Retry only when the page left extra ink unresolved beside a curled brace.
+// The page can leave the curled brace unresolved or read it as a symbol
+// in a spurious fragment. Exclude only the brace and reassign all other ink.
 // A descender may cross the center, but every stroke must clearly belong
 // to one half and the two envelopes may overlap only slightly.
 async function recoverPair(reader, strokes, index, bounds) {
@@ -307,7 +308,8 @@ async function recoverPair(reader, strokes, index, bounds) {
 
 async function readPair(reader, strokes, { index, bounds, pairOnly }) {
   const { layout, math } = await reader.recognizePage(strokes, { maxCandidates: 5 });
-  if (pairOnly && layout?.unresolved.length > 1 && layout.unresolved.includes(index)) {
+  if (pairOnly && layout?.unresolved.some(id => id !== index) &&
+      (layout.unresolved.includes(index) || math?.some(row => row.strokes.includes(index)))) {
     return recoverPair(reader, strokes, index, bounds);
   }
   if (math?.length !== 2 || layout.unresolved.length !== 1 || layout.unresolved[0] !== index) return null;

@@ -13,7 +13,7 @@ const pages = {
   // Under the pad, Undo and Clear then the page's actions (the primary one
   // last, at the pad's right edge); then the settings row (pad-layout.cjs):
   // the Paper control, the size, then the page's own settings.
-  demo: { path: "recognition/demo/", paper: true, actions: ["pad-primary"], settings: ["save-ink", "open-inkml", "inkml-paste"] },
+  demo: { path: "recognition/demo/", paper: true, actions: ["pad-primary"], settings: ["save-ink", "copy-ink", "open-inkml", "inkml-paste"] },
   // Capture's maths check, Skip and Confirm sit in one group (#actions).
   capture: { path: "recognition/capture/", paper: true, actions: ["actions"], settings: ["fullscreen"] },
   evaluate: { path: "recognition/evaluate/", paper: true, actions: ["pad-primary"], settings: ["fullscreen"] },
@@ -130,6 +130,7 @@ async function check(browser) {
   await page.evaluate(() => localStorage.setItem("inkcommons-language", "fr"));
   for (const [name, { path }] of Object.entries(pages)) {
     await page.goto(url(path));
+    if (name === "demo") assert.equal(await page.innerText("#copy-ink"), "Copier l’InkML");
     assert.equal(await page.innerText("#undo"), "Annuler le trait", name);
     assert.equal(await page.innerText("#clear"), "Tout effacer", name);
     assert.equal(await page.innerText(".guide-label"), "Hauteur des minuscules", name);
@@ -181,6 +182,20 @@ async function check(browser) {
     return text;
   };
   const ink = await save();
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    configurable: true, value: { writeText: async xml => { window.copiedInk = xml; } }
+  }));
+  await page.click("#copy-ink");
+  assert.equal(await page.evaluate(() => window.copiedInk), ink);
+  assert.equal(await page.innerText("#ink-copy-status"), "InkML copied.");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error("Permission denied"); };
+  });
+  await page.click("#copy-ink");
+  const manual = page.locator("#ink-copy-xml");
+  assert(await manual.isVisible());
+  assert.equal(await manual.inputValue(), ink);
+  assert(await manual.evaluate(t => t.readOnly && t.selectionStart === 0 && t.selectionEnd === t.value.length));
   await page.selectOption("#guide-preset", "large");
   const after = await inkRows(page);
   const baseAfter = (await geometry(page)).baseline;
@@ -189,9 +204,19 @@ async function check(browser) {
   assert(Math.abs((baseAfter - after.bottom) - ratio * (baseBefore - before.bottom)) <= 2, "same place over the baseline");
   assert.equal(await save(), ink);
   assert.equal(await page.innerText("#guide-note"), "Your ink stays as written: it is shown with its guides, at their new size.");
+  // A late rejection must not expose stale ink after Clear.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => new Promise((_, reject) => { window.denyCopy = reject; });
+  });
+  await page.click("#copy-ink");
   // Clear removes the ink and the note; Ctrl+Z undoes a stroke.
   await page.click("#clear");
   assert(await page.isDisabled("#clear"));
+  await page.evaluate(() => window.denyCopy());
+  assert(await page.isDisabled("#copy-ink"));
+  assert(await manual.isHidden());
+  assert.equal(await manual.inputValue(), "");
+  assert.equal(await page.innerText("#ink-copy-status"), "");
   assert.equal(await page.innerText("#guide-note"), "");
   assert.equal((await inkRows(page)).top, Infinity);
   await stroke(page);
