@@ -180,6 +180,7 @@ li.line-group li:first-child bdi { font-size: 22px }
 #suggestions button { flex: none; font: calc(20px * var(--choice-scale)) Georgia, serif; padding: 8px 12px; white-space: pre }
 #suggestions button[aria-pressed="true"] { background: var(--ink); color: var(--paper) }
 #suggestions math { font-size: 1.1em }
+#ink-copy-xml { box-sizing: border-box; width: 100%; margin-top: 6px; resize: vertical }
 .copy-reading:not([hidden]) { display: flex; gap: 8px; margin: 4px 0 10px }
 #selected-reading { flex: 1; min-width: 0; resize: vertical; font: 14px/1.4 monospace }
 #copy-status { color: var(--copy); font-size: 14px }

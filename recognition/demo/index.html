@@ -11,14 +11,14 @@
   <script src="../../lang.js?v=1"></script>
   <script src="../../i18n/common.js?v=6"></script>
   <script src="../../i18n/recognition-school.js?v=2"></script>
-  <script src="../../i18n/recognition-demo.js?v=25"></script>
+  <script src="../../i18n/recognition-demo.js?v=26"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=12">
-  <link rel="stylesheet" href="demo.css?v=9">
+  <link rel="stylesheet" href="demo.css?v=10">
   <link rel="stylesheet" href="debug.css?v=2">
   <link rel="stylesheet" href="../school/school.css">
-  <script type="module" src="demo.js?v=22"></script>
+  <script type="module" src="demo.js?v=23"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -102,9 +102,12 @@
         </div>
         <div class="pad-settings" id="pad-settings" role="group" aria-label="Settings" data-i18n-aria-label="pad.settings">
           <button type="button" id="save-ink" disabled data-i18n="demo.saveInk" data-i18n-title="demo.saveInk.title" title="Download your ink as InkML">Save my ink</button>
+          <button type="button" id="copy-ink" disabled data-i18n="demo.copyInk" data-i18n-title="demo.copyInk.title" title="Copy your ink as InkML text">Copy InkML</button>
           <button type="button" id="open-inkml" data-i18n="inkml.open" data-i18n-title="demo.files.open" title="Select one or more local InkML files or drop them on the pad. Files stay in this browser.">Open InkML</button>
           <button type="button" id="fullscreen" class="fullscreen-toggle" hidden aria-pressed="false" title="Full screen"><span data-icon="fullscreen-enter"></span><span class="label">Full screen</span></button>
         </div>
+        <p id="ink-copy-status" class="inkml-status" role="status"></p>
+        <textarea id="ink-copy-xml" rows="3" readonly hidden spellcheck="false" aria-label="InkML" aria-describedby="ink-copy-status"></textarea>
         <p id="inkml-status" class="inkml-status" role="status"></p>
       </section>
       <section id="results" aria-labelledby="results-title">

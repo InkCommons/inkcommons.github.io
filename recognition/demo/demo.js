@@ -29,6 +29,10 @@ const debugView = createDebugView({
 const sample = document.querySelector("#sample");
 const clear = document.querySelector("#clear");
 const saveInk = document.querySelector("#save-ink");
+const copyInk = document.querySelector("#copy-ink");
+const copyStatus = document.querySelector("#ink-copy-status");
+const copyXml = document.querySelector("#ink-copy-xml");
+let copyAttempt = 0;
 const undo = document.querySelector("#undo");
 const recognise = document.querySelector("#recognise");
 const retry = document.querySelector("#retry");
@@ -318,6 +322,8 @@ function changed() {
   // An opened file without times or pressure can't be saved in the capture profile.
   saveInk.disabled = !canEdit || !pad.strokes.every(({ points }) =>
     points.every(p => Number.isFinite(p.t) && Number.isFinite(p.pressure)));
+  copyInk.disabled = saveInk.disabled;
+  resetCopy();
   if (!pad.strokes.length) {
     truth = "";
     replayBar?.close();
@@ -494,12 +500,43 @@ editSelection.onclick = () => {
 };
 const toolbar = padToolbar(pad, { undo, clear, link: true, paper: outputType.value, settings: document.querySelector("#pad-settings") });
 document.querySelector("#selection-keep").before(editSelection);
-// Build the file on click so no blob: link stays in the page.
-saveInk.addEventListener("click", () => {
-  if (!pad.strokes.length || pad.drawing) return;
+function currentInkML() {
   // Several lines save the reading with its line breaks.
   const truth = (result?.lines ? result.text : result && reference.value.trim()) || "";
-  const xml = inkmlDocument(pad.strokes, escapeXml(truth), language.value || "und");
+  return inkmlDocument(pad.strokes, escapeXml(truth), language.value || "und");
+}
+
+function resetCopy() {
+  copyAttempt++;
+  set(copyStatus, "");
+  copyXml.hidden = true;
+  copyXml.value = "";
+}
+
+copyInk.addEventListener("click", async () => {
+  if (copyInk.disabled) return;
+  resetCopy();
+  const attempt = copyAttempt;
+  const xml = currentInkML();
+  try {
+    await navigator.clipboard.writeText(xml);
+  } catch {
+    // A permission prompt can outlive the ink that was copied.
+    if (attempt !== copyAttempt) return;
+    set(copyStatus, "demo.copyInk.manual");
+    copyXml.value = xml;
+    copyXml.hidden = false;
+    copyXml.focus();
+    copyXml.select();
+    return;
+  }
+  if (attempt === copyAttempt) set(copyStatus, "demo.copyInk.done");
+});
+
+// Build the file on click so no blob: link stays in the page.
+saveInk.addEventListener("click", () => {
+  if (saveInk.disabled) return;
+  const xml = currentInkML();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([xml], { type: "application/inkml+xml" }));
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
