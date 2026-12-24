@@ -152,6 +152,43 @@ async function others(browser, root, lang) {
   }
 }
 
+// Evaluate, step 3 of the contributor path (words and sentences): the same
+// two-row notice; Read and continue stays available.
+const fakeWorker = `
+self.onmessage = ({ data }) => {
+  if ("local" in data) { self.postMessage({ ready: true }); return; }
+  self.postMessage({ revision: data.revision, model: { id: "fake", revision: "local" }, decoding: {},
+    result: { candidates: [{ text: "ok", score: 1 }] } });
+};`;
+async function evaluate(browser, root, lang) {
+  const l = L[lang];
+  const context = await browser.newContext({ locale: lang === "fr" ? "fr-FR" : "en-US", viewport: { width: 1152, height: 900 } });
+  await context.route(/\/recognition\/demo\/worker\.js/, route => route.fulfill({ contentType: "text/javascript", body: fakeWorker }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(lang => {
+    localStorage.setItem("inkcommons-language", lang);
+    localStorage.setItem("inkcommons-pad-x-height", "80");
+  }, lang);
+  await page.goto(new URL("recognition/evaluate/?path=3&local", root).href);
+  await page.locator("#start:enabled").or(page.locator("#input-confirm")).first().waitFor();
+  if (await page.locator("#input-confirm").count() && !await page.isChecked("#input-confirm")) await page.check("#input-confirm");
+  await page.click("#start");
+  await page.selectOption("#guide-paper", "seyes");
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const height = (await page.locator("#pad").boundingBox()).height;
+  const y = Math.round(height * 0.45);
+  await write(page, [...row(40, 520, y), ...row(40, 200, y + 80)]);
+  assert.match(await page.innerText("#rows-note"), l.rows);
+  assert(await page.isEnabled("#read"));
+  await page.click("#rows-redo");
+  assert(await page.isHidden("#rows-note"));
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 (async () => {
   const root = process.argv[2] || "http://127.0.0.1:8000/";
   const browser = await chromium.launch();
@@ -159,6 +196,7 @@ async function others(browser, root, lang) {
     for (const lang of ["en", "fr"]) {
       await words(browser, root, lang);
       await others(browser, root, lang);
+      await evaluate(browser, root, lang);
     }
     console.log("One-line capture: fit note and remedies, two-row notice (non-blocking, redo), one row with an accent, held-out lines, formulas and several lines untouched, nothing recorded, EN and FR.");
   } finally { await browser.close(); }

@@ -16,9 +16,7 @@ import { displayText } from "../locale-numbers.mjs";
 import { fillIcons, setIcon } from "../icons.js?v=inktools1";
 import { createFullscreen } from "../demo/fullscreen.js";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
-import { chosen as chosenSize, choose, xHeightOf, X_HEIGHT } from "../guides.js";
-import { paperOf } from "../paper.js";
-import { fit, countRows } from "./one-line.mjs";
+import { createOneLine } from "./one-line.mjs";
 
 const get = id => document.getElementById(id);
 const { t, set } = window.InkCommonsI18n;
@@ -47,8 +45,8 @@ input.penHint(get("pen-mouse"));
 const profile = createWriterProfile(get("writer-profile"));
 profile.summary(get("writer-summary"));
 
-// The current one-line prompt (see checkFit), or "".
-let oneLineText = "";
+// The one-line notes (set below; the pad reports changes before that).
+let oneLine = null;
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
 const formulaPrompt = createFormulaPrompt(document.querySelector(".formula-extras"));
@@ -205,7 +203,7 @@ function changed() {
   get("clear").disabled = !canEdit;
   get("confirm").disabled = !canEdit || !!error || (checked() && !shown.checked);
   get("skip").disabled = pad.drawing;
-  checkRows();
+  oneLine?.check();
 }
 
 // Credit and uses live in ../consent.js. A named credit needs a name.
@@ -262,51 +260,10 @@ function showText(text) {
 }
 
 // One-line prompts (held-out lines, words, drawn and custom prompts; not
-// formulas, not texts on several lines) must be written on one row: a
-// second row from the left margin is read as one line and fails. Before
-// writing, warn when the prompt may not fit at this size and offer a
-// smaller size or full screen; after writing, warn when the ink is on
-// several rows. Only a notice: nothing is recorded.
-const padCanvas = get("pad"), padSheet = padCanvas.closest(".sheet");
-// The pad's spacing (the size setting) and lowercase height, as pad.guides.
-function sizes() {
-  const paper = paperOf(padSheet);
-  const spacing = paper ? paper.spacing : Math.max(8, chosenSize() ?? xHeightOf(padCanvas));
-  return { spacing, xHeight: paper?.kind === "seyes" ? spacing / 4 : spacing };
-}
-function checkFit() {
-  const note = get("fit-note");
-  if (!oneLineText || !padCanvas.clientWidth) {
-    note.hidden = true;
-    return;
-  }
-  const { spacing, xHeight } = sizes();
-  // After the margin, less one lowercase height at the right edge.
-  const usable = padCanvas.clientWidth - (paperOf(padSheet)?.start ?? 0) - xHeight;
-  const result = fit(oneLineText, xHeight, usable);
-  note.hidden = result.fits;
-  // The size that fits, on the size setting's steps, if the setting goes that low.
-  const target = Math.floor(spacing * result.fitting / xHeight / X_HEIGHT.step) * X_HEIGHT.step;
-  get("fit-smaller").hidden = target < X_HEIGHT.min;
-  get("fit-smaller").dataset.size = String(target);
-  get("fit-fullscreen").hidden = fullscreen.active;
-}
-get("fit-smaller").addEventListener("click", () => {
-  choose(Number(get("fit-smaller").dataset.size));
-  checkFit();
-});
-get("fit-fullscreen").addEventListener("click", () => fullscreen.enter());
-new ResizeObserver(checkFit).observe(padCanvas);
-get("pad-settings").addEventListener("change", () => requestAnimationFrame(checkFit));
-function checkRows() {
-  const guides = !pad.drawing && pad.strokes.length && oneLineText ? pad.guides : null;
-  get("rows-note").hidden = !guides || countRows(pad.strokes, guides.xHeight) < 2;
-}
-get("rows-redo").addEventListener("click", () => {
-  pad.reset();
-  changed();
-  padCanvas.focus();
-});
+// formulas, not texts on several lines): a note when the prompt may not fit
+// the pad, and one when the ink is on several rows (./one-line.mjs).
+oneLine = createOneLine({ pad, canvas: get("pad"), fitNote: get("fit-note"), rowsNote: get("rows-note"),
+  fullscreen, cleared: () => changed() });
 
 function showPrompt() {
   const done = index === prompts.length;
@@ -331,8 +288,7 @@ function showPrompt() {
   showText(text);
   shown.checked = false;
   // Words, held-out lines and texts; formulas keep their own handwritten version.
-  oneLineText = done || maths || lines ? "" : line ? line.text : prompts[index] ?? "";
-  checkFit();
+  oneLine.prompt(done || maths || lines ? "" : line ? line.text : prompts[index]);
   cursivePrompt(done || maths ? null : text ? promptRows(text) : [line ? line.text : prompts[index]],
     { lang: text ? text.language : line ? "fr" : "", wrap: !!text?.free });
   if (done) set(get("word"), "capture.complete");
@@ -486,8 +442,7 @@ get("delete").addEventListener("click", () => {
   lineTexts = [];
   heldoutSplit.value = "dev";
   fullscreen.exit();
-  oneLineText = "";
-  checkFit();
+  oneLine.prompt("");
   showText(null);
   cursivePrompt(null);
   get("shown-lines").hidden = get("shown-free").hidden = true;

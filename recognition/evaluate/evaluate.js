@@ -19,6 +19,7 @@ import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorK
 import { summarize as scoreLines } from "./lines-score.mjs";
 import { fillIcons, setIcon, resultMark } from "../icons.js?v=inktools1";
 import { createCursivePrompt, promptRows } from "../cursive-prompt.js";
+import { createOneLine } from "../capture/one-line.mjs";
 import { writeMultilineZip, promptsFor as linesFor, zipName as linesZipName } from "../capture/multiline-export.mjs?v=3";
 import { createSession } from "./session.js?v=5";
 import { writeSessionZip, sessionZipName } from "./session-export.mjs";
@@ -71,6 +72,8 @@ const adaptation = createAdaptation({
   }),
   changed: exportState,
 });
+// The one-line notes (set below; the pad reports changes before that).
+let oneLine = null;
 const pad = createPad(get("pad"), changed);
 // The prompt again in school cursive, on request (never recorded).
 const formulaPrompt = createFormulaPrompt(document.querySelector(".formula-extras"));
@@ -107,6 +110,12 @@ const fullscreen = createFullscreen({
     runLabel();
   },
 });
+// Prompts written on one line (words, sentences, the path's text steps;
+// not formulas, not texts on several lines): a note when the prompt may
+// not fit the pad, and one when the ink is on several rows. Nothing is
+// recorded (../capture/one-line.mjs).
+oneLine = createOneLine({ pad, canvas: get("pad"), fitNote: get("fit-note"), rowsNote: get("rows-note"),
+  fullscreen, cleared: () => changed() });
 runToggle.addEventListener("click", () => {
   get("session").classList.toggle("run-folded");
   runLabel();
@@ -378,6 +387,7 @@ function changed() {
   get("finish").disabled = !!waiting;
   // Ink written during a reading would be cleared with the next prompt.
   get("pad").inert = !!waiting;
+  oneLine?.check();
 }
 
 function showPrompt() {
@@ -395,6 +405,7 @@ function showPrompt() {
   // Texts use the separate school cursive toggle.
   const text = prompts[index].multiline;
   cursivePrompt(isMaths() ? null : text ? promptRows(text) : [prompts[index].text], { lang: text ? text.language : get("word").lang, wrap: !!text?.free });
+  oneLine.prompt(isMaths() || text ? "" : prompts[index].text);
   const skipped = records.filter(r => r.skipped).length;
   set(get("counts"), () => t("evaluate.counts", { read: records.length - skipped, skipped }));
   pad.reset();
