@@ -228,10 +228,15 @@ The demo loads each language model on first use. The adaptation step loads the r
 ### Formula (maths)
 
 [Formula mode](https://inkcommons.github.io/recognition/demo/?type=formula) starts
-with reader 279. Use **Formula reader** to compare it with the
-[classic reader](https://inkcommons.github.io/recognition/demo/?type=formula&reader=classic)
-without clearing the pad. Links with `reader=279` still work. The reported
-39-formula evaluation applies only to the classic reader.
+with the classic reader, next to its 39-formula evaluation on real handwriting.
+Use **Formula reader** to compare it with
+[preview reader 279](https://inkcommons.github.io/recognition/demo/?type=formula&reader=279)
+(**Preview (279)**, « Aperçu (279) ») without clearing the pad. Its notice says
+it is experimental and not yet measured on real handwriting. The link keeps the
+choice (`reader=279`), and a visit without it reads with the classic reader.
+Each formula answer names the reader that produced it (**Read by the classic
+reader.** or **Read by preview reader 279.**), and the demo's reading info
+records it as `reader` in `decoding`.
 Reader 279 handles more delayed strokes and can display two to six
 well-spaced equations next to a left brace drawn in one stroke. Select a row on
 the pad to work with it as a single formula. The rows remain separate.
@@ -248,7 +253,7 @@ Only when the viable projections agree on the grouping does it try reading
 the most compact projection once, without changing the pad. Closely packed
 rows and strokes that cross rows can still prevent detection.
 
-The demo's `math-279.wasm` reuses the same M8.11d assets and LaTeX prior.
+The preview reader's `math-279.wasm` reuses the same M8.11d assets and LaTeX prior.
 The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/da3d5da9ea0d5d541ac8c7d48840114bce1a700b/crates/wasm)
 and [licences](recognition/demo/notices.txt). The separate release build uses
 Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths.

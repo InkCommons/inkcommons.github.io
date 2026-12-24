@@ -2,6 +2,8 @@
 // English page text stays in the HTML. Scripts use the English entries.
 window.InkCommonsI18n.add({
   en: {
+    "demo.reader.used.classic": "Read by the classic reader.",
+    "demo.reader.used.279": "Read by preview reader 279.",
     "demo.preview.rows": "Equations detected. Select a row on the pad to edit it.",
     "demo.formula.rewrite": "Rewrite in cursive",
     "demo.formula.preferred": "Selected to match your edit. Scores show the original ranking.",
@@ -99,7 +101,10 @@ window.InkCommonsI18n.add({
   },
   fr: {
     "demo.reader.label": "Lecteur de formules",
-    "demo.reader.current": "Dernière version (279)",
+    "demo.reader.current": "Aperçu (279)",
+    "demo.reader.preview": "<strong>Aperçu.</strong> Le lecteur 279 est expérimental et n’a pas encore été mesuré sur une écriture manuscrite réelle.",
+    "demo.reader.used.classic": "Lu par le lecteur historique.",
+    "demo.reader.used.279": "Lu par le lecteur Aperçu 279.",
     "demo.reader.classic": "Version historique",
     "demo.reader.help": "Changez de lecteur pour comparer le même tracé.",
     "demo.reader.systems": "Pour un système de deux à six équations, espacez les lignes et tracez l’accolade à gauche en un seul geste.",

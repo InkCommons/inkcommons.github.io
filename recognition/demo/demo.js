@@ -49,7 +49,15 @@ const player = createPlayer(document.querySelector(".school"), highlight);
 const formulaNote = document.querySelector("#formula-note");
 const formulaReader = document.querySelector("#formula-reader");
 const equations = document.querySelector("#formula-equations");
-if (new URLSearchParams(location.search).get("reader") === "classic") formulaReader.value = "classic";
+const readerUsed = document.querySelector("#formula-reader-used");
+// Each formula answer names the reader that produced it.
+function showReaderUsed(reader) {
+  readerUsed.hidden = reader !== "279" && reader !== "classic";
+  set(readerUsed, readerUsed.hidden ? "" : "demo.reader.used." + reader);
+}
+// The classic reader is the default. Preview reader 279 is used only when
+// the user chose it, which the link keeps (reader=279).
+formulaReader.value = new URLSearchParams(location.search).get("reader") === "279" ? "279" : "classic";
 function showReaderNote() {
   document.querySelector("#formula-current-note").hidden = formulaReader.value !== "279";
   document.querySelector("#formula-classic-note").hidden = formulaReader.value !== "classic";
@@ -136,6 +144,7 @@ let revision = 0;
 
 // Pass a dictionary key, or "" for no message.
 function show(key, snapshot, readingMethod, extra) {
+  showReaderUsed(null);
   equations.hidden = true;
   equations.replaceChildren();
   const preferred = snapshot?.kind === "math" && formulaEditor.preferred(snapshot.candidates);
@@ -356,9 +365,11 @@ function receive({ data }) {
         equations.append(row);
       }
       equations.hidden = false;
+      showReaderUsed(data.reader);
     } else if (data.result.kind === "math") {
       show(data.result.candidates.length ? "" : "demo.empty", data.result);
       formulaEditor.reading(data.result.candidates[0]?.latex ?? "");
+      if (data.result.candidates.length) showReaderUsed(data.reader);
       debugView.showMath(data.result, readingInk(), data.ms, data.prior);
     } else if (data.lines) {
       show("", { ...data.result, lines: data.lines, text: data.text }, data.method, data.extra);
@@ -434,7 +445,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=paired295", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=classic1", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();

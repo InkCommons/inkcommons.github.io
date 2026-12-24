@@ -127,9 +127,12 @@ async function readFormula(revision, strokes, preview) {
   }
   try {
     const start = performance.now();
+    // The demo names the reader that produced each answer: the classic
+    // reader by default, or preview reader 279 when the user chose it.
+    const reader = demo ? { reader: preview ? "279" : "classic" } : {};
     const equations = preview && await readSystem(maths, strokes).catch(() => null);
     if (equations) {
-      self.postMessage({ revision, equations });
+      self.postMessage({ revision, equations, ...reader });
       return;
     }
     const maxCandidates = demo ? 16 : 5;
@@ -138,7 +141,7 @@ async function readFormula(revision, strokes, preview) {
     // lines, the model and settings say how the reading was made (Evaluate).
     const priorWeight = maths.priorWeight ?? null;
     self.postMessage({ revision, result, ms: performance.now() - start, prior: priorWeight, model: mathModelInfo(local),
-      decoding: { maxCandidates, latexPrior: priorWeight !== null, priorWeight } });
+      ...reader, decoding: { maxCandidates, latexPrior: priorWeight !== null, priorWeight, ...reader } });
   } catch {
     self.postMessage({ revision, error: true });
   }
