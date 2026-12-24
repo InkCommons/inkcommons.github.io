@@ -114,10 +114,25 @@ function possibleBrace(strokes) {
   if (h <= 0 || w < h * 0.06 || w > h * 0.28) return null;
   const path = strokes[index];
   if (hasCusp(path, left, top, w, h)) return { index, bounds };
-  if (strokes.length <= 61 && hasCurledEnds(path, left, top, w, h)) {
+  if (strokes.length <= 61 && (hasCurledEnds(path, left, top, w, h) ||
+      hasLeaningCurls(path, top, h))) {
     return { index, bounds, pairOnly: true };
   }
   return null;
+}
+
+// A leaning stem can hide the lower curl. Measure turns relative to
+// the chord between the ends, keeping original ink for recognition.
+function hasLeaningCurls(path, top, height) {
+  const first = path[0], last = path.at(-1);
+  if (Math.abs(last.y - first.y) < 0.85 * height) return false;
+  const slope = (last.x - first.x) / (last.y - first.y);
+  if (Math.abs(slope) < 0.06 || Math.abs(slope) > 0.2) return false;
+  const upright = path.map(({ x, y }) => ({ x: x - slope * (y - top), y }));
+  const [{ left, right }] = strokeBounds([upright]);
+  const width = right - left;
+  return width >= 0.06 * height && width <= 0.28 * height &&
+    hasCurledEnds(upright, left, top, width, height);
 }
 
 function hasCusp(path, left, top, w, h) {
@@ -287,9 +302,9 @@ async function reviewJoinedVariable(reader, line, original, sibling) {
 // A widely spaced operator can split an equation into text and maths.
 // The page can leave the curled brace unresolved or read it as a symbol
 // in a spurious fragment. Exclude only the brace and reassign all other ink.
-// A descender may cross the center, but every stroke must clearly belong
-// to one half and the two envelopes may overlap only slightly.
-async function recoverPair(reader, strokes, index, bounds) {
+// A descender may cross the center, but each stroke must clearly belong
+// to one half. Check for collisions before reading the two rows separately.
+async function recoverPair(reader, strokes, index, bounds, merged = null) {
   const { top, bottom } = bounds[index];
   const height = bottom - top, middle = (top + bottom) / 2;
   const rows = [[], []];
@@ -301,9 +316,24 @@ async function recoverPair(reader, strokes, index, bounds) {
     rows[center < middle ? 0 : 1].push(id);
   }
   if (rows.some(ids => ids.length < 4 || ids.length > 30)) return null;
-  const overlap = Math.max(...rows[0].map(id => bounds[id].bottom)) -
-    Math.min(...rows[1].map(id => bounds[id].top));
-  if (overlap > 0.08 * height) return null;
+  if (merged) {
+    // A single page region needs independent evidence for both rows.
+    // Candidate references are local to the region, even for interleaved ink.
+    const equals = merged.result.candidates[0]?.symbols.filter(s => s.label === "=");
+    if (equals?.length !== 2 || !rows.every(ids => equals.some(s =>
+      s.ink.length && s.ink.every(ref => ids.includes(merged.strokes[ref.stroke]))))) return null;
+  }
+  for (const i of rows[0]) {
+    for (const j of rows[1]) {
+      const a = bounds[i], b = bounds[j];
+      // Distant columns can overlap vertically. Never relax the check
+      // where the strokes could touch or for an unresolved page.
+      const overlap = a.bottom - b.top;
+      if (overlap <= 0.08 * height) continue;
+      const gap = Math.max(b.left - a.right, a.left - b.right);
+      if (!merged || overlap > gap || overlap > height / 2) return null;
+    }
+  }
   const pair = await readRows(reader, strokes, rows);
   if (!pair) return null;
   for (const [i, equation] of pair.entries()) {
@@ -318,6 +348,11 @@ async function recoverPair(reader, strokes, index, bounds) {
 
 async function readPair(reader, strokes, { index, bounds, pairOnly }) {
   const { layout, math } = await reader.recognizePage(strokes, { maxCandidates: 5 });
+  if (pairOnly && math?.length === 1 && layout?.unresolved.length === 0 && !layout.overflow &&
+      !math[0].result.partial && math[0].strokes.length === strokes.length &&
+      strokes.every((_, id) => math[0].strokes.includes(id))) {
+    return recoverPair(reader, strokes, index, bounds, math[0]);
+  }
   if (pairOnly && layout?.unresolved.some(id => id !== index) &&
       (layout.unresolved.includes(index) || math?.some(row => row.strokes.includes(index)))) {
     return recoverPair(reader, strokes, index, bounds);
