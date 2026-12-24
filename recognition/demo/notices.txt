@@ -35,9 +35,9 @@ Trained on InkCommons synthetic ink (MIT) and PluColl (CC BY 4.0, credit
 below), then fine-tuned with real ink from a single consenting writer, which
 is not published. No other ink was used in training.
 
-InkCommons Recognition · M8.11d maths models (pairs and context) and the
+InkCommons Recognition · M8.16 maths models (pairs and context) and the
 M8.11c LaTeX prior
-https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/965393b16ddd5ee1591a12df9d3378c16bbe3893/math
+https://huggingface.co/InkCommons/inkcommons-recognition-preview/tree/ca8fee679ac83ccc5a423c1ca71deb6fe8e00404/math
 Trained on synthetic ink written by InkCommons Cursive (MIT), then
 fine-tuned with a little real ink from a single consenting writer, which is
 not published. No third-party training data.

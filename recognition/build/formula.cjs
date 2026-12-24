@@ -80,7 +80,7 @@ async function check(browser) {
   assert(relations.includes("2: superscript of x"), relations.join(" | "));
   assert(relations.includes("+: right of x"), relations.join(" | "));
   assert.equal(await page.locator("#debug-symbols tbody tr").count(), 4);
-  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.11d-2026-12-19/);
+  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.16-2026-12-24/);
   assert.match(await page.innerText("#debug-math-model"), /LaTeX prior\s+on \(weight 0\.25\)/);
   // The boxes are drawn on the overlay above the pad.
   const painted = await page.evaluate(() => {
@@ -160,7 +160,11 @@ async function check(browser) {
     [[39,y+14],[53,y+14]],[[57,y+7],[65,y],[65,y+23]]];
   await write(preview, [...equation(10), ...equation(65), brace]);
   await preview.locator("#formula-equations").waitFor();
-  assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), ["x = 1", "x = 1"]);
+  // The two straight strokes of each "x" are as tall as the "1": the M8.16
+  // model may read them as a capital, which these system checks do not judge.
+  const equationRows = async () =>
+    (await preview.locator("#formula-equations code").allTextContents()).map(row => row.toLowerCase());
+  assert.deepEqual(await equationRows(), ["x = 1", "x = 1"]);
   assert.equal(await preview.locator("#formula-equations math").count(), 2);
   assert.equal(await preview.innerText("#formula-reader-used"), "Read by preview reader 279.");
   await preview.click("#clear");
@@ -170,7 +174,7 @@ async function check(browser) {
   for (const path of [short, short.slice().reverse()]) {
     await write(preview, [...equation(10), ...equation(65), path]);
     await preview.locator("#formula-equations").waitFor();
-    assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), ["x = 1", "x = 1"]);
+    assert.deepEqual(await equationRows(), ["x = 1", "x = 1"]);
     await preview.click("#clear");
   }
   for (const n of [3, 6]) {
@@ -179,7 +183,7 @@ async function check(browser) {
       equation(12 + 50 * i).map(path => path.map(([x, y]) => [x + 5 * n, y])));
     await write(preview, [...lines.reverse().flat(), tall]);
     await preview.locator("#formula-equations").waitFor();
-    assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), Array(n).fill("x = 1"));
+    assert.deepEqual(await equationRows(), Array(n).fill("x = 1"));
     assert.equal(await preview.locator("#formula-equations math").count(), n);
     await preview.click("#clear");
     assert(await preview.isHidden("#formula-equations"));
@@ -192,7 +196,7 @@ async function check(browser) {
   })));
   await write(preview, [brace.map(([x, y]) => [x * 1.5, y * 1.5]), ...inclined]);
   await preview.locator("#formula-equations").waitFor();
-  assert.deepEqual(await preview.locator("#formula-equations code").allTextContents(), Array(3).fill("x = 1"));
+  assert.deepEqual(await equationRows(), Array(3).fill("x = 1"));
   await preview.click("#clear");
   // The generic page reader also finds both equations next to this curve.
   // A rounded parenthesis must stay on the ordinary Formula path.

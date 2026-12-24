@@ -10,9 +10,9 @@ set -eu
 FUSION_REVISION=b15ff6c2cc19a77c10d37800d5f21761564291a1
 FUSION_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$FUSION_REVISION"
 REVISION=c864e49dde807e672387cb8f9a6e5f5ab3cf75cf
-# The M8.11d maths models under math/ (tag m8.11d-math-preview) and the
+# The M8.16 maths models under math/ (tag m8.16-math-preview) and the
 # unchanged M8.11c LaTeX prior next to them, for the Formula type.
-MATH_REVISION=965393b16ddd5ee1591a12df9d3378c16bbe3893
+MATH_REVISION=ca8fee679ac83ccc5a423c1ca71deb6fe8e00404
 BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$REVISION"
 MATH_BASE="https://huggingface.co/InkCommons/inkcommons-recognition-preview/resolve/$MATH_REVISION"
 FILES="
@@ -25,9 +25,9 @@ ed1260366d9dd503af7c00ec5aea8cbc778be2aff827bd29d033bdeefc9ccc76 model.alphabet.
 4d4607c26bf40c029b440164eb86262c3db4a579b1a44d5a71d0f914df3fa25d lm/math-5.lm
 "
 MATH_FILES="
-16fae4516f05b28568a30eced6445c4ac517b7e3b2c36091f97a08a3d20dfe4f math/pairs.safetensors
+b4857e250dde089000346ae229209f0e16fb4f9afe9efd2fb0d9a6edc8b91f87 math/pairs.safetensors
 548ed5d1cd284e9f3a1cc9ce0e83b2026a62e307a8e77ea069587d5cc4af6fa1 math/pairs.alphabet.txt
-d75180d6e02f5bb99cf072cd2a3506c3abe8f1d30ca1fad75fbb84b6d7e61367 math/context.safetensors
+32692c4d862c67e3fe22f0e97cd1e86c496c8782b2618917af36b781cfd290f4 math/context.safetensors
 446ad6989706cd0ecbbc0d47a9ec737f2c126b1a075790f787d323490e905dd2 math/context.alphabet.txt
 8ef33c4a25c53f2e814130323d3a52198dbd597af9a6c2fca18e134bbcac4dd6 math/latex-prior.tsv
 "
