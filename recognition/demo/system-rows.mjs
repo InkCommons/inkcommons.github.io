@@ -147,21 +147,37 @@ function hasCusp(path, left, top, w, h) {
 function hasCurledEnds(path, left, top, w, h) {
   const down = path[0].y < path.at(-1).y ? path : path.slice().reverse();
   if (down.at(-1).y - down[0].y < 0.85 * h) return false;
-  let previous = 0, upper = Infinity, lower = Infinity, tip = Infinity;
-  let high = -Infinity, low = -Infinity;
-  for (const point of down) {
+  // Locate the indentation first. A shoulder can extend into the middle
+  // band when one curl is much narrower than the other.
+  let previous = 0, tip = Infinity, at = -1;
+  for (const [i, point] of down.entries()) {
     const x = (point.x - left) / w, y = (point.y - top) / h;
     if (y < previous - 0.05) return false;
     previous = Math.max(previous, y);
-    if (y < 0.28) upper = Math.min(upper, x);
-    else if (y < 0.42) high = Math.max(high, x);
-    else if (y <= 0.60) tip = Math.min(tip, x);
-    else if (y <= 0.80) low = Math.max(low, x);
-    else lower = Math.min(lower, x);
+    if (y >= 0.42 && y <= 0.60 && x < tip) {
+      at = i;
+      tip = x;
+    }
   }
-  return (down[0].x - left) / w - upper >= 0.15 &&
-    (down.at(-1).x - left) / w - lower >= 0.15 &&
-    high - Math.max(upper, tip) >= 0.3 && low - Math.max(lower, tip) >= 0.3;
+  if (at < 0) return false;
+  function curl(start, step) {
+    let hook = Infinity, shoulder = -Infinity;
+    for (let i = start; i !== at; i += step) {
+      const x = (down[i].x - left) / w;
+      const y = (down[i].y - top) / h;
+      if (step > 0 ? y < 0.28 : y > 0.80) hook = Math.min(hook, x);
+      else shoulder = Math.max(shoulder, x);
+    }
+    const end = (down[start].x - left) / w;
+    // Measure each turn against its own curl, with a noise floor.
+    const span = Math.max(0.5, Math.max(end, shoulder) - Math.min(hook, tip));
+    if (shoulder - hook < 0.2 * span || shoulder - tip < 0.3 * span) return 0;
+    return (end - hook) / span;
+  }
+  const upper = curl(0, 1), lower = curl(down.length - 1, -1);
+  // One end can stop just after turning, if the other has a full hook.
+  return Math.min(upper, lower) >= 0.15 ||
+    (Math.min(upper, lower) >= 0.05 && Math.max(upper, lower) >= 0.3);
 }
 
 // Accept a slope only if all plausible projections agree on exactly
@@ -182,8 +198,118 @@ function projectedRows(strokes, frame) {
   return best;
 }
 
+// Some writers join the two arcs of a cursive x without a pen lift.
+// Look for a lower-left turn and a diagonal rising to an upper-right
+// turn, with the two arcs bending in opposite directions.
+function joinedTurn(path) {
+  if (path.length < 9) return null;
+  const [{ left, right, top, bottom }] = strokeBounds([path]);
+  const w = right - left, h = bottom - top;
+  if (!h || w < h * 0.5 || w > h * 2) return null;
+  const a = path.findIndex(p => p.y === bottom);
+  const b = path.findIndex((p, i) => i > a && p.y <= top + 0.1 * h);
+  if (a < 3 || b < a + 2 || b > path.length - 4 ||
+      path[a].x > left + w * 0.3 || path[b].x < left + w * 0.7 ||
+      path[0].y > top + 0.4 * h || path.at(-1).y < top + 0.6 * h) return null;
+  if (!path.slice(1, a).some(p => p.x > path[a].x + 0.35 * w) ||
+      !path.slice(b + 1).some(p => p.x < path[b].x - 0.15 * w)) return null;
+  return a + 1;
+}
+
+// A split is a temporary input to the model. Accept only linear readings
+// that keep every symbol on exactly its original ink, including both arcs.
+function matchesInk(candidate, original, stroke, cut, length) {
+  if (candidate.unassigned.length || candidate.symbols.length !== original.symbols.length ||
+      candidate.latex !== candidate.symbols.map(s => s.label).join(" ")) return false;
+  return original.symbols.every(({ ink }, i) => {
+    const expected = ink.flatMap(ref => {
+      if (ref.stroke === stroke) return [
+        { stroke, start: 0, end: cut },
+        { stroke: stroke + 1, start: 0, end: length - cut }
+      ];
+      return [{ ...ref, stroke: ref.stroke > stroke ? ref.stroke + 1 : ref.stroke }];
+    });
+    const actual = candidate.symbols[i].ink;
+    return actual.length === expected.length && expected.every(({stroke, start, end}, j) =>
+      actual[j].stroke === stroke && actual[j].start === start && actual[j].end === end);
+  });
+}
+
+// Bound the retry to one ambiguous symbol in a recovered pair. Keep the
+// decoder's own LaTeX and MathML together, never substitute text in place.
+async function reviewJoinedVariable(reader, line, original, sibling) {
+  const known = label => sibling.symbols.some(s => s.label === label && s.score >= 0.8);
+  const symbols = original.symbols;
+  if (!known("x") || original.latex !== symbols.map(s => s.label).join(" ")) return original;
+  const index = symbols.findIndex(s => s.label === "v" && s.score < 0.6 && s.ink.length === 1);
+  if (index < 0) return original;
+  const { stroke, start, end } = symbols[index].ink[0];
+  const path = line[stroke];
+  if (start !== 0 || end !== path.length) return original;
+  const cut = joinedTurn(path);
+  if (!cut) return original;
+  const split = line.slice();
+  split.splice(stroke, 1, path.slice(0, cut), path.slice(cut));
+  const { candidates, partial } = await reader.recognize(split, { maxCandidates: 5 });
+  if (partial || !candidates.length) return original;
+  const first = candidates[0];
+  const agrees = c => matchesInk(c, original, stroke, cut, path.length) && c.symbols[index].label === "x";
+  if (!agrees(first) || symbols.some((s, i) => i !== index && first.symbols[i].label !== s.label)) return original;
+  let choice = first;
+  // Resolve at most one further weak digit/letter ambiguity, only with
+  // independent support from the isolated stroke and the other equation.
+  for (const candidate of candidates.slice(1)) {
+    if (!agrees(candidate)) continue;
+    const differences = candidate.symbols.flatMap((s, i) => s.label !== first.symbols[i].label ? [i] : []);
+    if (differences.length !== 1) continue;
+    const alt = candidate.symbols[differences[0]], prev = symbols[differences[0]];
+    if (!/^[0-9]$/.test(prev.label) || !(prev.score < 0.6) || !/^[a-z]$/.test(alt.label) ||
+        !known(alt.label) || prev.ink.length !== 1) continue;
+    const { stroke, start, end } = prev.ink[0];
+    const solo = await reader.recognize([line[stroke].slice(start, end)], { maxCandidates: 1 });
+    const single = solo.candidates[0];
+    if (!solo.partial && single?.latex === alt.label && !single.unassigned.length) choice = candidate;
+    break;
+  }
+  return { ...choice, symbols: choice.symbols.map((s, i) => ({ ...s, ink: symbols[i].ink })) };
+}
+
+// A widely spaced operator can split an equation into text and maths.
+// Retry only when the page left extra ink unresolved beside a curled brace.
+// A descender may cross the center, but every stroke must clearly belong
+// to one half and the two envelopes may overlap only slightly.
+async function recoverPair(reader, strokes, index, bounds) {
+  const { top, bottom } = bounds[index];
+  const height = bottom - top, middle = (top + bottom) / 2;
+  const rows = [[], []];
+  for (const [id, box] of bounds.entries()) {
+    if (id === index) continue;
+    const center = (box.top + box.bottom) / 2;
+    if (Math.abs(center - middle) < 0.08 * height ||
+        center < top - 0.15 * height || center > bottom + 0.15 * height) return null;
+    rows[center < middle ? 0 : 1].push(id);
+  }
+  if (rows.some(ids => ids.length < 4 || ids.length > 30)) return null;
+  const overlap = Math.max(...rows[0].map(id => bounds[id].bottom)) -
+    Math.min(...rows[1].map(id => bounds[id].top));
+  if (overlap > 0.08 * height) return null;
+  const pair = await readRows(reader, strokes, rows);
+  if (!pair) return null;
+  for (const [i, equation] of pair.entries()) {
+    const choice = await reviewJoinedVariable(reader, rows[i].map(id => strokes[id]), equation, pair[1 - i]);
+    if (choice !== equation) {
+      pair[i] = choice;
+      break;
+    }
+  }
+  return pair;
+}
+
 async function readPair(reader, strokes, { index, bounds, pairOnly }) {
   const { layout, math } = await reader.recognizePage(strokes, { maxCandidates: 5 });
+  if (pairOnly && layout?.unresolved.length > 1 && layout.unresolved.includes(index)) {
+    return recoverPair(reader, strokes, index, bounds);
+  }
   if (math?.length !== 2 || layout.unresolved.length !== 1 || layout.unresolved[0] !== index) return null;
   const remaining = new Set(strokes.keys());
   remaining.delete(index);
@@ -198,9 +324,11 @@ async function readPair(reader, strokes, { index, bounds, pairOnly }) {
           best.unassigned.length || !/^[^=]+ = [^=]+$/.test(best.latex)) return null;
       const { top, bottom } = bounds[index];
       const middle = (top + bottom) / 2;
-      const y = Math.min(...row.strokes.map(id => bounds[id].top)) / 2 +
-        Math.max(...row.strokes.map(id => bounds[id].bottom)) / 2;
-      if (i === 0 ? y < top || y >= middle : y <= middle || y > bottom) return null;
+      const first = Math.min(...row.strokes.map(id => bounds[id].top));
+      const last = Math.max(...row.strokes.map(id => bounds[id].bottom));
+      const y = (first + last) / 2;
+      const slack = Math.min((last - first) / 4, (bottom - top) / 10);
+      if (i === 0 ? y < top - slack || y >= middle : y <= middle || y > bottom + slack) return null;
     }
   }
   return remaining.size ? null : math.map(row => row.result.candidates[0]);

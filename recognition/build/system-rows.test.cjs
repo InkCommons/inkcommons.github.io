@@ -106,13 +106,84 @@ const assert = require("node:assert/strict");
   for (const curve of [curly, curly.slice().reverse()]) {
     assert.deepEqual(await readSystem(pairReader(), [...lines, curve]), [other, lower]);
   }
+  // One curl may be much narrower, with its shoulder close to the middle.
+  const uneven = [[20,0],[6,10],[0,20],[8,32],[15,39],[20,46],[10,54],
+    [16,65],[16,74],[13,90],[20,100]].map(([x,y]) => ({x,y}));
+  for (const path of [uneven, uneven.map(({x,y}) => ({x,y:100-y}))]) {
+    for (const curve of [path, path.slice().reverse()]) {
+      assert.deepEqual(await readSystem(pairReader(), [...lines, curve]), [other, lower]);
+    }
+  }
+  // An endpoint can fall just short of the center of the outer equation.
+  const short = uneven.map(({x,y}) => ({x,y:22 + 0.78 * y}));
+  assert.deepEqual(await readSystem(pairReader(), [...lines, short]), [other, lower]);
   for (const invalid of [{ ...lower, unassigned: [3] }, { ...lower, latex: "y =" }]) {
     assert.equal(await readSystem(pairReader(invalid), [...lines, curly]), null);
   }
+  // A page split can leave a minus sign unresolved and a separate text
+  // fragment on the left. Descenders can slightly overlap the next line.
+  const interrupted = { recognizePage: async () => ({ math: [], layout: { unresolved: [1,8] } }),
+    recognize: async paths => ({ candidates: [paths[0][0].y === 10 ? other : lower] }) };
+  const overlapping = structuredClone(lines);
+  overlapping[3][1].y = 66;
+  const before = structuredClone(overlapping);
+  assert.deepEqual(await readSystem(interrupted, [...overlapping, uneven]), [other, lower]);
+  assert.deepEqual(overlapping, before);
+  const crossing = structuredClone(lines);
+  crossing[3][1].y = 90;
+  assert.equal(await readSystem(interrupted, [...crossing, uneven]), null);
+  const partial = { ...interrupted, recognize: async () => ({ partial: true, candidates: [other] }) };
+  assert.equal(await readSystem(partial, [...overlapping, uneven]), null);
+  // Synthetic paired arcs, connected by a diagonal with no pen lift.
+  const joined = [[0,5],[5,1],[9,4],[10,10],[6,16],[0,20],[4,16],[13,7],
+    [18,0],[14,6],[13,12],[17,16],[20,15]].map(([x,y]) => ({x:x+30,y:y+65}));
+  const candidate = (labels, paths, split = false) => {
+    const symbols = labels.map((label, i) => ({
+      label, score: 0.9,
+      ink: (split && !i ? [0,1] : [i + Number(split)]).map(stroke => ({
+        stroke, start: 0, end: paths[stroke].length
+      }))
+    }));
+    return { symbols, latex: labels.join(" "), unassigned: [], mathml: labels.join("") };
+  };
+  const joinedInk = [...lines.slice(0,4), joined, ...lines.slice(5), uneven];
+  const retryReader = (isolated, incomplete = false) => ({ ...interrupted, recognize: async paths => {
+    if (paths.length === 1) return { candidates: [candidate([isolated], paths)] };
+    if (paths[0][0].y === 10) return { candidates: [candidate(["x","y","=","5"], paths)] };
+    if (paths.length === 4) {
+      const weak = candidate(["v","1","=","3"], paths);
+      weak.symbols[0].score = weak.symbols[1].score = 0.5;
+      return { candidates: [weak] };
+    }
+    const first = candidate(["x","1","=","3"], paths, true);
+    const next = candidate(["x","y","=","3"], paths, true);
+    if (incomplete) next.symbols[1].ink[0].end--;
+    return { candidates: [first, next] };
+  } });
+  const unchanged = structuredClone(joinedInk);
+  const result = await readSystem(retryReader("y"), joinedInk);
+  assert.deepEqual(joinedInk, unchanged);
+  assert.equal(result[1].latex, "x y = 3");
+  assert.equal(result[1].mathml, "xy=3");
+  assert.deepEqual(result[1].symbols[0].ink, [{stroke:0, start:0, end:joined.length}]);
+  assert.equal((await readSystem(retryReader("g"), joinedInk))[1].latex, "x 1 = 3");
+  assert.equal((await readSystem(retryReader("y", true), joinedInk))[1].latex, "x 1 = 3");
+  const noSupport = retryReader("y");
+  const recognize = noSupport.recognize;
+  noSupport.recognize = async paths => paths[0][0].y === 10
+    ? { candidates: [candidate(["a","b","=","5"], paths)] } : recognize(paths);
+  assert.equal((await readSystem(noSupport, joinedInk))[1].latex, "v 1 = 3");
+  const plainV = [...joinedInk];
+  plainV[4] = [{x:30,y:65}, {x:40,y:85}, {x:50,y:65}];
+  assert.equal((await readSystem(retryReader("y"), plainV))[1].latex, "v 1 = 3");
   // The curl must span both equations, not sit above or below them.
   const shifted = curly.map(({x, y}) => ({ x, y: y + 80 }));
   assert.equal(await readSystem(pairReader(), [...lines, shifted]), null);
   const ordinary = [
+    uneven.map(({x,y}) => ({x: y === 90 ? 16 : x, y})), // no lower hook
+    uneven.map(({x,y}) => ({x: y === 54 ? 16 : x, y})), // no indentation
+    uneven.map(({x,y}) => ({x: y === 90 ? 15.9 : x, y})), // negligible turn
+    uneven.map(({x,y}) => ({x,y:y === 65 ? 42 : y})), // backtracking
     curly.map(({y}) => ({x: 16 * (1 - Math.sin(Math.PI * y / 100)), y})),
     curly.map(({y}) => ({x: 16 * y / 100, y})),
     curly.map(({x,y}) => ({x: 16 - x, y})),
