@@ -181,10 +181,14 @@ async function check(browser) {
   const curly = [[16,0],[4,12],[2,22],[12,34],[15,39],[3,52],[9,68],[10,75],[1,90],[0,95],[5,100]];
   const second = equation(65);
   second[4] = [[56,70],[59,66],[64,65],[69,67],[70,71],[68,75],[56,88],[70,88]];
-  await write(preview, [...equation(10), ...second, curly]);
-  await preview.locator("#formula-equations").waitFor();
-  assert.deepEqual(await equationRows(), ["x = 1", "x = 2"]);
-  await preview.click("#clear");
+  // The lower curl can be narrower and the upper shoulder can lie near the middle.
+  const uneven = [[20,0],[6,10],[0,20],[8,32],[15,39],[20,46],[10,54],[16,65],[16,74],[13,90],[20,100]];
+  for (const path of [curly, uneven]) {
+    await write(preview, [...equation(10), ...second, path]);
+    await preview.locator("#formula-equations").waitFor();
+    assert.deepEqual(await equationRows(), ["x = 1", "x = 2"]);
+    await preview.click("#clear");
+  }
   for (const n of [3, 6]) {
     const tall = brace.map(([x, y]) => [x * n / 2, y * n / 2]);
     const lines = Array.from({ length: n }, (_, i) =>
