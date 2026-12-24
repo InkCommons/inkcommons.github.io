@@ -114,6 +114,12 @@ const assert = require("node:assert/strict");
       assert.deepEqual(await readSystem(pairReader(), [...lines, curve]), [other, lower]);
     }
   }
+  // A full upper hook and a lower shoulder that bends inward and
+  // finishes vertically, without turning back out at the pen lift.
+  const upright = [...curly.slice(0, 8), {x:4,y:88}, {x:4,y:100}];
+  for (const curve of [upright, upright.slice().reverse()]) {
+    assert.deepEqual(await readSystem(pairReader(), [...lines, curve]), [other, lower]);
+  }
   // An endpoint can fall just short of the center of the outer equation.
   const short = uneven.map(({x,y}) => ({x,y:22 + 0.78 * y}));
   assert.deepEqual(await readSystem(pairReader(), [...lines, short]), [other, lower]);
@@ -124,6 +130,7 @@ const assert = require("node:assert/strict");
   // fragment on the left. Descenders can slightly overlap the next line.
   const interrupted = { recognizePage: async () => ({ math: [], layout: { unresolved: [1,8] } }),
     recognize: async paths => ({ candidates: [paths[0][0].y === 10 ? other : lower] }) };
+  assert.deepEqual(await readSystem(interrupted, [...lines, upright]), [other, lower]);
   const overlapping = structuredClone(lines);
   overlapping[3][1].y = 66;
   // The page reader may absorb the brace as a symbol in a third
@@ -192,6 +199,11 @@ const assert = require("node:assert/strict");
   const shifted = curly.map(({x, y}) => ({ x, y: y + 80 }));
   assert.equal(await readSystem(pairReader(), [...lines, shifted]), null);
   const ordinary = [
+    [...upright.slice(0, 8), {x:10,y:100}], // no inward turn
+    [...upright.slice(0, 8), {x:4,y:100}], // diagonal cut short
+    [...upright.slice(0, 8), {x:4,y:98}, {x:4,y:100}], // tiny vertical jitter
+    [{x:2,y:0}, ...upright.slice(1)], // no upper hook
+    upright.map(({x,y}) => ({x: y === 52 ? 11 : x, y})), // no central cusp
     uneven.map(({x,y}) => ({x: y === 90 ? 16 : x, y})), // no lower hook
     uneven.map(({x,y}) => ({x: y === 54 ? 16 : x, y})), // no indentation
     uneven.map(({x,y}) => ({x: y === 90 ? 15.9 : x, y})), // negligible turn

@@ -171,10 +171,20 @@ function hasCurledEnds(path, left, top, w, h) {
     const end = (down[start].x - left) / w;
     // Measure each turn against its own curl, with a noise floor.
     const span = Math.max(0.5, Math.max(end, shoulder) - Math.min(hook, tip));
-    if (shoulder - hook < 0.2 * span || shoulder - tip < 0.3 * span) return 0;
+    if (shoulder - hook < 0.2 * span || shoulder - tip < 0.3 * span) return null;
     return (end - hook) / span;
   }
   const upper = curl(0, 1), lower = curl(down.length - 1, -1);
+  if (upper === null || lower === null) return false;
+  // With a full upper hook, the lower curl can end vertically after
+  // bending back in. Require a sustained stem to exclude pen-up jitter.
+  if (upper >= 0.3 && lower < 0.05) {
+    const end = down.at(-1);
+    for (let i = down.length - 2; i > at; i--) {
+      if (Math.abs(down[i].x - end.x) > 0.06 * w) break;
+      if (end.y - down[i].y >= 0.06 * h) return true;
+    }
+  }
   // One end can stop just after turning, if the other has a full hook.
   return Math.min(upper, lower) >= 0.15 ||
     (Math.min(upper, lower) >= 0.05 && Math.max(upper, lower) >= 0.3);
