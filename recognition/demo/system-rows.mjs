@@ -112,18 +112,24 @@ function possibleBrace(strokes) {
   const { left, right, top, bottom } = bounds[index];
   const w = right - left, h = bottom - top;
   if (h <= 0 || w < h * 0.06 || w > h * 0.28) return null;
-  // The generic page reader can also find two rows beside a parenthesis.
-  // Match the brace detector's two inset shoulders, in either pen direction.
   const path = strokes[index];
+  if (hasCusp(path, left, top, w, h)) return { index, bounds };
+  if (strokes.length <= 61 && hasCurledEnds(path, left, top, w, h)) {
+    return { index, bounds, pairOnly: true };
+  }
+  return null;
+}
+
+function hasCusp(path, left, top, w, h) {
   const first = path[0], last = path[path.length - 1];
   // One end can stop at the shoulder. Keep a full hook at the other end.
   if (Math.max(first.x, last.x) < left + 0.68 * w ||
       Math.min(first.x, last.x) < left + 0.4 * w ||
-      Math.abs(first.y - last.y) < 0.85 * h) return null;
+      Math.abs(first.y - last.y) < 0.85 * h) return false;
   let upper = false, tip = false, lower = false;
   for (const point of path) {
     const x = (point.x - left) / w, y = (point.y - top) / h;
-    if ((y < 0.4 || y > 0.6) && x < 0.18) return null;
+    if ((y < 0.4 || y > 0.6) && x < 0.18) return false;
     if (y >= 0.43 && y <= 0.57 && x <= 0.1) tip = true;
     // Require shoulders close to the cusp. A round parenthesis can also
     // have inset points near its ends, especially with sparse sampling.
@@ -132,7 +138,30 @@ function possibleBrace(strokes) {
       if (y >= 0.57 && y <= 0.70) lower = true;
     }
   }
-  return upper && tip && lower ? { index, bounds } : null;
+  return upper && tip && lower;
+}
+
+// A rounded brace can reach farther left at its hooks than at its cusp.
+// In pen order from top to bottom, require two left curls, two right
+// shoulders and an indentation between them. A parenthesis has no shoulders.
+function hasCurledEnds(path, left, top, w, h) {
+  const down = path[0].y < path.at(-1).y ? path : path.slice().reverse();
+  if (down.at(-1).y - down[0].y < 0.85 * h) return false;
+  let previous = 0, upper = Infinity, lower = Infinity, tip = Infinity;
+  let high = -Infinity, low = -Infinity;
+  for (const point of down) {
+    const x = (point.x - left) / w, y = (point.y - top) / h;
+    if (y < previous - 0.05) return false;
+    previous = Math.max(previous, y);
+    if (y < 0.28) upper = Math.min(upper, x);
+    else if (y < 0.42) high = Math.max(high, x);
+    else if (y <= 0.60) tip = Math.min(tip, x);
+    else if (y <= 0.80) low = Math.max(low, x);
+    else lower = Math.min(lower, x);
+  }
+  return (down[0].x - left) / w - upper >= 0.15 &&
+    (down.at(-1).x - left) / w - lower >= 0.15 &&
+    high - Math.max(upper, tip) >= 0.3 && low - Math.max(lower, tip) >= 0.3;
 }
 
 // Accept a slope only if all plausible projections agree on exactly
@@ -153,14 +182,26 @@ function projectedRows(strokes, frame) {
   return best;
 }
 
-async function readPair(reader, strokes, brace) {
+async function readPair(reader, strokes, { index, bounds, pairOnly }) {
   const { layout, math } = await reader.recognizePage(strokes, { maxCandidates: 5 });
-  if (math?.length !== 2 || layout.unresolved.length !== 1 || layout.unresolved[0] !== brace) return null;
+  if (math?.length !== 2 || layout.unresolved.length !== 1 || layout.unresolved[0] !== index) return null;
   const remaining = new Set(strokes.keys());
-  remaining.delete(brace);
-  for (const row of math) {
-    if (!row.strokes.length || row.result.partial || !row.result.candidates[0]?.latex.includes("=")) return null;
+  remaining.delete(index);
+  for (const [i, row] of math.entries()) {
+    const best = row.result.candidates[0];
+    if (!row.strokes.length || row.result.partial || !best?.latex.includes("=")) return null;
     for (const id of row.strokes) if (!remaining.delete(id)) return null;
+    if (pairOnly) {
+      // The more permissive shape needs a complete equation on each side
+      // of the middle of the brace, with no leftover symbols.
+      if (row.strokes.length < 4 || row.strokes.length > 30 ||
+          best.unassigned.length || !/^[^=]+ = [^=]+$/.test(best.latex)) return null;
+      const { top, bottom } = bounds[index];
+      const middle = (top + bottom) / 2;
+      const y = Math.min(...row.strokes.map(id => bounds[id].top)) / 2 +
+        Math.max(...row.strokes.map(id => bounds[id].bottom)) / 2;
+      if (i === 0 ? y < top || y >= middle : y <= middle || y > bottom) return null;
+    }
   }
   return remaining.size ? null : math.map(row => row.result.candidates[0]);
 }
@@ -171,11 +212,14 @@ export async function readSystem(reader, strokes) {
   const frame = possibleBrace(strokes);
   if (!frame) return null;
   const rows = separateRows(frame.bounds, frame.index);
+  if (frame.pairOnly) {
+    return rows === null ? readPair(reader, strokes, frame) : null;
+  }
   if (rows?.length) {
     const equations = await readRows(reader, strokes, rows);
     if (equations) return equations;
   } else if (rows === null && strokes.length <= 61) {
-    const pair = await readPair(reader, strokes, frame.index);
+    const pair = await readPair(reader, strokes, frame);
     if (pair) return pair;
   }
 

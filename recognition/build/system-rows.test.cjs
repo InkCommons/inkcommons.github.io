@@ -91,5 +91,35 @@ const assert = require("node:assert/strict");
     math: [[1,2,3,4], ids].map(strokes => ({ strokes, result: { candidates: [other] } })) }) });
   assert.deepEqual(await readSystem(page([5,6,7,8]), pairInk), [other, other]);
   assert.equal(await readSystem(page([4,6,7,8]), pairInk), null);
+  // A flowing brace can curl back farther than its central indentation.
+  // Keep the page reader responsible for recognizing both complete equations.
+  const curly = [[16,0],[4,12],[2,22],[12,34],[15,39],[3,52],
+    [9,68],[10,75],[1,90],[0,95],[5,100]].map(([x,y]) => ({ x, y }));
+  const lines = [10,65].flatMap(y => [30,45,60,75].map(x => [{x,y}, {x,y:y+22}]));
+  const lower = { ...other, latex: "y = 4" };
+  const pairReader = (bottom = lower) => ({ recognizePage: async () => ({
+    layout: { unresolved: [8] },
+    math: [[0,1,2,3], [4,5,6,7]].map((strokes, i) => ({
+      strokes, result: { candidates: [i ? bottom : other] }
+    }))
+  }) });
+  for (const curve of [curly, curly.slice().reverse()]) {
+    assert.deepEqual(await readSystem(pairReader(), [...lines, curve]), [other, lower]);
+  }
+  for (const invalid of [{ ...lower, unassigned: [3] }, { ...lower, latex: "y =" }]) {
+    assert.equal(await readSystem(pairReader(invalid), [...lines, curly]), null);
+  }
+  // The curl must span both equations, not sit above or below them.
+  const shifted = curly.map(({x, y}) => ({ x, y: y + 80 }));
+  assert.equal(await readSystem(pairReader(), [...lines, shifted]), null);
+  const ordinary = [
+    curly.map(({y}) => ({x: 16 * (1 - Math.sin(Math.PI * y / 100)), y})),
+    curly.map(({y}) => ({x: 16 * y / 100, y})),
+    curly.map(({x,y}) => ({x: 16 - x, y})),
+    curly.map(({x,y}) => ({x: y === 52 ? 12 : x, y})),
+  ];
+  for (const mark of ordinary) {
+    assert.equal(await readSystem(pairReader(), [...lines, mark]), null);
+  }
   console.log("Braced systems preserve stroke order and require complete equations.");
 })();
