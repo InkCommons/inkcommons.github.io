@@ -56,3 +56,9 @@ button.primary:enabled:hover { background: var(--red); border-color: var(--red) 
 .formula-extras summary { cursor: pointer; min-height: 32px; line-height: 32px }
 .formula-extras summary .icon-slot { vertical-align: -4px; margin-inline-end: 6px; color: var(--copy) }
 .formula-model-ink svg { display: block; max-width: 100%; height: auto; max-height: 160px; color: var(--ink) }
+/* One-line prompts (capture/one-line.mjs, Capture and Evaluate): may not fit, or written on two rows. */
+.line-note:not([hidden]) { display: block; margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--red); background: var(--hover); font-size: 14px }
+.line-note p { margin: 0 0 8px; max-width: 62ch; color: var(--ink) }
+.line-note-actions { display: flex; flex-wrap: wrap; gap: 8px }
+.line-note-actions button { min-height: 36px; padding: 6px 12px; font-size: 14px }
+.line-note-actions button[hidden] { display: none }

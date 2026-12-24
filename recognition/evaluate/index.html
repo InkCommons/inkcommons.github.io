@@ -10,18 +10,18 @@
   <link rel="icon" href="../../assets/inkcommons-avatar.png">
   <script src="../../theme.js?v=2"></script>
   <script src="../../lang.js?v=1"></script>
-  <script src="../../i18n/common.js?v=6"></script>
+  <script src="../../i18n/common.js?v=oneline2"></script>
   <script src="../../i18n/recognition-evaluate.js?v=20"></script>
   <script src="../../i18n/recognition-consent.js?v=6"></script>
   <script src="../../i18n/recognition-path.js?v=4"></script>
   <link rel="stylesheet" href="../../styles.css?v=lang1">
   <link rel="stylesheet" href="../../guide.css?v=lang1">
   <link rel="stylesheet" href="../pad.css?v=11">
-  <link rel="stylesheet" href="../prompts.css?v=2">
+  <link rel="stylesheet" href="../prompts.css?v=3">
   <link rel="stylesheet" href="../consent.css?v=5">
   <link rel="stylesheet" href="../path/path.css?v=2">
   <link rel="stylesheet" href="evaluate.css?v=11">
-  <script type="module" src="evaluate.js?v=31"></script>
+  <script type="module" src="evaluate.js?v=32"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -123,12 +123,28 @@
              s z c o v w x u look alike in print. Off by default (its toggle is in
              the settings), remembered, never recorded (../cursive-prompt.js). -->
         <div id="cursive-prompt" class="cursive-prompt" hidden></div>
+        <!-- A one-line prompt that may not fit the pad at this writing size
+             (one-line.mjs): say so before writing, with the remedies. -->
+        <div id="fit-note" class="line-note" role="status" hidden>
+          <p data-i18n="prompt.fit.note">This line may not fit on one row of the pad at this writing size. Written on two rows, it can’t be read as one line.</p>
+          <div class="line-note-actions">
+            <button type="button" id="fit-smaller"><span data-icon="xheight"></span><span class="label" data-i18n="prompt.fit.smaller">Write smaller to fit</span></button>
+            <button type="button" id="fit-fullscreen"><span data-icon="fullscreen-enter"></span><span class="label" data-i18n="prompt.fit.fullscreen">Use full screen</span></button>
+          </div>
+        </div>
         <div class="sheet">
           <canvas id="pad" aria-label="Handwriting pad" data-i18n-aria-label="evaluate.pad" aria-describedby="hint task" data-i18n="evaluate.pad.fallback">Drawing requires a pen, finger or mouse.</canvas>
         </div>
         <!-- Prompt, pad, then the actions right under the pad (the primary
              one at its right edge, where a line of writing ends), then the
              settings: the order the hand moves, and the keyboard order. -->
+        <!-- Ink on more than one row for a one-line prompt: a notice, never a block. -->
+        <div id="rows-note" class="line-note" role="status" hidden>
+          <p data-i18n="prompt.rows.note">This text should fit on one line. Clear it and write it again on one line, or keep it as written.</p>
+          <div class="line-note-actions">
+            <button type="button" id="rows-redo"><span data-icon="clear"></span><span class="label" data-i18n="prompt.rows.redo">Clear and write again</span></button>
+          </div>
+        </div>
         <div class="controls pad-actions">
           <button type="button" id="undo" disabled data-i18n-title="evaluate.undo.title" title="Remove the last stroke (Ctrl+Z)"><span data-icon="undo"></span><span class="label" data-i18n="evaluate.undo">Undo stroke</span></button>
           <button type="button" id="clear" disabled data-i18n-title="evaluate.clear" title="Clear"><span data-icon="clear"></span><span class="label" data-i18n="evaluate.clear">Clear</span></button>
