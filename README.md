@@ -317,7 +317,7 @@ A single file replays at once under the pad, with the same controls as the priva
 
 Adapt is a step of [Evaluate recognition](#evaluate-recognition), described there. The former page `/recognition/adapt/` redirects to `/recognition/evaluate/?adapt=1`, keeping `?local` and `?lang`, so old links still work.
 
-The following Playwright checks use synthetic ink and require the local bundle. `just check-model` fetches the model, with the maths models for `formula.cjs`, and runs all of them. CI runs the same recipe in its `model-checks` job, with the model cached per Hub revision and its hashes checked on every run. They exercise download failure and retry, offline recognition, digits in Number mode, the maths language model in Inline maths, formulas in the Formula type, the debug panel, multi-line ink and Open InkML, and the adaptation step with the real model: rebuild with a held-out split, readings before and after, the contribution ZIP, the .icwa download, saving, loading and reset.
+The following Playwright checks use synthetic ink and require the local bundle. `just check-model` fetches the model, with the maths models for `formula.cjs`, and runs all of them. CI runs the same recipe in its `model-checks` job, with the model cached per Hub revision and its hashes checked on every run. They exercise download failure and retry, offline recognition, digits in Number mode, the maths language model in Inline maths, formulas in the Formula type, the debug panel, multi-line ink and Open InkML, page analysis and editing with the shipped recogniser (`recognition/build/page-api.cjs`), and the adaptation step with the real model: rebuild with a held-out split, readings before and after, the contribution ZIP, the .icwa download, saving, loading and reset.
 
 ```sh
 node recognition/build/check.cjs http://127.0.0.1:8000/
@@ -352,10 +352,13 @@ The page also accepts a link with the word and settings, for example [`?text=pet
 
 ### Rebuild recognition
 
-To reproduce the checked-in WebAssembly and ES modules, use Rust 1.98.1 and a checkout of [InkCommons Recognition](https://github.com/InkCommons/inkcommons-recognition) containing the commit pinned in `recognition/build/rebuild.sh`. The script builds a temporary archive of that commit. The script also builds `recognition/school/school-replay.wasm` and copies `school-replay.mjs`. It builds the maths module `recognition/demo/math.wasm` and copies `math.mjs` too. The writer API is part of `recognizer.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+The recogniser `recognition/demo/recognizer.wasm` is one module for line reading, test-time augmentation (TTA) and page analysis and editing (ADR 0050 of InkCommons Recognition), 806,525 bytes (349,652 with gzip -9), with its wrapper `recognizer.mjs`. `recognition/build/rebuild-recognizer.sh` builds both from the commit it pins with the engine's own `scripts/build-wasm.sh`: Rust 1.98.1 (`RUSTUP_TOOLCHAIN`), the `wasm` Cargo profile and the pinned Binaryen 133 `wasm-opt`, whose archive the engine checks by SHA-256 and caches in `~/.cache/inkcommons`. Two runs give the same bytes. `recognition/demo/model.js` checks the module's SHA-256 before use and fetches it under a query made from that hash, so a cached older module is never checked against the new pin. The demo never turns TTA on by itself: **Augmented final reading (3 variants)** offers it on the demo page only, as ADR 0053 recommends; Evaluate never uses it.
+
+`recognition/build/rebuild.sh` reproduces the other modules from an earlier commit with Rust 1.98.1: the school player `recognition/school/school-replay.wasm` and `school-replay.mjs`, and the classic maths module `recognition/demo/math.wasm` and `math.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
 
 ```sh
-rustup target add wasm32-unknown-unknown
+rustup target add --toolchain 1.98.1 wasm32-unknown-unknown
+ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild-recognizer.sh
 ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild.sh
 ```
 

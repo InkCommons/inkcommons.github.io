@@ -306,6 +306,9 @@ function read() {
     revision, outputType: outputType.value, strokes: readingInk().map(stroke => stroke.points),
     preview: isFormula() && formulaReader.value === "279",
     debug: debugView.enabled, multiline: !isFormula(),
+    // Test-time augmentation with 3 variants (ADR 0053 of InkCommons
+    // Recognition), only when chosen. The recogniser rejects it with debug.
+    tta: !isFormula() && !debugView.enabled && document.querySelector("#tta-mode").checked,
   });
 }
 
@@ -451,7 +454,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=cases279", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=page396", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();

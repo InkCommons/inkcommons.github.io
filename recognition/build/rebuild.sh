@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+# math.wasm, school-replay.wasm and their modules. recognizer.wasm and
+# recognizer.mjs come from rebuild-recognizer.sh at a later revision.
 cd "$(dirname "$0")"
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # InkCommons Recognition main after #194 (M5.2b line segmentation:
@@ -29,7 +31,6 @@ tar -xf "$tmp/engine.tar" -C "$tmp"
     # Match scripts/build-wasm.sh without the optional Binaryen pass.
     export CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_STRIP=symbols
     export RUSTFLAGS="--remap-path-prefix=$tmp=engine --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=registry"
-    cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm --example school_replay
     cargo build --locked --release --target-dir target --target wasm32-unknown-unknown -p inkcommons-wasm --example math
     # The text prompt pools (data/prompts/text-v2), checked against the model alphabet.
@@ -37,10 +38,9 @@ tar -xf "$tmp/engine.tar" -C "$tmp"
         text-prompts data/prompts/text-v2 text-prompts.js >/dev/null
 )
 release="$tmp/target/wasm32-unknown-unknown/release"
-cp "$release/inkcommons_wasm.wasm" ../demo/recognizer.wasm
 cp "$release/examples/math.wasm" ../demo/math.wasm
-chmod 644 ../demo/recognizer.wasm ../demo/math.wasm
-cp "$tmp/crates/wasm/js/recognizer.mjs" "$tmp/crates/wasm/js/persistence.mjs" "$tmp/crates/wasm/js/collection.mjs" \
+chmod 644 ../demo/math.wasm
+cp "$tmp/crates/wasm/js/persistence.mjs" "$tmp/crates/wasm/js/collection.mjs" \
     "$tmp/crates/wasm/js/math.mjs" "$tmp/LICENSE" ../demo/
 cp "$release/examples/school_replay.wasm" ../school/school-replay.wasm
 chmod 644 ../school/school-replay.wasm

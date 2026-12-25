@@ -44,6 +44,15 @@ export async function loadFusion(local) {
   });
 }
 
+// One module for lines, TTA and pages (InkCommons Recognition ADR 0050),
+// built by ../build/rebuild-recognizer.sh. The query changes with the
+// SHA-256, so a browser never checks a cached older module against it.
+const RECOGNIZER_SHA256 = "7c62e03f0f992a1a7d0641c6192824efaf82a3f4328dc831c66bca58d0b0d129";
+function recognizerModule() {
+  const url = new URL(`./recognizer.wasm?v=${RECOGNIZER_SHA256.slice(0, 8)}`, import.meta.url);
+  return cached(url, async url => WebAssembly.compile(await checked(url, RECOGNIZER_SHA256)));
+}
+
 export async function loadRecognizer(local, language, demo = false) {
   if (language !== "en" && language !== "fr") throw new RangeError("Unsupported language");
   const base = local ? new URL("./model/", import.meta.url) : MODEL_BASE_URL;
@@ -51,7 +60,7 @@ export async function loadRecognizer(local, language, demo = false) {
   // Each reader owns one LM. Keep the reader instead of a second copy of the LM bytes.
   return cached(new URL(`lm/${language}-4.lm`, trajectory), async () => {
     const [wasm, weights, alphabet, lm] = await Promise.all([
-      cached(new URL("./recognizer.wasm", import.meta.url), async url => WebAssembly.compile(await bytes(url))),
+      recognizerModule(),
       cached(new URL("model.safetensors", trajectory), demo
         ? url => checked(url, "1b8f1caf81c95dd390c02927c125e3b30c68eab52024a757a4c2e4bab244f4c2") : bytes),
       cached(new URL("model.alphabet.txt", base), bytes),
@@ -72,7 +81,7 @@ export async function loadMathReader(local) {
   const base = local ? new URL("./model/", import.meta.url) : MODEL_BASE_URL;
   return cached(new URL("lm/math-5.lm", base), async url => {
     const [wasm, weights, alphabet, mathLm] = await Promise.all([
-      cached(new URL("./recognizer.wasm", import.meta.url), async url => WebAssembly.compile(await bytes(url))),
+      recognizerModule(),
       cached(new URL("model.safetensors", base), bytes),
       cached(new URL("model.alphabet.txt", base), bytes),
       bytes(url),

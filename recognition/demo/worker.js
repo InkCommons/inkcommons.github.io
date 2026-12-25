@@ -1,6 +1,6 @@
 import { hasFractionShape, fractionFallback, mixedReading } from "./mixed-reading.mjs";
 import { continuousRun, fuseLine } from "./fusion.mjs";
-import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=cases279";
+import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=page396";
 
 let model, local, language, demo;
 self.onmessage = async ({ data }) => {
@@ -28,6 +28,8 @@ self.onmessage = async ({ data }) => {
     model ??= await loadRecognizer(local, language, demo);
     const reader = await readerFor(outputType);
     const settings = decoding(model.options, outputType);
+    // Only the demo offers test-time augmentation, never by default.
+    if (demo && data.tta === true && !debug) settings.tta = { variants: 3 };
     // The model and settings let the evaluate page record how each reading was made.
     const languageModel = reader === model.reader ? (outputType === "number" ? null : `lm/${language}-4.lm`) : "lm/math-5.lm";
     const inputLanguage = language;
