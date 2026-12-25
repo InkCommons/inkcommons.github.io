@@ -299,5 +299,48 @@ const assert = require("node:assert/strict");
   for (const mark of ordinary) {
     assert.equal(await readSystem(pairReader(), [...lines, mark]), null);
   }
+  // A slightly S-shaped brace: the upper arm curls left past its
+  // shoulder, the lower one swings far right. It reaches down past the
+  // lower row, so a high digit there sits close to its middle. The page
+  // splits a row at a wide operator. The same two rows must be read
+  // whether the brace is drawn first, between the rows or last.
+  const sOutline = [[0.8,0],[0.45,0.03],[0.2,0.08],[0.15,0.14],[0.25,0.2],[0.45,0.27],
+    [0.5,0.33],[0.4,0.39],[0.2,0.44],[0.02,0.48],[0,0.49],[0.15,0.5],[0.5,0.53],
+    [0.85,0.58],[0.95,0.64],[0.9,0.72],[0.88,0.82],[0.92,0.92],[1,1]];
+  const outlineAt = (outline, top, height) => outline.map(([x,y]) => ({ x: x * height / 10, y: top + y * height }));
+  const sBrace = outlineAt(sOutline, 20, 100);
+  const fragmented = (rowOf = ids => ids) => ({
+    recognizePage: async () => ({ layout: { unresolved: [1] },
+      math: [[2,3], [4,5,8], [6,7]].map(strokes => ({ strokes: rowOf(strokes), result: { candidates: [other] } })) }),
+    recognize: async paths => ({ candidates: [paths[0][0].y === 10 ? other : lower] })
+  });
+  const tall = structuredClone(lines);
+  tall[7] = [{x:75,y:58}, {x:75,y:87}];
+  for (const at of [0, 4, 8]) {
+    const ink = [...tall.slice(0, at), sBrace, ...tall.slice(at)];
+    const before = structuredClone(ink);
+    assert.deepEqual(await readSystem(fragmented(), ink), [other, lower]);
+    assert.deepEqual(ink, before);
+  }
+  // Without the curl, or with the lower arm cut short, it is no brace.
+  const flat = sOutline.map(([x,y]) => [y < 0.4 && x < 0.45 ? 0.45 : x, y]);
+  const stub = sOutline.map(([x,y]) => [y === 1 ? 0.3 : x, y]);
+  const arc = sOutline.map(([,y]) => [1 - Math.sin(Math.PI * y), y]);
+  for (const outline of [flat, stub, arc]) {
+    assert.equal(await readSystem(fragmented(), [...tall, outlineAt(outline, 20, 100)]), null);
+  }
+  // Two regions from the page stay its own answer, even when they
+  // disagree with the geometry. An incomplete equation is never read.
+  const twoRegions = { ...fragmented(), recognizePage: async () => ({ layout: { unresolved: [8] },
+    math: [[0,1,2,3,4], [5,6,7]].map(strokes => ({ strokes, result: { candidates: [other] } })) }) };
+  assert.deepEqual(await readSystem(twoRegions, [...tall, sBrace]), [other, other]);
+  assert.equal(await readSystem({ ...fragmented(), recognize: async () => ({ candidates: [{ ...other, latex: "x +" }] }) },
+    [...tall, sBrace]), null);
+  // A stroke on the brace's middle, with no empty band around it, or a
+  // row far from the middle half, keeps the pair unread.
+  const centered = structuredClone(tall);
+  centered[7] = [{x:75,y:60}, {x:75,y:80}];
+  assert.equal(await readSystem(fragmented(), [...centered, outlineAt(sOutline, 25, 90)]), null);
+  assert.equal(await readSystem(fragmented(), [...tall, outlineAt(sOutline, -60, 160)]), null);
   console.log("Braced systems preserve stroke order and require complete equations.");
 })();
