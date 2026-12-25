@@ -198,6 +198,8 @@ window.InkCommonsI18n.add({
     "demo.linked": "La partie associée à cette lettre apparaît en rouge.",
     "demo.unlinked": "Le tracé d’origine est affiché en entier. Le lien avec cette lettre est incertain.",
     "demo.debug.toggle": "Mode debug",
+    "demo.tta.toggle": "Lecture finale augmentée (3 variantes)",
+    "demo.tta.note": "Relit aussi l’encre penchée dans les deux sens et garde le texte le plus probable. Plus lent. Désactivée par défaut, et sans effet en mode debug ou pour les formules.",
     "demo.debug.toggle.note": "Montre comment la reconnaissance a lu votre encre : boîtes des lettres, trames et scores.",
     "demo.debug.title": "Comment c’est lu",
     "demo.debug.empty": "Écrivez ou essayez l’exemple : les détails s’affichent à chaque lecture.",

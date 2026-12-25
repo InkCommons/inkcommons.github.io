@@ -3,7 +3,7 @@
 // seeded held-out part (ADR 0019), or loaded from this browser or an .icwa
 // file. Then read every sample with it, with the same reading type and
 // decoding as the evaluate page's base readings, so before and after compare.
-import { loadMathReader, loadRecognizer, modelInfo } from "../demo/model.js?v=m811d";
+import { loadMathReader, loadRecognizer, modelInfo } from "../demo/model.js?v=page396";
 import { exportAdapterFile, importAdapterFile } from "../demo/persistence.mjs";
 import { profile, withStore } from "./adapter-store.js";
 
