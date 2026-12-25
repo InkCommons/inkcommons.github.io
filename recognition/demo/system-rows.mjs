@@ -113,7 +113,7 @@ function possibleBrace(strokes) {
   const w = right - left, h = bottom - top;
   if (h <= 0 || w < h * 0.06 || w > h * 0.28) return null;
   const path = strokes[index];
-  if (hasCusp(path, left, top, w, h)) return { index, bounds };
+  if (hasCusp(path, left, top, w, h) || hasSharpTip(path, left, top, w, h)) return { index, bounds };
   if (strokes.length <= 61 && (hasCurledEnds(path, left, top, w, h) ||
       hasLeaningCurls(path, top, h))) {
     return { index, bounds, pairOnly: true };
@@ -154,6 +154,43 @@ function hasCusp(path, left, top, w, h) {
     }
   }
   return upper && tip && lower;
+}
+
+// A slightly S-shaped brace: one arm curls left past its own shoulder,
+// the other can swing far right before its end. Neither fits the bands
+// of hasCusp. Require a sharp tip in the middle, both ends on the right
+// and, on one arm, a hook followed by a shoulder. A parenthesis has no
+// sharp tip; an angle bracket has no shoulder.
+function hasSharpTip(path, left, top, w, h) {
+  const down = path[0].y < path.at(-1).y ? path : path.slice().reverse();
+  if (down.at(-1).y - down[0].y < 0.85 * h) return false;
+  const norm = down.map(({ x, y }) => ({ x: (x - left) / w, y: (y - top) / h }));
+  if (norm[0].x < 0.6 || norm.at(-1).x < 0.6) return false;
+  let previous = 0, at = -1;
+  for (const [i, { x, y }] of norm.entries()) {
+    if (y < previous - 0.05) return false;
+    previous = Math.max(previous, y);
+    if (y >= 0.35 && y <= 0.65 && (at < 0 || x < norm[at].x)) at = i;
+  }
+  if (at < 0 || norm[at].x > 0.1) return false;
+  const tip = norm[at];
+  // Outside the middle band, the stroke stays clear of the tip.
+  if (norm.some(({ x, y }) => (y < 0.3 || y > 0.7) && x < tip.x + 0.1)) return false;
+  // Sharp: both arms are far from the tip within a fifth of the height.
+  const near = (from, to) => norm.slice(from, to).some(({ x, y }) =>
+    Math.abs(y - tip.y) <= 0.2 && x >= tip.x + 0.45);
+  if (!near(0, at) || !near(at + 1)) return false;
+  // From an end toward the tip: a deep hook, then a shoulder at least a
+  // quarter of the width farther right, before the tip.
+  const curl = arm => {
+    let hook = Infinity;
+    for (const { x } of arm) {
+      if (x - hook >= 0.25 && hook <= 0.5) return true;
+      hook = Math.min(hook, x);
+    }
+    return false;
+  };
+  return curl(norm.slice(0, at)) || curl(norm.slice(at + 1).reverse());
 }
 
 // A rounded brace can reach farther left at its hooks than at its cusp.
@@ -307,13 +344,27 @@ async function reviewJoinedVariable(reader, line, original, sibling) {
 async function recoverPair(reader, strokes, index, bounds, merged = null) {
   const { top, bottom } = bounds[index];
   const height = bottom - top, middle = (top + bottom) / 2;
-  const rows = [[], []];
+  const centers = [];
   for (const [id, box] of bounds.entries()) {
     if (id === index) continue;
     const center = (box.top + box.bottom) / 2;
-    if (Math.abs(center - middle) < 0.08 * height ||
-        center < top - 0.15 * height || center > bottom + 0.15 * height) return null;
-    rows[center < middle ? 0 : 1].push(id);
+    if (center < top - 0.15 * height || center > bottom + 0.15 * height) return null;
+    centers.push(center);
+  }
+  // The brace can reach down to a descender of the lower row, so its
+  // middle need not fall halfway between the rows. Keep a clear margin
+  // around the middle, or else around the middle of the empty band of
+  // stroke centers that contains it, if that point is in the middle half.
+  // Either way, each stroke goes to the side of the middle it is on.
+  const above = Math.max(...centers.filter(c => c < middle));
+  const below = Math.min(...centers.filter(c => c >= middle));
+  const margin = 0.08 * height;
+  const clear = middle - above >= margin && below - middle >= margin;
+  if (!clear && (below - above < 2 * margin ||
+      Math.abs((above + below) / 2 - middle) > 0.25 * height)) return null;
+  const rows = [[], []];
+  for (const [id, box] of bounds.entries()) {
+    if (id !== index) rows[(box.top + box.bottom) / 2 < middle ? 0 : 1].push(id);
   }
   if (rows.some(ids => ids.length < 4 || ids.length > 30)) return null;
   if (merged) {
@@ -346,8 +397,8 @@ async function recoverPair(reader, strokes, index, bounds, merged = null) {
   return pair;
 }
 
-async function readPair(reader, strokes, { index, bounds, pairOnly }) {
-  const { layout, math } = await reader.recognizePage(strokes, { maxCandidates: 5 });
+async function readPair(reader, strokes, { index, bounds, pairOnly }, page = null) {
+  const { layout, math } = page ?? await reader.recognizePage(strokes, { maxCandidates: 5 });
   if (pairOnly && math?.length === 1 && layout?.unresolved.length === 0 && !layout.overflow &&
       !math[0].result.partial && math[0].strokes.length === strokes.length &&
       strokes.every((_, id) => math[0].strokes.includes(id))) {
@@ -416,19 +467,28 @@ export async function readSystem(reader, strokes) {
   if (frame.pairOnly) {
     return rows === null ? readPair(reader, strokes, frame) : null;
   }
+  let page = null;
   if (rows?.length) {
     const equations = await readRows(reader, strokes, rows);
     if (equations) return equations;
   } else if (rows === null && strokes.length <= 61) {
-    const pair = await readPair(reader, strokes, frame);
+    page = await reader.recognizePage(strokes, { maxCandidates: 5 });
+    const pair = await readPair(reader, strokes, frame, page);
     if (pair) return pair;
   }
 
   // At least three groups of four strokes plus the brace. Retry at most
   // once, without changing the original points or their pen order.
-  if (strokes.length < 13) return null;
-  const retry = projectedRows(strokes, frame);
-  if (!retry?.slope) return null;
-  const ink = strokes.map(path => path.map(p => ({ ...p, y: p.y - retry.slope * p.x })));
-  return readRows(reader, ink, retry.rows);
+  const retry = strokes.length < 13 ? null : projectedRows(strokes, frame);
+  if (retry?.slope) {
+    const ink = strokes.map(path => path.map(p => ({ ...p, y: p.y - retry.slope * p.x })));
+    return readRows(reader, ink, retry.rows);
+  }
+  // The page can split a row at a wide operator, depending on the pen
+  // order. If it did not find two regions, a sharp brace over at most
+  // two bands of ink, with no larger system at any slope, is evidence
+  // enough to split its rows geometrically. Each must still read as a
+  // complete equation. Two inconsistent regions stay unread.
+  if (retry || !page || page.math?.length === 2) return null;
+  return recoverPair(reader, strokes, frame.index, frame.bounds);
 }

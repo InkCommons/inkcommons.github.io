@@ -7,7 +7,7 @@ checks := "inputs/build/overview.cjs cursive/build/*.cjs recognition/build/captu
 
 # Checks that read with the pinned preview model in recognition/demo/model/
 # (`just fetch-model`). CI runs them in its model-checks job.
-model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs recognition/build/formula-roundtrip.cjs recognition/build/inkml-open.cjs"
+model_checks := "recognition/build/check.cjs recognition/build/digits.cjs recognition/build/maths.cjs recognition/build/debug.cjs recognition/build/adapt.cjs recognition/build/formula.cjs recognition/build/evaluate-maths-model.cjs recognition/build/formula-roundtrip.cjs recognition/build/inkml-open.cjs recognition/build/system-braces.cjs"
 
 # Checks that open the homepage. The others open the cursive player.
 home_checks := "generators-check atlas ink-tools pad-toolbar pad-layout ink-paper-frame guides-frame pad-icons inkml-open capture math-capture math-prompts-display multiline-capture line-heldout-capture capture-display cursive-prompt capture-fullscreen one-line-capture evaluate evaluate-adapt evaluate-maths evaluate-maths-view evaluate-multiline evaluate-fixed-size evaluate-session path inkml-paste writer-profile evaluate-maths-model check digits maths debug adapt demo-link bimodal progress formula-ui formula-fullscreen paper-control formula-mathfield formula-roundtrip formula vanishing-strokes fonts i18n navigation opentype-theme theme-typing writing-systems initials methods"

@@ -247,8 +247,13 @@ clients keep their usual settings.
 
 The demo calls `readSystem(reader, strokes)` in [system-rows.mjs](recognition/demo/system-rows.mjs).
 It returns a promise for an array of candidates in page order (stroke indices
-are local to each row), or `null` for ordinary Formula recognition. Two rows
-use the page reader. For three to six rows the demo looks for gaps between
+are local to each row), or `null` for ordinary Formula recognition. The brace
+can be drawn at any point, first, between the rows or last: detection and
+grouping use its shape and position only. A brace may have a sharp central
+cusp or be slightly S-shaped, with one arm curling past its shoulder. Two rows
+use the page reader. If the page splits a row, at a wide operator for example,
+and finds no larger system, the demo splits the two rows at the empty band
+around the brace's middle, which a lower descender can shift. For three to six rows the demo looks for gaps between
 whole strokes and requires a complete equation on each row. If neither path
 finds a system, it checks slopes from −0.16 to +0.16 in steps of 0.04.
 Only when the viable projections agree on the grouping does it try reading
@@ -263,7 +268,10 @@ At 278,270 bytes compressed with gzip -9 it exceeds the proposed 256 KiB budget.
 The system checks use synthetic ink. Accuracy on other handwriting remains open.
 Run `node recognition/build/system-rows.test.cjs` for geometry and candidate
 checks, then `just fetch-model` and `just test recognition/build/formula.cjs`
-for a browser test with the pinned reader.
+for a browser test with the pinned reader. After `just fetch-model`,
+`node recognition/build/system-braces.cjs` reads two-row systems written by
+the Cursive formula layout (a round x in two arcs, a looped y) with the brace
+drawn first, between the rows and last; CI runs it in the model-checks job.
 
 **Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.16 stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to sixteen candidates with their scores. When the reader detects a system, it shows each equation separately. There is no model gesture for formulas.
 
