@@ -64,9 +64,24 @@ assert.equal(readFileSync(join(stix, "VERSION"), "utf8").trim(), stixVersion, "v
 const sx = checkSums(stix, 600 * 1024);
 assert.match(readFileSync(join(stix, "OFL.txt"), "utf8"), /SIL OPEN FONT LICENSE Version 1\.1/);
 
+// mp4-muxer and gifenc (MIT) for the cursive player's video export: the
+// pinned versions, their ES module and licence, nothing else.
+const media = {};
+for (const [name, script, licence, budget] of [
+  ["mp4-muxer", "mp4-muxer.sh", "LICENSE", 100 * 1024],
+  ["gifenc", "gifenc.sh", "LICENSE.md", 20 * 1024],
+]) {
+  const dir = join(root, "vendor", name);
+  const pinnedVersion = readFileSync(join(__dirname, script), "utf8").match(/^version=(\S+)$/m)?.[1];
+  assert.equal(readFileSync(join(dir, "VERSION"), "utf8").trim(), pinnedVersion, `vendor/${name}/VERSION differs from ${script}`);
+  assert.match(readFileSync(join(dir, licence), "utf8"), /Permission is hereby granted, free of charge/);
+  media[name] = { version: pinnedVersion, ...checkSums(dir, budget) };
+}
+
 // The pages import MathLive, the maths font and the engine from this site only.
-for (const file of ["cursive/formulas/formula-ink.js", "cursive/formulas/mathfield.js", "recognition/pad.css", "recognition/math-display.mjs"]) {
+for (const file of ["cursive/video.js", "cursive/formulas/formula-ink.js", "cursive/formulas/mathfield.js", "recognition/pad.css", "recognition/math-display.mjs"]) {
   const code = readFileSync(join(root, file), "utf8");
   assert.doesNotMatch(code, /https?:\/\/(?!www\.w3\.org)/, `${file} names an external URL`);
 }
-console.log(`MathLive ${version}: ${ml.count} files, ${ml.size} bytes; STIX Two Math ${stixVersion.split(" ")[0]}: ${sx.count} files, ${sx.size} bytes; formula engine at ${revision.slice(0, 7)}: ${fe.count} files, ${fe.size} bytes. All match SHA256SUMS.`);
+console.log(`MathLive ${version}: ${ml.count} files, ${ml.size} bytes; STIX Two Math ${stixVersion.split(" ")[0]}: ${sx.count} files, ${sx.size} bytes; formula engine at ${revision.slice(0, 7)}: ${fe.count} files, ${fe.size} bytes; ` +
+  Object.entries(media).map(([name, m]) => `${name} ${m.version}: ${m.count} files, ${m.size} bytes`).join("; ") + ". All match SHA256SUMS.");
