@@ -273,6 +273,18 @@ select option { background: var(--sheet); color: var(--ink) }
 .link-note { flex-basis: 100%; margin: 0; color: var(--soft); font-size: 13px }
 #link-status { margin: 0; overflow-wrap: anywhere }
 #link-status a { margin-left: 6px }
+/* Video for messages: make, preview, download or share a small file. */
+.video { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 14px }
+.video select { border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px }
+#video-make, .video-button, #video-share { border: 1px solid var(--outline, var(--rule)); border-radius: 4px; padding: 7px 12px; font-weight: 600 }
+:is(#video-make, .video-button, #video-share):hover { color: var(--red) }
+#video-make:disabled { opacity: .6; cursor: progress }
+#video-status { margin: 0; color: var(--soft) }
+#video-warning { margin: 0; color: var(--red) }
+#video-warning:empty { display: none }
+#video-result { display: grid; gap: 8px }
+#video-result[hidden] { display: none }
+#video-preview :is(video, img) { display: block; max-width: min(100%, 360px); border: 1px solid var(--rule) }
 
 /* Full-screen letter: only the sheet and a small bar stay visible. */
 html.letter, html.letter body { overflow: hidden }

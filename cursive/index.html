@@ -10,13 +10,15 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/cursive.js?v=8"></script>
+  <script src="../i18n/cursive.js?v=9"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
-  <link rel="stylesheet" href="cursive.css?v=school1">
+  <link rel="stylesheet" href="cursive.css?v=video1">
   <script defer src="editor.js?v=page13"></script>
   <script defer src="player.js?v=page23"></script>
   <script defer src="secret.js?v=1"></script>
   <script defer src="link.js?v=6"></script>
+  <script defer src="video-budget.js?v=1"></script>
+  <script defer src="video.js?v=1"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -218,6 +220,29 @@
             <p class="link-note" data-link-note="passphrase" hidden data-i18n="cursive.link.passphrase.note">Only people who know the passphrase can read the text. Share it separately: a weak passphrase can be guessed offline.</p>
           </fieldset>
           <p id="link-status" role="status"></p>
+        </div>
+        <div class="video" id="video">
+          <div class="share-actions">
+            <button type="button" id="video-make" data-i18n="cursive.video.make">Video for messages</button>
+            <select id="video-format" aria-label="Video format" data-i18n-aria-label="cursive.video.format">
+              <option value="video" data-i18n="cursive.video.mp4">MP4 video</option>
+              <option value="gif" data-i18n="cursive.video.gif">Animated GIF</option>
+            </select>
+            <select id="video-budget" aria-label="Largest file size" data-i18n-aria-label="cursive.video.budget">
+              <option value="300000" selected data-i18n="cursive.video.300">Up to 300 KB</option>
+              <option value="600000" data-i18n="cursive.video.600">Up to 600 KB</option>
+              <option value="1000000" data-i18n="cursive.video.1000">Up to 1 MB</option>
+            </select>
+          </div>
+          <p id="video-status" role="status"></p>
+          <p id="video-warning" role="status"></p>
+          <div id="video-result" hidden>
+            <div id="video-preview"></div>
+            <div class="share-actions">
+              <a id="video-download" class="video-button" href="#" download data-i18n="cursive.video.download">Download</a>
+              <button type="button" id="video-share" hidden data-i18n="cursive.video.share">Share</button>
+            </div>
+          </div>
         </div>
         <div id="letter-bar" role="group" aria-label="Letter controls" data-i18n-aria-label="cursive.letter.bar" hidden>
           <span id="letter-note" hidden data-i18n="cursive.letter.fallback">Too long for one screen: shown as pages.</span>

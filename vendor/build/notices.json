@@ -524,6 +524,38 @@
       }
     },
     {
+      "name": "mp4-muxer",
+      "paths": [
+        "vendor/mp4-muxer/"
+      ],
+      "notices": {
+        "vendor/mp4-muxer/LICENSE": [
+          "Vanilagy",
+          "Permission is hereby granted"
+        ],
+        "cursive/notices.txt": [
+          "vendor/mp4-muxer/",
+          "mp4-muxer 5.2.2"
+        ]
+      }
+    },
+    {
+      "name": "gifenc",
+      "paths": [
+        "vendor/gifenc/"
+      ],
+      "notices": {
+        "vendor/gifenc/LICENSE.md": [
+          "Matt DesLauriers",
+          "Permission is hereby granted"
+        ],
+        "cursive/notices.txt": [
+          "vendor/gifenc/",
+          "gifenc 1.0.3"
+        ]
+      }
+    },
+    {
       "name": "InkCommons Core",
       "paths": [
         "recognition/vendor/"

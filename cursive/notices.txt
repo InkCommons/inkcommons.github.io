@@ -49,3 +49,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+Video export
+
+The video export loads two JavaScript modules from this site, only when a
+video is made. Their licences are next to them.
+
+mp4-muxer 5.2.2, in vendor/mp4-muxer/ (MIT License, Copyright (c) 2023
+Vanilagy): writes the MP4 file around the H.264 frames that the browser
+encodes. See vendor/mp4-muxer/LICENSE.
+
+gifenc 1.0.3, in vendor/gifenc/ (MIT License, Copyright (c) 2017 Matt
+DesLauriers): writes the animated GIF. See vendor/gifenc/LICENSE.md.
