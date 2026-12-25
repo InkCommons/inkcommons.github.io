@@ -451,7 +451,7 @@ function load() {
   show("demo.loading");
   try {
     if (!worker) {
-      worker = new Worker(new URL("./worker.js?v=classic1", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./worker.js?v=cases279", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();

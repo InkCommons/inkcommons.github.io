@@ -436,19 +436,22 @@
         "math-upper-bowl,vector-scope,product-scope,fraction-scope,late-fraction,quantified-suggestions,formula-alternatives,uncrossed-seven,mixed-math,fraction-order,math-nine-tail,math-horizontal-bowl,math-signed-power,math-power-tail,math-shape-context,math-inline-digit,math-late-minus,math-late-row,math-digit-run,math-open-y,math-late-rank,math-numerator-row,math-open-y-rank,math-operator-limits,math-equation-row,math-cap-row,math-late-comma,math-coordinate-pair,math-comma-layout,math-coordinate-order,math-script-return,math-signed-script,math-script-seven,math-script-scope,math-braced-rows"
       ],
       "edges": "normal,dev,no-proc-macro",
-      "revision": "da3d5da9ea0d5d541ac8c7d48840114bce1a700b",
+      "revision": "da3bcba51fb6dce7ebc26e3432fe86c6f4e971ed",
       "crates": [
         "allocator-api2 0.2.22",
-        "block-buffer 0.10.4",
+        "block-buffer 0.12.3",
         "cfg-if 1.0.5",
-        "crypto-common 0.1.7",
-        "digest 0.10.7",
+        "const-oid 0.10.3",
+        "crypto-common 0.2.2",
+        "digest 0.11.3",
         "equivalent 1.0.3",
         "foldhash 0.2.0",
-        "generic-array 0.14.7",
         "hashbrown 0.16.1",
+        "hex 0.4.3",
+        "hybrid-array 0.4.16",
         "inkcommons-cursive 0.1.0",
         "inkcommons-gesture 0.1.0",
+        "inkcommons-graphometry 0.1.0",
         "inkcommons-inkml 0.1.0",
         "inkcommons-math 0.1.0",
         "inkcommons-recognizer 0.1.0",
@@ -461,13 +464,13 @@
         "serde 1.0.230",
         "serde_core 1.0.230",
         "serde_json 1.0.157",
-        "sha2 0.10.9",
+        "sha2 0.11.3",
         "tinyvec 1.13.3",
         "typenum 1.20.1",
         "unicode-normalization 0.1.26",
         "zmij 1.0.23"
       ],
-      "sha256": "94175d8709920f4cff25d580a2ea51ddd48caa3a4d892cfc74c5b96fce2f931c"
+      "sha256": "c0847f072dc08df4b226d300fd24ce35d83cb9d15abc1957d83e38c9a8101222"
     }
   },
   "assets": [

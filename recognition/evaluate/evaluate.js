@@ -307,7 +307,7 @@ function load() {
   preview();
   try {
     if (!worker) {
-      worker = new Worker(new URL("../demo/worker.js?v=m811d", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("../demo/worker.js?v=cases279", import.meta.url), { type: "module" });
       worker.onmessage = receive;
       worker.onerror = () => {
         worker.terminate();

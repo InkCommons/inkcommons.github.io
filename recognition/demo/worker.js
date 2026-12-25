@@ -1,7 +1,6 @@
-import { readSystem } from "./system-rows.mjs";
 import { hasFractionShape, fractionFallback, mixedReading } from "./mixed-reading.mjs";
 import { continuousRun, fuseLine } from "./fusion.mjs";
-import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=paired279";
+import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=cases279";
 
 let model, local, language, demo;
 self.onmessage = async ({ data }) => {
@@ -130,13 +129,16 @@ async function readFormula(revision, strokes, preview) {
     // The demo names the reader that produced each answer: the classic
     // reader by default, or preview reader 279 when the user chose it.
     const reader = demo ? { reader: preview ? "279" : "classic" } : {};
-    const equations = preview && await readSystem(maths, strokes).catch(() => null);
-    if (equations) {
+    const maxCandidates = demo ? 16 : 5;
+    // Reader 279 reads a braced system of equations row by row (ADR 0050 of
+    // InkCommons Recognition) and otherwise the formula as usual.
+    const result = await maths.recognize(strokes, preview ? { maxCandidates, systems: true } : { maxCandidates });
+    if (result.kind === "math-system") {
+      // Stroke indices are local to each row.
+      const equations = result.rows.map(row => row.result.candidates[0]);
       self.postMessage({ revision, equations, ...reader });
       return;
     }
-    const maxCandidates = demo ? 16 : 5;
-    const result = await maths.recognize(strokes, { maxCandidates });
     // prior: the LaTeX prior's weight (M8.11c), or null without one. As for
     // lines, the model and settings say how the reading was made (Evaluate).
     const priorWeight = maths.priorWeight ?? null;
