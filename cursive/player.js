@@ -85,6 +85,9 @@ let elapsed = 0,
   previous,
   clock = window;
 
+// The text field's limit. The engine shapes at most 128 characters per call,
+// so layout() wraps longer text into rows and shapes each one separately.
+const textLimit = 5000;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let typing = null;
 let pastePrefix;
@@ -407,6 +410,13 @@ function paragraphs(source) {
 // The short first shaping of long rows in layout(). Only the line break
 // check turns it off, to compare with shaping whole rows.
 let shapeProbe = true;
+// Shapings of the last layout, per side. Typing in a long text then reshapes
+// only the rows that changed: a shaping depends on the settings, the row's
+// text, its index (the seed) and the capitalization context. Only the checks
+// turn reuse off, to compare with shaping everything.
+let shapeReuse = true;
+const shapeCache = [new Map(), new Map()],
+  shapeFits = new WeakMap();
 
 function layout(source, side) {
   const { scale, originX } = sheet;
@@ -429,7 +439,24 @@ function layout(source, side) {
   let end = 0;
   const options = ranges.map((range) => range.valueAsNumber);
   let context = 0;
+  const capitals = $("#capitals").disabled ? 2 : +$("#capitals").value,
+    school = handKeys[hand] === "ecole" ? $("#school").selectedIndex : 0,
+    lift = +$("#lift").checked;
+  const settingsKey = JSON.stringify([hand, options, lift, capitals, school, schedule,
+    +position.value, +bar.value, +paperAngle.value, +penAngle.value]);
+  const reused = shapeCache[side],
+    shaped = new Map();
+  shapeCache[side] = shaped;
+  // The mark timings of the last shaping, one per point.
+  let timings = null;
   function shape(line, i) {
+    const key = i + "|" + context + "|" + line;
+    const known = shapeReuse && (shaped.get(key) ?? (reused.get("") === settingsKey ? reused.get(key) : null));
+    if (known) {
+      shaped.set(key, known);
+      timings = known.timings;
+      return known.path;
+    }
     const bytes = new TextEncoder().encode(line);
     const address = engine.input();
     new Uint8Array(engine.memory.buffer, address, 512).set(bytes);
@@ -437,32 +464,50 @@ function layout(source, side) {
       bytes.length,
       hand,
       ...options,
-      +$("#lift").checked,
+      lift,
       0,
       7 + i,
-      $("#capitals").disabled ? 2 : +$("#capitals").value,
+      capitals,
       context,
-      handKeys[hand] === "ecole" ? $("#school").selectedIndex : 0,
+      school,
     );
     if (!count) return null;
-    // A subsequent layout can reuse the buffer or grow WebAssembly memory.
-    const ptr = engine.points();
-    const path = new Float64Array(engine.memory.buffer, ptr, count * 6);
+    // A subsequent layout can reuse the buffer or grow WebAssembly memory,
+    // so keep copies.
+    const path = new Float64Array(engine.memory.buffer, engine.points(), count * 6).slice();
+    timings = new Uint8Array(engine.memory.buffer, engine.mark_timings(), count).slice();
+    shaped.set(key, { path, timings });
     return path;
   }
+  shaped.set("", settingsKey);
+  // The first letter whose ink passes the right edge, or `length` when the
+  // row fits. Remembered with the shaping, for the current sheet width.
+  const edge = paper.width - sheet.right,
+    edgeKey = edge + "|" + originX + "|" + scale;
+  const fitOf = (path, length) => {
+    const known = shapeFits.get(path);
+    if (known?.key === edgeKey) return Math.min(known.fit, length);
+    let fit = Infinity;
+    for (let j = 0; j < path.length; j += 6)
+      if (originX + path[j] * scale > edge) fit = Math.min(fit, path[j + 5]);
+    shapeFits.set(path, { key: edgeKey, fit });
+    return Math.min(fit, length);
+  };
   const lines = paragraphs(source);
   // Where the last row overflowed (a letter index): the next row's probe
   // goes a few letters and one word beyond.
-  let overflow = 0;
+  let overflow = 0,
+    read = 0;
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i];
     row.firstPoint = points.length;
     rows.push(row);
     // Reconstruct the context from the original text, including skipped
     // whitespace. A visual wrap alone never starts a new sentence.
-    context = 0;
-    for (const ch of source.slice(0, row.offset))
+    // Rows come in text order, so carry it on from the previous row.
+    for (const ch of source.slice(read, row.offset))
       context = engine.capital_after(context, ch.codePointAt(0));
+    read = row.offset;
     if (!row.line.trim()) continue;
     // The engine shapes at most 128 characters and 512 bytes. A long
     // letter paragraph starts with a first chunk, which the fit below then
@@ -489,10 +534,7 @@ function layout(source, side) {
     const lastWord = after + 1;
     if (shapeProbe && probeEnd > 0 && row.line.slice(0, lastWord).trim()) {
       const probe = shape(row.line.slice(0, probeEnd), i);
-      let fit = probeEnd;
-      for (let j = 0; probe && j < probe.length; j += 6) {
-        if (originX + probe[j] * scale > paper.width - sheet.right) fit = Math.min(fit, probe[j + 5]);
-      }
+      const fit = probe ? fitOf(probe, probeEnd) : probeEnd;
       if (fit < lastWord) {
         overflow = fit;
         probed = true;
@@ -516,10 +558,7 @@ function layout(source, side) {
     // The row's own first overflow, when the probe did not find it.
     let first = !probed;
     while (!blank && row.line.length > 1) {
-      let fit = row.line.length;
-      for (let j = 0; j < path.length; j += 6) {
-        if (originX + path[j] * scale > paper.width - sheet.right) fit = Math.min(fit, path[j + 5]);
-      }
+      const fit = fitOf(path, row.line.length);
       if (fit === row.line.length) break;
       if (first) overflow = fit;
       first = false;
@@ -541,11 +580,6 @@ function layout(source, side) {
       });
     }
     if (!line.trim()) continue;
-    const timings = new Uint8Array(
-      engine.memory.buffer,
-      engine.mark_timings(),
-      path.length / 6,
-    );
     row.start = end ? end + 240 : 0;
     const offset = end ? end + 240 : 0;
     const chars = Array.from(line),
@@ -934,7 +968,7 @@ function update(event) {
     (range) => (range.previousElementSibling.textContent = range.value),
   );
   const source = text.value.normalize("NFC").replaceAll("\t", " ");
-  $("#count").textContent = text.value.length + " / 128";
+  $("#count").textContent = text.value.length + " / " + textLimit;
   for (const [side, writer] of writers.entries()) {
     writer.panel.hidden = view !== "both" && side !== Number(view === "left");
     for (const angle of [writer.paperAngle, writer.penAngle])
