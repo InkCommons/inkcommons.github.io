@@ -268,14 +268,14 @@ the pad. Closely packed rows and strokes that cross rows can still prevent
 detection. The classic reader does not read systems.
 
 The preview reader's `math-279.wasm` reuses the same M8.16 assets and LaTeX prior.
-The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/87e8139862f0e20f793d639569f25e9f79de5231/crates/wasm)
+The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/da3bcba51fb6dce7ebc26e3432fe86c6f4e971ed/crates/wasm)
 and [licences](recognition/demo/notices.txt). The separate release build uses
 Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths:
 the build command of the source's `crates/wasm/README.md` (Optional Formula
 reader M8.279) in a `git archive` of that commit, with its crates vendored by
 `cargo vendor --locked --versioned-dirs vendor` and
 `--remap-path-prefix=<snapshot>=engine`, which reproduces the committed module
-byte for byte. At 299,128 bytes compressed with gzip -9 (278,270 for the previous
+byte for byte. At 299,130 bytes compressed with gzip -9 (278,270 for the previous
 snapshot) it exceeds the proposed 256 KiB budget.
 The system checks use synthetic ink. Accuracy on other handwriting remains open.
 The geometry and candidate checks are Rust tests in InkCommons Recognition

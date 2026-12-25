@@ -124,7 +124,7 @@ export async function loadFormulaReader(local, preview = false) {
   return cached(new URL(file, base), async () => {
     const names = Object.keys(MATH_FILES);
     const [wasm, prior, ...files] = await Promise.all([
-      preview ? checked(module, "94175d8709920f4cff25d580a2ea51ddd48caa3a4d892cfc74c5b96fce2f931c") : bytes(module),
+      preview ? checked(module, "c0847f072dc08df4b226d300fd24ce35d83cb9d15abc1957d83e38c9a8101222") : bytes(module),
       checked(new URL(MATH_PRIOR[0], base), MATH_PRIOR[1]),
       ...names.map(name => checked(new URL(MATH_FILES[name][0], base), MATH_FILES[name][1])),
     ]);

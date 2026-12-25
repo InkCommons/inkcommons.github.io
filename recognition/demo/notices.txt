@@ -1,6 +1,6 @@
 InkCommons Recognition · math-279.wasm (optional Formula preview, MIT)
 Source snapshot with build flags and tests:
-https://github.com/InkCommons/inkcommons-recognition/tree/87e8139862f0e20f793d639569f25e9f79de5231
+https://github.com/InkCommons/inkcommons-recognition/tree/da3bcba51fb6dce7ebc26e3432fe86c6f4e971ed
 The same first-party and third-party licence notices below apply.
 The optional module contains no model weights or handwriting.
 Its locked build graph also lists inkcommons-graphometry 0.1.0 (first party,

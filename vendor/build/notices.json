@@ -436,7 +436,7 @@
         "math-upper-bowl,vector-scope,product-scope,fraction-scope,late-fraction,quantified-suggestions,formula-alternatives,uncrossed-seven,mixed-math,fraction-order,math-nine-tail,math-horizontal-bowl,math-signed-power,math-power-tail,math-shape-context,math-inline-digit,math-late-minus,math-late-row,math-digit-run,math-open-y,math-late-rank,math-numerator-row,math-open-y-rank,math-operator-limits,math-equation-row,math-cap-row,math-late-comma,math-coordinate-pair,math-comma-layout,math-coordinate-order,math-script-return,math-signed-script,math-script-seven,math-script-scope,math-braced-rows"
       ],
       "edges": "normal,dev,no-proc-macro",
-      "revision": "87e8139862f0e20f793d639569f25e9f79de5231",
+      "revision": "da3bcba51fb6dce7ebc26e3432fe86c6f4e971ed",
       "crates": [
         "allocator-api2 0.2.22",
         "block-buffer 0.12.3",
@@ -470,7 +470,7 @@
         "unicode-normalization 0.1.26",
         "zmij 1.0.23"
       ],
-      "sha256": "7228245f9ea35b0803a5e5b7a591a7a7d68e49f71595a8a3150dab62c0d20448"
+      "sha256": "c0847f072dc08df4b226d300fd24ce35d83cb9d15abc1957d83e38c9a8101222"
     }
   },
   "assets": [
