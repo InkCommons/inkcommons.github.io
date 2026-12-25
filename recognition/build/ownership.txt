@@ -1,0 +1,24 @@
+# Owner of every file the site serves from InkCommons Recognition code.
+# One file per line: path from the site root, owner, then the source.
+#
+#   built SCRIPT    written only by recognition/build/SCRIPT from the revision
+#                   it pins; never edit it by hand.
+#   hand REVISION   copied or built by hand from InkCommons Recognition at
+#                   REVISION; no script may write it.
+#   site            the site's own code, a fork of an engine file; no script
+#                   may write it.
+#
+# rebuild.sh and rebuild-recognizer.sh refuse to write a file that is not
+# listed here as built by them, and recognition/build/ownership.cjs checks
+# their --dry-run output against this list in CI.
+recognition/demo/recognizer.wasm built rebuild-recognizer.sh
+recognition/demo/recognizer.mjs built rebuild-recognizer.sh
+recognition/demo/math.wasm built rebuild.sh
+recognition/demo/persistence.mjs built rebuild.sh
+recognition/demo/LICENSE built rebuild.sh
+recognition/school/school-replay.wasm built rebuild.sh
+recognition/school/school-replay.mjs built rebuild.sh
+recognition/text-prompts.js built rebuild.sh
+recognition/demo/math.mjs hand f95f00a6f42ff63e461574346cc7abc14ea7d00c
+recognition/demo/math-279.wasm hand da3bcba51fb6dce7ebc26e3432fe86c6f4e971ed
+recognition/demo/collection.mjs site crates/wasm/js/collection.mjs
