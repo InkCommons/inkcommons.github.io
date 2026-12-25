@@ -245,33 +245,47 @@ the pad to work with it as a single formula. The rows remain separate.
 This choice only affects the demo and its link. Evaluate, Auto and other
 clients keep their usual settings.
 
-The demo calls `readSystem(reader, strokes)` in [system-rows.mjs](recognition/demo/system-rows.mjs).
-It returns a promise for an array of candidates in page order (stroke indices
-are local to each row), or `null` for ordinary Formula recognition. The brace
-can be drawn at any point, first, between the rows or last: detection and
-grouping use its shape and position only. A brace may have a sharp central
-cusp or be slightly S-shaped, with one arm curling past its shoulder. Two rows
-use the page reader. If the page splits a row, at a wide operator for example,
-and finds no larger system, the demo splits the two rows at the empty band
-around the brace's middle, which a lower descender can shift. For three to six rows the demo looks for gaps between
-whole strokes and requires a complete equation on each row. If neither path
-finds a system, it checks slopes from −0.16 to +0.16 in steps of 0.04.
-Only when the viable projections agree on the grouping does it try reading
-the most compact projection once, without changing the pad. Closely packed
-rows and strokes that cross rows can still prevent detection.
+The demo asks reader 279 for `recognize(strokes, { systems: true })`. Its
+WebAssembly module groups the rows with the system reader of InkCommons
+Recognition ([ADR 0050](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0050-math-systems.md),
+[maths system result](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/math-system.md)),
+the one reference behaviour, which replaced `system-rows.mjs` (PR #168). A
+system comes back as `kind: "math-system"`, with each row a maths result
+whose stroke indices are local to the row, and the demo shows its rows.
+Other ink comes back as an ordinary maths result. The brace can be drawn at
+any point, first, between the rows or last: detection and grouping use its
+shape and position only. A brace may have a sharp central cusp, with arms
+that bow towards their stems, or be slightly S-shaped, with one arm curling
+past its shoulder. Two rows use the page reader. If the page splits a row,
+at a wide operator for example, or puts the brace inside a row, and finds
+no larger system, the rows are split at the empty band around the brace's
+middle, which a lower descender can shift. For three to six rows the reader
+looks for gaps between whole strokes and requires a complete equation on
+each row. If neither path finds a system, it checks slopes from −0.16 to
++0.16 in steps of 0.04. Only when the viable projections agree on the
+grouping does it read the most compact projection once, without changing
+the pad. Closely packed rows and strokes that cross rows can still prevent
+detection. The classic reader does not read systems.
 
 The preview reader's `math-279.wasm` reuses the same M8.16 assets and LaTeX prior.
-The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/da3d5da9ea0d5d541ac8c7d48840114bce1a700b/crates/wasm)
+The demo verifies its SHA-256 before use. See the [source and feature list](https://github.com/InkCommons/inkcommons-recognition/tree/87e8139862f0e20f793d639569f25e9f79de5231/crates/wasm)
 and [licences](recognition/demo/notices.txt). The separate release build uses
-Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths.
-At 278,270 bytes compressed with gzip -9 it exceeds the proposed 256 KiB budget.
+Rust 1.98.1, LTO, stripped symbols, size optimization and remapped build paths:
+the build command of the source's `crates/wasm/README.md` (Optional Formula
+reader M8.279) in a `git archive` of that commit, with its crates vendored by
+`cargo vendor --locked --versioned-dirs vendor` and
+`--remap-path-prefix=<snapshot>=engine`, which reproduces the committed module
+byte for byte. At 299,128 bytes compressed with gzip -9 (278,270 for the previous
+snapshot) it exceeds the proposed 256 KiB budget.
 The system checks use synthetic ink. Accuracy on other handwriting remains open.
-Run `node recognition/build/system-rows.test.cjs` for geometry and candidate
-checks, then `just fetch-model` and `just test recognition/build/formula.cjs`
-for a browser test with the pinned reader. After `just fetch-model`,
-`node recognition/build/system-braces.cjs` reads two-row systems written by
-the Cursive formula layout (a round x in two arcs, a looped y) with the brace
-drawn first, between the rows and last; CI runs it in the model-checks job.
+The geometry and candidate checks are Rust tests in InkCommons Recognition
+(`crates/recognizer/src/page/system`). Run `just fetch-model` and
+`just test recognition/build/formula.cjs` for a browser test with the pinned
+reader. After `just fetch-model`, `node recognition/build/system-braces.cjs`
+reads two- and three-row systems written by the Cursive formula layout in
+every hand, with an S-shaped and a plain brace drawn first, between the rows
+and last, and checks that a parenthesis or an angle bracket gives no system;
+CI runs it in the model-checks job.
 
 **Formula (maths)** (« Formule (maths) ») reads a two-dimensional formula, with exponents, indices, fractions and roots, using the separate [maths module](https://github.com/InkCommons/inkcommons-recognition/blob/main/crates/wasm/README.md#maths) of InkCommons Recognition (M8.10, [ADR 0033](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0033-wasm-math-module.md)) and the M8.16 stroke model. **Inline maths** stays for maths written on a text line, read by the line model. The demo shows the best reading as native MathML with its LaTeX, then up to sixteen candidates with their scores. When the reader detects a system, it shows each equation separately. There is no model gesture for formulas.
 
