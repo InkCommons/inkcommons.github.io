@@ -1,7 +1,7 @@
 // Braced systems with the pinned preview model (CI's model-checks job), in
 // Node, without a browser. Synthetic ink only: the InkCommons Cursive
 // formula layout writes each row, and a hand-authored mark spans the rows.
-// Reader 279 groups the rows in its WebAssembly module (ADR 0050 of
+// Reader 279 groups the rows in its WebAssembly module (ADR 0052 of
 // InkCommons Recognition, `recognize(strokes, { systems: true })`), the
 // reference behaviour that replaced system-rows.mjs. The Rust tests of
 // crates/recognizer/src/page/system.rs cover the geometry in detail. Here:

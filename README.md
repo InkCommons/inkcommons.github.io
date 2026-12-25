@@ -247,7 +247,7 @@ clients keep their usual settings.
 
 The demo asks reader 279 for `recognize(strokes, { systems: true })`. Its
 WebAssembly module groups the rows with the system reader of InkCommons
-Recognition ([ADR 0050](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0050-math-systems.md),
+Recognition ([ADR 0052](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/adr/0052-math-systems.md),
 [maths system result](https://github.com/InkCommons/inkcommons-recognition/blob/main/docs/spec/math-system.md)),
 the one reference behaviour, which replaced `system-rows.mjs` (PR #168). A
 system comes back as `kind: "math-system"`, with each row a maths result
