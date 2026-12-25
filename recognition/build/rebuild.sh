@@ -2,7 +2,23 @@
 set -eu
 # math.wasm, school-replay.wasm and their modules. recognizer.wasm and
 # recognizer.mjs come from rebuild-recognizer.sh at a later revision.
+# The script writes only the files ownership.txt lists as built by
+# rebuild.sh; collection.mjs (the site's own) and math.mjs (by hand from a
+# later revision) are not among them. --dry-run lists the files and exits.
 cd "$(dirname "$0")"
+script=rebuild.sh
+release=target/wasm32-unknown-unknown/release
+outputs="
+recognition/demo/math.wasm $release/examples/math.wasm
+recognition/demo/persistence.mjs crates/wasm/js/persistence.mjs
+recognition/demo/LICENSE LICENSE
+recognition/school/school-replay.wasm $release/examples/school_replay.wasm
+recognition/school/school-replay.mjs crates/wasm/js/school-replay.mjs
+recognition/text-prompts.js text-prompts.js
+"
+. ./outputs.sh
+check_outputs
+if $dry_run; then exit 0; fi
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # InkCommons Recognition main after #194 (M5.2b line segmentation:
 # recognizer.mjs recognizeMultiline, recognize_multiline in the WASM module),
@@ -37,12 +53,4 @@ tar -xf "$tmp/engine.tar" -C "$tmp"
     cargo run --locked --release --quiet --target-dir target-native -p inkcommons-eval -- \
         text-prompts data/prompts/text-v2 text-prompts.js >/dev/null
 )
-release="$tmp/target/wasm32-unknown-unknown/release"
-cp "$release/examples/math.wasm" ../demo/math.wasm
-chmod 644 ../demo/math.wasm
-cp "$tmp/crates/wasm/js/persistence.mjs" "$tmp/crates/wasm/js/collection.mjs" \
-    "$tmp/crates/wasm/js/math.mjs" "$tmp/LICENSE" ../demo/
-cp "$release/examples/school_replay.wasm" ../school/school-replay.wasm
-chmod 644 ../school/school-replay.wasm
-cp "$tmp/crates/wasm/js/school-replay.mjs" ../school/
-cp "$tmp/text-prompts.js" ../text-prompts.js
+put_outputs "$tmp"

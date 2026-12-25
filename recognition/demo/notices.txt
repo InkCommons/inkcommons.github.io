@@ -14,10 +14,15 @@ built by ../build/rebuild-recognizer.sh with Rust 1.98.1 and Binaryen 133
 (Apache-2.0, a build tool whose code is not in the module) from
 https://github.com/InkCommons/inkcommons-recognition/tree/7115178b41daa7a6de4468b5154e961e3939ae36
 
-InkCommons Recognition · math.wasm, school-replay.wasm and their modules
-(math.mjs, school-replay.mjs, persistence.mjs, collection.mjs), built by
-../build/rebuild.sh from
+InkCommons Recognition · math.wasm, school-replay.wasm, school-replay.mjs
+and persistence.mjs, built by ../build/rebuild.sh from
 https://github.com/InkCommons/inkcommons-recognition/tree/9e6a863ed44b600cc4588ec4b126b85aa85e1b37
+
+InkCommons Recognition · math.mjs, copied from
+https://github.com/InkCommons/inkcommons-recognition/tree/f95f00a6f42ff63e461574346cc7abc14ea7d00c
+collection.mjs is the site's own version of the engine's capture ZIP reader
+and writer, under the same MIT licence. ../build/ownership.txt lists the
+owner of each file.
 
 First-party Rust crates compiled into these modules, all under the MIT
 licence below (Copyright (c) 2026 Sébastien Celles): inkcommons-wasm 0.1.0,

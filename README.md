@@ -354,12 +354,15 @@ The page also accepts a link with the word and settings, for example [`?text=pet
 
 The recogniser `recognition/demo/recognizer.wasm` is one module for line reading, test-time augmentation (TTA) and page analysis and editing (ADR 0050 of InkCommons Recognition), 806,525 bytes (349,652 with gzip -9), with its wrapper `recognizer.mjs`. `recognition/build/rebuild-recognizer.sh` builds both from the commit it pins with the engine's own `scripts/build-wasm.sh`: Rust 1.98.1 (`RUSTUP_TOOLCHAIN`), the `wasm` Cargo profile and the pinned Binaryen 133 `wasm-opt`, whose archive the engine checks by SHA-256 and caches in `~/.cache/inkcommons`. Two runs give the same bytes. `recognition/demo/model.js` checks the module's SHA-256 before use and fetches it under a query made from that hash, so a cached older module is never checked against the new pin. The demo never turns TTA on by itself: **Augmented final reading (3 variants)** offers it on the demo page only, as ADR 0053 recommends; Evaluate never uses it.
 
-`recognition/build/rebuild.sh` reproduces the other modules from an earlier commit with Rust 1.98.1: the school player `recognition/school/school-replay.wasm` and `school-replay.mjs`, and the classic maths module `recognition/demo/math.wasm` and `math.mjs`. The browser also uses `persistence.mjs` and the shared capture ZIP reader and writer in `collection.mjs`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+`recognition/build/rebuild.sh` reproduces the other modules from an earlier commit with Rust 1.98.1: the school player `recognition/school/school-replay.wasm` and `school-replay.mjs`, the classic maths module `recognition/demo/math.wasm`, `persistence.mjs`, the engine's `LICENSE` and `recognition/text-prompts.js`. Review `recognition/demo/notices.txt` when dependencies or model licences change.
+
+`recognition/build/ownership.txt` names the owner of every file the site serves from InkCommons Recognition code. A file is **built** by one of the two scripts from the revision it pins, and is never edited by hand. A file is copied **by hand** from a recorded revision: `math.mjs` (f95f00a, with the systems option of the Formula preview) and `math-279.wasm` (da3bcba). Or it is the **site's** own: `collection.mjs`, the shared capture ZIP reader and writer, which the site has extended past the engine's copy. Both scripts refuse, before building, to write a file the list does not give them, and `--dry-run` prints what they would write without an engine checkout. `recognition/build/ownership.cjs` runs in CI: it checks both dry runs against the list, that every listed file is in git, that `notices.txt` gives each hand revision, and that a script refuses a site-owned target. To hand a file over to a script, or back, change its line in the list first.
 
 ```sh
 rustup target add --toolchain 1.98.1 wasm32-unknown-unknown
 ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild-recognizer.sh
 ENGINE_DIR=/absolute/path/to/inkcommons-recognition sh recognition/build/rebuild.sh
+sh recognition/build/rebuild.sh --dry-run   # list the files it writes
 ```
 
 ## Evaluate recognition

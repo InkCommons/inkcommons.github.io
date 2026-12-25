@@ -5,12 +5,21 @@
 # module (ADR 0050), the wasm Cargo profile and the pinned Binaryen 133
 # wasm-opt (Apache-2.0, a build tool; its archive is checked by SHA-256 and
 # cached in ~/.cache/inkcommons). math.wasm, math-279.wasm, the school player
-# and collection.mjs are not built here; see rebuild.sh.
+# and collection.mjs are not built here; see rebuild.sh and ownership.txt.
+# --dry-run lists the files the script writes and exits.
 #
 # Same toolchain, same revision: same bytes. Paths are remapped so the module
 # does not depend on the build directory.
 set -eu
 cd "$(dirname "$0")"
+script=rebuild-recognizer.sh
+outputs="
+recognition/demo/recognizer.wasm out/recognizer.wasm
+recognition/demo/recognizer.mjs out/recognizer.mjs
+"
+. ./outputs.sh
+check_outputs
+if $dry_run; then exit 0; fi
 engine=${ENGINE_DIR:-../../../inkcommons-recognition}
 # InkCommons Recognition main after #396 (one module with the page API,
 # 1,000,000-byte budget) and #391 (TTA for final readings, ADR 0053).
@@ -26,7 +35,5 @@ git -C "$tmp/src" -c advice.detachedHead=false checkout -q "$revision"
     export RUSTFLAGS="--remap-path-prefix=$tmp/src=engine --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=registry"
     ./scripts/build-wasm.sh "$tmp/out" >/dev/null
 )
-cp "$tmp/out/recognizer.wasm" ../demo/recognizer.wasm
-cp "$tmp/out/recognizer.mjs" ../demo/recognizer.mjs
-chmod 644 ../demo/recognizer.wasm ../demo/recognizer.mjs
+put_outputs "$tmp"
 grep -E '^(rustc |recognizer: |wasm_gzip_bytes=)| recognizer\.(wasm|mjs)$' "$tmp/out/build.txt"
