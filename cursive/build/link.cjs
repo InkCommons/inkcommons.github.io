@@ -98,9 +98,10 @@ const letter =
     assert.equal(copied.hash, "");
     await page.close();
 
-    // The player keeps its 128-character limit. An empty text is a blank sheet.
-    page = await open(at("?text=" + "a".repeat(300)));
-    assert.equal((await state(page)).text.length, 128);
+    // A link's text keeps the field's 5000-character limit. An empty text is a blank sheet.
+    page = await open(at("?text=" + "a".repeat(5100)));
+    assert.equal((await state(page)).text.length, 5000);
+    assert.ok(await page.evaluate(() => scene.rows.length > 1));
     await page.close();
     page = await open(at("?text=&ruling=lines&hand=ecole"));
     assert.equal((await state(page)).text, "");

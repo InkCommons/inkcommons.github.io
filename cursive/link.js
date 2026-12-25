@@ -28,8 +28,9 @@ const linkToggles = {
   lift: "#lift", nib: "#nib", cursive: "#cursive-input", pencursor: "#pen-input",
   typing: "#animate-input", paste: "#animate-paste", erase: "#animate-erase",
 };
-// The editor keeps its 128-character limit. A full-screen letter can be longer.
-const letterLimit = 2000;
+// The editor and a full-screen letter take the same number of characters.
+// layout() wraps long text onto as many rows as it needs, at a fixed scale.
+const letterLimit = textLimit;
 const overflows = ["page", "scroll", "fit"];
 // The overflow the link asked for, and whether a blank letter takes typing.
 let letterRequested = "page",
@@ -399,7 +400,7 @@ function exitLetter() {
   setFormat($("#format").value);
   update();
   $("#letter-bar").hidden = true;
-  text.maxLength = 128;
+  text.maxLength = textLimit;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   const params = new URLSearchParams(location.search);
   params.delete("fullscreen");
@@ -524,7 +525,7 @@ async function startLink() {
   let value = linkText ? params.get("text") : null;
   const fullscreen = linkFlag(params.get("fullscreen")) === true;
   if (overflows.includes(params.get("overflow"))) letterRequested = params.get("overflow");
-  const limit = fullscreen ? letterLimit : 128;
+  const limit = fullscreen ? letterLimit : textLimit;
   if (sealed !== null) {
     // Show nothing of the default text while the link is locked.
     text.value = "";

@@ -10,13 +10,13 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/cursive.js?v=7"></script>
+  <script src="../i18n/cursive.js?v=8"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
   <link rel="stylesheet" href="cursive.css?v=school1">
   <script defer src="editor.js?v=page13"></script>
-  <script defer src="player.js?v=page22"></script>
+  <script defer src="player.js?v=page23"></script>
   <script defer src="secret.js?v=1"></script>
-  <script defer src="link.js?v=5"></script>
+  <script defer src="link.js?v=6"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="common.skip">Skip to content</a>
@@ -125,7 +125,7 @@
               <canvas id="writing" hidden aria-hidden="true"></canvas>
               <span class="inkcommons-pen" hidden aria-hidden="true"></span>
               <div id="caret" hidden aria-hidden="true"></div>
-              <textarea id="text" rows="1" maxlength="128" placeholder="Type a word or sentence…" data-i18n-placeholder="cursive.placeholder" aria-describedby="hint message" spellcheck="false">InkCommons</textarea>
+              <textarea id="text" rows="1" maxlength="5000" placeholder="Type a word or sentence…" data-i18n-placeholder="cursive.placeholder" aria-describedby="hint message" spellcheck="false">InkCommons</textarea>
             </div>
           </div>
         </div>
@@ -251,7 +251,7 @@
       <div>
         <h2 data-i18n-html="cursive.behind">Behind the strokes<span class="red">.</span></h2>
         <p data-i18n="cursive.study.1">InkCommons Cursive draws each letter along a path and adjusts the joins to its neighbours. The Rust engine runs locally in your browser using WebAssembly. It simulates timing and pressure. You can also use it from Python.</p>
-        <p data-i18n="cursive.study.2">The player accepts up to 128 characters, including French capitals, accents, œ, æ, numbers and punctuation. Try a measurement such as 10 µA ± 2 µA or a calculation such as 24 cm³ ÷ 3. Press Enter to start a new line. New letters animate on the sheet and in the writing window as you type. Animate paste draws just the inserted text. Turn it off for an instant result. Animate erasing rubs out deleted letters with an eraser before the text closes up. The automatic animations respect reduced motion. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
+        <p data-i18n="cursive.study.2">The player accepts up to 5,000 characters, including French capitals, accents, œ, æ, numbers and punctuation. Try a measurement such as 10 µA ± 2 µA or a calculation such as 24 cm³ ÷ 3. Press Enter to start a new line. Long text wraps onto as many lines as it needs, at the same size. New letters animate on the sheet and in the writing window as you type. Animate paste draws just the inserted text. Turn it off for an instant result. Animate erasing rubs out deleted letters with an eraser before the text closes up. The automatic animations respect reduced motion. Enable Cursive input to see the same strokes in the text field. Click between letters or drag to select them. The optional pen cursor follows the chosen hand. When comparing gestures, the field shows the right-handed example.</p>
         <p data-i18n="cursive.study.3">Compare shows two examples of crossing a lowercase t. Both directions are possible with either hand. The simulated grip angles illustrate how the nib can change stroke weight. Matching schedules share one timeline. With different mark settings each hand follows its own stroke order.</p>
         <p data-i18n="cursive.study.4">These ten hands interpret writing styles that have coexisted over time. The second row follows French school models from the steel-nib anglaise to the 2013 and 2020 Éduscol guidance. The dates describe the examples that inspired them.</p>
         <div class="links">

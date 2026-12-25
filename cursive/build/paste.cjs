@@ -71,9 +71,14 @@ const { chromium } = require("playwright");
     await input.press("a");
     assert.deepEqual(await queue(), [5]);
     await option.check();
-    await paste("a".repeat(130), 0, 128);
-    assert.equal((await input.inputValue()).length, 128);
-    assert.equal((await queue()).at(-1), 127);
+    // The field's limit cuts a longer paste, which animates up to the limit.
+    const limit = await page.evaluate(() => textLimit);
+    assert.equal(limit, 5000);
+    assert.equal(await input.getAttribute("maxlength"), String(limit));
+    await paste("a".repeat(limit + 2), 0, 128);
+    assert.equal((await input.inputValue()).length, limit);
+    assert.equal((await queue()).at(-1), limit - 1);
+    await input.fill("Salut");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await paste("Bonjour", 0, 128);
     assert.equal(await queue(), null);

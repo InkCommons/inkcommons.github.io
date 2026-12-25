@@ -22,7 +22,7 @@ just serve     # http://127.0.0.1:8000/, or `just serve 8080`
 
 **Never pass a fixed port when running checks in parallel.** Leave `CHECK_PORT` unset. Set it only for a single run that needs a known port; if that port is already in use, the run fails at once instead of sharing it. The suites in `*/build/*.cjs` take the site URL as their first argument (`http://127.0.0.1:8000/` by default, for use against `just serve`).
 
-Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 128 characters and select a hand. All ten French hands can write measurements and comparisons in running text, including `² ³ ± ÷ ≤ ≥ ⩽ ⩾ µ`. Choose a measurement from **Examples** to replay it. Under **Preview**, choose **Here**, **Separate window** or **Both**. Closing the second window returns the preview to the editor. If a browser blocks pop-ups, the inline preview stays available.
+Open [the homepage](http://127.0.0.1:8000/) or [the cursive player](http://127.0.0.1:8000/cursive/). Type up to 5,000 characters and select a hand. Long text wraps onto as many lines as it needs, at the same size. All ten French hands can write measurements and comparisons in running text, including `² ³ ± ÷ ≤ ≥ ⩽ ⩾ µ`. Choose a measurement from **Examples** to replay it. Under **Preview**, choose **Here**, **Separate window** or **Both**. Closing the second window returns the preview to the editor. If a browser blocks pop-ups, the inline preview stays available.
 
 **Page size** offers a continuous view, [A4 portrait](http://127.0.0.1:8000/cursive/#a4) and a [17 × 22 cm notebook](http://127.0.0.1:8000/cursive/#notebook). The two links open a Seyès example. **Fit page** shows the sheet and its margins. **Fit width** enlarges the same writing without rewrapping it. Page sizes are proportional on screen. The fixed formats use an 8 mm Seyès grid with 2 mm subdivisions or 5 mm squares. Writing advances one major Seyès rule or two small squares per line. Keep the original page open to edit the text and control playback. **Animate typing** draws new letters as you type, even in the standard text field. **Animate paste** independently controls whether pasted text appears stroke by stroke or immediately. **Animate erasing (eraser)** rubs out deleted letters with an eraser before the text closes up. Switch on **Cursive input** to see the same animation in the field itself. System reduced motion turns off automatic animation.
 
@@ -50,7 +50,7 @@ The cursive player and the recognition demo read their settings from the query s
 
 | Key | Values |
 | --- | --- |
-| `text` | URL-encoded text, with `%0A` for new lines. Up to 128 characters, or 2000 with `fullscreen=1`. `text=` opens a blank sheet. Without `text`, the page keeps its default text. |
+| `text` | URL-encoded text, with `%0A` for new lines. Up to 5,000 characters, also with `fullscreen=1`. `text=` opens a blank sheet. Without `text`, the page keeps its default text. |
 | `hand` | `everyday`, `connected`, `anglaise`, `ronde`, `manuscript`, `ecole`, `anglaise-1900`, `traditionnelle`, `eduscol-2013-a`, `eduscol-2013-b` (`ecriture-a` and `ecriture-b` also work) |
 | `handedness` | `right`, `left` or `both` for Compare. `view` is an alias. |
 | `position` | `below`, `beside`, `above` |

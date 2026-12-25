@@ -26,6 +26,8 @@ const texts = [
     await page.goto(new URL("?text=x", root).href);
     await page.waitForFunction(() => typeof linkReady !== "undefined" && linkReady);
     const result = await page.evaluate((texts) => {
+      // Shape every layout afresh, so that each run shapes what it says.
+      shapeReuse = false;
       const pick = (item) => item && JSON.stringify({ rows: item.rows.map((r) => [r.line, r.offset, r.start ?? null]),
         points: item.points, bars: item.bars, end: item.end, pixelsHigh: item.pixelsHigh, baselines: item.baselines });
       const sheets = { continuous: () => setFormat(""), a4: () => setFormat("a4"),
