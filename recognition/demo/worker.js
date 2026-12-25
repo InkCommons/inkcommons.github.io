@@ -130,7 +130,7 @@ async function readFormula(revision, strokes, preview) {
     // reader by default, or preview reader 279 when the user chose it.
     const reader = demo ? { reader: preview ? "279" : "classic" } : {};
     const maxCandidates = demo ? 16 : 5;
-    // Reader 279 reads a braced system of equations row by row (ADR 0050 of
+    // Reader 279 reads a braced system of equations row by row (ADR 0052 of
     // InkCommons Recognition) and otherwise the formula as usual.
     const result = await maths.recognize(strokes, preview ? { maxCandidates, systems: true } : { maxCandidates });
     if (result.kind === "math-system") {
