@@ -80,7 +80,7 @@ async function check(browser) {
   assert(relations.includes("2: superscript of x"), relations.join(" | "));
   assert(relations.includes("+: right of x"), relations.join(" | "));
   assert.equal(await page.locator("#debug-symbols tbody tr").count(), 4);
-  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.16-2026-12-24/);
+  assert.match(await page.innerText("#debug-math-model"), /inkcommons-math-stroke-model m8\.17b-2026-12-26/);
   assert.match(await page.innerText("#debug-math-model"), /LaTeX prior\s+on \(weight 0\.25\)/);
   // The boxes are drawn on the overlay above the pad.
   const painted = await page.evaluate(() => {
@@ -160,7 +160,7 @@ async function check(browser) {
     [[39,y+14],[53,y+14]],[[57,y+7],[65,y],[65,y+23]]];
   await write(preview, [...equation(10), ...equation(65), brace]);
   await preview.locator("#formula-equations").waitFor();
-  // The two straight strokes of each "x" are as tall as the "1": the M8.16
+  // The two straight strokes of each "x" are as tall as the "1": the M8.17b
   // model may read them as a capital, which these system checks do not judge.
   const equationRows = async () =>
     (await preview.locator("#formula-equations code").allTextContents()).map(row => row.toLowerCase());
