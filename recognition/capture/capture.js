@@ -110,11 +110,12 @@ if (["10", "20", "40"].includes(params.get("size"))) size.value = params.get("si
 let linkedSeed = parseSeed(params.get("seed"));
 drawLanguage.value = [...drawLanguage.options].some(o => o.value === params.get("lang")) ?
   params.get("lang") : window.InkCommonsI18n.lang;
-// ?set=1 to ?set=5 opens maths mode on that formula set. Set 5, the maths
+// ?set=1 to ?set=6 opens maths mode on that formula set (set 6: the M8.17
+// test list). Set 5, the maths
 // diagnostic list, can be written one step of the writing path at a time:
 // &step=5 (simple formulas), 6 (structured) or 7 (mathematical sentences).
 const deepSet = params.get("set");
-if (["1", "2", "3", "4", "5"].includes(deepSet)) {
+if (["1", "2", "3", "4", "5", "6"].includes(deepSet)) {
   list.value = "math";
   formulaSet.value = deepSet;
   chosen = true;
