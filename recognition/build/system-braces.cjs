@@ -7,6 +7,10 @@
 // crates/recognizer/src/page/system.rs cover the geometry in detail. Here:
 // the same equations whether the brace is drawn first, between the rows or
 // last, in every hand, and no system for a parenthesis or an angle bracket.
+// Then three-row parametric systems stacked as a writer does (a descender
+// reaching into the next row, a taller row with a fraction), rows written
+// top-down and bottom-up, with a curled brace too (InkCommons Recognition
+// #423).
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
@@ -31,6 +35,18 @@ const MARKS = {
   ANGLE: [[1,0],[0,0.5],[1,1]],
 };
 const BRACES = ["S_SHAPED", "PLAIN"];
+// A rounded brace: both ends curl left past its middle indentation.
+const CURLED = [[1,0],[0.6,0.01],[0.25,0.04],[0.05,0.09],[0,0.15],[0.15,0.21],
+  [0.45,0.27],[0.65,0.33],[0.6,0.4],[0.4,0.46],[0.3,0.5],[0.4,0.54],[0.6,0.6],
+  [0.65,0.67],[0.45,0.73],[0.15,0.79],[0,0.85],[0.05,0.91],[0.25,0.96],[0.6,0.99],[1,1]];
+// The fraction row last or in the middle.
+const PARAMETRIC = [
+  ["y(t) = 3 - t", "x(t) = 3t", "z(t) = \\frac{2t - 1}{3}"],
+  ["x(t) = 3t", "y(t) = 3 - t", "z(t) = \\frac{2t - 1}{3}"],
+  ["x(t) = 3t", "z(t) = \\frac{2t - 1}{3}", "y(t) = 3 - t"],
+];
+// Letters whose descender can reach into the next row.
+const DESCENDERS = new Set(["y", "g", "j", "p", "q", "f", "z"]);
 
 // Densify a polyline and place it at the left of the rows.
 function mark(outline, { left, top, width, height, t0 }) {
@@ -100,6 +116,54 @@ function mark(outline, { left, top, width, height, t0 }) {
     }
   }
   console.log(`Braced systems read the same in every pen order and hand (${checked} systems).`);
+
+  // Each row starts 0.15 units below the previous row's ink, descenders
+  // aside, so a descender reaches into the next row.
+  const stack = (rows, hand) => {
+    let next = 60;
+    return rows.map((latex, row) => {
+      const ink = writeFormula(engine, latex, { seed: 11 + row, hand });
+      assert(!ink.error, latex);
+      const ys = ink.strokes.flatMap(s => s.points.map(p => p.y));
+      const body = ink.strokes.filter(s => !DESCENDERS.has(ink.labels[s.symbol])).flatMap(s => s.points.map(p => p.y));
+      const shift = next - Math.min(...ys) * UNIT;
+      next = shift + (Math.max(...body) + 0.15) * UNIT;
+      return {
+        latex: ink.canonical,
+        strokes: ink.strokes.map(({ points }) => points.map(p => ({ ...p, x: 60 + p.x * UNIT, y: shift + p.y * UNIT, t: p.t + 4000 * row }))),
+      };
+    });
+  };
+  let parametric = 0;
+  for (const [h, name] of HANDS.entries()) {
+    for (const rows of PARAMETRIC) {
+      const written = stack(rows, h);
+      const expected = written.map(r => r.latex);
+      const points = written.flatMap(r => r.strokes.flat());
+      const top = Math.min(...points.map(p => p.y)), bottom = Math.max(...points.map(p => p.y));
+      const height = 1.08 * (bottom - top);
+      // Left of every row, with a little room.
+      const left = Math.min(...points.map(p => p.x)) - 0.1 * height - 0.2 * UNIT;
+      const box = { left, top: top + 0.06 * height, width: 0.1 * height, height, t0: 90000 };
+      for (const [shape, outline] of Object.entries({ S_SHAPED: MARKS.S_SHAPED, PLAIN: MARKS.PLAIN, CURLED })) {
+        for (const bottomUp of [false, true]) {
+          const order = bottomUp ? [...written].reverse() : written;
+          for (const last of [false, true]) {
+            const stroke = mark(outline, box);
+            const ink = order.flatMap(r => r.strokes);
+            const strokes = last ? [...ink, stroke] : [stroke, ...ink];
+            const what = `${name}, ${rows.join(" ; ")}, ${shape}, ${bottomUp ? "bottom up" : "top down"}, brace ${last ? "last" : "first"}`;
+            const result = await reader.recognize(strokes, { maxCandidates: 5, systems: true });
+            assert.equal(result.kind, "math-system", what);
+            assert.equal(result.brace, strokes.indexOf(stroke), what);
+            assert.deepEqual(result.rows.map(r => r.result.candidates[0].latex), expected, what);
+            parametric++;
+          }
+        }
+      }
+    }
+  }
+  console.log(`Parametric systems read in every hand, row order and brace order (${parametric} systems).`);
 })().catch(error => {
   console.error(error);
   process.exit(1);

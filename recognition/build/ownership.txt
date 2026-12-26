@@ -20,5 +20,5 @@ recognition/school/school-replay.wasm built rebuild.sh
 recognition/school/school-replay.mjs built rebuild.sh
 recognition/text-prompts.js built rebuild.sh
 recognition/demo/math.mjs hand f95f00a6f42ff63e461574346cc7abc14ea7d00c
-recognition/demo/math-279.wasm hand da3bcba51fb6dce7ebc26e3432fe86c6f4e971ed
+recognition/demo/math-279.wasm hand d9357b079e7ddf50c7b50b389b3500acc9ce3275
 recognition/demo/collection.mjs site crates/wasm/js/collection.mjs
