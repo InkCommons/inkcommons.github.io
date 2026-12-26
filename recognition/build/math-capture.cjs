@@ -341,6 +341,31 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v5.list);
   assert.equal(manifest.samples[0].prompt, sentences[0].id);
+
+  // ?set=6 opens the M8.17 test list: 40 formulas, every one a test prompt
+  // in vocabulary v1, 7 with z, none repeating an earlier set.
+  await page.goto(new URL("recognition/capture/?lang=en&set=6", root).href);
+  const v6 = await page.evaluate(() => import("./math-prompts-v6.js").then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(v6.prompts.length, 40);
+  assert.equal(v6.list.version, 6);
+  assert(v6.prompts.every((p, i) => p.id === `h${String(i + 1).padStart(2, "0")}`));
+  assert(v6.prompts.every(p => p.split === "test" && [5, 6].includes(p.step) && p.vocabulary === "v1"));
+  assert.equal(v6.prompts.filter(p => p.latex.split(" ").includes("z")).length, 7);
+  assert(v6.prompts.every(p => !v1.has(p.latex) && ![v2, v3, v4, v5].some(l => l.prompts.some(q => q.latex === p.latex))));
+  assert.equal(await page.inputValue("#set"), "6");
+  assert.equal(await page.innerText("#preview"), "40 formulas");
+  await page.getByRole("radio", { name: "Other" }).check();
+  await page.fill("#input-detail", "Voice control");
+  await page.click("#start");
+  assert.equal(await page.textContent("#formula-latex"), await written(v6.prompts[0].latex));
+  await stroke(40, 60, 90, 120);
+  await page.check("#shown");
+  await page.click("#confirm");
+  download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set6-test.zip");
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.deepEqual(manifest.prompts, v6.list);
+  assert.equal(manifest.samples[0].prompt, "h01");
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }
