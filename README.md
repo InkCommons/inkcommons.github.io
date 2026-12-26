@@ -270,7 +270,7 @@ the pad. If that finds no system either, it looks for gaps between the
 central halves of the strokes, so that a descender reaching into the next
 row stays in its own row; a fraction's numerator and denominator join the
 row of its bar, and a row with a fraction may be taller than the others
-(InkCommons Recognition #423). Closely packed rows and strokes that cross
+(InkCommons Recognition #424). Closely packed rows and strokes that cross
 rows can still prevent detection. The classic reader does not read systems.
 
 The preview reader's `math-279.wasm` reuses the same M8.17b assets and LaTeX prior.
