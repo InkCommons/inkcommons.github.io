@@ -160,7 +160,7 @@ async function check(browser) {
     [[39,y+14],[53,y+14]],[[57,y+7],[65,y],[65,y+23]]];
   await write(preview, [...equation(10), ...equation(65), brace]);
   await preview.locator("#formula-equations").waitFor();
-  // The two straight strokes of each "x" are as tall as the "1": the M8.16
+  // The two straight strokes of each "x" are as tall as the "1": the M8.17b
   // model may read them as a capital, which these system checks do not judge.
   const equationRows = async () =>
     (await preview.locator("#formula-equations code").allTextContents()).map(row => row.toLowerCase());
