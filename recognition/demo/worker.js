@@ -1,6 +1,6 @@
 import { hasFractionShape, fractionFallback, mixedReading } from "./mixed-reading.mjs";
 import { continuousRun, fuseLine } from "./fusion.mjs";
-import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=page396";
+import { loadFusion, fusionInfo, loadFormulaReader, loadMathReader, loadRecognizer, mathModelInfo, modelInfo } from "./model.js?v=rows423";
 
 let model, local, language, demo;
 self.onmessage = async ({ data }) => {
