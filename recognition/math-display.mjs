@@ -43,19 +43,58 @@ export function displayLatex(latex, lang) {
 // Binary operators and relations: a space on each side in written LaTeX.
 const SPACED = new Set(["=", "+", "-", "<", ">", "\\leq", "\\geq", "\\le", "\\ge", "\\neq", "\\approx",
   "\\times", "\\pm", "\\to", "\\cdot", "\\div", "\\equiv", "\\in", "\\notin", "\\Rightarrow",
-  "\\Leftarrow", "\\Leftrightarrow"]);
+  "\\Leftarrow", "\\Leftrightarrow", "\\leqslant", "\\geqslant"]);
 // After these a minus or plus is unary (a sign): -3x, (-1), = -5.
 const OPENING = new Set(["(", "[", "{", "^", "_", ",", "|"]);
+// Relations written as in French classrooms, as the MathML shows them (⩽ ⩾).
+const SLANTED = { "\\leq": "\\leqslant", "\\le": "\\leqslant", "\\geq": "\\geqslant", "\\ge": "\\geqslant" };
+
+/**
+ * The indices of the unit letters of `tokens`, by the rule the MathML
+ * follows (units, below): after a number or a power of ten, a run of unit
+ * letters, each with an optional power, joined by "/", that ends the row.
+ */
+function unitLetters(tokens) {
+  const letters = new Set();
+  const numberBefore = i => {
+    if (digit(tokens[i - 1] ?? "")) return true;
+    if (tokens[i - 1] !== "}") return false;
+    const open = tokens.lastIndexOf("{", i - 1);
+    return tokens[open - 1] === "^" && digit(tokens[open - 2] ?? "");
+  };
+  for (let i = 0; i < tokens.length; i++) {
+    if (!UNITS.has(tokens[i]) || !numberBefore(i)) continue;
+    const run = [];
+    let j = i;
+    for (;;) {
+      if (!UNITS.has(tokens[j])) { run.length = 0; break; }
+      run.push(j++);
+      if (tokens[j] === "^" && tokens[j + 1] === "{") j = tokens.indexOf("}", j) + 1;
+      if (j > 0 && tokens[j] === "/") { j++; continue; }
+      break;
+    }
+    if (run.length && (j === tokens.length || tokens[j] === "}")) run.forEach(k => letters.add(k));
+  }
+  return letters;
+}
 
 /**
  * LaTeX tokens written as a person would type them: `y = -3x + 7`, with a
  * space around relations and binary operators, none inside numbers, scripts
- * or after a sign.
+ * or after a sign. Relations are the slanted ⩽ and ⩾ (`\leqslant`), and a
+ * unit after a number is upright after a thin space: `0{,}25\,\mathrm{s}`,
+ * `25\,\mathrm{m}/\mathrm{s}`, as the MathML shows them.
  */
 export function compactLatex(latex) {
   let out = "", previous = null;
-  const tokens = (latex ?? "").split(" ").filter(Boolean);
+  const tokens = (latex ?? "").split(" ").filter(Boolean).map(token => SLANTED[token] ?? token);
+  const units = unitLetters(tokens);
   for (const [i, token] of tokens.entries()) {
+    if (units.has(i)) {
+      out += (tokens[i - 1] === "/" ? "" : "\\,") + `\\mathrm{${token}}`;
+      previous = token;
+      continue;
+    }
     const sign = (token === "-" || token === "+") && (previous === null || OPENING.has(previous) || SPACED.has(previous));
     const spaced = SPACED.has(token) && !sign;
     // A decimal comma is written {,} so LaTeX sets no space after it.

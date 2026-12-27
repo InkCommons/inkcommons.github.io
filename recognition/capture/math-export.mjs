@@ -8,6 +8,7 @@ import * as set3 from "./math-prompts-v3.js";
 import * as set4 from "./math-prompts-v4.js";
 import * as set5 from "./math-prompts-v5.js";
 import * as set6 from "./math-prompts-v6.js";
+import * as set7 from "./math-prompts-v7.js";
 import * as evaluate from "../evaluate/math-eval-prompts.js";
 import { mathReadingFor } from "../demo/collection.mjs?v=5";
 import { displayLatex } from "../math-display.mjs";
@@ -21,13 +22,15 @@ export const licence = { id: "CC-BY-4.0", url: "https://creativecommons.org/lice
 // Set 1 is the M8.11 test list, set 2 the dev list, set 3 the M8.11b test
 // list, set 4 the M8.11e held-out list and set 5 the quantified sentences
 // (maths vocabulary v2), whose prompts each carry their own split (dev or
-// test). Set 6 is the M8.17 test list: every prompt is a test prompt. The loader splits by the manifest's prompt list
+// test). Set 6 is the M8.17 test list: every prompt is a test prompt. Set 7 is
+// the M8.18d dev list, 300 dev prompts written in six parts of 50. The loader splits by the manifest's prompt list
 // version, and for sets 4 and 5 by each prompt's split, so each ZIP holds one set. "eval" is the Evaluate page's own list (math-eval-v1): its
 // sessions go to the split eval-extra, never test or dev.
-export const sets = { 1: set1, 2: set2, 3: set3, 4: set4, 5: set5, 6: set6, eval: evaluate };
-/** Download name, e.g. inkcommons-math-capture-set2-dev.zip. */
-export const zipName = (set, step = null) => set === "eval" ? "inkcommons-evaluate-maths.zip" :
-  `inkcommons-math-capture-set${set}${step ? `-step${step}` : ""}-${set === 2 ? "dev" : set === 4 || set === 5 ? "dev-test" : "test"}.zip`;
+export const sets = { 1: set1, 2: set2, 3: set3, 4: set4, 5: set5, 6: set6, 7: set7, eval: evaluate };
+/** Download name, e.g. inkcommons-math-capture-set2-dev.zip or, for a part of
+ * set 7, inkcommons-math-capture-set7-part3-dev.zip. */
+export const zipName = (set, step = null, part = null) => set === "eval" ? "inkcommons-evaluate-maths.zip" :
+  `inkcommons-math-capture-set${set}${step ? `-step${step}` : ""}${part ? `-part${part}` : ""}-${set === 2 || set === 7 ? "dev" : set === 4 || set === 5 ? "dev-test" : "test"}.zip`;
 const maxName = 64;
 const namePattern = /^[\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*(?: [\p{L}\p{N}\p{P}\p{S}][\p{L}\p{M}\p{N}\p{P}\p{S}]*)*$/u;
 
