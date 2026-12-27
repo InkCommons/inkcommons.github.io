@@ -8,7 +8,7 @@ import { createConsent, createSend } from "../consent.js";
 import { createInputMethod } from "../input-method.js";
 import { createWriterProfile } from "../writer-profile.js";
 import { draw, drawRecord, newSeed, parseSeed, offered, categories, mixed } from "../draw.js";
-import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=10";
+import { writeMathZip, publishable, sets, zipName } from "./math-export.mjs?v=11";
 import { writeMultilineZip, promptsFor, zipName as linesZipName } from "./multiline-export.mjs?v=3";
 import { writeLineZip, promptsFor as heldoutFor, zipName as heldoutZipName } from "./line-export.mjs";
 import { mathml } from "../math-display.mjs";
@@ -75,6 +75,8 @@ let downloadURL;
 let maths = false;
 let formulas = [];
 let mathSet = 2;
+/** The part of set 7 being written, else null. */
+let mathPart = null;
 // Texts on several lines (multiline-v1), in the page language at start.
 let lines = false;
 let texts = [];
@@ -110,19 +112,29 @@ if (["10", "20", "40"].includes(params.get("size"))) size.value = params.get("si
 let linkedSeed = parseSeed(params.get("seed"));
 drawLanguage.value = [...drawLanguage.options].some(o => o.value === params.get("lang")) ?
   params.get("lang") : window.InkCommonsI18n.lang;
-// ?set=1 to ?set=6 opens maths mode on that formula set (set 6: the M8.17
-// test list). Set 5, the maths
+// ?set=1 to ?set=7 opens maths mode on that formula set (set 6: the M8.17
+// test list; set 7: the M8.18d dev list, written one part of 50 at a time,
+// &part=1 to 6, part 1 by default). Set 5, the maths
 // diagnostic list, can be written one step of the writing path at a time:
 // &step=5 (simple formulas), 6 (structured) or 7 (mathematical sentences).
 const deepSet = params.get("set");
-if (["1", "2", "3", "4", "5", "6"].includes(deepSet)) {
+if (["1", "2", "3", "4", "5", "6", "7"].includes(deepSet)) {
   list.value = "math";
   formulaSet.value = deepSet;
   chosen = true;
 }
 let mathStep = deepSet === "5" && ["5", "6", "7"].includes(params.get("step")) ? Number(params.get("step")) : null;
-/** The prompts of a formula set, of one step only when one was chosen. */
-const setPrompts = set => sets[set].prompts.filter(p => mathStep === null || Number(set) !== 5 || p.step === mathStep);
+const partSelect = get("part");
+if (deepSet === "7" && ["1", "2", "3", "4", "5", "6"].includes(params.get("part"))) partSelect.value = params.get("part");
+/** Prompts per part of set 7. */
+const PART = 50;
+/** The prompts of a formula set, of one step only when one was chosen, and of
+ * the chosen part for set 7. */
+const setPrompts = set => {
+  const all = sets[set].prompts.filter(p => mathStep === null || Number(set) !== 5 || p.step === mathStep);
+  const part = Number(partSelect.value);
+  return Number(set) === 7 ? all.slice((part - 1) * PART, part * PART) : all;
+};
 // ?set=multiline opens the « Plusieurs lignes » mode.
 if (deepSet === "multiline") {
   list.value = "multiline";
@@ -148,6 +160,7 @@ function preview() {
   const drawing = isDraw(list.value);
   get("paste").hidden = !pasted;
   get("math-note").hidden = !math;
+  get("part-field").hidden = !math || formulaSet.value !== "7";
   get("lines-note").hidden = !multiline;
   get("heldout-note").hidden = !lineList;
   get("draw-options").hidden = !drawing;
@@ -323,8 +336,9 @@ window.addEventListener("inkcommons-language", () => {
 });
 custom.addEventListener("input", preview);
 heldoutSplit.addEventListener("change", preview);
-// Choosing a set by hand writes all of it.
+// Choosing a set by hand writes all of it (set 7: the chosen part).
 formulaSet.addEventListener("change", () => { mathStep = null; preview(); });
+partSelect.addEventListener("change", preview);
 for (const select of [drawLanguage, size]) {
   select.addEventListener("change", () => {
     linkedSeed = null;
@@ -352,6 +366,7 @@ get("start").addEventListener("click", () => {
   }
   maths = list.value === "math";
   mathSet = Number(formulaSet.value);
+  mathPart = mathSet === 7 ? Number(partSelect.value) : null;
   formulas = setPrompts(mathSet);
   lines = list.value === "multiline";
   texts = lines ? promptsFor(sessionLang) : [];
@@ -421,7 +436,7 @@ get("export").addEventListener("click", () => {
     if (maths) review.bind(zip);
     const link = document.createElement("a");
     link.href = downloadURL;
-    link.download = maths ? zipName(mathSet, mathStep) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";
+    link.download = maths ? zipName(mathSet, mathStep, mathPart) : lines ? linesZipName : heldout ? heldoutZipName : "inkcommons-capture.zip";
     link.click();
     send.show({ kind: maths ? "maths" : lines ? "multiline" : heldout ? "line-heldout " + lineSplit : "words", file: link.download, count: samples.length, contributor,
       licenceAccepted: licence.checked });
@@ -462,6 +477,8 @@ get("delete").addEventListener("click", () => {
   list.value = window.InkCommonsI18n.lang;
   formulaSet.value = "2";
   mathStep = null;
+  partSelect.value = "1";
+  mathPart = null;
   drawn = null;
   drawLanguage.value = window.InkCommonsI18n.lang;
   get("session").hidden = true;

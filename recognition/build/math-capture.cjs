@@ -332,7 +332,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await page.fill("#input-detail", "Voice control");
   await page.click("#start");
   assert.equal(await page.textContent("#formula-latex"), await written(sentences[0].latex));
-  assert.match(await page.textContent("#formula-latex"), /^\\forall x \\in I, f\(x\) \\geq 0$/);
+  assert.match(await page.textContent("#formula-latex"), /^\\forall x \\in I, f\(x\) \\geqslant 0$/);
   await stroke(40, 60, 90, 120);
   await page.check("#shown");
   await page.click("#confirm");
@@ -366,6 +366,45 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   manifest = JSON.parse((await read(download))["manifest.json"]);
   assert.deepEqual(manifest.prompts, v6.list);
   assert.equal(manifest.samples[0].prompt, "h01");
+
+  // ?set=7&part=3 opens the M8.18d dev list on its third part: 300 dev
+  // formulas in vocabulary v1, none repeating an earlier set, written 50 at
+  // a time; the ZIP names its part.
+  await page.goto(new URL("recognition/capture/?lang=en&set=7&part=3", root).href);
+  const v7 = await page.evaluate(() => import("./math-prompts-v7.js").then(m => ({ prompts: m.prompts, list: m.list })));
+  assert.equal(v7.prompts.length, 300);
+  assert.equal(v7.list.version, 7);
+  assert(v7.prompts.every((p, i) => p.id === `i${String(i + 1).padStart(3, "0")}`));
+  assert(v7.prompts.every(p => p.split === "dev" && [5, 6].includes(p.step) && p.vocabulary === "v1"));
+  assert(v7.prompts.every(p => !v1.has(p.latex) && ![v2, v3, v4, v5, v6].some(l => l.prompts.some(q => q.latex === p.latex))));
+  // The shown LaTeX writes ⩽ as the MathML shows it, and a unit after a
+  // number upright after a thin space, as the MathML sets it.
+  assert.equal(await written("0 < x \\leq 1"), "0 < x \\leqslant 1");
+  assert.equal(await written("a \\geq b"), "a \\geqslant b");
+  assert.equal(await written("t = 0 . 2 5 s"), "t = 0.25\\,\\mathrm{s}");
+  assert.equal(await written("v = 2 5 m / s ^ { 2 }"), "v = 25\\,\\mathrm{m}/\\mathrm{s}^{2}");
+  assert.equal(await written("\\lambda = 6 . 3 3 \\times 1 0 ^ { - 7 } m"), "\\lambda = 6.33 \\times 10^{-7}\\,\\mathrm{m}");
+  assert.equal(await written("p = \\sqrt { 2 m E _ { c } }"), "p = \\sqrt{2mE_{c}}");
+  assert(v7.prompts.every(p => !p.latex.includes("\\mathrm")), "canonical prompts carry no \\mathrm");
+  assert.equal(await page.inputValue("#set"), "7");
+  assert.equal(await page.isVisible("#part-field"), true);
+  assert.equal(await page.inputValue("#part"), "3");
+  assert.equal(await page.innerText("#preview"), "50 formulas");
+  await page.getByRole("radio", { name: "Other" }).check();
+  await page.fill("#input-detail", "Voice control");
+  await page.click("#start");
+  assert.equal(await page.textContent("#formula-latex"), await written(v7.prompts[100].latex));
+  await stroke(40, 60, 90, 120);
+  await page.check("#shown");
+  await page.click("#confirm");
+  download = await exportZip();
+  assert.equal(download.suggestedFilename(), "inkcommons-math-capture-set7-part3-dev.zip");
+  manifest = JSON.parse((await read(download))["manifest.json"]);
+  assert.deepEqual(manifest.prompts, v7.list);
+  assert.equal(manifest.samples[0].prompt, "i101");
+  // Another set hides the part choice.
+  await page.goto(new URL("recognition/capture/?lang=en&set=6", root).href);
+  assert.equal(await page.isVisible("#part-field"), false);
   assert.deepEqual(errors, []);
   console.log("Maths capture, per-formula confirmation, licence and ZIP passed.");
 }
