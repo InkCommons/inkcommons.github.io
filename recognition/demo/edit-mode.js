@@ -4,7 +4,8 @@
 // (formula-gestures.mjs): a scratch-out deletes the symbols of the best
 // reading it covers or crosses, as one Undo step, and is never ink. A
 // scratch-out over no symbol deletes nothing and is dropped. Any other
-// stroke goes to the pad as outside the mode.
+// stroke is ink: the pad's own gestures (Gestures dialog) are suspended
+// while the mode is on, and come back as the writer set them.
 import { resolveEdit } from "./formula-gestures.mjs";
 
 const { set, t } = window.InkCommonsI18n;
@@ -28,6 +29,9 @@ export function createEditMode({ pad, button, status, reading, onEdit = () => {}
     on = next;
     button.setAttribute("aria-pressed", String(on));
     pad.canvas.classList.toggle("editing", on);
+    // The pad's own scratch and circle to select wait while the mode is on,
+    // so its scratch-out is the only erasure. The stored choices stay.
+    pad.gesturesSuspended = on;
     status.hidden = !on;
     delete status.dataset.deleted;
     say(on ? "demo.edit.hint" : "");

@@ -6,7 +6,8 @@
 // symbols it covers, as one Undo step (Ctrl+Z, Ctrl+Shift+Z, Undo stroke);
 // the ink is read again and the MathField follows the best reading; a
 // scratch-out over no symbol, or before the reading, is dropped and is not
-// ink; a zigzag with too few reversals is ink. The thresholds themselves
+// ink; a zigzag with too few reversals is ink, also with the pad's own
+// gestures on, which Edit mode suspends. The thresholds themselves
 // are checked in Node by formula-gestures.test.cjs. Synthetic ink only.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
@@ -216,6 +217,52 @@ async function check(browser, root, lang, labels) {
   assert.equal(await toggle.getAttribute("aria-pressed"), "false");
 
   assert.deepEqual(external, [], "nothing requested outside this site");
+  assert.deepEqual(errors, []);
+  await context.close();
+  await padGestures(browser, root, lang);
+}
+
+// With the pad's own gestures on (the default), Edit mode suspends them: a
+// flat zigzag with two reversals, which the pad's scratch-out takes outside
+// the mode, is ink in it. Turning the mode off brings them back, and the
+// stored choice never changes.
+async function padGestures(browser, root, lang) {
+  const context = await browser.newContext({ locale: lang === "fr" ? "fr-FR" : "en-US", viewport: { width: 1280, height: 1000 } });
+  await context.route(/\/recognition\/demo\/worker\.js/, route => route.fulfill({ contentType: "text/javascript", body: fakeWorker }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const readingIs = latex => page.waitForFunction(latex => !document.querySelector("#formula-best").hidden &&
+    document.querySelector("#formula-latex").textContent === latex, latex);
+  const stored = () => page.evaluate(() => ["scratch", "lasso"].map(key => localStorage.getItem("inkcommons-gesture-" + key)));
+  await page.goto(new URL(`recognition/demo/?local&lang=${lang}&type=formula`, root).href);
+  assert.deepEqual(await stored(), [null, null], "the default: no stored choice");
+  assert(await page.locator("#gesture-scratch").isChecked(), "the pad's scratch-out is on by default");
+  // Over the 2: three passes, flat, crossing its stroke.
+  const flat = zigzag(3, 205, 89, 30, 2);
+  await draw(page, FORMULA);
+  await readingIs("1 + 2");
+  await draw(page, [flat]);
+  await readingIs("1 +");
+  assert.equal(await strokeCount(page), 3, "outside Edit mode the pad's scratch-out erases the 2");
+  await page.click("#undo");
+  await readingIs("1 + 2");
+
+  await page.click("#edit-mode");
+  await draw(page, [flat]);
+  await readingIs("1 + 2");
+  assert.equal(await strokeCount(page), 5, "in Edit mode a zigzag that misses the ADR rules erases nothing");
+  assert.equal(await page.locator("#edit-status").getAttribute("data-result"), "hint");
+  await page.click("#undo");
+  await readingIs("1 + 2");
+  assert(await page.locator("#gesture-scratch").isChecked());
+  assert.deepEqual(await stored(), [null, null], "Edit mode leaves the stored choice alone");
+
+  await page.click("#edit-mode");
+  await draw(page, [flat]);
+  await readingIs("1 +");
+  assert.equal(await strokeCount(page), 3, "off again, the pad's scratch-out is back");
   assert.deepEqual(errors, []);
   await context.close();
 }

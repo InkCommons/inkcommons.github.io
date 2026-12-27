@@ -229,7 +229,8 @@ export function createPad(pad, changed, { movable = false } = {}) {
       if (edit.strokes) replace(edit.strokes);
       return;
     }
-    const result = classify(strokes, scale, gestures, rect.width);
+    // While it is on, the pad's own gestures wait: its only erasure is its own.
+    const result = api.gesturesSuspended ? null : classify(strokes, scale, gestures, rect.width);
     if (!result) { future.length = 0; return; }
     const loop = strokes.pop();
     if (result.shift) replace(strokes.map(stroke => result.shift.items.has(stroke)
@@ -397,6 +398,11 @@ export function createPad(pad, changed, { movable = false } = {}) {
      * new strokes (one Undo step), or `{}` to drop the stroke.
      */
     editGesture: null,
+    /**
+     * True while a page's edit mode suspends the pad's own gestures (scratch,
+     * circle to select, spacing). The writer's choices in `gestures` stay.
+     */
+    gesturesSuspended: false,
     get selection() { return selection; },
     deselect() {
       if (pointer !== null) return;
