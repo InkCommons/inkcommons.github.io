@@ -88,8 +88,12 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     return written && !written.error ? written.canonical : (latex ?? "").replace(/\s+/g, " ").trim();
   }
 
-  /** Put `latex` (a reading) in the field, opening the panel. */
-  async function load(latex) {
+  /**
+   * Put `latex` (a reading) in the field, opening the panel. `focus: false`
+   * leaves the focus where it is: Edit mode makes the field follow the best
+   * reading after each edit while the writer keeps writing on the pad.
+   */
+  async function load(latex, { focus = true } = {}) {
     target = pad.selection;
     const token = ++version;
     rewrite.disabled = true;
@@ -102,7 +106,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
     rewrite.disabled = !latex.trim();
     expected = null;
     say("");
-    field.focus();
+    if (focus) field.focus();
   }
 
   /** Write the field's formula on the pad, in place of the ink or beside it. */
@@ -248,6 +252,7 @@ export function createFormulaEditor({ pad, panel, box, rewrite, modes, status })
   rewrite.addEventListener("click", () => { write(); });
   return {
     load, write, reading, preferred,
+    follow: latex => load(latex, { focus: false }),
     get field() { return field; },
     get pen() { return pen; },
   };

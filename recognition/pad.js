@@ -220,6 +220,15 @@ export function createPad(pad, changed, { movable = false } = {}) {
   function interpret() {
     const rect = pad.getBoundingClientRect();
     const scale = editing(rect).scale;
+    // A page's edit mode (the Formula demo's, ADR 0036) sees the stroke
+    // first. A gesture is never ink: it leaves the strokes it returns, as
+    // one Undo step, or nothing when it returns none.
+    const edit = api.editGesture?.(strokes.at(-1), strokes.slice(0, -1), scale);
+    if (edit) {
+      strokes.pop();
+      if (edit.strokes) replace(edit.strokes);
+      return;
+    }
     const result = classify(strokes, scale, gestures, rect.width);
     if (!result) { future.length = 0; return; }
     const loop = strokes.pop();
@@ -382,6 +391,12 @@ export function createPad(pad, changed, { movable = false } = {}) {
 
   const api = {
     canvas: pad, gestures, movable,
+    /**
+     * Null, or a page's edit mode: (stroke, ink before it, CSS px per ink
+     * unit) → null to keep the stroke as ink, or `{ strokes }`, the pad's
+     * new strokes (one Undo step), or `{}` to drop the stroke.
+     */
+    editGesture: null,
     get selection() { return selection; },
     deselect() {
       if (pointer !== null) return;

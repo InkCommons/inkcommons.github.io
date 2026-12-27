@@ -204,3 +204,19 @@ li.line-group li:first-child bdi { font-size: 22px }
 .formula-rewrite[hidden] { display: none }
 .formula-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px }
 .formula-wrap button { padding: 6px 10px; min-height: 40px }
+/* Edit mode (Formula only, edit-mode.js): a toggle in the pad's heading,
+   next to Try an example, so the actions under the pad keep one row. It is
+   pressed while strokes are tested as editing gestures. The pad gets a
+   dashed red frame, and the status says what the last gesture did. */
+.heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px }
+/* Try an example hides once there is ink. Next to the toggle it keeps its
+   place, so the heading, wrapped on a narrow screen, keeps its height and
+   the pad does not move under the pen after the first stroke. */
+.heading-actions:has(> #edit-mode:not([hidden])) > #sample[hidden] { display: inline-block; visibility: hidden }
+#edit-mode[aria-pressed="true"] { color: var(--paper); background: var(--ink) }
+#pad.editing { outline: 2px dashed var(--red); outline-offset: -2px }
+.edit-status { margin: 8px 0 0; color: var(--copy); font-size: 14px }
+.edit-status[hidden] { display: none }
+@media (forced-colors: active) {
+  #edit-mode[aria-pressed="true"] { outline: 2px solid Highlight }
+}
