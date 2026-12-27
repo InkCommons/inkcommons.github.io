@@ -332,7 +332,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   await page.fill("#input-detail", "Voice control");
   await page.click("#start");
   assert.equal(await page.textContent("#formula-latex"), await written(sentences[0].latex));
-  assert.match(await page.textContent("#formula-latex"), /^\\forall x \\in I, f\(x\) \\geq 0$/);
+  assert.match(await page.textContent("#formula-latex"), /^\\forall x \\in I, f\(x\) \\geqslant 0$/);
   await stroke(40, 60, 90, 120);
   await page.check("#shown");
   await page.click("#confirm");
