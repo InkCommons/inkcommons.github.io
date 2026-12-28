@@ -217,6 +217,14 @@ li.line-group li:first-child bdi { font-size: 22px }
 #pad.editing { outline: 2px dashed var(--red); outline-offset: -2px }
 .edit-status { margin: 8px 0 0; color: var(--copy); font-size: 14px }
 .edit-status[hidden] { display: none }
+/* The open insertion point (edit-mode.js): a red bar across the band where
+   the next ink goes, with a caret under it. It moves right as the new ink
+   grows and never takes the pen. */
+.insert-marker { position: absolute; width: 0; border-left: 2px solid var(--red); margin-left: -1px; pointer-events: none }
+.insert-marker::after { content: ""; position: absolute; left: -7px; bottom: -8px; border: 6px solid transparent; border-bottom-color: var(--red); border-top: 0 }
+.insert-marker[hidden] { display: none }
 @media (forced-colors: active) {
   #edit-mode[aria-pressed="true"] { outline: 2px solid Highlight }
+  .insert-marker { border-left-color: Highlight }
+  .insert-marker::after { border-bottom-color: Highlight }
 }

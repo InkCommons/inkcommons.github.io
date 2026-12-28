@@ -1,7 +1,7 @@
 import { createSuggestions } from "./suggestions.js?v=2";
 import { createExplorer } from "./explorer.js";
 import { formulaAddress, linkedFormula } from "../../cursive/formulas/address.mjs";
-import { createPad, padToolbar } from "../pad.js?v=edit1";
+import { createPad, padToolbar } from "../pad.js?v=insert1";
 // Readings show as on Evaluate and the capture pages (safe MathML, ⩽ ⩾).
 import { mathml } from "../math-display.mjs";
 import { createFormulaPad } from "../formula-pad.js";
@@ -10,7 +10,7 @@ import { inkmlDocument } from "./collection.mjs?v=edits1";
 import { createDebugView } from "./debug.js?v=fusion1";
 import { createFullscreen } from "./fullscreen.js";
 import { createFormulaEditor } from "./formula-edit.js?v=3";
-import { createEditMode } from "./edit-mode.js";
+import { createEditMode } from "./edit-mode.js?v=insert1";
 import { linkedSettings, trackLink } from "./link.js";
 import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js?v=edits1";
 import { fillIcons, setIcon } from "../icons.js?v=inktools1";
@@ -20,6 +20,8 @@ fillIcons();
 
 const local = new URLSearchParams(location.search).has("local");
 if (local) document.querySelector("#adapt").search = "?adapt=1&local";
+// Edit mode follows every change of the pad's ink (set once it exists).
+let syncEdit = () => {};
 const pad = createPad(document.querySelector("#pad"), changed, { movable: true });
 // A deep link overrides the saved language, output type and debug mode.
 const deepLink = linkedSettings(document.querySelector("#output-type"));
@@ -131,13 +133,15 @@ const formulaEditor = createFormulaEditor({
   modes: [...document.querySelectorAll('input[name="rewrite-mode"]')], status: document.querySelector("#formula-roundtrip"),
 });
 // Edit mode (Formula only, ADR 0036 of InkCommons Recognition): a
-// scratch-out deletes the symbols of the best reading under it. The
-// gestures resolve against the reading on screen (`editBasis`): its symbols
-// and the strokes that were read. After an edit, the MathField follows the
-// best reading until the mode is turned off.
+// scratch-out deletes the symbols of the best reading under it, a caret or
+// a bar between symbols opens an insertion point. The gestures resolve
+// against the reading on screen (`editBasis`): its symbols, relations and
+// the strokes that were read. After an edit, the MathField follows the best
+// reading until the mode is turned off.
 let editBasis = null, following = false;
 const editMode = createEditMode({
   pad, button: document.querySelector("#edit-mode"), status: document.querySelector("#edit-status"),
+  marker: document.querySelector("#insert-marker"),
   reading: () => editBasis,
   onEdit() {
     following = true;
@@ -147,6 +151,7 @@ const editMode = createEditMode({
     if (!on) following = false;
   },
 });
+syncEdit = () => editMode.sync();
 function showFormulaPad() {
   if (!isFormula()) formulaEdit.hidden = true;
   document.querySelector("#edit-mode").hidden = !isFormula();
@@ -274,7 +279,9 @@ function showTruth(snapshot) {
 function showFormula(key, candidates, preferred) {
   const best = preferred ?? candidates[0];
   // Only a reading of the whole pad: a selection's symbols index the selection.
-  editBasis = pad.selection ? null : { ink: readingInk().slice(), symbols: best?.symbols ?? [], latex: best?.latex ?? "" };
+  editBasis = pad.selection ? null : {
+    ink: readingInk().slice(), symbols: best?.symbols ?? [], relations: best?.relations ?? [], latex: best?.latex ?? "",
+  };
   if (best !== candidates[0]) key = "demo.formula.preferred";
   confirm.hidden = true;
   reference.value = "";
@@ -337,6 +344,7 @@ function read() {
 // Use the full decoder after a pause so automatic results also include the LM.
 function changed() {
   revision++;
+  syncEdit();
   clearTimeout(timer);
   debugView.clear();
   const canEdit = pad.strokes.length > 0 && !pad.drawing;

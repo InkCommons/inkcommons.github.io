@@ -1,6 +1,7 @@
 // Formula editing gestures in the demo's Edit mode (ADR 0036 of InkCommons
-// Recognition), phase 1: a scratch-out deletes symbols. A gesture resolves
-// against the best reading's `symbols[].ink` (maths result v1): ink ranges
+// Recognition), phases 1 and 2: a scratch-out deletes symbols, a caret or a
+// vertical bar opens an insertion point. A gesture resolves against the
+// best reading's `symbols[].ink` (maths result v1): ink ranges
 // `{ stroke, start, end }`, half-open, into the strokes that were read.
 // Nothing here calls the recogniser. Pure functions, in the pad's ink
 // coordinates (CSS px when the first stroke began), so Node checks them
@@ -9,7 +10,7 @@
 // Every threshold of the editing gestures, in one place. They are guesses
 // to tune on real use (ADR 0036, Consequences). Lengths are in units of h,
 // the median symbol height of the best reading, or FALLBACK_HEIGHT CSS px
-// without one.
+// without one. The ADR gives every number except ARM_STRAIGHTNESS and BAND.
 export const EDIT_GESTURES = Object.freeze({
   /** h without a reading, in CSS px on screen. */
   FALLBACK_HEIGHT: 40,
@@ -24,6 +25,31 @@ export const EDIT_GESTURES = Object.freeze({
     COVER: 0.5,
     /** …or one whose ink the gesture's path crosses at least this many times. */
     CROSSINGS: 2,
+  }),
+  insert: Object.freeze({
+    /** Caret: its apex turns by more than this, in degrees (180° less the angle between the arms). */
+    APEX_TURN: 100,
+    /** Caret: each arm, from the apex to an end, is longer than this, in h. */
+    MIN_ARM: 0.25,
+    /**
+     * Caret: each arm is straight, its chord over its path above this, so the
+     * apex is the stroke's one sharp turn. Not in the ADR: the bar's number.
+     */
+    ARM_STRAIGHTNESS: 0.9,
+    /** Bar: its chord over its path is above this. */
+    STRAIGHTNESS: 0.9,
+    /** Bar: its chord is at most this many degrees from vertical. */
+    MAX_TILT: 20,
+    /** Bar: its box is taller than this, in h. */
+    MIN_HEIGHT: 0.6,
+    /** The insertion ends after the pen stays up this long, in ms. */
+    PAUSE: 1500,
+    /**
+     * The baseline band: the height of the insertion point's neighbours,
+     * widened by this, in h, above and below. A symbol to the right moves
+     * when its box's middle is in the band. Not in the ADR.
+     */
+    BAND: 0.25,
   }),
   /** Most segment pairs tested for crossings in one gesture, so a long scribble stays cheap. */
   BUDGET: 4_000_000,
@@ -166,6 +192,26 @@ export function scratchTargets(points, symbols, strokes) {
 }
 
 /**
+ * Who owns each point, by stroke index, for the strokes some symbol touches:
+ * 1 for a point of one of the `chosen` symbols, 2 for another symbol's, 0
+ * for no symbol's. A valid result never assigns a point twice.
+ */
+function owners(strokes, symbols, chosen) {
+  const picked = new Set(chosen);
+  const marks = new Map();
+  for (const [index, symbol] of symbols.entries()) {
+    for (const { stroke, start, end } of symbol.ink) {
+      const points = strokes[stroke]?.points;
+      if (!points) continue;
+      if (!marks.has(stroke)) marks.set(stroke, new Array(points.length).fill(0));
+      const row = marks.get(stroke);
+      for (let i = Math.max(0, start); i < Math.min(points.length, end); i++) row[i] = picked.has(index) ? 1 : 2;
+    }
+  }
+  return marks;
+}
+
+/**
  * The pad's strokes without the ink of the `deleted` symbols. A stroke no
  * deleted symbol touches is kept as is, the same object. A stroke shared
  * with a kept symbol (cursive joined ink) is cut: each remaining piece that
@@ -173,20 +219,7 @@ export function scratchTargets(points, symbols, strokes) {
  * Pieces of ink no kept symbol explains (a joining tail) go with it.
  */
 export function withoutSymbols(strokes, symbols, deleted) {
-  const gone = new Set(deleted);
-  const marks = new Map();
-  const mark = (stroke, start, end, value) => {
-    const points = strokes[stroke]?.points;
-    if (!points) return;
-    if (!marks.has(stroke)) marks.set(stroke, new Array(points.length).fill(0));
-    const row = marks.get(stroke);
-    for (let i = Math.max(0, start); i < Math.min(points.length, end); i++) row[i] = value;
-  };
-  // 1: a deleted symbol's point, 2: a kept symbol's, 0: no symbol's. A
-  // valid result never assigns a point twice.
-  for (const [index, symbol] of symbols.entries()) {
-    for (const r of symbol.ink) mark(r.stroke, r.start, r.end, gone.has(index) ? 1 : 2);
-  }
+  const marks = owners(strokes, symbols, deleted);
   return strokes.flatMap((stroke, s) => {
     const row = marks.get(s);
     if (!row || !row.includes(1)) return [stroke];
@@ -204,17 +237,186 @@ export function withoutSymbols(strokes, symbols, deleted) {
   });
 }
 
+/** A path's straightness: its chord over its length, 0 for a dot. */
+export function straightness(points) {
+  const length = pathLength(points);
+  return length > 0 ? Math.hypot(points.at(-1).x - points[0].x, points.at(-1).y - points[0].y) / length : 0;
+}
+
+/**
+ * Is this stroke a caret, with lengths in units of `h`? Its apex (the
+ * topmost point) lies above both ends and turns by more than APEX_TURN; the
+ * two arms, apex to each end, are longer than MIN_ARM · h and straight
+ * (ARM_STRAIGHTNESS). Returns the apex, or null.
+ */
+export function caretApex(points, h) {
+  const { APEX_TURN, MIN_ARM, ARM_STRAIGHTNESS } = EDIT_GESTURES.insert;
+  if (points.length < 3 || !(h > 0)) return null;
+  let k = 0;
+  for (let i = 1; i < points.length; i++) if (points[i].y < points[k].y) k = i;
+  const apex = points[k], start = points[0], end = points.at(-1);
+  if (!(apex.y < start.y && apex.y < end.y)) return null;
+  const a = { x: start.x - apex.x, y: start.y - apex.y }, b = { x: end.x - apex.x, y: end.y - apex.y };
+  const la = Math.hypot(a.x, a.y), lb = Math.hypot(b.x, b.y);
+  if (!(la > MIN_ARM * h && lb > MIN_ARM * h)) return null;
+  const between = Math.acos(Math.max(-1, Math.min(1, (a.x * b.x + a.y * b.y) / (la * lb)))) * 180 / Math.PI;
+  if (!(180 - between > APEX_TURN)) return null;
+  const straight = arm => straightness(arm) > ARM_STRAIGHTNESS;
+  return straight(points.slice(0, k + 1)) && straight(points.slice(k)) ? apex : null;
+}
+
+/**
+ * Is this stroke a vertical bar, with lengths in units of `h`? It is
+ * straight (STRAIGHTNESS), its chord within MAX_TILT of vertical, its box
+ * taller than MIN_HEIGHT · h. Returns the middle x of its box, or null.
+ */
+export function barX(points, h) {
+  const { STRAIGHTNESS, MAX_TILT, MIN_HEIGHT } = EDIT_GESTURES.insert;
+  const b = points.length >= 2 && h > 0 ? box(points) : null;
+  if (!b || !(b.bottom - b.top > MIN_HEIGHT * h) || !(straightness(points) > STRAIGHTNESS)) return null;
+  const dx = points.at(-1).x - points[0].x, dy = points.at(-1).y - points[0].y;
+  return Math.atan2(Math.abs(dx), Math.abs(dy)) * 180 / Math.PI <= MAX_TILT ? (b.left + b.right) / 2 : null;
+}
+
+/**
+ * The gesture this stroke's shape makes, tested in the ADR's order:
+ * `{ gesture: "scratch" }`, `{ gesture: "caret", x }` (x of the apex),
+ * `{ gesture: "bar", x }` (x of its middle), or null.
+ */
+export function gestureShape(points, h) {
+  if (isScratchOut(points, h)) return { gesture: "scratch" };
+  const apex = caretApex(points, h);
+  if (apex) return { gesture: "caret", x: apex.x };
+  const x = barX(points, h);
+  return x === null ? null : { gesture: "bar", x };
+}
+
+/**
+ * Where x falls between the symbols: `{ before, after }`, the indices of
+ * the symbols on either side (null at an end), or null when x is in no gap.
+ * A gap lies between the right edge of one symbol and the left edge of the
+ * next in reading order (the order of `symbols`), or before or after every
+ * symbol.
+ */
+export function insertionGap(x, symbols, strokes) {
+  const boxes = symbols.map(symbol => symbolBox(symbol, strokes));
+  const order = boxes.flatMap((b, i) => (b ? [i] : []));
+  if (!order.length) return null;
+  const first = order.reduce((m, i) => (boxes[i].left < boxes[m].left ? i : m));
+  const last = order.reduce((m, i) => (boxes[i].right > boxes[m].right ? i : m));
+  if (x < boxes[first].left) return { before: null, after: first };
+  if (x > boxes[last].right) return { before: last, after: null };
+  for (let k = 1; k < order.length; k++) {
+    const i = order[k - 1], j = order[k];
+    if (boxes[i].right < x && x < boxes[j].left) return { before: i, after: j };
+  }
+  return null;
+}
+
+/**
+ * Open an insertion point at x in the reading (`symbols`, `relations`,
+ * whose ranges index `strokes`), or null when x is in no gap. The band is
+ * the vertical extent of the two neighbours, widened by BAND · h. The
+ * symbols that make room are those right of x whose box's middle is in the
+ * band, with every symbol hanging from them in the layout tree (scripts,
+ * limits) that is also right of x. `zone` spans the two neighbours and the
+ * gap: a caret or a bar written there during the insertion is ink.
+ */
+export function openInsertion(x, { symbols, relations = [], strokes, h }) {
+  const gap = insertionGap(x, symbols, strokes);
+  if (!gap) return null;
+  const boxes = symbols.map(symbol => symbolBox(symbol, strokes));
+  const near = [gap.before, gap.after].filter(i => i !== null).map(i => boxes[i]);
+  const margin = EDIT_GESTURES.insert.BAND * h;
+  const band = { top: Math.min(...near.map(b => b.top)) - margin, bottom: Math.max(...near.map(b => b.bottom)) + margin };
+  const right = i => boxes[i] && boxes[i].left > x;
+  const moved = new Set(boxes.flatMap((b, i) => {
+    const middle = b && (b.top + b.bottom) / 2;
+    return right(i) && middle >= band.top && middle <= band.bottom ? [i] : [];
+  }));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const { parent, child } of relations) {
+      if (moved.has(parent) && !moved.has(child) && right(child)) {
+        moved.add(child);
+        grew = true;
+      }
+    }
+  }
+  return {
+    x, h, band, ...gap, moved: [...moved].sort((a, b) => a - b), strokes, symbols,
+    zone: { left: gap.before === null ? -Infinity : boxes[gap.before].left, right: gap.after === null ? Infinity : boxes[gap.after].right },
+  };
+}
+
+/**
+ * `strokes` with the ink of the `moved` symbols moved right by dx. A stroke
+ * only moved symbols (and no symbol) own moves whole, as a copy; one shared
+ * with a symbol that stays (joined ink) is cut where its owner changes, and
+ * ink no symbol explains goes with the ink before it. Others are kept as
+ * they are, the same objects.
+ */
+export function moveSymbols(strokes, symbols, moved, dx) {
+  if (!dx || !moved.length) return strokes.slice();
+  const marks = owners(strokes, symbols, moved);
+  const move = p => ({ ...p, x: p.x + dx });
+  return strokes.flatMap((stroke, s) => {
+    const row = marks.get(s);
+    if (!row || !row.includes(1)) return [stroke];
+    if (!row.includes(2)) return [{ ...stroke, points: stroke.points.map(move) }];
+    const pieces = [];
+    let piece = null;
+    row.forEach((value, i) => {
+      const owner = value || piece?.owner || row.find(v => v);
+      if (piece?.owner !== owner) pieces.push(piece = { owner, points: [] });
+      piece.points.push(owner === 1 ? move(stroke.points[i]) : stroke.points[i]);
+    });
+    return pieces.map(p => ({ ...stroke, points: p.points }));
+  });
+}
+
+/**
+ * The pad's strokes while `inserted` (the strokes written since the
+ * insertion opened) go in: the reading's strokes with the symbols that make
+ * room moved right by `shift`, the width of the new ink from the insertion
+ * point to its right edge, then the new strokes. The neighbour on the right
+ * keeps its distance from the new ink, so the inserted symbols never
+ * overlap it.
+ */
+export function insertionStrokes(insertion, inserted) {
+  let right = -Infinity;
+  for (const { points } of inserted) for (const { x } of points) if (x > right) right = x;
+  const shift = Math.max(0, right - insertion.x);
+  return { shift, strokes: [...moveSymbols(insertion.strokes, insertion.symbols, insertion.moved, shift), ...inserted] };
+}
+
+/** Is x in the insertion's zone, its right neighbour moved by `shift`? */
+export function inZone(insertion, x, shift = 0) {
+  return x >= insertion.zone.left && x <= insertion.zone.right + shift;
+}
+
 /**
  * Resolve one finished stroke written in Edit mode. `ink` holds the pad's
- * strokes before it; `symbols` the best reading's symbols, whose ranges
- * index `ink`, or null when there is no reading of exactly that ink;
- * `scale` the pad's CSS px per ink unit. Returns null when the stroke is
- * no gesture (it stays ink), otherwise the scratch-out with the symbols it
- * deletes and the strokes that remain (an empty `deleted` deletes nothing).
+ * strokes before it; `symbols` and `relations` the best reading's, whose
+ * ranges index `ink`, or null when there is no reading of exactly that ink;
+ * `scale` the pad's CSS px per ink unit; `fallback` h without a reading
+ * (by default FALLBACK_HEIGHT CSS px). Returns null when the stroke is no
+ * gesture (it stays ink). Otherwise the scratch-out with the symbols it
+ * deletes and the strokes that remain (an empty `deleted` deletes nothing),
+ * or the caret or bar with the insertion it opens (`insertion`, null while
+ * the reading of the ink is not there). A caret or a bar on an empty pad,
+ * or in no gap of the reading, is ink.
  */
-export function resolveEdit(points, { ink, symbols, scale = 1 }) {
-  const h = medianHeight(symbols, ink) ?? EDIT_GESTURES.FALLBACK_HEIGHT / (scale > 0 ? scale : 1);
-  if (!isScratchOut(points, h)) return null;
-  const deleted = symbols?.length ? scratchTargets(points, symbols, ink) ?? [] : [];
-  return { gesture: "scratch", h, deleted, strokes: deleted.length ? withoutSymbols(ink, symbols, deleted) : ink };
+export function resolveEdit(points, { ink, symbols, relations = [], scale = 1, fallback = null }) {
+  const h = medianHeight(symbols, ink) ?? fallback ?? EDIT_GESTURES.FALLBACK_HEIGHT / (scale > 0 ? scale : 1);
+  const shape = gestureShape(points, h);
+  if (!shape) return null;
+  if (shape.gesture === "scratch") {
+    const deleted = symbols?.length ? scratchTargets(points, symbols, ink) ?? [] : [];
+    return { gesture: "scratch", h, deleted, strokes: deleted.length ? withoutSymbols(ink, symbols, deleted) : ink };
+  }
+  if (!ink.length) return null;
+  if (!symbols) return { ...shape, h, insertion: null };
+  const insertion = openInsertion(shape.x, { symbols, relations: relations ?? [], strokes: ink, h });
+  return insertion && { ...shape, h, insertion };
 }
