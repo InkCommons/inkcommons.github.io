@@ -1,5 +1,5 @@
-// The Formula demo's Edit mode (ADR 0036 of InkCommons Recognition, phases
-// 1 and 2). A toggle next to the pad. Outside it, strokes go to the pad as
+// The Formula demo's Edit mode (ADR 0036 of InkCommons Recognition). A
+// toggle next to the pad. Outside it, strokes go to the pad as
 // before. In it, each finished stroke is first tested as a gesture
 // (formula-gestures.mjs), against the best reading of exactly the ink on
 // the pad:
@@ -11,9 +11,18 @@
 //   right as the new ink grows. The insertion is one Undo step and ends with
 //   the toggle, Esc, another gesture or a pause of PAUSE ms. A caret or a
 //   bar written over its two neighbours or between them is ink (a 1, a |).
+//   It takes every other stroke too, also one over a symbol.
+// - any other stroke, or a caret or a bar in no gap, whose box overlaps one
+//   symbol's ink box by OVERLAP of the smaller box replaces that symbol: its
+//   ink goes, the stroke stays. The strokes that follow within FOLLOW ms
+//   (pen up) over the same box join it, a caret or a bar too (the | of a
+//   +); a scratch-out never does. The replacement is one Undo step and ends
+//   with the pause, the toggle, Esc, or a stroke elsewhere, which is then
+//   resolved as any other. A stroke over a symbol written less than SETTLE
+//   ms before continues that symbol and is ink.
 // Any other stroke is ink: the pad's own gestures (Gestures dialog) are
 // suspended while the mode is on, and come back as the writer set them.
-import { EDIT_GESTURES, resolveEdit, gestureShape, insertionStrokes, inZone } from "./formula-gestures.mjs?v=insert1";
+import { EDIT_GESTURES, resolveEdit, gestureShape, insertionStrokes, inZone, overReplaced, union, box } from "./formula-gestures.mjs?v=replace1";
 
 const { set, t } = window.InkCommonsI18n;
 
@@ -34,6 +43,10 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
   // written into it (`inserted`), how far its right side moved (`shift`)
   // and the pad's ink after its last step (`expected`).
   let insertion = null;
+  // The open replacement: its h, the box of the replaced symbol with the
+  // strokes written over it (`box`), how many there are (`count`) and the
+  // pad's ink after its last step (`expected`).
+  let replacement = null;
   let pause = 0;
   const say = (key, vars) => {
     status.dataset.result = key ? key.split(".").at(-1) : "";
@@ -57,8 +70,10 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
     clearTimeout(pause);
     pause = setTimeout(() => {
       pause = 0;
-      if (!pad.drawing) close();
-    }, EDIT_GESTURES.insert.PAUSE);
+      if (pad.drawing) return;
+      close();
+      release();
+    }, insertion ? EDIT_GESTURES.insert.PAUSE : EDIT_GESTURES.replace.FOLLOW);
   }
   pad.canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
@@ -85,11 +100,26 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
     } else if (key) say(key);
   }
 
+  /**
+   * End the replacement: the next stroke over its box is a new one. With
+   * `key`, the status says that.
+   */
+  function release(key) {
+    if (!replacement) return;
+    replacement = null;
+    clearTimeout(pause);
+    pause = 0;
+    if (key) say(key);
+  }
+
   function toggle(next) {
     next = Boolean(next);
     if (next === on) return;
     on = next;
-    if (!on) close(null);
+    if (!on) {
+      close(null);
+      release();
+    }
     button.setAttribute("aria-pressed", String(on));
     pad.canvas.classList.toggle("editing", on);
     // The pad's own scratch and circle to select wait while the mode is on,
@@ -97,6 +127,7 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
     pad.gesturesSuspended = on;
     status.hidden = !on;
     delete status.dataset.deleted;
+    delete status.dataset.replaced;
     say(on ? "demo.edit.hint" : "");
     onChange(on);
   }
@@ -105,7 +136,9 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
     if (!pad.drawing) toggle(!on);
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && insertion && !pad.drawing) close();
+    if (event.key !== "Escape" || pad.drawing) return;
+    if (insertion) close();
+    else release();
   });
 
   // A gesture against the reading of exactly this ink, stroke for stroke.
@@ -130,8 +163,28 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
     return { strokes, amend: insertion.inserted.length > 1 };
   }
 
-  function apply(edit, ink) {
+  // One more stroke over the open replacement: it joins the same Undo step.
+  function follow(stroke, ink) {
+    const strokes = [...ink, stroke];
+    replacement.box = union(replacement.box, box(stroke.points));
+    replacement.expected = strokes.slice();
+    status.dataset.replaced = String(++replacement.count);
+    arm();
+    return { strokes, amend: true };
+  }
+
+  function apply(edit, ink, stroke) {
     delete status.dataset.deleted;
+    delete status.dataset.replaced;
+    if (edit.gesture === "replace") {
+      const strokes = [...edit.strokes, stroke];
+      replacement = { h: edit.h, box: union(edit.box, box(stroke.points)), count: 1, expected: strokes.slice() };
+      status.dataset.replaced = "1";
+      say("demo.edit.replaced");
+      arm();
+      queueMicrotask(onEdit);
+      return { strokes };
+    }
     if (edit.gesture === "scratch") {
       if (!edit.deleted.length) {
         say(edit.fresh || !ink.length ? "demo.edit.none" : "demo.edit.wait");
@@ -156,33 +209,42 @@ export function createEditMode({ pad, button, status, marker, reading, onEdit = 
 
   pad.editGesture = (stroke, ink, scale) => {
     if (!on) return null;
-    // The ink changed since the insertion's last step (Undo, Clear…): it is over.
+    // The ink changed since the open edit's last step (Undo, Clear…): it is over.
     if (insertion && !same(ink, insertion.expected)) close("demo.edit.hint");
+    if (replacement && !same(ink, replacement.expected)) release("demo.edit.hint");
     if (insertion) {
       const shape = gestureShape(stroke.points, insertion.h);
       // Over the insertion's neighbours or between them, a caret or a bar is ink.
       if (!shape || (shape.gesture !== "scratch" && inZone(insertion, shape.x, insertion.shift))) return insert(stroke);
-      // Elsewhere, a gesture ends the insertion and does what it does.
+      // Elsewhere, a gesture ends the insertion and does what it does. A
+      // caret or a bar in no gap is ink there, also over a symbol.
       const edit = resolve(stroke, ink, scale);
-      if (!edit) return insert(stroke);
+      if (!edit || edit.gesture === "replace") return insert(stroke);
       close(null);
-      return apply(edit, ink);
+      return apply(edit, ink, stroke);
+    }
+    if (replacement) {
+      // Over the replaced box, a stroke joins it, a caret or a bar too (the
+      // | of a +). A scratch-out, or a stroke elsewhere, ends it first.
+      const shape = gestureShape(stroke.points, replacement.h);
+      if (shape?.gesture !== "scratch" && overReplaced(stroke.points, replacement.box)) return follow(stroke, ink);
+      release();
     }
     const edit = resolve(stroke, ink, scale);
-    return edit && apply(edit, ink);
+    return edit && apply(edit, ink, stroke);
   };
 
   return {
     get on() { return on; },
     set: toggle,
-    /** The pad's ink changed: follow it with the marker, or end the insertion. */
+    /** The pad's ink changed: follow it with the marker, or end the open edit. */
     sync() {
-      if (!insertion || pad.drawing) return;
-      if (!same(pad.strokes, insertion.expected)) close("demo.edit.hint");
-      else {
-        place();
-        if (!pause) arm();
-      }
+      if (pad.drawing) return;
+      if (replacement && !same(pad.strokes, replacement.expected)) release("demo.edit.hint");
+      if (insertion && !same(pad.strokes, insertion.expected)) close("demo.edit.hint");
+      if (insertion) place();
+      // A stroke that was cancelled stopped the pause: count it again.
+      if ((insertion || replacement) && !pause) arm();
     },
   };
 }

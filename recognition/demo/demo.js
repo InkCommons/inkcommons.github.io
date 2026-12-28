@@ -10,7 +10,7 @@ import { inkmlDocument } from "./collection.mjs?v=edits1";
 import { createDebugView } from "./debug.js?v=fusion1";
 import { createFullscreen } from "./fullscreen.js";
 import { createFormulaEditor } from "./formula-edit.js?v=3";
-import { createEditMode } from "./edit-mode.js?v=insert1";
+import { createEditMode } from "./edit-mode.js?v=replace1";
 import { linkedSettings, trackLink } from "./link.js";
 import { inkmlButton, createReplayBar, scoreAgainst, scoreFormulaAgainst, errorKey } from "../inkml-open.js?v=edits1";
 import { fillIcons, setIcon } from "../icons.js?v=inktools1";
