@@ -220,7 +220,17 @@ export function createPad(pad, changed, { movable = false } = {}) {
   function interpret() {
     const rect = pad.getBoundingClientRect();
     const scale = editing(rect).scale;
-    const result = classify(strokes, scale, gestures, rect.width);
+    // A page's edit mode (the Formula demo's, ADR 0036) sees the stroke
+    // first. A gesture is never ink: it leaves the strokes it returns, as
+    // one Undo step, or nothing when it returns none.
+    const edit = api.editGesture?.(strokes.at(-1), strokes.slice(0, -1), scale);
+    if (edit) {
+      strokes.pop();
+      if (edit.strokes) replace(edit.strokes);
+      return;
+    }
+    // While it is on, the pad's own gestures wait: its only erasure is its own.
+    const result = api.gesturesSuspended ? null : classify(strokes, scale, gestures, rect.width);
     if (!result) { future.length = 0; return; }
     const loop = strokes.pop();
     if (result.shift) replace(strokes.map(stroke => result.shift.items.has(stroke)
@@ -382,6 +392,17 @@ export function createPad(pad, changed, { movable = false } = {}) {
 
   const api = {
     canvas: pad, gestures, movable,
+    /**
+     * Null, or a page's edit mode: (stroke, ink before it, CSS px per ink
+     * unit) → null to keep the stroke as ink, or `{ strokes }`, the pad's
+     * new strokes (one Undo step), or `{}` to drop the stroke.
+     */
+    editGesture: null,
+    /**
+     * True while a page's edit mode suspends the pad's own gestures (scratch,
+     * circle to select, spacing). The writer's choices in `gestures` stay.
+     */
+    gesturesSuspended: false,
     get selection() { return selection; },
     deselect() {
       if (pointer !== null) return;
