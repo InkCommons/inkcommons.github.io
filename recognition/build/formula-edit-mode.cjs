@@ -188,8 +188,9 @@ async function check(browser, root, lang, labels) {
 
   // Gestures resolve against the reading of this exact ink: a scratch-out
   // written before the new stroke is read (the stand-in takes 1.5 s for
-  // it) deletes nothing and is not ink.
-  await draw(page, [[[300, 60], [300, 120]], OVER_PLUS]);
+  // it) deletes nothing and is not ink. The stroke is slanted: a bar there
+  // would open an insertion point (formula-edit-insert.cjs).
+  await draw(page, [[[280, 60], [320, 120]], OVER_PLUS]);
   assert.equal(await status.getAttribute("data-result"), "wait");
   assert.equal(await status.innerText(), labels.wait);
   await readingIs("1 + 2 x");
@@ -273,16 +274,16 @@ async function padGestures(browser, root, lang) {
   try {
     await check(browser, root, "en", {
       mode: "Edit mode",
-      title: "Turn strokes into editing gestures: scratch out symbols to delete them",
-      hint: "Edit mode: scratch out symbols to delete them. Undo restores them. Other strokes are ink.",
+      title: "Turn strokes into editing gestures: scratch out symbols to delete them, draw a caret or a bar between them to insert",
+      hint: "Edit mode: scratch out symbols to delete them, or draw a caret or a vertical bar between symbols to insert there. Undo restores the ink. Other strokes are ink.",
       deleted: n => n === 1 ? "1 symbol deleted. Undo restores it." : `${n} symbols deleted. Undo restores them.`,
       none: "The scratch-out touches no symbol: nothing was deleted.",
       wait: "Wait for the reading, then scratch out again.",
     });
     await check(browser, root, "fr", {
       mode: "Mode édition",
-      title: "Les traits deviennent des gestes d’édition\u202f: raturez des symboles pour les supprimer",
-      hint: "Mode édition\u202f: raturez des symboles pour les supprimer. Annuler les rétablit. Les autres traits restent de l’encre.",
+      title: "Les traits deviennent des gestes d’édition\u202f: raturez des symboles pour les supprimer, tracez un chevron ou une barre entre eux pour insérer",
+      hint: "Mode édition\u202f: raturez des symboles pour les supprimer, ou tracez un chevron ou une barre verticale entre deux symboles pour insérer à cet endroit. Annuler rétablit l’encre. Les autres traits restent de l’encre.",
       deleted: n => n === 1 ? "1 symbole supprimé. Annuler le rétablit." : `${n} symboles supprimés. Annuler les rétablit.`,
       none: "La rature ne touche aucun symbole\u202f: rien n’a été supprimé.",
       wait: "Attendez la lecture, puis raturez à nouveau.",

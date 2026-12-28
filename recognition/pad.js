@@ -222,11 +222,17 @@ export function createPad(pad, changed, { movable = false } = {}) {
     const scale = editing(rect).scale;
     // A page's edit mode (the Formula demo's, ADR 0036) sees the stroke
     // first. A gesture is never ink: it leaves the strokes it returns, as
-    // one Undo step, or nothing when it returns none.
+    // one Undo step, or nothing when it returns none. `amend` adds them to
+    // the last Undo step instead (the strokes of one insertion).
     const edit = api.editGesture?.(strokes.at(-1), strokes.slice(0, -1), scale);
     if (edit) {
       strokes.pop();
-      if (edit.strokes) replace(edit.strokes);
+      const last = history.at(-1);
+      if (edit.strokes && edit.amend && last?.remaining === strokes.length) {
+        future.length = 0;
+        last.remaining = edit.strokes.length;
+        strokes = edit.strokes;
+      } else if (edit.strokes) replace(edit.strokes);
       return;
     }
     // While it is on, the pad's own gestures wait: its only erasure is its own.
@@ -395,7 +401,9 @@ export function createPad(pad, changed, { movable = false } = {}) {
     /**
      * Null, or a page's edit mode: (stroke, ink before it, CSS px per ink
      * unit) → null to keep the stroke as ink, or `{ strokes }`, the pad's
-     * new strokes (one Undo step), or `{}` to drop the stroke.
+     * new strokes (one Undo step), or `{}` to drop the stroke. With
+     * `amend: true`, the new strokes join the last Undo step, if the ink
+     * has not changed since it.
      */
     editGesture: null,
     /**
