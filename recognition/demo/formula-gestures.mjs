@@ -1,8 +1,9 @@
 // Formula editing gestures in the demo's Edit mode (ADR 0036 of InkCommons
-// Recognition), phases 1 and 2: a scratch-out deletes symbols, a caret or a
-// vertical bar opens an insertion point. A gesture resolves against the
-// best reading's `symbols[].ink` (maths result v1): ink ranges
-// `{ stroke, start, end }`, half-open, into the strokes that were read.
+// Recognition): a scratch-out deletes symbols, a caret or a vertical bar
+// opens an insertion point, writing over a symbol replaces it. A gesture
+// resolves against the best reading's `symbols[].ink` (maths result v1):
+// ink ranges `{ stroke, start, end }`, half-open, into the strokes that
+// were read.
 // Nothing here calls the recogniser. Pure functions, in the pad's ink
 // coordinates (CSS px when the first stroke began), so Node checks them
 // (recognition/build/formula-gestures.test.cjs).
@@ -10,7 +11,8 @@
 // Every threshold of the editing gestures, in one place. They are guesses
 // to tune on real use (ADR 0036, Consequences). Lengths are in units of h,
 // the median symbol height of the best reading, or FALLBACK_HEIGHT CSS px
-// without one. The ADR gives every number except ARM_STRAIGHTNESS and BAND.
+// without one. The ADR gives every number except ARM_STRAIGHTNESS, BAND and
+// SETTLE.
 export const EDIT_GESTURES = Object.freeze({
   /** h without a reading, in CSS px on screen. */
   FALLBACK_HEIGHT: 40,
@@ -50,6 +52,21 @@ export const EDIT_GESTURES = Object.freeze({
      * when its box's middle is in the band. Not in the ADR.
      */
     BAND: 0.25,
+  }),
+  replace: Object.freeze({
+    /** A stroke replaces a symbol when their boxes overlap by at least this share of the smaller box. */
+    OVERLAP: 0.6,
+    /**
+     * The strokes that follow within this many ms (pen up to pen down) over
+     * the same box join the replacement, as one Undo step (a two-stroke + or x).
+     */
+    FOLLOW: 1500,
+    /**
+     * A stroke begun less than this many ms after the ink of the symbol under
+     * it ended continues that symbol (the second stroke of a new x): it is
+     * ink. Not in the ADR: FOLLOW's number.
+     */
+    SETTLE: 1500,
   }),
   /** Most segment pairs tested for crossings in one gesture, so a long scribble stays cheap. */
   BUDGET: 4_000_000,
@@ -146,6 +163,65 @@ export function coverage(b, g) {
     ? Math.max(0, Math.min(hi, ghi) - Math.max(lo, glo)) / (hi - lo)
     : lo >= glo && lo <= ghi ? 1 : 0;
   return along(b.left, b.right, g.left, g.right) * along(b.top, b.bottom, g.top, g.bottom);
+}
+
+const area = b => (b.right - b.left) * (b.bottom - b.top);
+
+/**
+ * How much boxes `a` and `b` overlap, as a share of the smaller one (by
+ * area), from 0 to 1. With equal areas (two bars, say), the larger share.
+ */
+export function overlap(a, b) {
+  const sa = area(a), sb = area(b);
+  return sa < sb ? coverage(a, b) : sb < sa ? coverage(b, a) : Math.max(coverage(a, b), coverage(b, a));
+}
+
+/** The box around boxes `a` and `b`. */
+export function union(a, b) {
+  return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
+}
+
+// The latest time stamp of a symbol's ink, or -Infinity without one.
+function inkEnd(symbol, strokes) {
+  let end = -Infinity;
+  for (const range of symbol.ink) for (const { t } of slice(strokes, range)) if (t > end) end = t;
+  return end;
+}
+
+/**
+ * The symbol a stroke written over the reading replaces, by index, or null.
+ * A symbol qualifies when its ink box and the stroke's box overlap by at
+ * least OVERLAP of the smaller box. Of several, the stroke replaces the one
+ * it overlaps most, then the one nearest its own size (the sum of the
+ * differences in width and height): the x under a radical, not the radical.
+ * Null, so the stroke is ink, when that symbol's ink ended less than SETTLE
+ * ms before the stroke began (both timed on the same clock): the stroke
+ * continues the symbol, as the second stroke of an x does.
+ */
+export function replaceTarget(points, symbols, strokes) {
+  const { OVERLAP, SETTLE } = EDIT_GESTURES.replace;
+  const g = box(points);
+  if (!g) return null;
+  let best = null;
+  for (const [index, symbol] of symbols.entries()) {
+    const b = symbolBox(symbol, strokes);
+    const share = b ? overlap(b, g) : 0;
+    if (share < OVERLAP) continue;
+    const size = Math.abs(b.right - b.left - (g.right - g.left)) + Math.abs(b.bottom - b.top - (g.bottom - g.top));
+    if (!best || share > best.share || (share === best.share && size < best.size)) best = { index, share, size };
+  }
+  if (!best) return null;
+  const since = points[0].t - inkEnd(symbols[best.index], strokes);
+  return since >= 0 && since < SETTLE ? null : best.index;
+}
+
+/**
+ * Is this stroke over the box of an open replacement (the replaced symbol's
+ * box with the strokes written over it so far), by OVERLAP of the smaller box?
+ */
+export function overReplaced(points, replaced) {
+  const g = box(points);
+  return !!g && overlap(g, replaced) >= EDIT_GESTURES.replace.OVERLAP;
 }
 
 // Do segments ab and cd cross? Sides are half-open (a point on the line
@@ -396,27 +472,35 @@ export function inZone(insertion, x, shift = 0) {
 }
 
 /**
- * Resolve one finished stroke written in Edit mode. `ink` holds the pad's
- * strokes before it; `symbols` and `relations` the best reading's, whose
+ * Resolve one finished stroke written in Edit mode, in the ADR's order: a
+ * scratch-out, a caret or a bar in a gap, then writing over a symbol.
+ * `ink` holds the pad's strokes before it; `symbols` and `relations` the best reading's, whose
  * ranges index `ink`, or null when there is no reading of exactly that ink;
  * `scale` the pad's CSS px per ink unit; `fallback` h without a reading
  * (by default FALLBACK_HEIGHT CSS px). Returns null when the stroke is no
  * gesture (it stays ink). Otherwise the scratch-out with the symbols it
  * deletes and the strokes that remain (an empty `deleted` deletes nothing),
  * or the caret or bar with the insertion it opens (`insertion`, null while
- * the reading of the ink is not there). A caret or a bar on an empty pad,
- * or in no gap of the reading, is ink.
+ * the reading of the ink is not there). A caret or a bar on an empty pad
+ * is ink. Any other stroke, or a caret or a bar in no gap, whose box
+ * overlaps a symbol's (replaceTarget) replaces it: `target` is its index,
+ * `box` its ink box and `strokes` the ink without it, to which the
+ * stroke is added. Otherwise it is ink, also before the reading arrives.
  */
 export function resolveEdit(points, { ink, symbols, relations = [], scale = 1, fallback = null }) {
   const h = medianHeight(symbols, ink) ?? fallback ?? EDIT_GESTURES.FALLBACK_HEIGHT / (scale > 0 ? scale : 1);
   const shape = gestureShape(points, h);
-  if (!shape) return null;
-  if (shape.gesture === "scratch") {
+  if (shape?.gesture === "scratch") {
     const deleted = symbols?.length ? scratchTargets(points, symbols, ink) ?? [] : [];
     return { gesture: "scratch", h, deleted, strokes: deleted.length ? withoutSymbols(ink, symbols, deleted) : ink };
   }
   if (!ink.length) return null;
-  if (!symbols) return { ...shape, h, insertion: null };
-  const insertion = openInsertion(shape.x, { symbols, relations: relations ?? [], strokes: ink, h });
-  return insertion && { ...shape, h, insertion };
+  if (shape) {
+    if (!symbols) return { ...shape, h, insertion: null };
+    const insertion = openInsertion(shape.x, { symbols, relations: relations ?? [], strokes: ink, h });
+    if (insertion) return { ...shape, h, insertion };
+  }
+  const target = symbols?.length ? replaceTarget(points, symbols, ink) : null;
+  if (target === null) return null;
+  return { gesture: "replace", h, target, box: symbolBox(symbols[target], ink), strokes: withoutSymbols(ink, symbols, [target]) };
 }

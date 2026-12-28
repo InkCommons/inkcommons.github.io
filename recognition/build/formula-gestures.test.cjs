@@ -1,10 +1,12 @@
 // The Formula demo's editing gestures (recognition/demo/formula-gestures.mjs,
-// ADR 0036 of InkCommons Recognition, phases 1 and 2) in Node: the
-// thresholds, the scratch-out test along the dominant axis, the symbols it
-// deletes (box covered or ink crossed twice) and the ink that remains; the
-// caret and bar tests, the gap they open, the symbols that make room and
-// the ink while new strokes go in. Synthetic geometry only. The browser
-// checks are formula-edit-mode.cjs and formula-edit-insert.cjs.
+// ADR 0036 of InkCommons Recognition) in Node: the thresholds, the
+// scratch-out test along the dominant axis, the symbols it deletes (box
+// covered or ink crossed twice) and the ink that remains; the caret and
+// bar tests, the gap they open, the symbols that make room and the ink
+// while new strokes go in; the symbol a stroke written over the reading
+// replaces, and the order of the three gestures. Synthetic geometry only.
+// The browser checks are formula-edit-mode.cjs, formula-edit-insert.cjs
+// and formula-edit-replace.cjs.
 const assert = require("node:assert/strict");
 
 const line = (x0, y0, x1, y1, n = 10) => Array.from({ length: n + 1 }, (_, i) => ({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n }));
@@ -22,7 +24,8 @@ const stroke = points => ({ pointerType: "mouse", points });
   assert.deepEqual({ ...E.insert }, {
     APEX_TURN: 100, MIN_ARM: 0.25, ARM_STRAIGHTNESS: 0.9, STRAIGHTNESS: 0.9, MAX_TILT: 20, MIN_HEIGHT: 0.6, PAUSE: 1500, BAND: 0.25,
   });
-  assert(Object.isFrozen(E) && Object.isFrozen(E.scratch) && Object.isFrozen(E.insert));
+  assert.deepEqual({ ...E.replace }, { OVERLAP: 0.6, FOLLOW: 1500, SETTLE: 1500 });
+  assert(Object.isFrozen(E) && Object.isFrozen(E.scratch) && Object.isFrozen(E.insert) && Object.isFrozen(E.replace));
 
   // Runs: jitter no longer than the minimum does not end a run.
   assert.deepEqual(g.runs([0, 10, 8, 20, 0, 3, 0, 20], 5), [20, 20, 20]);
@@ -200,5 +203,66 @@ const stroke = points => ({ pointerType: "mouse", points });
   const early = g.resolveEdit(line(90, 55, 90, 125), { ink, symbols: null });
   assert.deepEqual([early.gesture, early.h, early.insertion], ["bar", 40, null], "before the reading: no insertion yet");
   assert.equal(g.resolveEdit(line(90, 55, 90, 125), { ink, symbols: null, fallback: 60 }).h, 60, "or the open insertion's h");
-  console.log("Formula gestures: thresholds, scratch-out on the dominant axis, deleted symbols and remaining ink; caret and bar, gaps, the band and the ink that makes room.");
+
+  // Phase 3. Overlap, as a share of the smaller box (by area).
+  const square = (left, top, side) => ({ left, top, right: left + side, bottom: top + side });
+  assert.equal(g.overlap(square(0, 0, 10), square(5, 0, 100)), 0.5, "the small box, half covered");
+  assert.equal(g.overlap(square(5, 0, 100), square(0, 0, 10)), 0.5, "either order");
+  assert.equal(g.overlap(square(0, 0, 100), square(40, 0, 100)), 0.6, "equal boxes: the shared part");
+  assert.equal(g.overlap({ left: 0, top: 5, right: 10, bottom: 5 }, square(0, 0, 10)), 1, "a bar inside a box");
+  assert.equal(g.overlap({ left: 0, top: 5, right: 10, bottom: 5 }, { left: 5, top: 0, right: 5, bottom: 10 }), 0, "two bars crossing share no area (the | of a + over a -)");
+  assert.deepEqual(g.union(square(0, 0, 10), square(5, -5, 10)), { left: 0, top: -5, right: 15, bottom: 10 });
+
+  // The symbol under a stroke, in « 1 + 2 » (the 2 at 200–240 × 60–120).
+  assert.equal(g.replaceTarget(line(205, 90, 235, 90), symbols, ink), 2, "a dash over the 2");
+  assert.equal(g.replaceTarget(line(220, 65, 220, 115), symbols, ink), 2, "a bar over the 2");
+  assert.equal(g.replaceTarget(line(140, 55, 140, 125), symbols, ink), null, "a bar through the +: 40 of its 70 px, 57 %");
+  assert.equal(g.replaceTarget(line(140, 64, 140, 116), symbols, ink), 1, "a shorter bar: 40 of 52 px, 77 %");
+  assert.equal(g.replaceTarget(line(300, 60, 330, 120), symbols, ink), null, "over nothing");
+  assert.equal(g.replaceTarget(line(222, 60, 262, 120), symbols, ink), null, "half over the 2: 18 of 40 px");
+  // The threshold: 60 % of the smaller box replaces, 59 % does not.
+  const block = [stroke([{ x: 0, y: 0 }, { x: 100, y: 100 }])];
+  const blockSymbol = [{ label: "a", ink: [{ stroke: 0, start: 0, end: 2 }] }];
+  assert.equal(g.replaceTarget(line(40, 0, 140, 100), blockSymbol, block), 0);
+  assert.equal(g.replaceTarget(line(41, 0, 141, 100), blockSymbol, block), null);
+  // Several symbols: the one overlapped most, then the one nearest in size.
+  // A radical (0–200 × 0–100) around an x (50–90 × 30–70): a stroke over the x replaces the x.
+  const radical = [stroke([{ x: 0, y: 60 }, { x: 20, y: 100 }, { x: 40, y: 0 }, { x: 200, y: 0 }]), stroke(line(50, 30, 90, 70))];
+  const radicalSymbols = [{ label: "\\sqrt", ink: [{ stroke: 0, start: 0, end: 4 }] }, { label: "x", ink: [{ stroke: 1, start: 0, end: 11 }] }];
+  assert.equal(g.replaceTarget(line(55, 35, 85, 65), radicalSymbols, radical), 1);
+  // Over the 1 and the + of « 1 + 2 »: 100 % of the 1 against 80 % of the +.
+  assert.equal(g.replaceTarget(line(55, 62, 150, 118), symbols, ink), 0);
+
+  // A stroke begun less than SETTLE after the symbol's ink ended continues it.
+  const timed = (points, t0) => points.map((p, i) => ({ ...p, t: t0 + i }));
+  const fresh = [stroke(timed(line(50, 30, 90, 70), 1000))];
+  const freshSymbols = [{ label: "x", ink: [{ stroke: 0, start: 0, end: 11 }] }];
+  const second = t0 => timed(line(90, 30, 50, 70), t0);
+  assert.equal(g.replaceTarget(second(1500), freshSymbols, fresh), null, "0.5 s later: the second stroke of an x");
+  assert.equal(g.replaceTarget(second(1010 + 1499), freshSymbols, fresh), null, "just under SETTLE");
+  assert.equal(g.replaceTarget(second(1010 + 1500), freshSymbols, fresh), 0, "SETTLE later: a replacement");
+  assert.equal(g.replaceTarget(second(10), freshSymbols, fresh), 0, "ink timed on another clock");
+  assert.equal(g.replaceTarget(line(90, 30, 50, 70), freshSymbols, fresh), 0, "a stroke without times");
+  // The box of an open replacement.
+  assert(g.overReplaced(line(220, 65, 220, 115), square(200, 60, 60)));
+  assert(!g.overReplaced(line(250, 65, 300, 115), square(200, 60, 60)));
+
+  // resolveEdit, in the ADR's order: scratch-out, caret or bar in a gap, writing over a symbol.
+  const replaced = g.resolveEdit(line(205, 90, 235, 90), { ink, symbols, relations });
+  assert.deepEqual([replaced.gesture, replaced.h, replaced.target], ["replace", 60, 2]);
+  assert.deepEqual(replaced.box, { left: 200, top: 60, right: 240, bottom: 120 });
+  assert.deepEqual(replaced.strokes, [ink[0], ink[1], ink[2]], "the 2's ink goes, the stroke is added by the page");
+  assert.equal(g.resolveEdit(line(220, 55, 220, 125), { ink, symbols, relations }).gesture, "replace", "a bar in no gap, over the 2");
+  assert.equal(g.resolveEdit(line(180, 55, 180, 125), { ink, symbols, relations }).gesture, "bar", "a bar in a gap opens an insertion");
+  assert.equal(g.resolveEdit(caret, { ink, symbols, relations }).gesture, "caret");
+  assert.equal(g.replaceTarget(across(4, 30, 205, 80, 4), symbols, ink), 2, "a scratch-out over the 2 is also over its box…");
+  assert.deepEqual(g.resolveEdit(across(4, 30, 205, 80, 4), { ink, symbols, relations }).deleted, [2], "…but it deletes it");
+  assert.equal(g.resolveEdit(line(205, 90, 235, 90), { ink, symbols: null }), null, "before the reading: ink");
+  assert.equal(g.resolveEdit(line(205, 90, 235, 90), { ink, symbols: [] }), null);
+  assert.equal(g.resolveEdit(line(205, 90, 235, 90), { ink: [], symbols: [] }), null);
+  // A symbol in joined ink: its part of the stroke goes, the rest stays.
+  const overX = g.resolveEdit(line(110, -10, 180, 10), { ink: joined, symbols: pair });
+  assert.deepEqual([overX.gesture, overX.target], ["replace", 1]);
+  assert.deepEqual(overX.strokes[0].points, joined[0].points.slice(0, 10));
+  console.log("Formula gestures: thresholds, scratch-out on the dominant axis, deleted symbols and remaining ink; caret and bar, gaps, the band and the ink that makes room; the symbol a stroke replaces and the order of the gestures.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

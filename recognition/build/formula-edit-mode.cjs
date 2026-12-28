@@ -169,8 +169,9 @@ async function check(browser, root, lang, labels) {
   await readingIs("1 + 2");
 
   // Two reversals are not a scratch-out: the zigzag is ink, in the mode too.
-  await draw(page, [zigzag(3, 205, 85, 30, 6)]);
-  await readingIs("1 + 2");
+  // It is over no symbol: over one, it would replace it (formula-edit-replace.cjs).
+  await draw(page, [zigzag(3, 300, 85, 30, 6)]);
+  await readingIs("1 + 2 x");
   assert.equal(await strokeCount(page), 5, "a zigzag with two reversals is ink");
   await page.click("#undo");
   await readingIs("1 + 2");
@@ -240,8 +241,9 @@ async function padGestures(browser, root, lang) {
   await page.goto(new URL(`recognition/demo/?local&lang=${lang}&type=formula`, root).href);
   assert.deepEqual(await stored(), [null, null], "the default: no stored choice");
   assert(await page.locator("#gesture-scratch").isChecked(), "the pad's scratch-out is on by default");
-  // Over the 2: three passes, flat, crossing its stroke.
-  const flat = zigzag(3, 205, 89, 30, 2);
+  // Three passes, flat, crossing the 2's stroke. It is wide: over 60 % of
+  // the 2's box, it would replace the 2 in Edit mode (formula-edit-replace.cjs).
+  const flat = zigzag(3, 205, 89, 90, 2);
   await draw(page, FORMULA);
   await readingIs("1 + 2");
   await draw(page, [flat]);
@@ -274,16 +276,16 @@ async function padGestures(browser, root, lang) {
   try {
     await check(browser, root, "en", {
       mode: "Edit mode",
-      title: "Turn strokes into editing gestures: scratch out symbols to delete them, draw a caret or a bar between them to insert",
-      hint: "Edit mode: scratch out symbols to delete them, or draw a caret or a vertical bar between symbols to insert there. Undo restores the ink. Other strokes are ink.",
+      title: "Turn strokes into editing gestures: scratch out symbols to delete them, draw a caret or a bar between them to insert, write over a symbol to replace it",
+      hint: "Edit mode: scratch out symbols to delete them, draw a caret or a vertical bar between symbols to insert there, or write over a symbol to replace it. Undo restores the ink. Other strokes are ink.",
       deleted: n => n === 1 ? "1 symbol deleted. Undo restores it." : `${n} symbols deleted. Undo restores them.`,
       none: "The scratch-out touches no symbol: nothing was deleted.",
       wait: "Wait for the reading, then scratch out again.",
     });
     await check(browser, root, "fr", {
       mode: "Mode édition",
-      title: "Les traits deviennent des gestes d’édition\u202f: raturez des symboles pour les supprimer, tracez un chevron ou une barre entre eux pour insérer",
-      hint: "Mode édition\u202f: raturez des symboles pour les supprimer, ou tracez un chevron ou une barre verticale entre deux symboles pour insérer à cet endroit. Annuler rétablit l’encre. Les autres traits restent de l’encre.",
+      title: "Les traits deviennent des gestes d’édition\u202f: raturez des symboles pour les supprimer, tracez un chevron ou une barre entre eux pour insérer, écrivez sur un symbole pour le remplacer",
+      hint: "Mode édition\u202f: raturez des symboles pour les supprimer, tracez un chevron ou une barre verticale entre deux symboles pour insérer à cet endroit, ou écrivez sur un symbole pour le remplacer. Annuler rétablit l’encre. Les autres traits restent de l’encre.",
       deleted: n => n === 1 ? "1 symbole supprimé. Annuler le rétablit." : `${n} symboles supprimés. Annuler les rétablit.`,
       none: "La rature ne touche aucun symbole\u202f: rien n’a été supprimé.",
       wait: "Attendez la lecture, puis raturez à nouveau.",
