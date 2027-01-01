@@ -89,6 +89,11 @@ function linkValues() {
   linkMarks.forEach((key, i) => (values[key] = each((w) => linkTimes[+w.marks[i].value - 1])));
   for (const [key, selector] of Object.entries(linkToggles))
     values[key] = $(selector).checked ? "1" : "0";
+  // The loop and its times, only when it is on. The loop starts after the text (startLink).
+  if (loopOn()) {
+    values.loop = "1";
+    for (const name of Object.keys(loopLimits)) values[name] = String(loopSeconds(name));
+  }
   return values;
 }
 
@@ -189,6 +194,12 @@ function applySettings(params) {
   if (["page", "width"].includes(params.get("zoom"))) $("#zoom").value = params.get("zoom");
   const speed = linkSpeeds[params.get("speed")];
   if (speed) $("#speed").value = speed;
+  const loop = linkFlag(params.get("loop"));
+  if (loop !== null) $("#loop").checked = loop;
+  for (const [name, [min, max]] of Object.entries(loopLimits)) {
+    const v = params.get(name);
+    if (/^\d*\.?\d+$/.test(v ?? "") && +v >= min && +v <= max) $("#loop-" + name).value = String(+v);
+  }
 }
 
 const linkErrors = {
@@ -332,6 +343,8 @@ function relayoutLetter() {
   let letter = 0;
   for (const p of scene?.points ?? []) if (p[3] <= elapsed) letter = p[5];
   letterLayout(false);
+  // The loop lays itself out again (loopUpdated).
+  if (looping) return;
   // A blank letter: draw its empty sheet.
   if (!scene) return redraw();
   if (!ended) elapsed = scene.points.find((p) => p[5] >= letter)?.[3] ?? scene.end;
@@ -372,8 +385,12 @@ function letterFrame() {
 function turnPage(delta) {
   const pages = letterPages();
   if (!pages) return;
-  finishTyping();
-  if (frame !== null) stop();
+  // A running loop pauses where it is, the eraser included.
+  if (looping) loopPause("reader");
+  else {
+    finishTyping();
+    if (frame !== null) stop();
+  }
   letterPage = Math.max(0, Math.min(pages.total - 1, pages.page + delta));
   redraw();
 }
@@ -432,9 +449,7 @@ function setupLink() {
   };
   $("#copy-link").onclick = () => share({}, tr("link.copied", "Link copied."));
   $("#letter-link").onclick = async () => {
-    const extra = { fullscreen: "1", autoplay: "1" };
-    if (letterRequested !== "page") extra.overflow = letterRequested;
-    const url = await share(extra, tr("link.letter.copied", "Full-screen link copied. "));
+    const url = await share(letterExtra(), tr("link.letter.copied", "Full-screen link copied. "));
     if (!url) return;
     const open = document.createElement("a");
     open.href = url;
@@ -443,6 +458,52 @@ function setupLink() {
     open.textContent = tr("link.open", "Open it ↗");
     status.append(open);
   };
+  // Web Share: the link Copy link or Full-screen link would copy, with only
+  // a neutral title, never the text itself (it would defeat encryption).
+  // Where the browser cannot share a URL, the buttons stay hidden.
+  const shareable =
+    typeof navigator.share === "function" &&
+    (typeof navigator.canShare !== "function" || navigator.canShare({ url: location.href }));
+  $("#share-link").hidden = $("#share-letter").hidden = !shareable;
+  // Encrypting can outlast the tap that allows a share sheet. The link is
+  // then kept, for these settings only, and the next tap shares it at once.
+  let ready = null;
+  $("#player").addEventListener("input", () => (ready = null));
+  const shareLink = async (extra) => {
+    status.textContent = "";
+    const key = JSON.stringify([
+      extra, linkParams(true).toString(), $("#link-encrypt").checked,
+      $('input[name="link-mode"]:checked').value,
+    ]);
+    let url = ready?.key === key ? ready.url : null;
+    ready = null;
+    if (!url) {
+      try {
+        url = await shareURL(extra);
+      } catch (error) {
+        status.textContent = linkError(error);
+        return;
+      }
+    }
+    try {
+      await navigator.share({ url, title: tr("link.share.title", "Handwriting") });
+      status.textContent = tr("link.shared", "Link shared.");
+    } catch (error) {
+      // The reader closed the share sheet.
+      if (error?.name === "AbortError") return;
+      if (error?.name === "NotAllowedError") {
+        ready = { key, url };
+        status.textContent = tr("link.share.again", "The link is ready. Press the button again to share it.");
+      } else status.textContent = tr("link.share.failed", "The link could not be shared. Use Copy link instead.");
+    }
+  };
+  const letterExtra = () => {
+    const extra = { fullscreen: "1", autoplay: "1" };
+    if (letterRequested !== "page") extra.overflow = letterRequested;
+    return extra;
+  };
+  $("#share-link").onclick = () => shareLink({});
+  $("#share-letter").onclick = () => shareLink(letterExtra());
   // Encryption options and the one-line note for the chosen mode.
   const modes = () => {
     const encrypt = $("#link-encrypt").checked,
@@ -514,6 +575,7 @@ function setupLink() {
 
 async function startLink() {
   setupLink();
+  setupLoop();
   const params = new URLSearchParams(location.search);
   const fragment = new URLSearchParams(location.hash.slice(1));
   const sealed = fragment.get("c");
@@ -541,7 +603,9 @@ async function startLink() {
   editor.sync();
   if (!$("#message").textContent) $("#message").textContent = problem;
   if (fullscreen) enterLetter();
-  if (linkFlag(params.get("autoplay")) && scene) {
+  // The loop replaces autoplay. Under reduced motion it shows the finished text.
+  if (loopOn()) loopBegin();
+  else if (linkFlag(params.get("autoplay")) && scene) {
     finishTyping();
     stop();
     // Reduced motion shows the finished writing at once.

@@ -10,13 +10,14 @@
   <script src="../theme.js?v=2"></script>
   <script src="../lang.js?v=1"></script>
   <script src="../i18n/common.js?v=1"></script>
-  <script src="../i18n/cursive.js?v=9"></script>
+  <script src="../i18n/cursive.js?v=10"></script>
   <link rel="stylesheet" href="../styles.css?v=lang1">
-  <link rel="stylesheet" href="cursive.css?v=video1">
+  <link rel="stylesheet" href="cursive.css?v=loop1">
   <script defer src="editor.js?v=page13"></script>
-  <script defer src="player.js?v=page23"></script>
+  <script defer src="player.js?v=page24"></script>
   <script defer src="secret.js?v=1"></script>
-  <script defer src="link.js?v=6"></script>
+  <script defer src="loop.js?v=1"></script>
+  <script defer src="link.js?v=7"></script>
   <script defer src="video-budget.js?v=1"></script>
   <script defer src="video.js?v=1"></script>
 </head>
@@ -205,11 +206,15 @@
           <select id="speed" aria-label="Playback speed" data-i18n-aria-label="cursive.speed">
             <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option>
           </select>
+          <button type="button" id="loop-stop" hidden data-i18n="cursive.loop.stop">Stop the loop</button>
         </div>
+        <p id="loop-note" class="loop-note" role="status" hidden data-i18n="cursive.loop.reduced">Reduced motion is on, so the loop does not start by itself. Press Start the loop to watch it.</p>
         <div class="share">
           <div class="share-actions">
             <button type="button" id="copy-link" data-i18n="cursive.link.copy">Copy link</button>
             <button type="button" id="letter-link" data-i18n="cursive.link.letter">Full-screen link</button>
+            <button type="button" id="share-link" hidden data-i18n="cursive.link.share">Share link…</button>
+            <button type="button" id="share-letter" hidden data-i18n="cursive.link.share.letter">Share full-screen link…</button>
             <label><input id="link-encrypt" type="checkbox"> <span data-i18n="cursive.link.encrypt">Encrypt the text</span></label>
           </div>
           <fieldset id="link-secret" aria-label="Encryption" data-i18n-aria-label="cursive.link.mode" hidden>
@@ -219,6 +224,13 @@
             <p class="link-note" data-link-note="key" data-i18n="cursive.link.key.note">The server, history sync and link previews never see the text, but anyone holding the link can read it.</p>
             <p class="link-note" data-link-note="passphrase" hidden data-i18n="cursive.link.passphrase.note">Only people who know the passphrase can read the text. Share it separately: a weak passphrase can be guessed offline.</p>
           </fieldset>
+          <div class="share-actions" id="loop-options" role="group" aria-label="Loop" data-i18n-aria-label="cursive.loop.group">
+            <label><input id="loop" type="checkbox"> <span data-i18n="cursive.loop">Loop: write, wait, erase</span></label>
+            <span id="loop-times" hidden>
+              <label><span data-i18n="cursive.loop.hold">Wait (s)</span> <input id="loop-hold" type="number" min="0.5" max="60" step="0.5" value="3"></label>
+              <label><span data-i18n="cursive.loop.blank">Blank sheet (s)</span> <input id="loop-blank" type="number" min="0" max="10" step="0.5" value="1"></label>
+            </span>
+          </div>
           <p id="link-status" role="status"></p>
         </div>
         <div class="video" id="video">
@@ -246,11 +258,13 @@
         </div>
         <div id="letter-bar" role="group" aria-label="Letter controls" data-i18n-aria-label="cursive.letter.bar" hidden>
           <span id="letter-note" hidden data-i18n="cursive.letter.fallback">Too long for one screen: shown as pages.</span>
+          <span id="letter-loop-note" hidden data-i18n="cursive.loop.reduced">Reduced motion is on, so the loop does not start by itself. Press Start the loop to watch it.</span>
           <button type="button" id="letter-prev" aria-label="Previous page" data-i18n-aria-label="cursive.letter.prev" hidden>‹</button>
           <span id="letter-page" aria-live="polite" hidden></span>
           <button type="button" id="letter-next" aria-label="Next page" data-i18n-aria-label="cursive.letter.next" hidden>›</button>
           <button type="button" id="letter-play">Replay</button>
           <button type="button" id="letter-replay" data-i18n="cursive.letter.replay">From the start</button>
+          <button type="button" id="letter-loop-stop" hidden data-i18n="cursive.loop.stop">Stop the loop</button>
           <button type="button" id="letter-full" data-i18n="cursive.letter.full">Full screen</button>
           <button type="button" id="letter-exit" data-i18n="cursive.letter.exit" data-i18n-title="cursive.letter.exit.title" title="Leave the full-screen letter (Esc)">Exit</button>
         </div>

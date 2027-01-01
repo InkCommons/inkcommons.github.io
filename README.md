@@ -70,6 +70,8 @@ The cursive player and the recognition demo read their settings from the query s
 | `speed`, `autoplay` | Replay speed `0.25`, `0.5`, `1` or `2`. `autoplay=1` replays the text once it loads. |
 | `fullscreen` | `1` opens the full-screen letter |
 | `overflow` | Full-screen letters taller than the screen: `page` (default), `scroll` or `fit` |
+| `loop` | `1` repeats the writing: write, hold, erase, pause on the blank sheet, then again. It replaces `autoplay`. |
+| `hold`, `blank` | With `loop=1`: seconds the finished text stays, from 0.5 to 60 (default 3), and seconds on the blank sheet, from 0 to 10 (default 1) |
 
 In Compare, the writer keys accept two comma-separated values for the right and left hands, such as `crossbar=ltr,rtl`. A single value applies to both. The address bar only shows the text if the page was opened with a `text` key. **Copy link** always includes it, in clear or encrypted.
 
@@ -83,10 +85,14 @@ Lines always wrap at the sheet width, between words, and only break a long word 
 
 Writing on window-shaped sheets keeps an x-height of 9 to 16 CSS pixels, depending on the window width. Resizing or rotating the screen lays the letter out again at the same letter, still playing or paused.
 
-**Encrypted text.** Tick **Encrypt the text** before copying a link to move the text into the URL fragment, `#c=…`. Browsers never send the fragment to the server. Settings stay in the query.
+**Loop.** Tick **Loop: write, wait, erase** in the share block, with **Wait** and **Blank sheet** in seconds, then copy or share a link: it carries `loop=1&hold=3&blank=1`, in the query, encrypted or not. Only the text is encrypted. The pen writes the whole text at the chosen speed, the text stays for `hold` seconds, the eraser rubs it out row by row (about 1.5 s for one line, longer for more rows, at most 8 s), the sheet stays blank for `blank` seconds, and the pen starts again. It runs on the page and in the full-screen letter, with any paper and page size: the letter turns back to the first sheet for each new cycle. Play becomes **Pause** and **Resume**, **Stop the loop** ends it and leaves the finished text, and **Start the loop** starts it again. Space pauses and resumes, unless a field or a button has focus. Esc stops the loop; in a full-screen letter, a second Esc leaves the letter. In the browser’s real full screen, Esc leaves full screen and the letter first, and the loop goes on in the page. Turning a sheet pauses the loop. Typing in the text, dragging the pen position or watching a t-bar stops it. Other changes, such as the hand or the paper, start the cycle again, or keep a paused loop paused on the whole text. A hidden tab pauses the loop and it resumes when the tab is visible again. With reduced motion, the loop does not start by itself: the page shows the finished text and a note, and **Start the loop** runs it anyway. An encrypted link starts the loop once the text is decrypted.
+
+**Encrypted text.** Tick **Encrypt the text** before copying a link or sharing one to move the text into the URL fragment, `#c=…`. Browsers never send the fragment to the server. Settings stay in the query.
 
 - **Key in the link**, `#c=…&k=…`: `k` is a random 256-bit AES key, in base64url. Anyone holding the link can read the text. The server, referrers and analytics never see it.
 - **Passphrase**, `#c=…` only: the page asks for the passphrase. A wrong passphrase shows an error and nothing is drawn. A weak passphrase can be guessed offline, so share it separately.
+
+**Share link…** and **Share full-screen link…** open the browser’s share sheet with the link that **Copy link** or **Full-screen link** would copy, and a neutral title, never the text itself. With **Key in the link**, the key is in the shared fragment as when copying. A passphrase is never shared. The buttons appear only where the browser can share a URL (`navigator.share`, and `navigator.canShare` when it exists); elsewhere **Copy link** remains. Closing the share sheet is not an error. When encrypting took longer than the browser allows after a tap, the page keeps the link and the next tap shares it.
 
 `c` is base64url without padding of one version byte (1), one flag byte (1: deflate-raw compressed, 2: passphrase), a 16-byte salt, a 12-byte IV and the AES-256-GCM ciphertext with its tag. The first 30 bytes are authenticated as additional data. The text is compressed with `CompressionStream("deflate-raw")` when that is available and shorter. Passphrase keys use PBKDF2-SHA-256 with 600 000 iterations and the salt. Payloads over 16 384 characters, or over 32 KB once decompressed, are rejected. Decrypted text never goes into the query or into storage. The address keeps the encrypted fragment until you edit the text, then drops it. `cursive/secret.js` implements the format, and `cursive/build/secret.cjs` tests it in Node.
 
