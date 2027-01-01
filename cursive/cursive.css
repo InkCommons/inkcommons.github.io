@@ -273,6 +273,12 @@ select option { background: var(--sheet); color: var(--ink) }
 .link-note { flex-basis: 100%; margin: 0; color: var(--soft); font-size: 13px }
 #link-status { margin: 0; overflow-wrap: anywhere }
 #link-status a { margin-left: 6px }
+/* Loop: write, wait, erase, in the share block; Stop sits by the replay controls. */
+#loop-times { display: inline-flex; flex-wrap: wrap; gap: 10px 16px }
+#loop-times[hidden], #loop-note[hidden] { display: none }
+#loop-times input { width: 4.5em; border: 1px solid var(--rule); border-radius: 4px; padding: 4px 6px; font: inherit }
+.loop-note { margin: 8px 0 0; color: var(--soft); font-size: 13px }
+#letter-bar #letter-loop-note { flex-basis: 100%; padding: 0 6px; color: var(--soft); text-align: right; white-space: normal }
 /* Video for messages: make, preview, download or share a small file. */
 .video { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 14px }
 .video select { border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px }

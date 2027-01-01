@@ -948,7 +948,8 @@ function sideOf(item, side) {
 }
 
 function finishTyping() {
-  if (!typing && !erasing) return;
+  // The loop's own erasure (loop.js) is not the visitor's typing.
+  if (!typing && (!erasing || erasing.loop)) return;
   if (erasing) activeLine = erasing.line;
   if (typing?.paste) activeLine = lineAt(typing.end);
   stop();
@@ -1035,7 +1036,7 @@ function update(event) {
   play.disabled = slider.disabled = !scene;
   elapsed = scene?.end || 0;
   const pending = typing,
-    pendingErase = erasing;
+    pendingErase = erasing?.loop ? null : erasing;
   stop();
   const paste = !!event?.inputType?.startsWith("insertFromPaste");
   const prefix = pastePrefix;
@@ -1111,6 +1112,7 @@ function update(event) {
     space: ranges[1].valueAsNumber * ranges[3].valueAsNumber,
   });
   if (!drawPaused) redraw();
+  if (typeof loopUpdated === "function") loopUpdated(event);
 }
 
 let activeLine = 0;
@@ -1374,7 +1376,8 @@ function drawPath(ctx, item, pixel, cssPixel) {
         : Math.min(1, (erasing.now - erasing.fadeStart) / eraseFade);
     ctx.globalAlpha = 1 - fade;
     traceInk(ctx, old.points, pixel, Infinity, 0, item.side, plan ?? { distance: new Map(), front: 0, xHeight: 1 });
-    if (fresh && fade > 0) {
+    // The loop rubs out the whole text: it fades to a blank sheet.
+    if (fresh && fade > 0 && !erasing.loop) {
       ctx.globalAlpha = fade;
       traceInk(ctx, fresh.points, pixel, elapsed, 0, item.side);
     }
@@ -1441,7 +1444,8 @@ function stop() {
   clock.cancelAnimationFrame(frame);
   frame = null;
   play.textContent =
-    scene && elapsed < scene.end ? tr("play", "Play") : tr("replay", "Replay");
+    (typeof loopLabel === "function" && loopLabel()) ||
+    (scene && elapsed < scene.end ? tr("play", "Play") : tr("replay", "Replay"));
 }
 
 function tick() {
@@ -1456,11 +1460,13 @@ function tick() {
     }
     // Then write any typed or pasted replacement.
     activeLine = erasing.line;
+    const looped = erasing.loop;
     erasing = null;
     if (!typing) {
       stop();
       editor.reveal();
       redraw();
+      if (looped) loopNext("erase");
       return;
     }
   }
@@ -1485,8 +1491,10 @@ function tick() {
   elapsed = Math.min(until, elapsed + (now - previous) * rate);
   previous = now;
   redraw();
-  if (elapsed >= until) stop();
-  else frame = clock.requestAnimationFrame(tick);
+  if (elapsed >= until) {
+    stop();
+    if (typeof loopNext === "function") loopNext("write");
+  } else frame = clock.requestAnimationFrame(tick);
 }
 
 function reschedule() {
